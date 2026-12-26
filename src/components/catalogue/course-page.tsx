@@ -11,6 +11,8 @@ import {
   type CourseDetail,
 } from "../../contracts/catalogue";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
+import { courseEnrolmentSchema, type CourseEnrolment } from "../../contracts/commerce";
+import { AddToCart } from "../commerce/add-to-cart";
 import { Button } from "../controls/button";
 import { failureWording } from "../identity/failure-wording";
 import { usePublishedPages } from "../site/published-pages";
@@ -34,6 +36,11 @@ export function CoursePage({ slug, initial }: { slug: string; initial: CourseDet
   const locale = useLocale();
   const { data: course, failure, isLoading, retry } = usePublicRead(coursePath(slug, locale), courseDetailSchema, initial);
   const isFound = course !== null;
+  // The rest of the page may be some minutes old. This is asked each time, and the page works without it.
+  const { data: places } = usePublicRead(
+    isFound ? `/courses/${encodeURIComponent(slug)}/enrolment` : null,
+    courseEnrolmentSchema,
+  );
   useEffect(() => {
     if (isFound) recentCourses.add(slug);
   }, [isFound, slug]);
@@ -61,7 +68,7 @@ export function CoursePage({ slug, initial }: { slug: string; initial: CourseDet
           <p>
             <Link href={catalogue}>{t("coursePage.backToCourses")}</Link>
           </p>
-          <CourseContent course={course} actions={<WaitlistButton course={course} />} />
+          <CourseOffer course={course} places={places} />
           <RelatedCourses slug={slug} />
         </>
       ) : failure?.code === "NOT_FOUND" ? (
@@ -79,14 +86,43 @@ export function CoursePage({ slug, initial }: { slug: string; initial: CourseDet
   );
 }
 
+/** The course with its enrolment as it is now, and what the visitor can do about it. */
+function CourseOffer({ course: read, places }: { course: CourseDetail; places: CourseEnrolment | null }) {
+  const course: CourseDetail = places
+    ? {
+        ...read,
+        enrolment: places.enrolment,
+        batches: read.batches.map((batch) => ({
+          ...batch,
+          enrolment: places.batches.find(({ id }) => id === batch.id)?.enrolment ?? batch.enrolment,
+        })),
+      }
+    : read;
+  const placesLeft = new Map(places?.batches.map(({ id, placesLeft }) => [id, placesLeft]));
+  return (
+    <CourseContent
+      course={course}
+      placesLeft={placesLeft}
+      actions={
+        <>
+          <AddToCart course={course} placesLeft={placesLeft} />
+          <WaitlistButton course={course} />
+        </>
+      }
+    />
+  );
+}
+
 type CourseContentProps = {
   course: CourseDetail;
+  /** By batch. Left out where nobody can buy. */
+  placesLeft?: ReadonlyMap<string, number>;
   /** What the visitor can do. Left out in a preview, where nothing can be saved. */
   actions?: ReactNode;
 };
 
 /** Everything a course says about itself. Staff see the same in a preview. */
-export function CourseContent({ course, actions }: CourseContentProps) {
+export function CourseContent({ course, placesLeft, actions }: CourseContentProps) {
   const t = useTranslations("coursePage");
   const c = useTranslations("course");
   const locale = useLocale();
@@ -195,7 +231,7 @@ export function CourseContent({ course, actions }: CourseContentProps) {
           <Part title={t("batches")}>
             <div className={styles.batches}>
               {course.batches.map((batch) => (
-                <BatchFacts key={batch.id} batch={batch} />
+                <BatchFacts key={batch.id} batch={batch} placesLeft={placesLeft?.get(batch.id)} />
               ))}
             </div>
           </Part>
@@ -226,7 +262,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function BatchFacts({ batch }: { batch: Batch }) {
+function BatchFacts({ batch, placesLeft }: { batch: Batch; placesLeft: number | undefined }) {
   const t = useTranslations("batch");
   const c = useTranslations("course");
   const locale = useLocale();
@@ -240,9 +276,14 @@ function BatchFacts({ batch }: { batch: Batch }) {
       <p className={styles.note}>
         {batch.enrolment === "closed" ? c("enrolment.closed") : t("closes", { date: shownMoment(locale, batch.enrolmentClosesAt) })} ·{" "}
         {t("places", { count: batch.places })}
+        {placesLeft !== undefined && batch.enrolment !== "closed" && <PlacesLeft count={placesLeft} />}
       </p>
     </div>
   );
+}
+
+function PlacesLeft({ count }: { count: number }) {
+  return ` · ${useTranslations("buying")("placesLeft", { count })}`;
 }
 
 /** Shown only once an academic reviewer has approved the levels. */

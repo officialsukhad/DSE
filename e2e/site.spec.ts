@@ -49,6 +49,8 @@ test("with nothing published, the home page has no empty parts and no link leads
     await page.goto(`/en/${address}`);
     await expect(page.getByText(empty!)).toBeVisible();
   }
+  await page.goto("/en/help");
+  await expect(page.getByRole("link", { name: s.askSupportLink })).toHaveAttribute("href", "/en/student/tickets");
   await page.goto("/en/about");
   await expect(heading(page)).toHaveText(en.error.notFound.title);
   expect((await page.goto("/en/policies/nothing"))?.status()).toBe(404);

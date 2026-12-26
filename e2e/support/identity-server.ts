@@ -96,10 +96,15 @@ const siteContent = [
   "batch.manage",
   "review.moderate",
 ] as const satisfies Permission[];
+const money = ["payment.view", "refund.approve"] as const satisfies Permission[];
+const tickets = ["ticket.view", "ticket.reply"] as const satisfies Permission[];
 const permissionsOf: Partial<Record<SignedInWorkspace, readonly Permission[]>> = {
   tutor: ["course.create", "course.edit", "course.submit"],
-  admin: ["role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", ...siteContent],
+  admin: ["role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", "coupon.manage", ...siteContent, ...money, ...tickets],
   content: siteContent,
+  finance: money,
+  marketing: ["coupon.manage"],
+  support: tickets,
 };
 
 export class Refusal extends Error {

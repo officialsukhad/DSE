@@ -68,7 +68,8 @@ textarea.box {
   box-shadow: inset 0 0 0 1px var(--color-danger);
 }
 
-.field[data-disabled] {
+/* The help text stays readable, because it can say why the field is off. */
+.field[data-disabled] > :not(.help, .error) {
   opacity: 0.5;
 }
 
