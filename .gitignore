@@ -10,9 +10,10 @@ coverage/
 playwright-report/
 test-results/
 
-# Settings and secrets. Only the blank example is tracked.
+# Settings and secrets. Only the blank examples are tracked.
 .env*
 !.env.example
+!.env.database.example
 *.pem
 
 # Local tools

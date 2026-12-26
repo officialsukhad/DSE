@@ -1,0 +1,17 @@
+# A local Postgres for development. It holds made-up data only and accepts connections from this computer only.
+services:
+  database:
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_PASSWORD: local-only-admin
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username", "postgres"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  database:

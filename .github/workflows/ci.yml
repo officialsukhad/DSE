@@ -48,6 +48,37 @@ jobs:
       - name: Check that no tracked file changed
         run: git diff --exit-code
 
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest # Windows runners cannot run the Postgres container.
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
+        env:
+          POSTGRES_PASSWORD: made-up-admin
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 15
+    env:
+      # Made-up logins for a database that disappears with this job.
+      ADMIN_DATABASE_URL: postgres://postgres:made-up-admin@localhost:5432/postgres
+      MIGRATION_DATABASE_URL: postgres://dse_migrator:made-up-migrator@localhost:5432/dse
+      DATABASE_URL: postgres://dse_request:made-up-request@localhost:5432/dse
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run db:bootstrap
+      - run: pnpm run db:rehearse
+      - run: pnpm run db:migrate
+      - run: pnpm run test:integration
+
   security:
     name: Dependencies and secrets
     runs-on: ubuntu-latest

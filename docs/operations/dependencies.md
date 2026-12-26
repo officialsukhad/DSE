@@ -11,7 +11,8 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Framework | next 16.5.3, react 19.3.1, server-only 0.0.1 | Installed |
 | Language | typescript 6.0.3 | Installed. Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
 | Identity | better-auth 1.7.32, @node-rs/argon2 2.2.2 | Accepts custom hash and verify functions |
-| Database | pg 8.23.1, kysely 0.29.10 | Typed SQL. Migrations stay as plain SQL files. |
+| Database | pg 8.23.1, kysely 0.29.10 | pg is installed, with its types. Kysely, for typed SQL, joins with the first table in S02. Migrations stay as plain SQL files. |
+| Local database | Postgres 17.12 | The major version Supabase offers. `compose.yaml` and CI pin the same image. |
 | Lint | eslint 10.17.0, eslint-config-next 16.5.3 | Installed. ESLint 9 reached end of life in August 2026. Three plugins do not declare ESLint 10 yet, so `pnpm-workspace.yaml` allows them by name. |
 | Validation | zod 4.6.7 | Installed. Source of the contract types |
 | Cache and jobs | @upstash/redis 1.41.1, @upstash/ratelimit 2.2.4, @upstash/qstash 2.13.0 |  |

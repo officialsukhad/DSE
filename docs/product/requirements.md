@@ -132,10 +132,10 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E24 | Circuit breakers | No server | S04 | Partner | S03 | Controlled provider outage | None | Unstarted |
 | E25 | Idempotency keys | No server | S04 | Partner | S03 | Concurrent retries count once | None | Unstarted |
 | E26 | Backups of database and files | No server | S05 | Partner | S04 | Restore drill in S15 | None | Unstarted |
-| E27 | Structured logs | No server | S01 | Partner | S00 | Trace a failure with no personal data | None | Unstarted |
+| E27 | Structured logs | No server | S01 | Partner | S00 | Trace a failure with no personal data | `docs/handoffs/S01.4.md` | In progress |
 | E28 | OpenTelemetry | No server | S01 | Partner | S00 | One trace from checkout to receipt | None | Unstarted |
-| E29 | Timeouts | No server | S01 | Partner | S00 | Slow calls end predictably | None | Unstarted |
-| E30 | Integration tests | No server | S01 | Partner | S00 | Real disposable Postgres in CI | None | Unstarted |
+| E29 | Timeouts | No server | S01 | Partner | S00 | Slow calls end predictably | `docs/handoffs/S01.4.md` | In progress |
+| E30 | Integration tests | No server | S01 | Partner | S00 | Real disposable Postgres in CI | `docs/handoffs/S01.4.md` | In progress |
 | E31 | Automated rollback | No server | S15 | Partner | S01 to S14 | One rollback, no loop | None | Unstarted |
 | E32 | p95 latency monitoring | No server | S01 basic, S15 alerts | Partner | S00 | Alert drill | None | Unstarted |
 
