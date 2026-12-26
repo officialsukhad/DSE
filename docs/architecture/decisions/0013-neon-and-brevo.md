@@ -59,7 +59,7 @@ Before sign-in opens, Eshan does these in Brevo:
 The server's side:
 
 - `POST https://api.brevo.com/v3/smtp/email`, [with the key in the `api-key` header](https://developers.brevo.com/docs/send-a-transactional-email).
-- Our own daily total stays below 300. Over that, Brevo holds emails and tries again later, but our codes last 10 minutes.
+- Our own total for any 24 hours stays below 300. Over that, Brevo holds emails and tries again later, but our codes last 10 minutes.
 - Send our own text in both languages, not a Brevo template, so the wording is reviewed with the code.
 - Before opening, send a code to Gmail, Outlook, Yahoo and iCloud addresses.
 
