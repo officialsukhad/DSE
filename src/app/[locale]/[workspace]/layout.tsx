@@ -28,6 +28,11 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
   const { workspace: names, workspacePage } = messages;
   // Only these have pages where staff write and publish.
   const isPublishing = workspace === "tutor" || workspace === "admin" || workspace === "content";
+  const { buying, coupons, orders, review, staffOrders, staffRefunds, staffTickets, tickets } = messages;
+  const { cart, myCourses, notifications, payment, refund } = messages;
+  const isFinance = workspace === "finance" || workspace === "admin";
+  const isMarketing = workspace === "marketing" || workspace === "admin";
+  const isSupport = workspace === "support" || workspace === "admin";
   const { batch, content, courseEditor, publishing, reviews, site, subjects } = messages;
   return (
     <NextIntlClientProvider
@@ -35,6 +40,10 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
       messages={{
         ...{ a11y, account, action, course, coursePage, error, form, identity, staff, state, wishlist },
         ...(isPublishing && { batch, content, courseEditor, publishing, reviews, site, subjects }),
+        ...(workspace === "student" && { buying, cart, myCourses, notifications, orders, payment, refund, tickets }),
+        ...(isFinance && { buying, orders, refund, review, staffOrders, staffRefunds }),
+        ...(isMarketing && { buying, coupons, publishing, staffOrders }),
+        ...(isSupport && { buying, orders, staffOrders, staffTickets, tickets }),
         workspace: names,
         workspacePage,
       }}

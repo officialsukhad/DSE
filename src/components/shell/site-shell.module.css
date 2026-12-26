@@ -150,6 +150,21 @@
   }
 }
 
+/* A printed page is only its content. */
+@media print {
+  .skip,
+  .strip,
+  .bar,
+  .footer {
+    display: none;
+  }
+
+  .main {
+    width: auto;
+    margin: 0;
+  }
+}
+
 /* Room for the search beside the menu, logo and account on the smallest phones. */
 @media (max-width: 26rem) {
   .bar {

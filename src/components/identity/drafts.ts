@@ -73,6 +73,8 @@ export const subjectDraft = createStore({
 });
 /** What someone is deciding about a course or an item: publishing it at a time, or giving a reason. */
 export const decisionDraft = createStore({ on: "", action: "", note: "", isLater: false, time: "" });
+/** What is typed in the forms about orders, refunds, coupons and tickets, by form. */
+export const formDrafts = createStore<Readonly<Record<string, unknown>>>({});
 /** Which part of the account or staff pages is being changed. */
 export const openEditor = createStore<string | null>(null);
 
@@ -87,6 +89,7 @@ const drafts = [
   newCourseDraft,
   subjectDraft,
   decisionDraft,
+  formDrafts,
   openEditor,
 ];
 

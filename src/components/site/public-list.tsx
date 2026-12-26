@@ -16,10 +16,12 @@ type PublicListPageProps<Item> = {
   emptyTitle: string;
   list: ReturnType<typeof usePublicList<Item>>;
   children: (items: readonly Item[]) => ReactNode;
+  /** Shown under the list, whatever became of the list. */
+  after?: ReactNode;
 };
 
 /** A page that is one list, with its heading, its states and the way to see more. */
-export function PublicListPage<Item>({ title, intro, emptyTitle, list, children }: PublicListPageProps<Item>) {
+export function PublicListPage<Item>({ title, intro, emptyTitle, list, children, after }: PublicListPageProps<Item>) {
   const t = useTranslations();
   const { items, failure, isLoading, retry, hasMore, isAdding, showMore, moreFailure } = list;
   usePlaceInList(items !== null);
@@ -61,6 +63,7 @@ export function PublicListPage<Item>({ title, intro, emptyTitle, list, children 
           </Button>
         </div>
       )}
+      {after}
     </div>
   );
 }

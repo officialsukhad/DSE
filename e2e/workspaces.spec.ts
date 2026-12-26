@@ -53,7 +53,24 @@ const passwordField = (page: Page | Locator, name: string) => page.getByLabel(na
 /** What each menu lists after the overview, in its order. */
 const staffPages: Partial<Record<SignedInWorkspace, (keyof typeof en.nav)[]>> = {
   tutor: ["courseBuilder"],
-  admin: ["tutors", "staff", "courses", "categories", "courseApprovals", "upcomingBatches", "studentReviews", "website"],
+  admin: [
+    "tutors",
+    "staff",
+    "courses",
+    "categories",
+    "courseApprovals",
+    "orders",
+    "payments",
+    "refunds",
+    "coupons",
+    "supportTickets",
+    "upcomingBatches",
+    "studentReviews",
+    "website",
+  ],
+  finance: ["payments", "orders", "refunds"],
+  marketing: ["coupons"],
+  support: ["supportTickets"],
   content: ["website", "insights", "faqs", "upcomingBatches", "studentReviews"],
 };
 
@@ -67,7 +84,7 @@ for (const workspace of signedInWorkspaces) {
     const links = menu(page, workspace).getByRole("link");
     await expect(links).toHaveText(
       workspace === "student"
-        ? [en.nav.home, en.nav.exploreCourses, en.nav.helpCentre]
+        ? [en.nav.home, en.nav.myCourses, en.nav.exploreCourses, en.nav.purchases, en.nav.notifications, en.nav.helpCentre]
         : [en.nav.overview, ...(staffPages[workspace] ?? []).map((page) => en.nav[page])],
     );
     await expect(button(page, en.workspacePage.switch)).toHaveCount(0);

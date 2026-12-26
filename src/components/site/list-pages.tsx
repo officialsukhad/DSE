@@ -51,8 +51,17 @@ export function HelpPage() {
   const t = useTranslations("site");
   const locale = useLocale();
   const list = usePublicList(withQuery("/faqs", { locale, limit: "100" }), faqsResponseSchema);
+  const askSupport = (
+    <section className={styles.faqs}>
+      <h2>{t("askSupport")}</h2>
+      <p>{t("askSupportNote")}</p>
+      <p>
+        <Link href={linkedPagePath(locale, "tickets")}>{t("askSupportLink")}</Link>
+      </p>
+    </section>
+  );
   return (
-    <PublicListPage title={t("helpTitle")} intro={t("helpIntro")} emptyTitle={t("noFaqs")} list={list}>
+    <PublicListPage title={t("helpTitle")} intro={t("helpIntro")} emptyTitle={t("noFaqs")} list={list} after={askSupport}>
       {(faqs) => (
         <div className={styles.page}>
           {faqTopics
