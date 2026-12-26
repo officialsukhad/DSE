@@ -33,7 +33,7 @@ No provider account has been seen or verified. Request the slow ones early.
 | --- | --- | --- | --- |
 | Vercel | S01 | Pro team, both developers as members | Low |
 | Supabase | S01 for staging | Separate staging and production projects | Low. Daily backups cover the database only, so files need their own backup. |
-| Upstash | S03 | Separate Redis and queue per environment | Low |
+| Upstash | S02 staging, for attempt limits | Separate Redis and queue per environment | Low |
 | SMS and mail | S02 staging | Sender registration and test recipients | Medium |
 | Payments | S04 | Merchant account, HKD methods, sandbox keys | High. Start now. |
 | Bunny Stream | S05 | Test library with signed playback | Low |
@@ -53,7 +53,6 @@ S00 to S05 must run in sequence, because each stage supplies the access rules fo
 | File intake with quarantine and scanning | S05 | S07, S09, S10 |
 | Question versions and batch importer | S06 | S10 |
 | Moderation queue and reporting | S09 | S11 chat |
-| Guardian links and scopes | S02 rules, S08 screens | S07 report copies, S11 attendance |
 | Course revision identifiers | S03 | S14 import mapping |
 
 S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring its rehearsal forward if existing Shopify learners must join the pilot.

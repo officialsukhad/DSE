@@ -1,10 +1,12 @@
 # S02 web proposal: accounts and sign-in
 
-Status: proposed by Eshan Jain and answered by Sukhad Sahay on 26 December 2026. It is agreed once Sukhad approves the pull request. Nothing here is built.
+Status: proposed by Eshan Jain and agreed by Sukhad Sahay on 26 December 2026 in pull request 17. The staff access and parent contact sections, and the removal of guardian links, came later that day and are agreed once Sukhad approves the pull request that adds them. Nothing here is built.
 
 This is the web side of the S02 contract: the order of sign-in, pages, requests, wording and states. Sukhad turns it into schemas in `src/contracts/` in S02.0b. Table and function design is Sukhad's.
 
-Covers D01 and P30a, and the web side of E14, E16, E18 and E19. The [S01 proposal](s01-web-proposal.md) still applies, including its error format, addresses and page states.
+The client's decisions of 26 December 2026 apply: there is no parent side, everyone who registers is a Student, and staff join only by invitation or grant. The student's account holds a parent's name and phone for support calls. See decisions 18 to 24 in [decisions.md](../operations/decisions.md).
+
+Covers D01, P28a and P30a, and the web side of E14, E16, E18 and E19. The [S01 proposal](s01-web-proposal.md) still applies, including its error format, addresses and page states.
 
 ## Slices
 
@@ -16,8 +18,8 @@ Covers D01 and P30a, and the web side of E14, E16, E18 and E19. The [S01 proposa
 | S02.2 Register, sign in, sign out, complete profile | Eshan | S02.0b to build, S02.1 to finish |
 | S02.3 Recovery, contact changes, devices, limits, staff second step | Sukhad | S02.1 |
 | S02.4 Recovery, account and device pages, staff second step pages | Eshan | S02.2, and S02.3 to finish |
-| S02.5 Roles, guardian links, audit | Sukhad | S02.3 |
-| S02.6 Workspace menus, switching and refusals | Eshan | S02.4, and S02.5 to finish |
+| S02.5 Roles, staff invitations, audit | Sukhad | S02.3 |
+| S02.6 Workspace menus, switching, refusals and the staff access page | Eshan | S02.4, and S02.5 to finish |
 | S02.7 Whole-stage tests and hosted checks | Both | All of the above, and the hosting accounts |
 
 ## Sukhad's answers
@@ -32,15 +34,16 @@ Covers D01 and P30a, and the web side of E14, E16, E18 and E19. The [S01 proposa
 | 6 | How do browser tests read a simulated code? | From a test-only outbox outside the built app. No request ever returns a code. |
 | 7 | How do server-rendered pages get the viewer? | They call one function in `src/server/`, which applies the same rules as the requests. |
 
-## Defaults until the client decides
+## Defaults
+
+These apply until the client decides otherwise. Typing name and phone at every sign-in is already decided.
 
 | Subject | Default |
 | --- | --- |
 | Sign-in name | Email and password. A phone cannot be the sign-in name, because families may share one. |
 | Returning people | Type first name, last name and phone at every sign-in |
 | Staff second step | An authenticator app, with one-time backup codes |
-| New accounts | Get the Student workspace only. Registration never asks for a role. Staff workspaces come from a grant, and Parent from a guardian link. |
-| Terms, privacy and learners under 18 | Wording is marked as a draft. Registration stays closed in production until the client approves the text and the rules for minors. |
+| Terms, privacy and learners under 18 | Wording is marked as a draft. Learners under 18 register themselves, with no parent account. Registration stays closed in production until the client approves the text and confirms in writing that this is legal. |
 
 ## Order of sign-in
 
@@ -78,7 +81,7 @@ Each step opens only after the one before it. The server enforces the order.
 
 ### Registration
 
-1. The person gives email, password, names, phone and consent. Marketing consent is separate, optional and off.
+1. The person gives email, password, names, phone and consent. All are kept on their account, and the account is a Student. The page never asks for a role. Marketing consent is separate, optional and off.
 2. The page asks for the code sent by email. This looks the same whether or not the email already has an account.
 3. If it already has one, that owner gets an email saying so, with no code. The page never reveals it.
 4. The right code starts a session. Only the phone code is left, because the terms and details were just given.
@@ -88,7 +91,7 @@ A code confirms only the registration that sent it. Otherwise someone could regi
 
 ### Invited and imported people
 
-They have an account but no password, and have accepted no terms.
+This is the only way in for new staff. They have an account but no password, and have accepted no terms.
 
 1. Their invitation email links to `/recover`. The link holds no code or other secret.
 2. They set a first password as in Recovery below. The emailed code also verifies their email.
@@ -120,8 +123,9 @@ This covers registration, a new registration code, sign-in, recovery, confirming
 | Recover | `/recover` | Signed out | S02.4 |
 | **New:** Account | `/account` | Signed in | S02.4 |
 | **New:** Security and devices | `/account/security` | Signed in | S02.4 |
+| Staff | `/admin/staff` | Super admin | S02.6 |
 
-- The two new pages are needed because Settings is only in the Student and Tutor menus, and everyone needs a device list. They open from the person's own menu in the header, so the 74 menu destinations do not change.
+- The two new pages are needed because Settings is only in the Student and Tutor menus, and everyone needs a device list. They open from the person's own menu in the header, so the menus do not change.
 - They join `linkedPages` in `src/contracts/routes.ts` as `account` and `accountSecurity`, for `signedIn`.
 - A signed-in person who opens `/sign-in`, `/register` or `/recover` goes to their first page.
 - None of these pages is indexed or stored in a shared cache.
@@ -158,7 +162,9 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `POST /account/phone-code/confirm` | Step 6, or changing phone | Challenge, code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/recovery` | Signed out | Email, language | 202 and a code challenge | `RATE_LIMITED`, `FEATURE_UNAVAILABLE` |
 | `POST /auth/recovery/confirm` | Signed out | Challenge, code, new password | 204, and every session ends | `CODE_INVALID`, `VALIDATION_FAILED`, `RATE_LIMITED` |
-| `GET /account` | Signed in | None | Own names, email, phone, consents and second step status | None |
+| `GET /account` | Signed in | None | Own names, email, phone, consents, second step status, and `parentContact` or null | None |
+| `PUT /account/parent-contact` | Student, password confirmed | Parent's name and phone | The saved contact | `VALIDATION_FAILED`, `PASSWORD_REQUIRED`, `ACTION_FORBIDDEN` without the Student workspace |
+| `DELETE /account/parent-contact` | Student, password confirmed | None | 204, even if repeated | `PASSWORD_REQUIRED` |
 | `PUT /account/marketing-consent` | Signed in | On or off | 204 | None |
 | `POST /account/confirm-password` | Signed in | Password | 204, valid for 10 minutes in this session | `SIGN_IN_FAILED`, `RATE_LIMITED` |
 | `PUT /account/password` | Signed in, password confirmed | New password | 204, and every other session ends | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `VALIDATION_FAILED` |
@@ -167,10 +173,14 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `GET /account/devices` | Signed in | Usual list query | List of devices | None |
 | `DELETE /account/devices/{id}` | Signed in | None | 204, even if repeated | `NOT_FOUND` for another person's device |
 | `POST /account/devices/sign-out-others` | Signed in | None | 204 | None |
+| `GET /admin/staff` | `role.grant` | Usual list query | List of staff and open invitations | None |
+| `POST /admin/staff/invitations` | `role.grant`, confirmed | Email, staff workspaces, reason, whether access for an existing account is confirmed | `outcome`: `invited`, `needsConfirmation` with the person's name, or `granted` | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `PROVIDER_UNAVAILABLE` |
+| `DELETE /admin/staff/invitations/{id}` | `role.grant` | None | 204, even if repeated | `NOT_FOUND`, `CONFLICT` if already used |
+| `PUT /admin/staff/{id}/workspaces` | `role.grant`, confirmed | Full list of staff workspaces, which may be empty, the version last read, and a reason | The updated person | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` for oneself or the last Super admin, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
 
 - **Code challenge:** an opaque identifier, a partly hidden destination, seconds until it expires and seconds until another can be sent. For registration and recovery the destination is what the person typed, so it reveals nothing.
 - **Requests that send a message or create an account** need an `Idempotency-Key`, so trying again after a lost connection never sends a second message. To compare a repeated registration, the server must not store the password or a plain hash of it.
-- **Sensitive changes** are a new name, phone, email, password or second step. Sign-in itself counts as confirming the password for 10 minutes. Staff also confirm their second step in that time, or get `SECOND_STEP_REQUIRED`.
+- **Sensitive changes** are a new name, phone, email, password, second step, parent contact or staff access. Sign-in itself counts as confirming the password for 10 minutes. Staff also confirm their second step in that time, or get `SECOND_STEP_REQUIRED`.
 - **`PUT /account/details` is limited** because it says which fields differ. Without a limit, someone with a stolen password could guess the saved phone.
 - **Phone codes** are limited overall as well, so one attacker cannot run up the SMS bill.
 - **A device** shows its browser and system, when it was last used and whether it is this one. It shows no address or location. Signing one out needs no password, because a lost device is urgent.
@@ -226,13 +236,42 @@ The page stays, keeps the text and opens sign-in on top, with every step that ap
 - A workspace the person lacks shows the 403 page, with a link to one they have.
 - A role removed while a page is open is refused on the next request, and the menu is then read again.
 
-## Guardian links
+## Parent contact
 
-S02 has the rules and tests, and S08 has the screens. For S02.0b I propose a link that holds the guardian, one learner, its scopes, an expiry and a removal time. Proposed scopes, from P27: `courses`, `attendance`, `progress`, `assignments`, `examDates` and `approvedFeedback`.
+A student can save one parent's name and phone, so that staff can recognise a parent who contacts support. It is only a detail on the student's account. It gives the parent no account, sign-in, link or message.
 
-- A link comes only from an accepted invitation, never from a matching name, phone or address.
-- The Parent workspace appears while at least one link is active, and goes when none is.
-- Essays, chats and notes have no scope, so they cannot be shared by mistake.
+- **Where:** a section on `/account`, for people with the Student workspace. The student dashboard shows it too, once S05 builds that page.
+- **Fields:** one name field, and a phone in the same format as the student's own. The page says what the contact is for and who sees it.
+- **Rules agreed with Eshan:** it is optional, it is not asked for at registration or sign-in, and its phone is not checked by a code. It may be the same as the student's own phone.
+- **Changing it** needs the password, and the student is told by email. Otherwise someone using an unlocked device could name themselves as the parent.
+- **The server keeps when it last changed**, so that staff notice a contact changed just before a call.
+- **Staff view:** built with support tickets in S04, not in S02. Support sees it only within an assigned case, and each view is recorded in the audit log. A matching name and number is weak proof, so the safeguards below apply.
+
+Safeguards against someone pretending to be a parent:
+
+- **Staff call back the saved number.** They never rely on the number that called, or on a new one the caller gives.
+- **A new or changed contact cannot be used for 7 days.** Until then the student must contact support from their own account. The email about the change says how to report it.
+- **A parent's call changes nothing on the account.** Only the signed-in student can change the email, phone, password or parent contact, or ask for a refund.
+- **Refunds go back to the original payment method only**, never to an account a caller names.
+- **The student is told by email** each time staff discuss their account with the parent contact.
+- **Staff never ask for a password or a code**, and the page says so.
+
+## Staff access
+
+Nobody becomes staff by registering. A Super admin gives access from the Super admin dashboard, on the Staff page, `/admin/staff`.
+
+- **Invite:** the Super admin enters an email and picks one or more staff workspaces. The person joins as described in "Invited and imported people". An invitation is used when they set their first password. An unused one ends after 7 days and can be withdrawn.
+- **Give access:** the same form works for someone who already has an account with a verified email. Nothing is given at first. The page shows their name and asks the Super admin to confirm. They are then told by email, and use the access from their next sign-in, when the second step also starts.
+- **An unverified email never gets access.** If someone has only started registering with it, that registration and its password are discarded, and the person is invited as new. Otherwise anyone could register a future colleague's email and wait for the access.
+- **After an invitation ends or is withdrawn**, nothing is left of it. Recovery treats the email as unknown, and never gives the staff workspaces. The person can still register as a Student.
+- **If the person registers while an invitation is open**, they become a Student and the invitation ends. The Super admin can then give access as above.
+- **Change or remove:** covers staff workspaces only, so it never touches a Student workspace. It takes effect on the person's next request, in every session.
+- An invited person gets only the staff workspaces chosen, not the Student workspace. Someone who was already a student keeps their Student workspace.
+- Every change needs `role.grant`, the password and second step, and a reason. Withdrawing an invitation is the exception: it needs only `role.grant`, so that a mistake can be undone quickly. All of them are recorded in the audit log.
+- Super admins cannot change their own access, and the last one cannot be removed. Two who remove each other at the same moment must not leave none.
+- The first Super admin is created by a server command that Sukhad runs. No page can do it.
+
+The rest of staff administration, such as capacity, pay and bulk changes, stays in S13.
 
 ## Browser tests Eshan writes
 
@@ -241,11 +280,11 @@ Each runs in English and Traditional Chinese, by keyboard and at 320 px where it
 | Slice | Tests |
 | --- | --- |
 | S02.2 | Register, sign in and sign out in a second browser. Single name, Chinese name and shared phone. An incomplete profile refused by address and by direct request. A known and an unknown email look the same, including after five wrong codes. A new registration code. An outside `next` is ignored. |
-| S02.4 | An invited person sets a first password and accepts terms. Staff cannot set up a second step without the emailed code. Recovery ends other sessions. A lost device is signed out from another browser. Wrong, expired and reused codes. A sensitive change asks for the password. |
-| S02.6 | Each role sees its own menu. A wrong workspace is refused. Two workspaces switch. A removed role and an ended session while typing. |
+| S02.4 | An invited person sets a first password and accepts terms. Staff cannot set up a second step without the emailed code. Recovery ends other sessions. A lost device is signed out from another browser. Wrong, expired and reused codes. A sensitive change asks for the password. A student saves, changes and removes a parent contact, and another student cannot read it. |
+| S02.6 | Each role sees its own menu. A wrong workspace is refused. Two workspaces switch. A removed role and an ended session while typing. Registering never gives a staff workspace. A Super admin invites, changes and removes a member of staff, and nobody else can, by page or by direct request. Access for an existing account waits for confirmation. An unfinished registration never receives it. Recovery after a withdrawn invitation gives nothing. |
 
 A page slice merges only after these pass against the real server, not only against test data.
 
 ## Not covered
 
-Table design, provider choice, notification preferences, staff administration screens, and the approved text of terms and privacy.
+Table design, provider choice, notification preferences, the rest of staff administration, and the approved text of terms and privacy.

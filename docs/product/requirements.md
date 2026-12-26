@@ -19,7 +19,7 @@ Source: DSC-02 section C. The stage is when the screens finish; access rules sta
 | R05 | Finance | Partial | S13 | Partner rules, Eshan screens | S04, S09 | No access to academic drafts | None | Unstarted |
 | R06 | Marketing | Working | S13 | Partner rules, Eshan screens | S04, S09 | No access to learner answers | None | Unstarted |
 | R07 | Customer support | Partial | S09 | Partner rules, Eshan screens | S04, S05 | Cannot change grades or grant refunds | None | Unstarted |
-| R08 | Parent or guardian | Simulated | S08 | Partner rules, Eshan screens | S05, S06 | Revocation applies immediately | None | Unstarted |
+| R08 | Parent or guardian | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
 | R09 | Content manager | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Cannot grant staff roles | None | Unstarted |
 | R10 | Teaching assistant | Partial | S07 | Partner rules, Eshan screens | S05 | Can draft marks but not release them | None | Unstarted |
 
@@ -78,13 +78,14 @@ Source: DSC-02 sections D to H.
 | P25a | AI tutor: hints, sources, languages, practice creation | Simulated | S12 | Partner | S05, S09; AI provider approval | Locked content never appears in an answer | None | Unstarted |
 | P25b | Teaching assistant drafts | Simulated | S12 | Partner | S05, S09; AI provider approval | AI cannot release a grade | None | Unstarted |
 | P25c | Chat launcher and six quick topics | Working | S12 | Eshan | S05, S09 | Hidden in exams; human route always works | None | Unstarted |
-| P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen | None | Unstarted |
+| P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen; staff see the parent contact only within an assigned case | None | Unstarted |
 | P26b | Queues, notes, templates, escalation, satisfaction | Partial | S09 | Partner | S04, S05 | Internal notes never reach the customer | None | Unstarted |
-| P27 | Guardian invitation, scopes, purchases, revocation | Simulated | S08 | Partner | S05, S06 | Two children, one revoked, one unrelated | None | Unstarted |
-| P28 | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
+| P27 | Guardian invitation, scopes, purchases, revocation | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
+| P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | None | Unstarted |
+| P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
 | P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | None | Unstarted |
 | P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
-| P30a | Profile, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session | None | Unstarted |
+| P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | None | Unstarted |
 | P30b | Notifications: basic in S04, preferences and quiet hours later | Partial | S04, finished in S13 | Partner | S03 | One message per event and channel | None | Unstarted |
 | P30c | Data requests, deletion, health, maintenance, policies, feedback | Simulated | S13 | Both | S04, S09; client-approved policies | Client-approved policy text | None | Unstarted |
 
@@ -121,7 +122,7 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | `docs/handoffs/S01.3c.md` | In progress |
 | E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | Implemented |
-| E16 | Role-based access | No server | S02 | Partner | S01 | Ten-role allow and deny matrix | None | Unstarted |
+| E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | None | Unstarted |
 | E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | None | Unstarted |
 | E18 | Rate limits | No server | S02 | Partner | S01; Upstash | Shared counters across instances | None | Unstarted |
 | E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | None | Unstarted |
@@ -171,6 +172,6 @@ Source: DSC-02 section K. Use separate logged-in browsers.
 | W07 | Chat to ticket, reply, reopen | Not run | S12 | Eshan browser test, Partner data evidence | S09 tickets | Success and failure proof in section K | None | Unstarted |
 | W08 | Shopify dry run, fix, import | Not run | S14 | Eshan browser test, Partner data evidence | S04 grants | Success and failure proof in section K | None | Unstarted |
 | W09 | Refund and remaining access | Not run | S04 | Eshan browser test, Partner data evidence | Payment sandbox | Success and failure proof in section K | None | Unstarted |
-| W10 | Zoom class, poll, attendance, replay | Not run | S11 | Eshan browser test, Partner data evidence | S08 parent view, Bunny | Success and failure proof in section K | None | Unstarted |
+| W10 | Zoom class, poll, attendance, replay | Not run | S11 | Eshan browser test, Partner data evidence | Bunny | Success and failure proof in section K | None | Unstarted |
 | W11 | Plan, miss, reschedule | Not run | S08 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | None | Unstarted |
 | W12 | Essay, report, revision | Not run | S07 | Eshan browser test, Partner data evidence | D02 | Success and failure proof in section K | None | Unstarted |

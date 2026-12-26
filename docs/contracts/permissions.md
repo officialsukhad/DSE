@@ -5,7 +5,7 @@ Status: names proposed by Sukhad Sahay in S01.2, agreed when Eshan Jain approves
 - Names are `thing.action`. The typed list is `src/contracts/permissions.ts`.
 - The server checks the permission, never the workspace name.
 - A permission is not enough by itself. The server also checks the record, such as an assigned course or case.
-- Students and parents act on their own or linked records, so they need no permission from this list. The same applies to a tutor viewing their own earnings or assigned students.
+- Students act on their own records, so they need no permission from this list. The same applies to a tutor viewing their own earnings or assigned students.
 - The web app may hide a control the person cannot use. That is convenience, not protection.
 
 | Permission | Allows | Proposed holders |
