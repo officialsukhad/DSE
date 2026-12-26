@@ -10,6 +10,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 | E1 | Video Library and one video (upload, chapters, captions, preview). Digital Notes for tutors (upload, preview, numbered versions). Materials of each lesson in the course builder. A Super admin opens each material before approving. |
 | E2 | Student home, the outline of a course from My Courses, the lesson page and the player (chapters, transcript, speed, large view, keyboard, goes on where it stopped, next lesson). |
 | E3 | The reader: a page at a time, search, zoom, full screen, highlights, notes and bookmarks on a page, the last page, newer versions, download only where the tutor allowed it. |
+| E4 | My Notebook with folders and search, Saved Resources, Digital Notes for students, notes at a moment of a video, and how much was used on the refund page. |
 
 ## Choices to review
 
@@ -25,6 +26,8 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **The reader shows one page at a time.** Searching looks through every page and leaves out spaces, because a PDF breaks lines and words anywhere.
 - **Highlighting without a mouse** works through the search: what it found can be highlighted.
 - **Full screen** is left at once when the session ends, so that signing in again can be seen.
+- **After the access ends** a note shows the student's own words and where it was written, without the quote and without a link.
+- **The refund page** says that the student's browser reports the watching time, so it can be left out.
 
 ## Known limits
 

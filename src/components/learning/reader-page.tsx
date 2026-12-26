@@ -18,9 +18,10 @@ import { FormProblem } from "../identity/form-problem";
 import { useResource, viewerResource } from "../identity/resource";
 import { createStore, useStore } from "../identity/store";
 import { useRequest } from "../identity/use-request";
+import { Bookmark } from "./bookmark";
 import { zoomSteps } from "./document-view";
 import { NoteCard } from "./note-card";
-import { NoteForm, notePath, type NoteStart } from "./note-form";
+import { NoteForm, type NoteStart } from "./note-form";
 import noteStyles from "./notes.module.css";
 import { areasIn, findOnPage, findWords, type Area } from "./page-text";
 import { contentPath, usePdf, type PDFDocumentProxy } from "./pdf";
@@ -228,7 +229,15 @@ function Reader({ document: { id, number, fileId, canDownload, lastPage, pages }
           <Button variant="outline" isDisabled={zoom === zoomSteps.length - 1} onPress={() => zoomChoice.set(zoom + 1)}>
             {all("pdf.zoomIn")}
           </Button>
-          <Bookmark key={`bookmark ${page}`} page={page} place={place} bookmark={bookmark} isReady={list.notes !== null} onAdded={list.put} onRemoved={list.remove} />
+          <Bookmark
+            key={`bookmark ${page}`}
+            label={t("bookmark")}
+            place={{ ...place, page, areas: [], quote: null }}
+            bookmark={bookmark}
+            isReady={list.notes !== null}
+            onAdded={list.put}
+            onRemoved={list.remove}
+          />
           {/* Phones that cannot do it do not get the button. */}
           {document.fullscreenEnabled && (
             <Button variant="outline" onPress={() => void (isFull ? document.exitFullscreen() : frame.current?.requestFullscreen())}>
@@ -436,45 +445,6 @@ function PageField({ page, total, onChange }: { page: number; total: number; onC
         {t("go")}
       </Button>
     </form>
-  );
-}
-
-type BookmarkProps = {
-  page: number;
-  place: { kind: "document"; documentId: string; number: number };
-  bookmark: Note | undefined;
-  isReady: boolean;
-  onAdded: (note: Note) => void;
-  onRemoved: (id: string) => void;
-};
-
-function Bookmark({ page, place, bookmark, isReady, onAdded, onRemoved }: BookmarkProps) {
-  const t = useTranslations("reader");
-  const locale = useLocale();
-  const { send, isPending, failure, waitSeconds } = useRequest();
-  const [id] = useState(() => crypto.randomUUID());
-  const change = async () => {
-    if (bookmark) {
-      const result = await send({ method: "DELETE", path: notePath(bookmark.id) });
-      if (result?.ok) onRemoved(bookmark.id);
-      return;
-    }
-    const result = await send({
-      method: "POST",
-      path: withQuery("/notes", { locale }),
-      body: { id, kind: "bookmark", text: null, colour: "yellow", folderId: null, place: { ...place, page, areas: [], quote: null } },
-      reply: noteSchema,
-      isKeyed: true,
-    });
-    if (result?.ok) onAdded(result.data);
-  };
-  return (
-    <>
-      <Button variant="outline" aria-pressed={bookmark !== undefined} isBusy={isPending} isDisabled={!isReady || waitSeconds > 0} onPress={() => void change()}>
-        {t("bookmark")}
-      </Button>
-      {failure && <FormProblem failure={failure} waitSeconds={waitSeconds} />}
-    </>
   );
 }
 

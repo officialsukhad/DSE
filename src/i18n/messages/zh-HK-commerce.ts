@@ -384,6 +384,17 @@ export const commerce: Pick<
     done: { giveAccess: "已開通課程。", payBack: "已開始退款，須由第二人批准。" },
   },
   staffRefunds: {
+    usage: {
+      title: "使用情況",
+      watched: "已觀看影片的 {percent}%",
+      noVideo: "此課程沒有影片。",
+      lessons: "已開啟 {opened} 課，共 {count} 課",
+      other: "已開啟筆記：{documents}。已開始測驗：{tests}。已提交寫作練習：{works}。",
+      last: "最後使用時間：{time}",
+      never: "尚未使用",
+      honest: "觀看時間由學生的瀏覽器回報，因此可能有所遺漏。課堂、筆記、測驗和寫作練習則由伺服器計算。",
+      failed: "未能載入使用情況。",
+    },
     title: "訂單 {number} 的退款",
     start: "開始退款",
     startIntro: "這會當作第一次批准，之後必須由第二人批准。",

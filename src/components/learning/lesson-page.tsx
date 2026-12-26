@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { studentLessonSchema, type StudentLesson } from "../../contracts/learning";
 import { linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
@@ -14,10 +14,13 @@ import { Said, Section, StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { FormProblem } from "../identity/form-problem";
 import { useRequest } from "../identity/use-request";
+import { Bookmark } from "./bookmark";
 import styles from "./learning.module.css";
+import { LessonNotes } from "./lesson-notes";
 import { LessonVideo } from "./lesson-video";
 import { studentCoursePath } from "./student-course-page";
 import { StudentFrame } from "./student-frame";
+import { useNotes } from "./use-notes";
 
 type LessonPageProps = { courseId: string; lessonId: string };
 
@@ -57,6 +60,8 @@ function Lesson({ path, lesson, onChanged }: LessonProps) {
   const at = Number(useSearchParams().get("at"));
   const { courseId, video, documents, tests, tasks, previous, next } = lesson;
   const lessonPath = (lessonId: string) => linkedPagePath(locale, "lesson", { courseId, lessonId });
+  const list = useNotes(withQuery("/notes", { locale, lessonId: lesson.id }));
+  const place = { kind: "lesson" as const, courseId, lessonId: lesson.id, videoId: video?.id ?? null, atSeconds: null };
   const isEmpty = !video && documents.length + tests.length + tasks.length === 0;
   return (
     <>
@@ -66,6 +71,7 @@ function Lesson({ path, lesson, onChanged }: LessonProps) {
           video={video}
           next={next && { href: lessonPath(next.id), title: next.title }}
           startAt={Number.isInteger(at) && at > 0 && at < video.durationSeconds ? at : null}
+          notes={{ list, place }}
           onProgress={({ watchedPercent, state }) => onChanged({ ...lesson, state, video: { ...video, watchedPercent } })}
         />
       )}
@@ -116,7 +122,21 @@ function Lesson({ path, lesson, onChanged }: LessonProps) {
           </Section>
         )}
       </div>
-      <Done path={path} lesson={lesson} onChanged={onChanged} />
+      {!video && (
+        <Section title={t("myNotes")}>
+          <LessonNotes list={list} place={place} />
+        </Section>
+      )}
+      <Done path={path} lesson={lesson} onChanged={onChanged}>
+        <Bookmark
+          label={t("save")}
+          place={place}
+          bookmark={list.notes?.find(({ kind }) => kind === "bookmark")}
+          isReady={list.notes !== null}
+          onAdded={list.put}
+          onRemoved={list.remove}
+        />
+      </Done>
       <nav aria-label={t("otherLessons")} className={styles.between}>
         {previous && (
           <Link href={lessonPath(previous.id)}>
@@ -135,7 +155,7 @@ function Lesson({ path, lesson, onChanged }: LessonProps) {
   );
 }
 
-function Done({ path, lesson, onChanged }: LessonProps) {
+function Done({ path, lesson, onChanged, children }: LessonProps & { children: ReactNode }) {
   const t = useTranslations("study");
   const { send, isPending, failure, waitSeconds } = useRequest();
   const [said, setSaid] = useState("");
@@ -155,6 +175,7 @@ function Done({ path, lesson, onChanged }: LessonProps) {
         <Button variant="outline" isBusy={isPending} isDisabled={waitSeconds > 0} onPress={() => void change()}>
           {t(isDone ? "markNotDone" : "markDone")}
         </Button>
+        {children}
         <Said>{said}</Said>
       </div>
     </div>

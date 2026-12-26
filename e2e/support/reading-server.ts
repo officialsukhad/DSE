@@ -11,11 +11,13 @@ import {
   noteSchema,
   notesQuerySchema,
   notesResponseSchema,
+  refundUsageSchema,
   saveFolderRequestSchema,
   saveNoteRequestSchema,
   studentDocumentSchema,
   studentDocumentSummarySchema,
   type Note,
+  type RefundUsage,
   type StudentDocument,
 } from "../../src/contracts/learning";
 import type { Locale } from "../../src/i18n/locales";
@@ -28,6 +30,7 @@ import { ok, read } from "./site-server";
 /** The notes of a course that the student reads, and what the student writes. */
 export class ReadingServer extends LessonsServer {
   notes: Note[] = [];
+  usage: RefundUsage = examples.exampleUsage;
   folders: { id: string; name: string }[] = [];
   /** What a test changes about the document. */
   documentChange: Partial<StudentDocument> = {};
@@ -39,6 +42,11 @@ export class ReadingServer extends LessonsServer {
     this.addFile(examples.exampleDocument.file!, islandNotes);
     this.addReading();
     this.addNotes();
+    this.on("GET /managed-refunds/*/usage", ({ context, parts: [id] }) => {
+      this.asStaff(context, "refund.approve");
+      if (id !== this.managedRefund.id) throw new Refusal("NOT_FOUND");
+      return ok(refundUsageSchema, this.usage);
+    });
   }
 
   protected override mayRead(context: BrowserContext, fileId: string) {

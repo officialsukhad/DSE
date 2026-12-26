@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 import type { z } from "zod";
 import type { progressResponseSchema, StudentLesson } from "../../contracts/learning";
 import commerce from "../commerce/commerce.module.css";
@@ -13,6 +13,7 @@ import { atSignOut } from "../identity/drafts";
 import { FormProblem } from "../identity/form-problem";
 import { createStore, useStore } from "../identity/store";
 import styles from "./learning.module.css";
+import { LessonNotes } from "./lesson-notes";
 import { Player, type PlayerControls } from "./player";
 import { shownTime } from "./time";
 import { Transcript } from "./transcript";
@@ -24,6 +25,8 @@ const choices = createStore({ speed: 1, isLarge: false });
 atSignOut(choices.reset);
 
 type LessonVideoProps = {
+  /** The student's notes at a moment, for a tab beside the video. */
+  notes: Pick<ComponentProps<typeof LessonNotes>, "list" | "place">;
   path: `/${string}`;
   video: NonNullable<StudentLesson["video"]>;
   next: { href: string; title: string } | null;
@@ -33,7 +36,7 @@ type LessonVideoProps = {
 };
 
 /** The video of a lesson, with its chapters and words. Nothing is asked of the video company before the student presses play. */
-export function LessonVideo({ path, video, next, startAt, onProgress }: LessonVideoProps) {
+export function LessonVideo({ path, video, next, startAt, notes, onProgress }: LessonVideoProps) {
   const t = useTranslations("video");
   const locale = useLocale();
   const { title, durationSeconds, chapters, resumeAt } = video;
@@ -54,6 +57,7 @@ export function LessonVideo({ path, video, next, startAt, onProgress }: LessonVi
     controls.current?.play();
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    if ((event.target as HTMLElement).closest("input, textarea, [role=listbox]")) return;
     if (!playing || event.ctrlKey || event.metaKey || event.altKey) return;
     switch (event.key.toLowerCase()) {
       case "k":
@@ -198,6 +202,7 @@ export function LessonVideo({ path, video, next, startAt, onProgress }: LessonVi
               <Transcript transcripts={playing.playback.transcripts} first={locale} time={time} onSeek={goTo} />
             ),
           },
+          { id: "notes", label: t("notes"), content: <LessonNotes {...notes} now={{ seconds: Math.floor(playing ? time : from), goTo }} /> },
         ]}
       />
     </section>
