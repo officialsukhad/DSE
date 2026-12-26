@@ -1,6 +1,6 @@
 # S02 web proposal: accounts and sign-in
 
-Status: proposed by Eshan Jain and answered by Sukhad Sahay on 26 December 2026. It is agreed once Sukhad approves the pull request. Nothing here is built.
+Status: proposed by Eshan Jain and agreed by Sukhad Sahay on 26 December 2026 in pull request 17. The staff access section, and the removal of guardian links, came later that day and are agreed once Sukhad approves the pull request that adds them. Nothing here is built.
 
 This is the web side of the S02 contract: the order of sign-in, pages, requests, wording and states. Sukhad turns it into schemas in `src/contracts/` in S02.0b. Table and function design is Sukhad's.
 
