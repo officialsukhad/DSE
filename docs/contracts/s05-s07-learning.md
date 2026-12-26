@@ -1,6 +1,6 @@
 # S05 to S07 contract: lessons, tests and marking
 
-Status: proposed by Eshan Jain on 26 December 2026. Agreed when Sukhad Sahay says so in writing. It has no pull request of its own. Both sides start from the commit that adds it, and it reaches `staging` with their pull requests. The way of working is in the [plan](../operations/s05-s07-plan.md).
+Status: proposed by Eshan Jain and agreed with Sukhad Sahay on 26 December 2026 (UTC), with the changes in the commit after `f5ea09c`. It has no pull request of its own. Both sides take the same two commits, and they reach `staging` with their pull requests. The way of working is in the [plan](../operations/s05-s07-plan.md).
 
 It covers P11a, P13a, P13b, P13c, P14, P15a, P15b, P15c, P16, P17, P18, P24, D02, the import part of D03b, U06, W02, W04, W05, W06 and W12. Table and function design is Sukhad's.
 
@@ -34,8 +34,9 @@ The client has not decided whether tutors and assistants answer questions and ma
 The rules of [api-v1.md](api-v1.md) apply, and these:
 
 - **Access is checked on the server at each request**, with `app.has_course_access`. A student opens an item only if their access to its course is active **and** the course version they see names it. Anything else is `NOT_FOUND`.
-- **The version they see** is the published one. For a withdrawn course it is the last published one, because its students keep it. So nothing that was not approved ever reaches a student.
-- **When the access ends**, everything of the course is `NOT_FOUND` at the next request. The student's own words stay, as "Notes" says.
+- **What was started stays open** while that access is active, also when the course no longer names it: an attempt and its result, a task with a draft or a submitted version, and an older version of a document that the student opened before, as long as the course still has that document.
+- **The version they see** is the published one. For a withdrawn course it is the last published one, because its students keep it. So nothing that was not approved ever reaches a student, with one exception: a corrected answer key, as "Question bank and tests" says.
+- **When the access ends**, everything of the course is `NOT_FOUND` at the next request. The student's own words stay, as "Reading and notes" and "Tasks and written work" say.
 - **An item belongs to one course for ever.** That covers videos, documents, tests and tasks. Bank questions belong to their tutor and can be used in any of their courses.
 - **A finished version never changes.** Documents, questions, tests and tasks have one draft and numbered versions. Attempts, submitted work and notes keep the number they were made with.
 - **Learning content never appears in a public reply**, a search, a cache, a log, a trace, an email or a notification. Replies about it carry `Cache-Control: private, no-store`.
@@ -59,6 +60,8 @@ Each is one setting on the server, so that a change is one line.
 | Largest files | In `filePurposes` |
 | Files that were never finished or used | Removed after 7 days, at the next job |
 | Notes, cards, folders | 5,000, 5,000 and 100 for each student |
+| Revision tasks | 1,000 for each student |
+| Submitted versions | 20 for each student and task |
 
 ## Files
 
@@ -67,9 +70,10 @@ Each is one setting on the server, so that a change is one line.
 3. `POST /files/{id}/complete`. The server checks the size, looks at the real content, and checks for harmful files. The state becomes `checking`, then `ready` or `refused`.
 4. The page asks `GET /files/{id}` until it is final, for 2 minutes at most, and then offers to look again.
 
-- **Only a `ready` file can be used**, and only for its purpose. Any other is `VALIDATION_FAILED`.
+- **Only a `ready` file can be used**, only for its purpose, and only by the person who sent it. Any other is `VALIDATION_FAILED`.
 - **`GET /files/{id}/content`** is on our own site and checks access each time. It supports parts of a file (`Range`), sends `nosniff`, and never a storage address. A document's file with `?download=1` needs `canDownload`, otherwise it is `ACTION_FORBIDDEN`. Someone who can read a file on a screen can always copy it, so the page never promises that they cannot.
-- **Who may read it:** its sender; a student whose course, attempt or task shows it now; the course's owner and approver; and in part B the owner and team, for work and questions in their course.
+- **Who may read it:** its sender; a student whose course, attempt or task shows it now; the course's owner and approver; and in part B the owner and team, for work and questions in their course. The same people may read `GET /files/{id}`, so that the approver sees each file's name and type.
+- **A picture in an explanation, a marking scheme or an example answer** opens for a student only after they submitted.
 - **Names** are shown to people but never used as a place in storage.
 - **Storage** is one private bucket, behind one interface. **The local stand-in** is the folder `LOCAL_FILES_DIR`. It refuses to run in production.
 - **The check for harmful files** is a second interface. Its stand-in accepts everything except a file that holds the standard EICAR test text. In production, uploads are `FEATURE_UNAVAILABLE` until both are real.
@@ -80,7 +84,8 @@ Each is one setting on the server, so that a change is one line.
 - **The page uploads straight to the video company**, by the way that `upload` says. Our server never carries a real video.
 - **`ready` comes only from the company**: a signed message, or its answer when our server asks. `GET /videos/{id}` asks at most every 30 seconds while a video is not final. The entrance for its messages is Sukhad's to design. It checks the signature over the raw body first, and has no page.
 - **A video is never replaced in place.** The tutor uploads a new one and puts it in the lesson, so that approval sees it.
-- **Captions** are WebVTT text. The page shows them as the transcript. They work with the player only once the company has them too.
+- **Captions** are WebVTT text. The page shows them as the transcript. The company gets them only when a course version with them is published, at the next job. Until then the player shows the ones before, or none.
+- **The title, chapters and captions are kept with the course version** when it is submitted. The approver and the students see that copy. A later change reaches students with the next approved version, so the tutor submits the course again. `POST /videos/{id}/preview` has the kept captions for the approver, and the current ones for the tutor.
 - **The local stand-in** keeps the uploaded file, calls it ready when asked, and serves it from this site. It refuses to run in production, and its results are never called tests of the real company.
 
 ## What a lesson holds
@@ -88,6 +93,7 @@ Each is one setting on the server, so that a change is one line.
 `materials` in a lesson of the course draft names a video, and numbered versions of documents, tests and tasks.
 
 - **`submit`, `approve` and `publish`** also check that each belongs to this course, is not archived, and is ready or finished. If not, the reply is `VALIDATION_FAILED` on that lesson's `materials`.
+- **Within one course version, an item has one number**, and a document one `canDownload`, in however many lessons it is. Otherwise the reply is `VALIDATION_FAILED` on the `materials` of the lesson that differs.
 - **A course can still be published without materials**, as in S03. The course page counts nothing that is not there.
 - **A change of any material is a change of the course.** The tutor finishes a new version, names it in the lesson and submits the course again. Until it is approved, students keep the old one.
 - **The approver opens each one** with `GET /managed-courses/{id}/materials/{materialId}`, answers included.
@@ -96,15 +102,15 @@ Each is one setting on the server, so that a change is one line.
 
 ## Watching and progress
 
-- **`POST …/playback`** checks access and gives a short-lived player. **`PUT /playbacks/{id}/progress`** checks access again. When it is `NOT_FOUND`, the page stops the video. An address that was already given can still work until it ends. That is a limit of the video company, and the handoff must say so.
+- **`POST …/playback`** checks access and gives a short-lived player. The page asks for it when the student presses play, not when the lesson opens. `replaces` names the playback that it goes on from: that one stops counting at once, and the new one keeps its place in the order. **`PUT /playbacks/{id}/progress`** checks access again. When it is `NOT_FOUND`, the page stops the video. An address that was already given can still work until it ends. That is a limit of the video company, and the handoff must say so.
 - **Watched parts are joined together**, so watching the same minute twice counts once.
-- **The place to resume** belongs to the playback that started last. An older tab or device adds what it watched, but never moves the place.
+- **The place to resume** belongs to the playback that started last, or to the one that replaced it. An older tab or device adds what it watched, but never moves the place.
 - **More watched time than time that has passed, at double speed,** is cut down.
 - **For refunds:** "no more than half of the course watched" uses `watchedPercent` in `GET /managed-refunds/{id}/usage`. The browser reports watching, so someone could hide it. That is why staff also see lessons opened, documents opened and tests started, which the server knows by itself. Nothing is refused or paid back by itself.
 
 ## Reading and notes
 
-- **A note belongs to one version of a document.** After a new version, old notes still open on the old one, and `update` says that there is a newer one. Nobody moves a note by guessing.
+- **A note belongs to one version of a document.** After a new version, a student who opened the old one can still open it, with the notes on it, and `update` says that there is a newer one. Nobody moves a note by guessing.
 - **`documentUpdated`** is sent once for each student and version, when a course version with a newer document is published, to those who opened the old one.
 - **Notes are private.** No staff request returns them.
 - **After the access ends**, `text` stays readable and can be deleted. `quote` is null, and the place does not open.
@@ -115,7 +121,10 @@ Each is one setting on the server, so that a change is one line.
 - **`finish`** needs one complete language in every part, the rights, and right options that exist. In a `number` part, the tolerance is not negative.
 - **A test names numbered questions.** `finish` freezes that list. It needs at least one question, and all of them finished.
 - **A `practice` test** in an active course can be started as a test, and also feeds "Practice", where the student chooses a topic.
-- **`correct`** repairs a wrong answer key. It needs `requireProof` and a reason, and is recorded. Submitted attempts that used the wrong version are marked again by a job. The result shows the marks before, and the student gets `resultCorrected`. Nothing else in the question may change with it: the text, options and marks stay.
+- **A part belongs to one question for ever.** So does its identifier: one that another question has is `ALREADY_USED`. Within a part, and within a task, the identifiers of options and criteria differ.
+- **`correct`** repairs a wrong answer key. It needs `requireProof` and a reason, and is recorded. Submitted attempts that used the wrong version are marked again by a job. The result shows the marks before, and the student gets `resultCorrected`. The explanation may change with it. Nothing else in the question may: the text, options and marks stay.
+- **A correction is the one exception to approval.** From then on, the corrected version is marked and explained with its correction everywhere, also in tests that name the old number and in courses that were approved before. Otherwise students would go on being marked by an answer that is known to be wrong.
+- **A correction also changes the Mistake Book.** It adds a part that is now wrong, and removes one that is now right in every try. If the student wrote a note on a removed one, it is kept in their notebook, with its place as `none`, also when the notebook is full. A revision task about a removed one stays, with `about` as `none`. Only students whose marks changed are told.
 - **Math** is LaTeX inside the text. The page shows it with KaTeX, with trust off, and never puts text into the page as HTML.
 
 ### Importing
@@ -124,25 +133,28 @@ Each is one setting on the server, so that a change is one line.
 - **Values:** `locale` is `en` or `zh-HK`. `type` is `choice`, `number` or `written`. `subject` is a subject's key, `domain` is the topic. `options_json` is `["…"]`. `answer_json` is `{"correct":[1]}` counted from 1, `{"value":"12","tolerance":"0","unit":""}`, or `{"guide":"…"}`. All take `"marks"`, which is 1 if missing. `source_rights` is a value of `rightsKinds`, a colon and a note. `status` is `draft` or `ready`.
 - **Checking saves no question.** `commit` saves all of them or none, and only if nothing was rejected.
 - **The same `external_id` from the same tutor** is a duplicate and is skipped. So the same file twice changes nothing.
+- **Reversing** archives what the import made, except questions that were used or changed since. It frees the `external_id` of those it archived, and of no others.
 - **Cells are only ever text.** One that starts with `=`, `+`, `-` or `@` is a warning, and the error report writes it so that no spreadsheet runs it.
 
 ## Attempts and results
 
 - **Starting** freezes the questions, their order, the marks and the end time. One attempt of a test can be open at a time. A second start is a `CONFLICT`.
-- **The server owns the end.** There is no pause. An attempt whose time has ended is submitted by the next request that touches it, with the answers it has.
+- **The server owns the end.** There is no pause. A test has ended 10 seconds after `endsAt`. Before that, only the student submits it. After that, the next request that touches it submits it, with the answers it has.
 - **An answer has a `revision`.** The page saves after each change, shows "Saved" only after the reply, and keeps trying with the same content after a lost connection. Two tabs with different answers give one `CONFLICT`, and the page shows both.
-- **An answer after the end** is `ACTION_FORBIDDEN`. An answer to an attempt that was submitted is a `CONFLICT`.
+- **An answer after the end** is always `ACTION_FORBIDDEN`. An answer to an attempt that the student submitted before the end is a `CONFLICT`.
+- **The page waits for every save** before it sends `submit`.
 - **`submit` happens once.** A second one gives the same result.
 - **Marking:** `choice` needs exactly the right options. `number` accepts a difference up to the tolerance, counted exactly and never in binary fractions. Nothing gives negative marks.
 - **Written answers** are marked by the student against the scheme (`selfMarks`), counted apart. In part B they wait for staff, and the result is `provisional` until then.
 - **Extra time** of 25% or 50% is the student's own choice, and the result says so. We never ask why, because the reason may be about someone's health.
 - **Before the result**, `GET /attempts/{id}` has no answer in it. After submitting, it is a `CONFLICT` and the page goes to the result.
-- **After the access ends**, the list still shows the marks. The questions do not open.
+- **After the access ends**, the list still shows the marks, with `canOpen` as false. The questions do not open.
+- **Practice, or trying mistakes again, can mix courses.** Such an attempt and its result open only while the student can open the course of every question in it. Otherwise they are `NOT_FOUND`, and `canOpen` is false.
 
 ## Mistakes, revision tasks and flashcards
 
 - **A wrong or missing answer** to a `choice` or `number` part puts it in the Mistake Book when the attempt is submitted, once for each part, with every later try. A right answer later does not remove it. The student resolves it.
-- **Trying again** starts an attempt from the chosen mistakes, on the latest version of each question.
+- **Trying again** starts an attempt from the chosen mistakes, on the version of each question that the student's course names now. If it names none, it is the version they answered.
 - **A revision task** is a line with a date. The study planner in S08 takes them over. This is the task that W06 updates.
 - **A card's box** decides when it comes back (`cardBoxDays`). `again` moves it to box 0, `hard` keeps it, but at least in box 1, `good` moves it up one, and `easy` two. `dueOn` is today in Hong Kong and the days of the new box. A new card is in box 0 and due today.
 
@@ -150,7 +162,10 @@ Each is one setting on the server, so that a change is one line.
 
 - **An `essay` is in the Writing Studio** and an `assignment` under Assignments. The rules are the same.
 - **`dueAt`** is counted from the start of the student's own access. `refuse` makes a late submission `ACTION_FORBIDDEN`. The other two accept it, and `acceptAndMarkLate` sets `isLate`.
-- **`submit`** makes version 1, 2 and so on, with the time from the server. An empty one is `VALIDATION_FAILED`. The draft stays, so the student can improve it. With `self`, they can submit again at any time.
+- **`submit`** makes version 1, 2 and so on, with the time from the server. An empty one is `VALIDATION_FAILED`. The draft stays, so the student can improve it. With `self`, they can submit again when they have changed it.
+- **`canSubmit`** is false when the draft is empty or the same as the newest version, when it is late and the task refuses late work, while the work is being marked, and after 20 versions. The plan does not count for either. Submitting the same draft again makes no new version, and the reply is the task as it is. After 20 versions it is `ACTION_FORBIDDEN`.
+- **After the first submission, a student stays on that version of the task**, with its marking scheme and criteria. Someone who has only a draft gets the version that the course names now.
+- **After the task closed to them**, a student can still read their own text: `GET /written-work` lists it, and `GET /written-work/{taskId}` has the title, the dates, the submitted versions and the draft. It never has the prompt, the marking scheme, a self-check or a file.
 - **The marking scheme and example answer** appear after the first submission, never before.
 - **Words** are counted by the page, for the student only.
 - **No automatic judgement of writing.** The page counts and compares. It never gives a mark or says that the grammar is good.
@@ -203,7 +218,7 @@ Every address starts with `/api/v1`. The usual errors are not repeated. "Course"
 | `GET /learning-options` | None | `learningOptionsSchema` |
 | `POST /files` | `newFileRequestSchema` | 201, `newFileResponseSchema`. `FEATURE_UNAVAILABLE`, `RATE_LIMITED`. A student: `studentWork`, and `doubtPicture` in part B. `course.edit`: the others, except `questionImport`, which needs `bankQuestion.import`. |
 | `POST /files/{id}/complete` | None | `fileSchema`, also when repeated. `CONFLICT` if the bytes are not there. |
-| `GET /files/{id}` | None | `fileSchema` |
+| `GET /files/{id}` | None | `fileSchema`, for whoever may read its content |
 | `GET /files/{id}/content` | `?download=1` | The bytes |
 
 ## A student: lessons and reading
@@ -214,14 +229,15 @@ Every address starts with `/api/v1`. The usual errors are not repeated. "Course"
 | `GET /my-courses/{courseId}?locale=` | None | `studentCourseSchema` | `NOT_FOUND` |
 | `GET /my-courses/{courseId}/lessons/{lessonId}?locale=` | None | `studentLessonSchema` | `NOT_FOUND`, also while access is upcoming |
 | `PUT /my-courses/{courseId}/lessons/{lessonId}/done` | `lessonDoneRequestSchema` | 204 | `NOT_FOUND` |
-| `POST /my-courses/{courseId}/lessons/{lessonId}/playback` | None | 201, `playbackSchema` | `NOT_FOUND`, `CONFLICT` for too many at once, `FEATURE_UNAVAILABLE`, `RATE_LIMITED` |
+| `POST /my-courses/{courseId}/lessons/{lessonId}/playback` | `startPlaybackRequestSchema` | 201, `playbackSchema` | `NOT_FOUND`, `CONFLICT` for too many at once, `FEATURE_UNAVAILABLE`, `RATE_LIMITED` |
 | `PUT /playbacks/{id}/progress` | `progressRequestSchema` | `progressResponseSchema` | `NOT_FOUND` |
 | `GET /documents` | `documentsQuerySchema` | `documentsResponseSchema` | None |
 | `GET /documents/{id}` | `documentQuerySchema` | `studentDocumentSchema` | `NOT_FOUND` |
 | `PUT /documents/{id}/place` | `documentPlaceRequestSchema` | 204 | `NOT_FOUND` |
 | `GET /notes` | `notesQuerySchema` | `notesResponseSchema` | None |
-| `POST /notes?locale=` | `createNoteRequestSchema` | 201, `noteSchema` | `NOT_FOUND` for the place, `ACTION_FORBIDDEN` when full |
-| `PUT /notes/{id}?locale=` | `saveNoteRequestSchema` | `noteSchema` | `NOT_FOUND`, `CONFLICT` |
+| `GET /notes/{id}?locale=` | None | `noteSchema` | `NOT_FOUND` |
+| `POST /notes?locale=` | `createNoteRequestSchema`, 64 KB | 201, `noteSchema` | `NOT_FOUND` for the place, `ACTION_FORBIDDEN` when full |
+| `PUT /notes/{id}?locale=` | `saveNoteRequestSchema`, 64 KB | `noteSchema` | `NOT_FOUND`, `CONFLICT` |
 | `DELETE /notes/{id}` | None | 204, also when repeated | None |
 | `GET /note-folders` | None | `foldersResponseSchema` | None |
 | `PUT /note-folders/{id}` | `saveFolderRequestSchema` | `folderSchema` | `ACTION_FORBIDDEN` when full |
@@ -234,16 +250,16 @@ Every address starts with `/api/v1`. The usual errors are not repeated. "Course"
 | `GET /tests` | `testsQuerySchema` | `testsResponseSchema` | None |
 | `GET /practice-topics?locale=` | None | `practiceTopicsResponseSchema` | None |
 | `GET /attempts` | `attemptsQuerySchema` | `attemptsResponseSchema` | None |
-| `POST /attempts?locale=` | `startAttemptRequestSchema` | 201, `attemptSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` when none are left |
+| `POST /attempts?locale=` | `startAttemptRequestSchema` | 201, `attemptSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` when none are left, `RATE_LIMITED` |
 | `GET /attempts/{id}?locale=` | None | `attemptSchema` | `NOT_FOUND`, `CONFLICT` once submitted |
-| `PUT /attempts/{id}/answers/{partId}` | `saveAnswerRequestSchema` | `savedAnswerSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` after the end |
+| `PUT /attempts/{id}/answers/{partId}` | `saveAnswerRequestSchema`, 128 KB | `savedAnswerSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` after the end |
 | `POST /attempts/{id}/submit?locale=` | None | `resultSchema`, also when repeated | `NOT_FOUND` |
 | `GET /attempts/{id}/result?locale=` | None | `resultSchema` | `NOT_FOUND`, `CONFLICT` while open |
 | `PUT /attempts/{id}/self-marks/{partId}?locale=` | `selfMarkRequestSchema` | `resultSchema` | `NOT_FOUND`, `ACTION_FORBIDDEN` for a part that is not self-marked |
 | `GET /mistakes` | `mistakesQuerySchema` | `mistakesResponseSchema` | None |
 | `PUT /mistakes/{id}?locale=` | `saveMistakeRequestSchema` | `mistakeSchema` | `NOT_FOUND`, `CONFLICT` |
 | `GET /revision-tasks` | `revisionTasksQuerySchema` | `revisionTasksResponseSchema` | None |
-| `POST /revision-tasks` | `createRevisionTaskRequestSchema` | 201, `revisionTaskSchema` | `NOT_FOUND` for what it is about |
+| `POST /revision-tasks` | `createRevisionTaskRequestSchema` | 201, `revisionTaskSchema` | `NOT_FOUND` for what it is about, `ACTION_FORBIDDEN` when full |
 | `PUT /revision-tasks/{id}` | `saveRevisionTaskRequestSchema` | `revisionTaskSchema` | `NOT_FOUND`, `CONFLICT` |
 | `DELETE /revision-tasks/{id}` | None | 204, also when repeated | None |
 | `GET /flashcards` | `flashcardsQuerySchema` | `flashcardsResponseSchema` | None |
@@ -259,8 +275,10 @@ Every address starts with `/api/v1`. The usual errors are not repeated. "Course"
 | `GET /tasks` | `tasksQuerySchema` | `tasksResponseSchema` | None |
 | `GET /tasks/{id}?locale=` | None | `studentTaskSchema` | `NOT_FOUND` |
 | `PUT /tasks/{id}/draft?locale=` | `saveWorkRequestSchema`, 256 KB | `savedWorkSchema` | `NOT_FOUND`, `CONFLICT` |
-| `POST /tasks/{id}/submit?locale=` | `submitWorkRequestSchema` | `studentTaskSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` when late or being marked |
+| `POST /tasks/{id}/submit?locale=` | `submitWorkRequestSchema` | `studentTaskSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` when late, being marked, or after 20 versions |
 | `PUT /tasks/{id}/versions/{number}/self-check?locale=` | `selfCheckRequestSchema` | `studentTaskSchema` | `NOT_FOUND` |
+| `GET /written-work` | `writtenWorksQuerySchema` | `writtenWorksResponseSchema` | None |
+| `GET /written-work/{taskId}?locale=` | None | `writtenWorkSchema` | `NOT_FOUND` |
 
 ## A tutor, for their own courses
 
@@ -271,11 +289,11 @@ Every address starts with `/api/v1`. The usual errors are not repeated. "Course"
 | `GET /videos` | `video.manage` | `courseItemsQuerySchema` | `managedVideosResponseSchema` | `NOT_FOUND` for the course |
 | `POST /videos` | `video.manage` | `createVideoRequestSchema` | 201, `videoUploadResponseSchema` | `NOT_FOUND`, `FEATURE_UNAVAILABLE`, `PROVIDER_UNAVAILABLE` |
 | `GET /videos/{id}` | `video.manage` | None | `managedVideoSchema` | `NOT_FOUND` |
-| `PUT /videos/{id}` | `video.manage` | `saveVideoRequestSchema` | `managedVideoSchema` | `NOT_FOUND`, `CONFLICT` |
+| `PUT /videos/{id}` | `video.manage` | `saveVideoRequestSchema`, 128 KB | `managedVideoSchema` | `NOT_FOUND`, `CONFLICT` |
 | `POST /videos/{id}/upload` | `video.manage` | None | `videoUploadResponseSchema` | `NOT_FOUND`, `CONFLICT` once processing or ready, `PROVIDER_UNAVAILABLE` |
 | `POST /videos/{id}/actions` | `video.manage` | `videoActionRequestSchema` | `managedVideoSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` |
-| `PUT /videos/{id}/captions/{language}` | `video.manage` | `captionsRequestSchema`, 1 MB | `managedVideoSchema` | `NOT_FOUND`, `PROVIDER_UNAVAILABLE` |
-| `DELETE /videos/{id}/captions/{language}` | `video.manage` | None | `managedVideoSchema` | `NOT_FOUND`, `PROVIDER_UNAVAILABLE` |
+| `PUT /videos/{id}/captions/{language}` | `video.manage` | `captionsRequestSchema`, 1 MB | `managedVideoSchema` | `NOT_FOUND` |
+| `DELETE /videos/{id}/captions/{language}` | `video.manage` | None | `managedVideoSchema` | `NOT_FOUND` |
 | `POST /videos/{id}/preview` | `video.manage`, or `course.approve` as above | None | `videoPreviewSchema` | `NOT_FOUND`, `CONFLICT` until ready |
 | `GET /managed-documents` | `course.edit` | `courseItemsQuerySchema` | `managedDocumentsResponseSchema` | `NOT_FOUND` for the course |
 | `POST /managed-documents` | `course.edit` | `createDocumentRequestSchema` | 201, `managedDocumentSchema` | `NOT_FOUND` |
@@ -291,8 +309,8 @@ Every address starts with `/api/v1`. The usual errors are not repeated. "Course"
 | `POST /question-imports/{id}/commit` | `bankQuestion.import` | `commitImportRequestSchema` | `questionImportSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` |
 | `POST /question-imports/{id}/reverse` | `bankQuestion.import` | `reverseImportRequestSchema` | `questionImportSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` |
 | `GET /managed-tests` | `course.edit` | `courseItemsQuerySchema` | `managedTestsResponseSchema` | `NOT_FOUND` for the course |
-| `POST /managed-tests` | `course.edit` | `createTestRequestSchema` | 201, `managedTestSchema` | `NOT_FOUND` |
-| `GET`, `PUT /managed-tests/{id}` | `course.edit` | `saveTestRequestSchema` | `managedTestSchema` | `NOT_FOUND`, `CONFLICT` |
+| `POST /managed-tests` | `course.edit` | `createTestRequestSchema`, 64 KB | 201, `managedTestSchema` | `NOT_FOUND` |
+| `GET`, `PUT /managed-tests/{id}` | `course.edit` | `saveTestRequestSchema`, 64 KB | `managedTestSchema` | `NOT_FOUND`, `CONFLICT` |
 | `POST /managed-tests/{id}/actions` | `course.edit` | `courseItemActionSchema` | `managedTestSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` |
 | `GET /managed-tasks` | `course.edit` | `courseItemsQuerySchema` | `managedTasksResponseSchema` | `NOT_FOUND` for the course |
 | `POST /managed-tasks` | `course.edit` | `createTaskRequestSchema`, 256 KB | 201, `managedTaskSchema` | `NOT_FOUND` |

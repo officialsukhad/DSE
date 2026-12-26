@@ -2,7 +2,7 @@ import { z } from "zod";
 import { pageQuerySchema, pageSchema } from "./api";
 import { lineSchema, localeQuerySchema } from "./catalogue";
 import { messageSchema } from "./commerce";
-import { contentLanguages, fileSchema, numberSchema, playerSchema, titleSchema, versionSchema } from "./materials";
+import { contentLanguages, fileSchema, numberSchema, playerSchema, titleSchema, transcriptSchema, versionSchema } from "./materials";
 
 /** Lessons, progress, reading, notes and questions to a tutor. The rules are in docs/contracts/s05-s07-learning.md. */
 
@@ -82,12 +82,12 @@ export const lessonDoneRequestSchema = z.strictObject({ isDone: z.boolean() });
 
 // ---- Playing a video ----
 
-export const transcriptSchema = z.strictObject({
-  language: z.enum(contentLanguages),
-  cues: z.array(z.strictObject({ from: z.number().nonnegative(), to: z.number().nonnegative(), text })),
-});
-
-/** `POST /my-courses/{courseId}/lessons/{lessonId}/playback`. Access is checked here, each time. */
+/**
+ * `POST /my-courses/{courseId}/lessons/{lessonId}/playback`, when the student presses play. `replaces` is the playback
+ * that this one goes on from, such as when its address ends. The old one then stops counting.
+ */
+export const startPlaybackRequestSchema = z.strictObject({ replaces: id.nullable() });
+/** The reply. Access is checked here, each time. */
 export const playbackSchema = z.strictObject({
   playbackId: id,
   player: playerSchema,
@@ -126,7 +126,7 @@ export const studentDocumentSummarySchema = z.strictObject({
 export type StudentDocumentSummary = z.infer<typeof studentDocumentSummarySchema>;
 export const documentsResponseSchema = pageSchema(studentDocumentSummarySchema);
 
-/** `GET /documents/{id}?locale=&number=`. An older number works only where the student has notes on it. */
+/** `GET /documents/{id}?locale=&number=`. An older number works only for a student who opened it before. */
 export const documentQuerySchema = localeQuerySchema.extend({ number: z.coerce.number().int().positive().optional() });
 export const studentDocumentSchema = studentDocumentSummarySchema.extend({
   /** Read it from `GET /files/{fileId}/content`. */
