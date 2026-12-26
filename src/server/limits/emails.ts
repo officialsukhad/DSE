@@ -8,12 +8,12 @@ import { ApiError } from "../http/api-error";
 const day = 24 * 60 * 60 * 1000;
 
 /**
- * `job` stops first, because what it sends can wait. Then `registration`, so that people who already have an account
+ * `waitlist` stops first, because hundreds may wait for one course. Then `job`, because what it sends can wait too. Then `registration`, so that people who already have an account
  * or an invitation can still get in.
  */
-type Use = "job" | "registration" | "other";
+type Use = "waitlist" | "job" | "registration" | "other";
 
-const shares: Record<Use, number> = { job: 1 / 2, registration: 3 / 4, other: 1 };
+const shares: Record<Use, number> = { waitlist: 1 / 4, job: 1 / 2, registration: 3 / 4, other: 1 };
 
 /** Brevo's free plan sends 300 a day and holds the rest, but our codes last 10 minutes. */
 function mostFor(use: Use): number {

@@ -17,11 +17,19 @@ type Content =
   | { readonly kind: Notice }
   /** Says that a Super admin invited them, and links to `/recover`. It holds no code or other secret. */
   | { readonly kind: "staffInvitation" }
+  | JobContent;
+
+/** What a job may send. */
+export type JobContent =
   /** Says what happened to an order, and links to it. The receipt is on that page. */
-  | { readonly kind: OrderNotice; readonly orderId: string; readonly orderNumber: string };
+  | { readonly kind: OrderNotice; readonly orderId: string; readonly orderNumber: string }
+  /** `ticketReply` says only that there is an answer, never what it says. `parentCall` says that support called their parent. */
+  | { readonly kind: "ticketReply" | "parentCall"; readonly ticketId: string; readonly ticketNumber: string }
+  /** A course that they wait for can be bought now. It links to the course. */
+  | { readonly kind: "enrolmentOpen"; readonly slug: string; readonly title: string };
 
 /** What happened to the order or to its money. Under review means that the money arrived and Finance decides what happens next. */
-export type OrderNotice = "orderPaid" | "orderUnderReview" | "refundPaid" | "refundRefused";
+type OrderNotice = "orderPaid" | "orderUnderReview" | "refundPaid" | "refundRefused";
 
 /** Tells an account's owner what happened, in case it was someone else. It never holds a code. */
 export type Notice =

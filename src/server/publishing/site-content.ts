@@ -20,7 +20,9 @@ import {
   type ContentSummary,
   type PageKey,
 } from "../../contracts/publishing";
+import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
+import { wakeJobs } from "../jobs/run";
 import { pageCursors, type Position } from "../http/page-cursor";
 import { requestId } from "../http/request-id";
 import { hasProof, holds, requireReady, type Session } from "../identity/session";
@@ -208,7 +210,7 @@ export function saveContentDraft<Kind extends ContentKind>(
   });
 }
 
-export function actOnContent<Kind extends ContentKind>(
+export async function actOnContent<Kind extends ContentKind>(
   session: Session,
   kind: Kind,
   id: string,
@@ -220,7 +222,7 @@ export function actOnContent<Kind extends ContentKind>(
   const note = "note" in request ? request.note : null;
   const number = "number" in request ? request.number : null;
   const needed = action === "publish" || action === "withdraw" ? permissions[kind].publish : permissions[kind].edit;
-  return asStaff(session, async (transaction) => {
+  const item = await asStaff(session, async (transaction) => {
     await once(transaction, { personId: session.personId, kind: "content.act", key, body: [kind, id, request] }, async () => {
       if (!holds(session, needed)) throw new ApiError("ACTION_FORBIDDEN");
       if (action === "publish") await requireReadyContent(transaction, kind, id, version);
@@ -233,6 +235,9 @@ export function actOnContent<Kind extends ContentKind>(
     });
     return findItem(transaction, kind, id);
   });
+  // A new batch, or the first refund terms, can open a course that people wait for.
+  if (action === "publish" && (kind === "batches" || kind === "pages")) afterReply("jobs.failed", wakeJobs);
+  return item;
 }
 
 /** As `requireReadyCourse`. */
