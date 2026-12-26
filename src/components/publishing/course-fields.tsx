@@ -2,9 +2,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { flushSync } from "react-dom";
-import { courseIncludes, courseLanguages, coursesResponseSchema, courseTypes, forms } from "../../contracts/catalogue";
+import { courseIncludes, courseLanguages, coursesResponseSchema, forms } from "../../contracts/catalogue";
 import { contentListSchema, managedSubjectsResponseSchema } from "../../contracts/publishing";
 import { useOwn } from "../account/use-own";
+import { offeredIncludes, offeredTypes } from "../catalogue/offered";
 import { withQuery } from "../catalogue/public-read";
 import { Button } from "../controls/button";
 import { CheckboxGroup } from "../controls/checkbox-group";
@@ -54,7 +55,7 @@ export function TypeField({ value, onChange }: { value: CourseForm["type"]; onCh
       name="type"
       label={t("courseEditor.field.type")}
       placeholder={t("publishing.choose")}
-      options={choicesOf(courseTypes, (type) => t(`course.type.${type}`))}
+      options={choicesOf(offeredTypes(value), (type) => t(`course.type.${type}`))}
       value={value}
       onChange={(key) => onChange(key as CourseForm["type"])}
     />
@@ -154,7 +155,7 @@ export function BasicsPart({ form, change, slugFixed }: PartProps & { slugFixed:
       <CheckboxGroup
         name="includes"
         label={t("field.includes")}
-        options={choicesOf(courseIncludes, (id) => c(`includes.${id}`))}
+        options={choicesOf(offeredIncludes(form.includes), (id) => c(`includes.${id}`))}
         value={form.includes}
         onChange={(chosen) => change({ includes: courseIncludes.filter((id) => chosen.includes(id)) })}
       />

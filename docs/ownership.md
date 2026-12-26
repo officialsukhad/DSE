@@ -30,7 +30,7 @@ Each stage starts with a small contract pull request that both approve. Then the
 | S00 Inventory | None | Brief, demo inventory, requirement matrix, ownership | Check the plan, permissions, integrations and security | Both approve the documents |
 | S01 Foundation | Errors, locale keys, routes, permission names, test users | Bilingual shell, icons, forms, U01, U04, U05, U07, browser tests | Tooling, CI, database scaffold, environment checks, logging, tracing | A clean clone builds in CI and on both PCs |
 | S02 Identity | Session, profile, staff invitation, role grant | Registration, login, recovery, device list, role navigation, staff access page | Argon2id proof, phone check, sessions, row rules, audit | Two learners are isolated, and revocation works |
-| S03 Publishing | Course list, revision, approval states | Catalogue, course page, home page, reviews, batches, U08, U10 | Versioned content, approval, search, cache invalidation | An approved course appears and a withdrawn one vanishes |
+| S03 Publishing | Course list, revision, approval states | Catalogue, course page, home page, reviews, U08, U10 | Versioned content, approval, search, cache invalidation | An approved course appears and a withdrawn one vanishes |
 | S04 Commerce | Order states, payment event, entitlement | Cart, checkout, receipts, refunds, access-ticket screens | Pricing, webhook, ledger, grants, reconciliation, notifications | W01 and W09 pass in a sandbox |
 | S05 Delivery | Playback grant, progress, notes, question thread | Dashboard, player, PDF reader, notebook, U06 | Private storage, Bunny signing, file intake, progress conflicts | W02 and W05 pass, and a second learner is refused |
 | S06 Assessment | Attempt, answer revision, result release | Exam, results, Mistake Book, flashcards, question builder | Frozen papers, server deadline, scoring, importer | W06 survives lost connections and two tabs |
@@ -38,7 +38,7 @@ Each stage starts with a small contract pull request that both approve. Then the
 | S08 Study planning | Plan, metric definitions | Planner with U09, calendar, performance, JUPAS | Scheduler, metrics, programme rules | W11 passes |
 | S09 Community | Thread, visibility, moderation decision | Global feed, replies, groups, moderation, support | Audience checks, sanitising, limits, tickets | Private posts stay private at direct links |
 | S10 Daily game | Daily set, attempt, import manifest | Game, results, upload review | Set generation, rollover, scoring, batch commit | Five and six questions, midnight and re-import pass |
-| S11 Live teaching | Class, join permission, attendance | Schedule, classroom, poll, replay | Zoom signing, events, attendance, replay transfer | W10 passes, and a learner cannot host |
+| S11 Live teaching | None | Not built | Not built | Dropped by decision 34. See [record 0015](architecture/decisions/0015-no-live-classes.md). The other stages keep their numbers. |
 | S12 AI and help | Conversation, citation, handoff | Tutor, assistant and support chat | Gateway, access filter, spending cap, safety | W07 passes with the AI switched off |
 | S13 Operations | Reports, bulk actions, campaigns | Admin, finance, marketing and CMS screens, U02, U03 | Metrics, exports, disputes, subscriptions, permissions | W03 passes, and no role switcher exists |
 | S14 Migration | Mapping, row outcome, reversal | Mapping review, exceptions, progress | Shopify read, dry run, import, reversal | W08 balances, and a rerun adds nothing |

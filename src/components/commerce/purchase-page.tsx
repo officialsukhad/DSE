@@ -6,13 +6,13 @@ import { useState } from "react";
 import {
   askRefundRequestSchema,
   orderSchema,
-  refundReasons,
   type Order,
   type RefundState,
 } from "../../contracts/commerce";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { shownDay, shownList } from "../catalogue/format";
+import { offeredRefundReasons } from "../catalogue/offered";
 import { withQuery } from "../catalogue/public-read";
 import { Button } from "../controls/button";
 import { CheckboxGroup } from "../controls/checkbox-group";
@@ -275,7 +275,7 @@ function AskRefund({ order, path, reload, onSent }: { order: Order; path: `/${st
           name="reason"
           label={t("refund.reason")}
           placeholder={t("refund.chooseReason")}
-          options={refundReasons.map((id) => ({ id, label: t(`refund.reasons.${id}`) }))}
+          options={offeredRefundReasons.map((id) => ({ id, label: t(`refund.reasons.${id}`) }))}
           value={draft.values.reason}
           onChange={(key) => draft.change({ reason: key === null ? null : String(key) })}
         />

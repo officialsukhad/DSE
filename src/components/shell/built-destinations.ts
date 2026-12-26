@@ -3,6 +3,7 @@ import type { Destination, Workspace } from "../../contracts/routes";
 /**
  * Menu entries whose pages exist. Add an entry in the pull request that adds its page.
  * Menus leave out everything else, so there are no dead links.
+ * `upcomingBatches` is hidden on purpose, because there are no live classes (record 0015).
  */
 export const builtDestinations: Readonly<Partial<Record<Workspace, readonly Destination[]>>> = {
   public: ["home", "courses", "digitalNotes", "mockTests", "ourTutors", "insights", "about", "contact", "cart"],
@@ -15,7 +16,6 @@ export const builtDestinations: Readonly<Partial<Record<Workspace, readonly Dest
     "categories",
     "courseApprovals",
     "tutors",
-    "upcomingBatches",
     "studentReviews",
     "website",
     "orders",
@@ -27,6 +27,6 @@ export const builtDestinations: Readonly<Partial<Record<Workspace, readonly Dest
   finance: ["home", "orders", "payments", "refunds"],
   marketing: ["home", "coupons"],
   support: ["home", "supportTickets"],
-  content: ["home", "website", "insights", "faqs", "upcomingBatches", "studentReviews"],
+  content: ["home", "website", "insights", "faqs", "studentReviews"],
   teachingAssistant: ["home"],
 };

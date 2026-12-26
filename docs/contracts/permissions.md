@@ -63,6 +63,8 @@ Status: names agreed in S01.2. Holders checked in S02.0b, and agreed. The server
 | `integration.manage` | Manage integrations | Admin |
 | `migration.run` | Run the Shopify migration | Admin |
 
+`class.schedule`, `class.host` and `attendance.record` have no use since [record 0015](../architecture/decisions/0015-no-live-classes.md). No request checks them. They stay in the lists until a change that both developers agree removes them.
+
 The holders follow DSC-02 section C and the menus in the web proposal. S02.0b checked each row against both and changed none. S03.0 added `category.manage`, and gave Admin articles and FAQs, because DSC-02 (P04) names both roles:
 
 - Only the Super admin workspace, called Admin here, holds `role.grant`, `access.grant` and `access.revoke`.
