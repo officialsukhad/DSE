@@ -1,0 +1,176 @@
+# Requirement matrix
+
+One row per requirement, with large requirements split by letter where the stage or lead differs. "Desired" text is in the section of [DSC-02](../brief/DSC-02-Claude-Code-Prompt.md) named under each heading; this file does not restate it.
+
+Status is one of Unstarted, In progress, Blocked, Implemented, Verified or Superseded. "Verified" needs an environment, date, commit and test result in the Evidence column. When an issue is opened for a row, split its subfeatures into tests there and add the issue number here.
+
+"Demo today" describes the reference file only. It was read from the code unless `docs/product/inventory.md` says it was tried.
+
+## Roles
+
+Source: DSC-02 section C. The stage is when the screens finish; access rules start in S02.
+
+| ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R01 | Public website | Working | S03 | Partner rules, Eshan screens | S02 | No learning file, answer or private post is reachable | None | Unstarted |
+| R02 | Student | Working | S12 | Partner rules, Eshan screens | S05, S09 | Cannot read another learner's records | None | Unstarted |
+| R03 | Tutor | Partial | S12 | Partner rules, Eshan screens | S05, S09 | Sees assigned courses only; cannot approve own course | None | Unstarted |
+| R04 | Super admin | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Sensitive actions ask for login again, a reason and an audit entry | None | Unstarted |
+| R05 | Finance | Partial | S13 | Partner rules, Eshan screens | S04, S09 | No access to academic drafts | None | Unstarted |
+| R06 | Marketing | Working | S13 | Partner rules, Eshan screens | S04, S09 | No access to learner answers | None | Unstarted |
+| R07 | Customer support | Partial | S09 | Partner rules, Eshan screens | S04, S05 | Cannot change grades or grant refunds | None | Unstarted |
+| R08 | Parent or guardian | Simulated | S08 | Partner rules, Eshan screens | S05, S06 | Revocation applies immediately | None | Unstarted |
+| R09 | Content manager | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Cannot grant staff roles | None | Unstarted |
+| R10 | Teaching assistant | Partial | S07 | Partner rules, Eshan screens | S05 | Can draft marks but not release them | None | Unstarted |
+
+## Product requirements
+
+Source: DSC-02 sections D to H.
+
+| ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P01 | Preserve the design: logo, palette, type, restrained layout | Working | S01 | Eshan | S00 | Visual comparison and contrast check | None | Unstarted |
+| P02 | Navigation and accessibility: icons, real URLs, history, focus, breadcrumbs, WCAG 2.2 AA | Partial | S01, then every stage | Eshan | S00 | Keyboard, screen reader and 200% zoom | None | Unstarted |
+| P03 | English and zh-HK everywhere, including mail, PDFs and captions | Partial | S01, then every stage | Eshan | S00 | Missing-key check; drafts survive a language switch | None | Unstarted |
+| P04a | Home, subjects, tutors, FAQs, About, Contact, policies | Working | S03 | Eshan | S02 | Both languages publish and withdraw | None | Unstarted |
+| P04b | Upcoming batches, reviews carousel | Working | S03 | Eshan | S02 | Nearest three batches; keyboard, swipe and pause | None | Unstarted |
+| P04c | DSE Insights articles | Partial | S03 | Eshan | S02 | Schedule, publish and withdraw | None | Unstarted |
+| P05 | Taxonomy: 12 subjects, forms, result scales, 12 course types | Working | S03 | Partner | S02; academic review | Academic review of configurable scales | None | Unstarted |
+| P06a | Search, filters, sorting, paging | Partial | S03 | Partner | S02 | Stable order; Chinese input works | None | Unstarted |
+| P06b | Course page, wishlist, compare, recommendations, waitlist | Partial | S03 | Eshan | S02 | Right action for each ownership state | None | Unstarted |
+| P06c | No free learning content by any route | Partial | S03 to S05 | Partner | S02 | Search, direct link and zero-price attempts fail | None | Unstarted |
+| P07a | Cart, coupons, save for later, repricing | Simulated | S04 | Partner | S03 | Stale cart asks for confirmation | None | Unstarted |
+| P07b | Gifts, group seats, school licences | Simulated | S04 | Partner | S03 | Payer and learner stay separate | None | Unstarted |
+| P07c | Seat reservation and expiry | Missing | S04 | Partner | S03 | Last-seat race has one winner | None | Unstarted |
+| P07d | Referrals and subscriptions | Simulated | S13 | Partner | S04, S09; client policy | Client-approved policy recorded | None | Unstarted |
+| P08a | Nine payment methods, each enabled only when verified | Simulated | S04 | Partner | S03; merchant account | Capability table with sandbox evidence | None | Unstarted |
+| P08b | Signed events, order and payment states, status polling | Missing | S04 | Partner | S03; merchant sandbox | Duplicate, late and out-of-order events | None | Unstarted |
+| P09a | Receipts, invoices, credit notes | Simulated | S04 | Partner | S03; P08b | Totals match the immutable order | None | Unstarted |
+| P09b | Refund request, review, second approval | Simulated | S04 | Partner | S03; P08b | Never exceeds the captured amount | None | Unstarted |
+| P09c | Settlement, disputes, compensation, reports, CSV export | Simulated | S13 | Partner | S04, S09 | Defined metrics reconcile to the ledger | None | Unstarted |
+| P10 | Shopify: dry run, mapping, exceptions, resume, reversal, late changes | Simulated | S14 | Partner | S04, S05; Shopify export or read access | Rerun adds nothing; totals balance | None | Unstarted |
+| P11a | Student dashboard: countdown, continue, assignments, next class | Working | S05 | Eshan | S04 | Clear action in every course state | None | Unstarted |
+| P11b | Certificates and achievements | Simulated | S08 | Partner | S05, S06 | A certificate can be verified and revoked | None | Unstarted |
+| P12a | Drafts, revisions, review, approval, scheduled publishing | Partial | S03 | Partner | S02 | Approved version stays live during review | None | Unstarted |
+| P12b | Modules, reordering, pricing proposals, capacity, bundles | Partial | S03 | Eshan | S02 | Reorder without dragging | None | Unstarted |
+| P12c | Tutor and assistant workspaces | Partial | S07 | Eshan | S05 | Assigned learners only | None | Unstarted |
+| P12d | Tutor earnings and analytical reports | Simulated | S13 | Partner | S04, S09 | Matches approved compensation rules | None | Unstarted |
+| P13a | Video upload, processing states, captions, replacement | Simulated | S05 | Partner | S04; Bunny test library | Failed and withdrawn media stay hidden | None | Unstarted |
+| P13b | Signed playback, origins, device policy | Missing | S05 | Partner | S04; Bunny test library | Expired and revoked links fail | None | Unstarted |
+| P13c | Full player controls, transcript, chapters, resume, tabs | Partial | S05 | Eshan | S04 | Older device cannot overwrite newer progress | None | Unstarted |
+| P13d | Video administration, bandwidth and cost figures | Simulated | S13 | Partner | S04, S09 | Missing figures say so | None | Unstarted |
+| P14 | PDF reader: search, highlights, notes, folders, versions, updates | Partial | S05 | Eshan | S04 | Notes stay with their file version | None | Unstarted |
+| P15a | Question bank, versions, formats, tagging, import | Partial | S06 | Partner | S05 | Used questions cannot change | None | Unstarted |
+| P15b | Exams: frozen paper, server deadline, autosave, accommodations | Simulated | S06 | Partner | S05 | Reconnect and two tabs give one score | None | Unstarted |
+| P15c | Results, explanations, retry, report download | Partial | S06 | Eshan | S05 | Provisional until released | None | Unstarted |
+| P16 | Mistake Book, flashcards, review schedule | Partial | S06 | Eshan | S05 | One mistake per attempt and item | None | Unstarted |
+| P17 | Assignments: due dates, files, revisions, disputes | Partial | S07 | Partner | S05 | Earlier version stays intact | None | Unstarted |
+| P18 | Writing Studio: prompts, timer, scans, comments, comparison | Partial | S07 | Eshan | S05; P17 | Paragraph comments stay on their revision | None | Unstarted |
+| P19 | Study Planner: capacity, views, catch-up, reminders, timer | Partial | S08 | Eshan | S05, S06 | Manual edits survive recalculation | None | Unstarted |
+| P20a | Performance metrics, weekly and monthly reports | Partial | S08 | Partner | S05, S06 | Small samples say insufficient data | None | Unstarted |
+| P20b | JUPAS search, scenarios, comparison, checklist | Simulated | S08 | Partner | S05, S06; reviewed official sources | Dated sources and stated year | None | Unstarted |
+| P21a | Zoom scheduling, joining, hosting, office hours | Missing | S11 | Partner | S04, S05, S08; Zoom app | Learner cannot obtain host rights | None | Unstarted |
+| P21b | Hand raise, chat, polls, materials, feedback | Simulated | S11 | Eshan | S04, S05, S08 | App alternative where Zoom lacks a control | None | Unstarted |
+| P21c | Attendance, recording consent, replay | Simulated | S11 | Partner | S04, S05, S08; Zoom app, Bunny | Reconnect counts once | None | Unstarted |
+| P22 | Daily game (see D03) | Missing | S10 | Both | S04, S06 | See D03 | None | Unstarted |
+| P23 | Global blog and threads (see D04) | Partial | S09 | Both | S04, S05 | See D04 | None | Unstarted |
+| P24 | Questions at a timestamp or page, tutor queue, escalation | Partial | S05 | Eshan | S04 | Reply opens the exact lesson version | None | Unstarted |
+| P25a | AI tutor: hints, sources, languages, practice creation | Simulated | S12 | Partner | S05, S09; AI provider approval | Locked content never appears in an answer | None | Unstarted |
+| P25b | Teaching assistant drafts | Simulated | S12 | Partner | S05, S09; AI provider approval | AI cannot release a grade | None | Unstarted |
+| P25c | Chat launcher and six quick topics | Working | S12 | Eshan | S05, S09 | Hidden in exams; human route always works | None | Unstarted |
+| P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen | None | Unstarted |
+| P26b | Queues, notes, templates, escalation, satisfaction | Partial | S09 | Partner | S04, S05 | Internal notes never reach the customer | None | Unstarted |
+| P27 | Guardian invitation, scopes, purchases, revocation | Simulated | S08 | Partner | S05, S06 | Two children, one revoked, one unrelated | None | Unstarted |
+| P28 | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
+| P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | None | Unstarted |
+| P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
+| P30a | Profile, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session | None | Unstarted |
+| P30b | Notifications: basic in S04, preferences and quiet hours later | Partial | S04, finished in S13 | Partner | S03 | One message per event and channel | None | Unstarted |
+| P30c | Data requests, deletion, health, maintenance, policies, feedback | Simulated | S13 | Both | S04, S09; client-approved policies | Client-approved policy text | None | Unstarted |
+
+## Additions
+
+Source: DSC-02 sections B2, F and G, from `req.txt` in Appendix O.
+
+| ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | None | Unstarted |
+| D02 | Send report from essay review: fixed snapshot, both languages, secure link | Missing | S07 | Partner delivery, Eshan action | S05; P17, P18, mail provider | Wrong recipient, expired link, bounce and double press | None | Unstarted |
+| D03a | Daily game: 5 or 6 questions, at least two subjects, one attempt, Hong Kong midnight | Missing | S10 | Eshan game, Partner engine | S04, S06; D03b, game entitlement | 23:59 to 00:00, two devices, content shortage | None | Unstarted |
+| D03b | Batch question upload with review, error report and reversal | Missing | S06 importer, S10 review | Partner | S05 | Same file twice changes nothing | None | Unstarted |
+| D04 | Global feed: links, replies, tags, follow, mute, block, moderation | Partial | S09 | Eshan feed, Partner audience rules | S04, S05 | Hidden posts vanish from search and cache | None | Unstarted |
+
+## Engineering obligations
+
+Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-verifies all 32.
+
+| ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| E01 | Redis cache for public data | No server | S03 | Partner | S02; Upstash | Edit, expiry, revocation and outage | None | Unstarted |
+| E02 | Debounced search | No server | S03 | Eshan | S02 | Old results never replace new ones | None | Unstarted |
+| E03 | Lazy-loaded images | No server | S01 | Eshan | S00 | Network trace; hero not delayed | None | Unstarted |
+| E04 | WebP photos | No server | S03 | Eshan | S02 | Size and quality comparison | None | Unstarted |
+| E05 | Cursor paging | No server | S03 | Partner | S02 | Insert between pages | None | Unstarted |
+| E06 | No N+1 queries | No server | S03 | Partner | S02 | Query count at 1, 20 and 50 items | None | Unstarted |
+| E07 | Brotli | No server | S01 | Partner | S00 | Response with and without the header | None | Unstarted |
+| E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | None | Unstarted |
+| E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | None | Unstarted |
+| E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | None | Unstarted |
+| E11 | Responsive layouts | No server | S01 | Eshan | S00 | Nine widths, touch and zoom | None | Unstarted |
+| E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | None | Unstarted |
+| E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | None | Unstarted |
+| E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
+| E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | None | Unstarted |
+| E16 | Role-based access | No server | S02 | Partner | S01 | Ten-role allow and deny matrix | None | Unstarted |
+| E17 | SQL injection prevention | No server | S01 | Partner | S00 | Bound queries; hostile input tests | None | Unstarted |
+| E18 | Rate limits | No server | S02 | Partner | S01; Upstash | Shared counters across instances | None | Unstarted |
+| E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | None | Unstarted |
+| E20 | Horizontal scaling | No server | S04 | Partner | S03 | Multi-instance load in S15 | None | Unstarted |
+| E21 | Job queue | No server | S04 | Partner | S03; Upstash | Interrupt and replay | None | Unstarted |
+| E22 | Stateless servers | No server | S01 | Partner | S00 | Restart between requests | None | Unstarted |
+| E23 | Load balancing | No server | S01, Vercel managed | Partner | S00 | Parallel load without sticky sessions | None | Unstarted |
+| E24 | Circuit breakers | No server | S04 | Partner | S03 | Controlled provider outage | None | Unstarted |
+| E25 | Idempotency keys | No server | S04 | Partner | S03 | Concurrent retries count once | None | Unstarted |
+| E26 | Backups of database and files | No server | S05 | Partner | S04 | Restore drill in S15 | None | Unstarted |
+| E27 | Structured logs | No server | S01 | Partner | S00 | Trace a failure with no personal data | None | Unstarted |
+| E28 | OpenTelemetry | No server | S01 | Partner | S00 | One trace from checkout to receipt | None | Unstarted |
+| E29 | Timeouts | No server | S01 | Partner | S00 | Slow calls end predictably | None | Unstarted |
+| E30 | Integration tests | No server | S01 | Partner | S00 | Real disposable Postgres in CI | None | Unstarted |
+| E31 | Automated rollback | No server | S15 | Partner | S01 to S14 | One rollback, no loop | None | Unstarted |
+| E32 | p95 latency monitoring | No server | S01 basic, S15 alerts | Partner | S00 | Alert drill | None | Unstarted |
+
+## Interactions
+
+Source: DSC-02 section J, from "For Better UI" in Appendix O.
+
+| ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| U01 | Toggle squash: preferences | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U02 | Hold to confirm: deleting drafts and content | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U03 | Magnetic button: one discovery action | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U04 | Tab pill glide: course and dashboard tabs | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U05 | Skeleton handoff: course and dashboard loading | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U06 | Button to progress: uploads | Not assessed | S05 | Eshan | S04 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U07 | Origin-aware menu: header and row menus | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U08 | Search expand: header search | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U09 | Velocity tilt: planner tasks | Not assessed | S08 | Eshan | S05, S06 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U10 | Liquid heart: wishlist | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | None | Unstarted |
+
+## Acceptance journeys
+
+Source: DSC-02 section K. Use separate logged-in browsers.
+
+| ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| W01 | Purchase to My Courses, with coupon and receipt | Discount, failed and paid steps tried | S04 | Eshan browser test, Partner data evidence | Payment sandbox | Success and failure proof in section K | None | Unstarted |
+| W02 | Tutor draft to approved course with video and notes | Not run | S05 | Eshan browser test, Partner data evidence | S03 approval, Bunny | Success and failure proof in section K | None | Unstarted |
+| W03 | Targeted banner to destination | Not run | S13 | Eshan browser test, Partner data evidence | S03 CMS | Success and failure proof in section K | None | Unstarted |
+| W04 | Assignment, assistant draft, tutor release | Not run | S07 | Eshan browser test, Partner data evidence | File intake, notifications | Success and failure proof in section K | None | Unstarted |
+| W05 | Timestamped question and reply | Not run | S05 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | None | Unstarted |
+| W06 | Mock, mistakes, revision task | Not run | S06 | Eshan browser test, Partner data evidence | Basic task record; full planner in S08 | Success and failure proof in section K | None | Unstarted |
+| W07 | Chat to ticket, reply, reopen | Not run | S12 | Eshan browser test, Partner data evidence | S09 tickets | Success and failure proof in section K | None | Unstarted |
+| W08 | Shopify dry run, fix, import | Not run | S14 | Eshan browser test, Partner data evidence | S04 grants | Success and failure proof in section K | None | Unstarted |
+| W09 | Refund and remaining access | Not run | S04 | Eshan browser test, Partner data evidence | Payment sandbox | Success and failure proof in section K | None | Unstarted |
+| W10 | Zoom class, poll, attendance, replay | Not run | S11 | Eshan browser test, Partner data evidence | S08 parent view, Bunny | Success and failure proof in section K | None | Unstarted |
+| W11 | Plan, miss, reschedule | Not run | S08 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | None | Unstarted |
+| W12 | Essay, report, revision | Not run | S07 | Eshan browser test, Partner data evidence | D02 | Success and failure proof in section K | None | Unstarted |

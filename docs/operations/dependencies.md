@@ -1,0 +1,65 @@
+# Dependencies
+
+### Packages
+
+The repository has no packages today. These are the proposed starting points, using versions published on npm on 26 December 2026. Nothing has been installed, and S01.1 confirms and pins them.
+
+| Purpose | Package | Note |
+| --- | --- | --- |
+| Runtime | Node 24 LTS (24.24.0) | Node 26 is also LTS. Node 24 has the longer track record with native modules such as Argon2. |
+| Package manager | pnpm 12.31.0 | One lockfile, one owner per change |
+| Framework | next 16.5.3, react 19.3.1 |  |
+| Language | typescript 6.0.3 | Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
+| Identity | better-auth 1.7.32, @node-rs/argon2 2.2.2 | Accepts custom hash and verify functions |
+| Database | pg 8.23.1, kysely 0.29.10 | Typed SQL. Migrations stay as plain SQL files. |
+| Validation | zod 4.6.7 | Source of the contract types |
+| Cache and jobs | @upstash/redis 1.41.1, @upstash/ratelimit 2.2.4, @upstash/qstash 2.13.0 |  |
+| Translation | next-intl 4.17.5 | English and zh-HK, with missing-key checks |
+| Accessible controls | react-aria-components 1.23.0 | Menus, tabs, dialogs and keyboard drag |
+| Tests | vitest 5.1.2, @playwright/test 1.66.1, @axe-core/playwright 4.14.1 |  |
+| Tracing | @vercel/otel 2.3.0 |  |
+| Added later | pdfjs-dist 6.5.438 in S05, @zoom/meetingsdk 6.10.5 in S11 | Not installed before they are needed |
+
+All listed npm packages carry permissive licences except @axe-core/playwright (MPL-2.0), which is used only in tests. The Zoom package's npm entry says MIT, but Zoom's own SDK terms still need checking.
+
+### Provider accounts
+
+No provider account has been seen or verified. Request the slow ones early.
+
+| Provider | Needed by | Request | Lead time risk |
+| --- | --- | --- | --- |
+| Vercel | S01 | Pro team, both developers as members | Low |
+| Supabase | S01 for staging | Separate staging and production projects | Low. Daily backups cover the database only, so files need their own backup. |
+| Upstash | S03 | Separate Redis and queue per environment | Low |
+| SMS and mail | S02 staging | Sender registration and test recipients | Medium |
+| Payments | S04 | Merchant account, HKD methods, sandbox keys | High. Start now. |
+| Bunny Stream | S05 | Test library with signed playback | Low |
+| Zoom | S11 | App with Meeting SDK credentials | High. Confirm review and host licence rules in S05. |
+| AI | S12 | Data-use approval and spending cap | Medium |
+| Shopify | S14 | Redacted export first, then read access | Medium. Orders older than 60 days need the `read_all_orders` scope, and Partner apps need approval for it. |
+
+### Order between stages
+
+S00 to S05 must run in sequence, because each stage supplies the access rules for the next. After S05 the order loosens.
+
+| Shared piece | Built in | Needed by |
+| --- | --- | --- |
+| Session, roles, audit log | S02 | Everything after it |
+| Outbox, queue handler, in-app notifications | S04 | S05, S07, S08, S10, S11 |
+| Entitlement check | S04 | S05, S06, S10, S11, S12 |
+| File intake with quarantine and scanning | S05 | S07, S09, S10 |
+| Question versions and batch importer | S06 | S10 |
+| Moderation queue and reporting | S09 | S11 chat |
+| Guardian links and scopes | S02 rules, S08 screens | S07 report copies, S11 attendance |
+| Course revision identifiers | S03 | S14 import mapping |
+
+S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring its rehearsal forward if existing Shopify learners must join the pilot.
+
+## Sources
+
+- [Vercel project collaboration](https://vercel.com/docs/deployments/troubleshoot-project-collaboration) and [rollback](https://vercel.com/docs/instant-rollback)
+- [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+- [Supabase password security](https://supabase.com/docs/guides/auth/password-security) and [backups](https://supabase.com/docs/guides/platform/backups)
+- [Better Auth email and password](https://better-auth.com/docs/authentication/email-password)
+- [Zoom Meeting SDK authorisation](https://developers.zoom.us/docs/meeting-sdk/auth/) and [Bunny Stream security](https://bunny.net/docs/stream/security)
+- [Shopify access scopes](https://shopify.dev/docs/api/usage/access-scopes)

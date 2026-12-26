@@ -1,0 +1,14 @@
+# Risks
+
+| Risk | Effect | Response | Owner |
+| --- | --- | --- | --- |
+| Payment merchant approval is slow | S04 cannot close | Apply now, and build against signed test events | Eshan with client |
+| Row rules tested as the database owner | Cross-learner leaks go unseen | Test with the restricted role on a reused connection | Partner |
+| Direct pushes to `staging` and `main` cannot be blocked | Unreviewed code lands | Upgrade the plan, and keep production credentials separate | Repository owner |
+| Demo content reaches production | Fictional reviews, scores or admissions facts look real | Release guard rejects demo data; reference files stay out of builds | Both |
+| Learners are minors | Privacy duties and guardian consent | Client obtains qualified Hong Kong advice before the pilot | Client |
+| JUPAS and exam rules lack a reviewed source | Misleading advice | Keep calculations off until sources are dated and approved | Academic lead |
+| Two reviewers share the same blind spots | Security flaws pass review | Independent review of identity, payments, privacy and recovery before launch | Client |
+| Scope is very large for two people | The pilot slips | Private sandbox slice after S05; re-estimate after S02 and the first sandbox checkout | Both |
+
+Review this list when a stage closes.
