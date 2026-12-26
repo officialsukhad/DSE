@@ -29,9 +29,9 @@ Source: DSC-02 sections D to H.
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P01 | Preserve the design: logo, palette, type, restrained layout | Working | S01 | Eshan | S00 | Visual comparison and contrast check | None | Unstarted |
-| P02 | Navigation and accessibility: icons, real URLs, history, focus, breadcrumbs, WCAG 2.2 AA | Partial | S01, then every stage | Eshan | S00 | Keyboard, screen reader and 200% zoom | None | Unstarted |
-| P03 | English and zh-HK everywhere, including mail, PDFs and captions | Partial | S01, then every stage | Eshan | S00 | Missing-key check; drafts survive a language switch | None | Unstarted |
+| P01 | Preserve the design: logo, palette, type, restrained layout | Working | S01 | Eshan | S00 | Visual comparison and contrast check | None | In progress |
+| P02 | Navigation and accessibility: icons, real URLs, history, focus, breadcrumbs, WCAG 2.2 AA | Partial | S01, then every stage | Eshan | S00 | Keyboard, screen reader and 200% zoom | None | In progress |
+| P03 | English and zh-HK everywhere, including mail, PDFs and captions | Partial | S01, then every stage | Eshan | S00 | Missing-key check; drafts survive a language switch | None | In progress |
 | P04a | Home, subjects, tutors, FAQs, About, Contact, policies | Working | S03 | Eshan | S02 | Both languages publish and withdraw | None | Unstarted |
 | P04b | Upcoming batches, reviews carousel | Working | S03 | Eshan | S02 | Nearest three batches; keyboard, swipe and pause | None | Unstarted |
 | P04c | DSE Insights articles | Partial | S03 | Eshan | S02 | Schedule, publish and withdraw | None | Unstarted |
