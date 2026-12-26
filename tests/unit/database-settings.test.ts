@@ -7,10 +7,11 @@ const local = {
   DATABASE_URL: "postgres://dse_request:made-up@localhost:5432/dse",
   AUTH_DATABASE_URL: "postgres://dse_auth:made-up@localhost:5432/dse",
   PAYMENTS_DATABASE_URL: "postgres://dse_payments:made-up@localhost:5432/dse",
+  JOBS_DATABASE_URL: "postgres://dse_jobs:made-up@localhost:5432/dse",
 };
 
 describe("local database commands", () => {
-  it("accept five logins to one local server", () => {
+  it("accept six logins to one local server", () => {
     expect(targetLabel(readLocalDatabase(local).migration)).toBe("localhost:5432/dse as dse_migrator");
   });
 
@@ -23,6 +24,7 @@ describe("local database commands", () => {
     ["the web app's login for signing in", { AUTH_DATABASE_URL: "postgres://dse_request:secret-value@localhost:5432/dse" }],
     ["another database for signing in", { AUTH_DATABASE_URL: "postgres://dse_auth:secret-value@localhost:5432/other" }],
     ["the web app's login for payments", { PAYMENTS_DATABASE_URL: "postgres://dse_request:secret-value@localhost:5432/dse" }],
+    ["the login for payments for jobs", { JOBS_DATABASE_URL: "postgres://dse_payments:secret-value@localhost:5432/dse" }],
     ["two different databases", { DATABASE_URL: "postgres://dse_request:secret-value@localhost:5432/other" }],
     ["two different servers", { ADMIN_DATABASE_URL: "postgres://postgres:secret-value@localhost:5433/postgres" }],
     ["a login with no password", { MIGRATION_DATABASE_URL: "postgres://dse_migrator@localhost:5432/dse" }],

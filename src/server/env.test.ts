@@ -42,6 +42,28 @@ describe("server settings", () => {
     for (const name of Object.keys(both)) expect(messageFor({ ...live, ...both, [name]: "" })).toContain(`- ${name} is missing`);
   });
 
+  it("needs all the queue's settings or none, and the login that does its work", () => {
+    const all = {
+      QSTASH_TOKEN: "made-up-token",
+      QSTASH_CURRENT_SIGNING_KEY: "made-up-signing-key-1",
+      QSTASH_NEXT_SIGNING_KEY: "made-up-signing-key-2",
+      JOBS_DATABASE_URL: "postgres://dse_jobs:made-up@db.example/dse",
+    };
+    expect(readEnv({ ...live, ...all })).toEqual({ ...live, ...all });
+    for (const name of Object.keys(all)) expect(messageFor({ ...live, ...all, [name]: "" })).toContain(`- ${name} is missing`);
+    expect(readEnv({ ...live, JOBS_DATABASE_URL: all.JOBS_DATABASE_URL })).toEqual({ ...live, JOBS_DATABASE_URL: all.JOBS_DATABASE_URL });
+  });
+
+  it("reads who issues receipts, complete and in both languages", () => {
+    const issuer = { name: { en: "Example (made up)", "zh-HK": "示例（虛構）" }, address: { en: "1 Example Road", "zh-HK": "示例道1號" }, registrationNumber: null };
+    expect(readEnv({ ...live, RECEIPT_ISSUER: JSON.stringify(issuer) })).toEqual({ ...live, RECEIPT_ISSUER: issuer });
+    for (const wrong of ["secret-value", "{}", JSON.stringify({ ...issuer, name: { en: "secret-value" } })]) {
+      const message = messageFor({ ...live, RECEIPT_ISSUER: wrong });
+      expect(message).toContain("- RECEIPT_ISSUER");
+      expect(message).not.toContain("secret-value");
+    }
+  });
+
   it("reads EMAIL_DAILY_LIMIT as a number, and refuses anything else", () => {
     const withLimit = (EMAIL_DAILY_LIMIT: string) => ({ ...local, EMAIL_DAILY_LIMIT });
     expect(readEnv(withLimit("0"))).toEqual({ ...local, EMAIL_DAILY_LIMIT: 0 });
@@ -114,6 +136,7 @@ describe("server settings", () => {
     ["a local database in production", { ...live, DATABASE_URL: "postgres://dse_request:secret-value@localhost/dse" }],
     ["the web app's login for signing in", { ...live, AUTH_DATABASE_URL: "postgres://dse_request:secret-value@db.example/dse" }],
     ["the web app's login for payments", { ...live, PAYMENTS_DATABASE_URL: "postgres://dse_request:secret-value@db.example/dse" }],
+    ["the web app's login for jobs", { ...live, JOBS_DATABASE_URL: "postgres://dse_request:secret-value@db.example/dse" }],
     ["a login that only starts like ours", { ...live, AUTH_DATABASE_URL: "postgres://dse_authx:secret-value@db.example/dse" }],
     ["a short secret", { ...live, AUTH_SECRET: "secret-value" }],
     ["traces sent without encryption", { ...live, OTEL_EXPORTER_OTLP_ENDPOINT: "http://secret-value.example" }],

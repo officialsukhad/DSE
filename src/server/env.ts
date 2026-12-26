@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { receiptSchema } from "../contracts/commerce";
 
 const environments = ["development", "test", "preview", "staging", "production"] as const;
 type Environment = (typeof environments)[number];
@@ -20,6 +21,7 @@ const schema = z
     DATABASE_URL: databaseUrl("dse_request"),
     AUTH_DATABASE_URL: databaseUrl("dse_auth"),
     PAYMENTS_DATABASE_URL: databaseUrl("dse_payments"),
+    JOBS_DATABASE_URL: databaseUrl("dse_jobs"),
     AUTH_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SECOND_STEP_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SIMULATED_MESSAGES_DIR: optional(z.string()),
@@ -32,6 +34,11 @@ const schema = z
     ),
     UPSTASH_REDIS_REST_URL: optional(z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" })),
     UPSTASH_REDIS_REST_TOKEN: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
+    QSTASH_URL: optional(z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" })),
+    QSTASH_TOKEN: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
+    QSTASH_CURRENT_SIGNING_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    QSTASH_NEXT_SIGNING_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    RECEIPT_ISSUER: optional(z.string().transform(readJson).pipe(receiptSchema.shape.issuer)),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })
   .superRefine((env, context) => {
@@ -48,7 +55,7 @@ const schema = z
         message: "does not suit APP_ENV: use localhost for development and test, https elsewhere",
       });
     }
-    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "PAYMENTS_DATABASE_URL"] as const) {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "PAYMENTS_DATABASE_URL", "JOBS_DATABASE_URL"] as const) {
       const value = env[name];
       if (value && localHosts.includes(new URL(value).hostname) !== isLocalEnvironment(APP_ENV)) {
         context.addIssue({
@@ -62,11 +69,13 @@ const schema = z
     for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET"] as const) {
       if (isLive && !env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
     }
-    for (const [name, other] of [
+    for (const together of [
       ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
-      ["UPSTASH_REDIS_REST_TOKEN", "UPSTASH_REDIS_REST_URL"],
+      ["QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY", "QSTASH_NEXT_SIGNING_KEY", "JOBS_DATABASE_URL"],
     ] as const) {
-      if (env[other] && !env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
+      // The login for jobs also works without the queue.
+      if (!together.some((name) => name !== "JOBS_DATABASE_URL" && env[name])) continue;
+      for (const name of together) if (!env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
     }
     // Anyone who can read that folder could finish another person's sign-in.
     if (env.SIMULATED_MESSAGES_DIR && !isLocalEnvironment(APP_ENV)) {
@@ -85,7 +94,7 @@ export function isLocalEnvironment(environment: Environment): boolean {
 }
 
 /** The web app must never hold the migration or administrator login. A pooler adds `.project` to the role. */
-function databaseUrl(role: "dse_request" | "dse_auth" | "dse_payments") {
+function databaseUrl(role: "dse_request" | "dse_auth" | "dse_payments" | "dse_jobs") {
   return optional(
     z.string().refine((value) => isUrlForRole(value, role), {
       error: `must look like postgres://${role}:password@host:5432/database, with nothing after the name`,
@@ -106,6 +115,15 @@ function isUrlForRole(value: string, role: string): boolean {
     url.search === "" &&
     url.hash === ""
   );
+}
+
+/** Anything unreadable then fails the check that follows. */
+function readJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
 }
 
 function isServiceAddress(value: string): boolean {

@@ -45,6 +45,7 @@ async function start() {
       DATABASE_URL: database.runtime.href,
       AUTH_DATABASE_URL: database.signIn.href,
       PAYMENTS_DATABASE_URL: database.payments.href,
+      JOBS_DATABASE_URL: database.jobs.href,
       AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
       SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
       SIMULATED_MESSAGES_DIR: messages,

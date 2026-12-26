@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Locale } from "../../i18n/locales";
 import { readEnv } from "../env";
@@ -15,7 +15,12 @@ type Content =
     }
   | { readonly kind: Notice }
   /** Says that a Super admin invited them, and links to `/recover`. It holds no code or other secret. */
-  | { readonly kind: "staffInvitation" };
+  | { readonly kind: "staffInvitation" }
+  /** Says what happened to an order, and links to it. The receipt is on that page. */
+  | { readonly kind: OrderNotice; readonly orderId: string; readonly orderNumber: string };
+
+/** The order was paid, or the money arrived and Finance decides what happens next. */
+export type OrderNotice = "orderPaid" | "orderUnderReview";
 
 /** Tells an account's owner what happened, in case it was someone else. It never holds a code. */
 export type Notice =
@@ -44,13 +49,15 @@ export type Message = Content & {
   readonly to: string;
   /** `both` is for someone whose language we do not know yet. */
   readonly language: Locale | "both";
+  /** A UUID. Of two emails with the same one, only the first is sent. For an email that a job may send again. */
+  readonly key?: string;
 };
 
 type Send = (message: Message) => Promise<void>;
 
 /**
  * Null when this server cannot send messages, so whatever needs one is switched off.
- * Brevo is not connected yet (record 0013). `src/server/limits/` limits how many codes a person or network can ask for.
+ * Brevo is not connected yet (record 0013). Its header `idempotencyKey` takes `key`, and it remembers one for 30 minutes. `src/server/limits/` limits how many codes a person or network can ask for.
  */
 function sender(): Send | null {
   const directory = readEnv(process.env).SIMULATED_MESSAGES_DIR;
@@ -70,7 +77,9 @@ export async function sendMessage(message: Message): Promise<void> {
 /** Development and test only: `readEnv` refuses this setting anywhere else. Tests read the files. */
 async function writeSimulated(directory: string, message: Message): Promise<void> {
   await mkdir(directory, { recursive: true });
-  const name = `${Date.now()}-${randomUUID()}`;
+  const { key = randomUUID() } = message;
+  if ((await readdir(directory)).some((name) => name.endsWith(`-${key}.json`))) return;
+  const name = `${Date.now()}-${key}`;
   // Renaming last means that nobody can read half a file.
   await writeFile(join(directory, `${name}.partial`), JSON.stringify(message));
   await rename(join(directory, `${name}.partial`), join(directory, `${name}.json`));

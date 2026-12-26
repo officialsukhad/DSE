@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { isSelling, methodsOffered } from "./rules";
+import { isSelling, methodsOffered, receiptIssuer } from "./rules";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -16,6 +16,13 @@ const live = {
 it("sells nothing in production while no payment company is connected", () => {
   for (const [name, value] of Object.entries({ ...live, APP_ENV: "production" })) vi.stubEnv(name, value);
   expect([isSelling(), methodsOffered()]).toEqual([false, []]);
+});
+
+it("never puts made-up company details on a real receipt", () => {
+  for (const [name, value] of Object.entries({ ...live, APP_ENV: "production", RECEIPT_ISSUER: "" })) vi.stubEnv(name, value);
+  expect(receiptIssuer()).toBeNull();
+  vi.stubEnv("APP_ENV", "staging");
+  expect(receiptIssuer()?.name.en).toContain("made up");
 });
 
 it("sells with the made-up payment service on the other sites", () => {

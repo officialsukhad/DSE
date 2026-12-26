@@ -1,5 +1,5 @@
 import "server-only";
-import type { PaymentMethod } from "../../contracts/commerce";
+import type { PaymentMethod, Receipt } from "../../contracts/commerce";
 import { readEnv } from "../env";
 import { paymentCompany } from "../payments/company";
 
@@ -20,10 +20,24 @@ export const leastMinutesToPay = 10;
 /** How long after the order a payment that the company is still working on can keep its places. */
 export const processingHours = 24;
 
+const madeUpIssuer: Receipt["issuer"] = {
+  name: { en: "Example Education (made up)", "zh-HK": "示例教育（虛構）" },
+  address: { en: "1 Example Road, Hong Kong", "zh-HK": "香港示例道1號" },
+  registrationNumber: null,
+};
+
+/** Who issues the receipts. Null in production until the client's details are set. */
+export function receiptIssuer(): Receipt["issuer"] | null {
+  const { APP_ENV, RECEIPT_ISSUER } = readEnv(process.env);
+  return RECEIPT_ISSUER ?? (APP_ENV === "production" ? null : madeUpIssuer);
+}
+
 /**
- * Whether this server can take payments at all. It needs a payment company and the login that records what it says.
+ * Whether this server can take payments at all. It needs a payment company, the login that records what it says,
+ * and the details for receipts.
  * The database also wants published refund terms before anything opens.
  */
-export const isSelling = (): boolean => paymentCompany() !== null && Boolean(readEnv(process.env).PAYMENTS_DATABASE_URL);
+export const isSelling = (): boolean =>
+  paymentCompany() !== null && receiptIssuer() !== null && Boolean(readEnv(process.env).PAYMENTS_DATABASE_URL);
 
 export const methodsOffered = (): PaymentMethod[] => [...(paymentCompany()?.methods ?? [])];
