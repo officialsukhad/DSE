@@ -8,7 +8,7 @@ Argon2id is required when passwords are stored. Supabase Auth uses bcrypt, and B
 
 ## Decision
 
-Use Better Auth on the server with explicit Argon2id hash and verify functions, and store sessions in Postgres. First name, last name and a verified phone are required before protected pages or API calls work. These fields never act as credentials. Staff with privileged roles use MFA.
+Use Better Auth on the server with explicit Argon2id hash and verify functions, and store sessions in Postgres. First name, last name, a phone and a verified email are required before protected pages or API calls work. The phone is not verified, since decision 7 of 26 December 2026. These fields never act as credentials. Staff with privileged roles use MFA.
 
 ## Consequences
 
