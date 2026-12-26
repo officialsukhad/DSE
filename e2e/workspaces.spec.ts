@@ -49,7 +49,7 @@ const passwordField = (page: Page | Locator, name: string) => page.getByLabel(na
 
 /** What each menu lists after the overview, in its order. */
 const staffPages: Partial<Record<SignedInWorkspace, (keyof typeof en.nav)[]>> = {
-  tutor: ["courseBuilder", "videoLibrary", "digitalNotes"],
+  tutor: ["courseBuilder", "videoLibrary", "digitalNotes", "questionBank", "mockTests"],
   admin: [
     "tutors",
     "staff",

@@ -143,6 +143,9 @@ type ItemActionsProps<Item extends ActionReply> = {
   reply: z.ZodType<Item>;
   /** Something typed is not saved. */
   isUnsaved: boolean;
+  /** What finishing means, and what to do next, where that is not a lesson of a course. */
+  intro?: string;
+  finished?: (number: number) => string;
   /** What is still missing before the draft can be finished. */
   missing?: string | null;
   /** More about finishing, or a form that does it. */
@@ -157,6 +160,8 @@ export function ItemActions<Item extends ActionReply>({
   path,
   reply,
   isUnsaved,
+  intro,
+  finished,
   missing = null,
   finish,
   onChanged,
@@ -175,7 +180,8 @@ export function ItemActions<Item extends ActionReply>({
     const result = await send({ method: "POST", path, body: { action, version }, reply, isKeyed: true });
     if (result?.ok) {
       onChanged(result.data);
-      setSaid(action === "finish" ? t("items.finished", { number: result.data.latest ?? 1 }) : t(`publishing.done.${action}`));
+      const number = result.data.latest ?? 1;
+      setSaid(action === "finish" ? (finished?.(number) ?? t("items.finished", { number })) : t(`publishing.done.${action}`));
     } else if (result?.failure.code === "CONFLICT") onOutdated();
   };
   const isInUse = failure?.code === "ACTION_FORBIDDEN" && last === "archive";
@@ -184,7 +190,7 @@ export function ItemActions<Item extends ActionReply>({
       <h2>{t("items.finishTitle")}</h2>
       {!archived && (
         <>
-          <p>{canFinish ? t("items.finishIntro") : t("items.nothingToFinish", { number: latest })}</p>
+          <p>{canFinish ? (intro ?? t("items.finishIntro")) : t("items.nothingToFinish", { number: latest })}</p>
           {isUnsaved && <p className={styles.note}>{t("publishing.saveFirst")}</p>}
           {canFinish && missing && <p className={styles.note}>{missing}</p>}
           {canFinish &&

@@ -14,6 +14,7 @@ import { shownIn } from "../publishing/form-values";
 import styles from "../publishing/publishing.module.css";
 import { DocumentView } from "./document-view";
 import { usePdf } from "./pdf";
+import { QuestionWithAnswers } from "./question-view";
 import { shownTime } from "./time";
 import { Preview } from "./video-page";
 
@@ -151,6 +152,29 @@ function MaterialContent({ review }: { review: MaterialReview }) {
           <ReviewedPdf fileId={review.fileId} />
         </div>
       );
+    case "test": {
+      const { test, questions } = review;
+      return (
+        <div className={styles.stack}>
+          <BothTitles title={test.title} />
+          <p className={styles.note}>
+            {[
+              t(`tests.kinds.${test.content.kind}`),
+              t("tests.questions", { count: questions.length }),
+              test.content.minutes === null ? t("tests.noLimit") : t("tests.minutes", { count: test.content.minutes }),
+            ].join(" · ")}
+          </p>
+          <ol className={styles.list}>
+            {questions.map(({ id, content }, index) => (
+              <li key={id} className={styles.box}>
+                <strong>{t("tests.question", { number: index + 1 })}</strong>
+                <QuestionWithAnswers content={content} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    }
     default:
       return null;
   }

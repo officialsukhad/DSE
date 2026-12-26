@@ -11,6 +11,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 | E2 | Student home, the outline of a course from My Courses, the lesson page and the player (chapters, transcript, speed, large view, keyboard, goes on where it stopped, next lesson). |
 | E3 | The reader: a page at a time, search, zoom, full screen, highlights, notes and bookmarks on a page, the last page, newer versions, download only where the tutor allowed it. |
 | E4 | My Notebook with folders and search, Saved Resources, Digital Notes for students, notes at a moment of a video, and how much was used on the refund page. |
+| E5 | Question Bank with formulas and pictures, the preview as a student sees it, repairing a wrong answer, CSV import with its report, the test builder, and tests with answers for the approver. |
 
 ## Choices to review
 
@@ -28,6 +29,10 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **Full screen** is left at once when the session ends, so that signing in again can be seen.
 - **After the access ends** a note shows the student's own words and where it was written, without the quote and without a link.
 - **The refund page** says that the student's browser reports the watching time, so it can be left out.
+- **A new question** starts without a chosen right answer or rights, so that nobody saves a guess.
+- **With one part**, the question is saved as the shared text and the part has no text of its own. Sukhad: `finish` and the import must accept that.
+- **A chosen language without text** is saved as an empty list, and a language that was not chosen as null.
+- **"Look at it" in the test builder** shows the saved draft of a question, because no request gives a tutor an older version. The page says so.
 
 ## Known limits
 
