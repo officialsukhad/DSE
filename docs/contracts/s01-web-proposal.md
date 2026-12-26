@@ -127,6 +127,7 @@ Exceptions to the table:
 - `courses` reads "Explore Courses" (探索課程) for students. For them it links to `/courses`. In Admin it is the management page `/admin/courses`.
 - `helpCentre` links to the public page `/help` for students. In Support it is the editing page `/support-desk/help`.
 - `studentDashboard` appears in the public menu and opens `/student`.
+- `liveClasses`, `attendance` and the Classroom page below are never built, by [record 0015](../architecture/decisions/0015-no-live-classes.md). No menu shows them.
 - A menu shows a destination only once its page exists. There are no dead links in the meantime.
 
 ### Pages opened from links

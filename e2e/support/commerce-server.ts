@@ -89,6 +89,8 @@ export class CommerceServer extends PublishingServer {
   enrolment: CourseEnrolment | null = null;
   inCart: InCart[] = [];
   hiddenCount = 0;
+  /** False for the usual course: there are no live classes (record 0015). Most tests are older and choose a class. */
+  hasClasses = true;
   coupon: Cart["coupon"] = null;
   isOpen = true;
   /** What a test changes about a course while it is in the cart. */
@@ -122,7 +124,7 @@ export class CommerceServer extends PublishingServer {
     const item = ({ courseId, list, batchId }: InCart): CartItem => {
       const example = examples.exampleCartItem(locale);
       const course = this.courses(locale).find(({ id }) => id === courseId)!;
-      const hasBatches = courseId === exampleIds.algebra;
+      const hasBatches = this.hasClasses && courseId === exampleIds.algebra;
       const batches = hasBatches ? (this.courseChange.parts?.[0] ?? example.parts[0]!).batches : [];
       const chosen = batches.find(({ id }) => id === batchId);
       const priceCents = this.courseChange.priceCents ?? course.price.amountCents;

@@ -24,9 +24,9 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Accessibility tests | @axe-core/playwright 4.14.1, vite 8.4.6 | Installed. Vite serves `e2e/gallery/` to the browser tests, and Vitest already used this version. |
 | Hosting | @opennextjs/cloudflare 1.21.2, wrangler 4.177.0 | Installed. They build the app for Cloudflare Workers and run that build locally. |
 | Tracing | @vercel/otel 2.3.0, @opentelemetry/api 1.9.1, @opentelemetry/sdk-trace-base 2.12.2 | Installed. The first works on any host and sends nothing to Vercel. Not api 1.10.0: the other OpenTelemetry packages do not accept it yet. |
-| Added later | pdfjs-dist 6.5.438 in S05, @zoom/meetingsdk 6.10.5 in S11 | Not installed before they are needed |
+| Added later | pdfjs-dist 6.5.438 in S05 | Not installed before it is needed |
 
-All listed npm packages carry permissive licences except @axe-core/playwright (MPL-2.0), which is used only in tests. The Zoom package's npm entry says MIT, but Zoom's own SDK terms still need checking.
+All listed npm packages carry permissive licences except @axe-core/playwright (MPL-2.0), which is used only in tests.
 
 ### Provider accounts
 
@@ -40,22 +40,20 @@ No provider account has been seen or verified. Request the slow ones early.
 | Brevo, for email | S02 staging | A domain we own, authenticated in Brevo, transactional email activated, and test recipients | Medium. Activation may need their support. There is no SMS. |
 | Payments | S04 | Merchant account, HKD methods, sandbox keys | High. Start now. |
 | Bunny Stream | S05 | Test library with signed playback | Low |
-| Zoom | S11 | App with Meeting SDK credentials | High. Confirm review and host licence rules in S05. |
 | AI | S12 | Data-use approval and spending cap | Medium |
 | Shopify | S14 | Redacted export first, then read access | Medium. Orders older than 60 days need the `read_all_orders` scope, and Partner apps need approval for it. |
 
 ### Order between stages
 
-S00 to S05 must run in sequence, because each stage supplies the access rules for the next. After S05 the order loosens.
+S00 to S05 must run in sequence, because each stage supplies the access rules for the next. After S05 the order loosens. S11 is not built, by [record 0015](../architecture/decisions/0015-no-live-classes.md), and nothing waits for it.
 
 | Shared piece | Built in | Needed by |
 | --- | --- | --- |
 | Session, roles, audit log | S02 | Everything after it |
-| Outbox, queue handler, in-app notifications | S04 | S05, S07, S08, S10, S11 |
-| Entitlement check | S04 | S05, S06, S10, S11, S12 |
+| Outbox, queue handler, in-app notifications | S04 | S05, S07, S08, S10 |
+| Entitlement check | S04 | S05, S06, S10, S12 |
 | File intake with quarantine and scanning | S05 | S07, S09, S10 |
 | Question versions and batch importer | S06 | S10 |
-| Moderation queue and reporting | S09 | S11 chat |
 | Course revision identifiers | S03 | S14 import mapping |
 
 S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring its rehearsal forward if existing Shopify learners must join the pilot.
@@ -66,5 +64,5 @@ S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring it
 - [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 - [Neon plans](https://neon.com/docs/introduction/plans) and [Brevo's free plan](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan)
 - [Better Auth email and password](https://better-auth.com/docs/authentication/email-password)
-- [Zoom Meeting SDK authorisation](https://developers.zoom.us/docs/meeting-sdk/auth/) and [Bunny Stream security](https://bunny.net/docs/stream/security)
+- [Bunny Stream security](https://bunny.net/docs/stream/security)
 - [Shopify access scopes](https://shopify.dev/docs/api/usage/access-scopes)
