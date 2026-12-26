@@ -3,11 +3,12 @@
 | Item | Value |
 | --- | --- |
 | Stage and owner | S04 Commerce, server side, Sukhad Sahay. GitHub issue 37. |
-| Contract | `docs/contracts/s04-commerce.md`. Pull requests 52 and 57 added to it. |
+| Contract | `docs/contracts/s04-commerce.md`. Pull requests 52, 57, 60 and 63 added to it. |
 | Slice 1 | `feat/s04-1-orders`, with `staging` at `08134be`. **Reviewed alone.** |
 | Slice 2 | `feat/s04-2-cart`, from slice 1 |
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
 | Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
+| Slice 5 | `feat/s04-5-refunds-final`, on `staging` at `3115021`. **Reviewed alone.** |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -68,7 +69,7 @@ The web app's login reads views only. A student sees their own orders, payments 
 
 ## Slice 3: checkout, payment messages and giving access
 
-`POST /checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel` and `GET /my-courses` work as agreed. Refunds in an order stay empty until slice 5. **No real money can move.** Only the made-up payment service exists, and it refuses to run in production.
+`POST /checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel` and `GET /my-courses` work as agreed. **No real money can move.** Only the made-up payment service exists, and it refuses to run in production.
 
 ### How a course is given
 
@@ -90,7 +91,7 @@ await sendPaymentMessage(origin, process.env.AUTH_SECRET!, messageAbout(address,
 await page.goto(readPaymentPage(address).returnUrl);
 ```
 
-By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come with slice 5.
+By hand, use `pnpm run payment:simulate "<address>" paid`. For a refund, use `pnpm run payment:simulate refund <refund id> <cents> succeeded`. The identifier is in the address of its page for staff. In a test, use `messageAboutRefund` and `messageAboutDispute`.
 
 ### Choices to review
 
@@ -127,23 +128,65 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come w
 | Emails about orders stop at half of the day's limit, 140 of 280 | Registration keeps its three quarters, and signing in the whole. An email that must wait is not a failure. |
 | An email carries a key, the same on every try | If the server stops between sending and saving, the provider drops the second one. **Brevo remembers a key for 30 minutes only**, and documents this for batches. The first retry comes after 1 or 2 minutes. |
 | The email goes to the address that the account has now. The receipt keeps the one at the time of buying. | The first has to arrive. The second must never change. |
-| Someone who paid twice gets no "under review" message | Their order is still paid. Slice 5 tells them when the money goes back. |
+| Someone who paid twice gets no "under review" message | Their order is still paid. They are told when the money has gone back. |
 | `orderExpired` is written by the next job, and has no email | The agreement allows it to come later. A student who starts a new order first gets none, because they are already buying. |
 | Receipt numbers are random, such as `R-7K2M9Q4T` | They do not tell anyone how much is sold. Ask the accountant whether numbers must follow each other. |
 | `RECEIPT_ISSUER` holds the company's details, and production sells nothing without it | They are the client's to give. Other sites use made-up ones that say so. |
 
+## Slice 5: refunds, and comparing our records with the company's
+
+`POST /orders/{id}/refunds` and its `withdraw`, `/managed-orders` with `resolve`, `/managed-payments` and `/managed-refunds` with its actions work as agreed. An order now shows its refunds and credit notes.
+
+### How money goes back
+
+1. A decision is saved first, with its history and audit record. Nothing has been sent yet.
+2. Then, outside any transaction, our server asks the company. Each try has a name, the refund and a number. Asking again under the same name can never pay twice.
+3. Only what the company says finishes it: a signed message, or its answer when we ask. The ledger entry, credit note, end of access, notification and outbox row are then saved together, or none of them.
+
+- **No answer is not a failure.** The refund stays `processing`. It is asked about again when someone opens it, at most once a minute, and in the daily comparison.
+- **Only a try that the company says has failed** is followed by another, and only when staff press `retry`.
+- **The database refuses** a refund that is `refunded` without its ledger entry and credit note, amounts that do not add up, a step backwards, and more than what arrived.
+- **What is left and the HK$1,000** are worked out under a lock, over everything promised on the order. The limit is one line in `rules.ts`.
+- **Locks** follow the same order as the checkout, with the refunds last.
+- **The comparison** runs once a day at most, and only after a sale or while a refund is on its way. It applies what we missed. What does not fit changes nothing: it is stored in `provider_events` once and logged as an error (`payment.missing`, `.unknown`, `.contradicts`). The made-up company has no list, so that part is tested with a stand-in only.
+
+### The client's refund rule
+
+The server follows "The client's refund rule" in the agreement and assumes no answer to its three open questions. Nothing is paid back by itself, whatever the date or the reason: staff approve every refund. `payment.paidAt` and `requestedAt` on the refund let them see how many days have passed.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| A dispute that we lost keeps the order flagged, and its refunds stopped | The payer has the money already. S13 decides what follows. |
+| `giveAccess` is not offered while that payment is disputed | The agreement stops only refunds. Giving a course for money that is being taken back seemed wrong. |
+| Finance is told about a dispute by the filter `disputed=true` and by an error in the log | The agreement has no notification for staff |
+| Finance can approve some of the courses that were asked for and leave out others | The left-out ones can be asked for again |
+| A refund that staff started and a second person refused is never shown to the student | They never heard of it |
+| A refund that failed and later turns out to have been paid is accepted, unless its money was promised again | Otherwise our record would be wrong about real money. The other case is logged for a person. |
+| After a failed refund, `retry` needs a new second yes only if there was none and the total is above the limit | The amount is the one that two people agreed to |
+| Reading a list never asks the company. Opening one order or refund does. | A list would ask many times |
+| A search reads every order, 60 a minute for each member of staff | Fast enough for many thousand orders. Later it needs an index. |
+| A student can ask 20 times an hour | Asking and withdrawing in turn would fill the history |
+
+### Tried with Eshan's pages
+
+In a throwaway copy, joined with `staging` 18fa545 and slices 3 and 4: a student bought a course for HK$1,200 and asked for a refund, two members of Finance approved it, and the made-up service said it was paid back. The student then saw the refund and the credit note. This is W09 with the made-up service, on Linux, in English only.
+
+**For Eshan:** a finished refund still says "Paid HK$1,200, and HK$1,200 can still be paid back". The server's `leftCents` follows the agreement: it is what is left *without this refund*. The page could show that sentence only while a decision is still open.
+
 ## Checks
 
-These are for slice 4 on `staging` at `0fff4ab`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 5 on `staging` at `3115021`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,993 passed |
-| `db:rehearse` on a new database | All 15 migrations worked and were undone |
-| Database tests, as the restricted logins | 628 passed, run in two parts on two separate Postgres servers |
+| Unit tests | 2,019 passed |
+| `db:rehearse` on a new database | All 17 migrations worked and were undone |
+| Database tests, as the restricted logins | 689 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
-| Browser tests | 233 passed. Two throwaway tests that buy a course on the real server passed too. |
+| Browser tests | 245 passed, with the two that buy a course on the real server. A throwaway test of W09 (refunds) on the real server passed too, in English. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
@@ -161,6 +204,7 @@ Slice 3 was merged with the pages at `84a9c4f` in a copy that was thrown away. T
 - Slice 2: one migration, `20261227110000_cart.sql`. It adds tables and replaces `app.course_enrolment` and `app.batch_enrolment`, so the server must be updated right after it.
 - Slice 3: one migration, `20261227120000_payments.sql`, a new login `dse_payments` and a new setting `PAYMENTS_DATABASE_URL`.
 - Slice 4: one migration, `20261227130000_jobs.sql`, a new login `dse_jobs`, and new settings `JOBS_DATABASE_URL`, `QSTASH_…` and `RECEIPT_ISSUER`.
+- Slice 5: one migration, `20261227140000_refunds.sql`. No new login or setting.
 - **Both computers, after slices 3 and 4:** add `PAYMENTS_DATABASE_URL` and `JOBS_DATABASE_URL` to `.env.local` from `.env.example`, then run `pnpm run db:bootstrap` and `pnpm run db:migrate`, in that order. The migrations fail without the new logins. Without the setting, the site works and the checkout is closed.
 - A hosted database needs both logins before these migrations.
 - To undo slice 1, revert the pull request. The empty tables can stay. To undo slice 2, a new migration must also bring the two old functions back.
@@ -172,7 +216,8 @@ Slice 3 was merged with the pages at `84a9c4f` in a copy that was thrown away. T
 3. Slice 2 is next for review. Please look hardest at `cart_of`, `place_order` and `places_taken`.
 4. Slice 3 is reviewed alone. Please look hardest at `apply_payment_report`, `can_give` and `simulated.ts`.
 5. Slice 4 is next. Please look hardest at `take_job`, `check_receipt_at_end` and `queue.ts`.
-6. Slice 5 follows: refunds, and comparing our records with the company's.
+6. Slice 5 is reviewed alone. Please look hardest at `act_on_refund`, `apply_refund_report`, `finish_refund` and `payments/refunds.ts`.
+7. Slice 6 follows: tickets, the coupon page's requests and the waitlist emails.
 
 ## Proposed changes to shared files
 

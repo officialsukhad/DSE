@@ -65,8 +65,7 @@ export type Account = z.infer<typeof accountResponseSchema>;
 /** `PUT /account/marketing-consent` */
 export const marketingConsentRequestSchema = z.strictObject({
   marketingConsent: z.boolean(),
-  /** Optional only until the page sends it. Then it becomes required. */
-  marketingShown: marketingShownSchema("account").optional(),
+  marketingShown: marketingShownSchema("account"),
 });
 
 /** `POST /account/confirm-password` */

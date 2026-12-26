@@ -196,7 +196,7 @@ From the client on 26 December 2026. They may change it.
 
 Proposed by Sukhad Sahay on 26 December 2026, for checks A4 and G2 of the Hong Kong checklist. The seller's name and usual address have to be public beside a price.
 
-- **One setting holds them:** `RECEIPT_ISSUER`, which slice 4 of the server adds. It has the name and address in both languages, and the business registration number or null. Receipts, `GET /seller` and emails all read it, so they never differ.
+- **One setting holds them:** `RECEIPT_ISSUER`. It has the name and address in both languages, and the business registration number or null. Receipts, `GET /seller` and emails all read it, so they never differ.
 - **The page shows** the name and address on every page with a price and at the checkout, and the name in the footer, each in the page's language.
 - **Emails** end with the name, in the email's language.
 - **Outside production** the values are made up and say so. **In production** nothing is made up: until the client's values are set, `seller` is null, the pages leave it out, emails have no name, and the checkout is closed. Sign-in emails are still sent.

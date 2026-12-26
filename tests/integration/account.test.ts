@@ -65,7 +65,7 @@ describe("the account", () => {
 
   it("keeps every change of marketing choice, but not a repeat", async () => {
     for (const marketingConsent of [true, true, false]) {
-      expect((await browser.send("PUT /account/marketing-consent", { marketingConsent })).ok).toBe(true);
+      expect((await browser.send("PUT /account/marketing-consent", { marketingConsent, marketingShown: { wording: "account-1", language: "en" } })).ok).toBe(true);
       expect((await account()).marketingConsent).toBe(marketingConsent);
     }
     const rows = await server.sql(
@@ -83,8 +83,7 @@ describe("the account", () => {
       );
     const choose = (marketingConsent: boolean, wording: string, language: string) =>
       browser.send("PUT /account/marketing-consent", { marketingConsent, marketingShown: { wording, language } });
-    // Registered without saying what was shown, as before.
-    const before = { given: false, version: null, language: null };
+    const before = { given: false, version: "registration-1", language: "en" };
     const refused = await errorOf(await choose(true, "account-999", "en"));
     expect(refused).toMatchObject({ code: "VALIDATION_FAILED", fields: [{ path: "marketingShown.wording", code: "INVALID_FORMAT" }] });
     expect((await errorOf(await choose(true, "registration-1", "en"))).code).toBe("VALIDATION_FAILED");

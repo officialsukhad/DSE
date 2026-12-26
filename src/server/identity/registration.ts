@@ -51,8 +51,8 @@ export async function register(
       details.nameOrder,
       details.phone,
       String(details.marketingConsent),
-      details.marketingShown?.wording ?? "",
-      details.marketingShown?.language ?? "",
+      details.marketingShown.wording,
+      details.marketingShown.language,
       details.language,
     ),
   };
@@ -77,8 +77,8 @@ export async function register(
           termsVersion: acceptedTerms.terms,
           privacyVersion: acceptedTerms.privacy,
           marketingConsent: details.marketingConsent,
-          marketingWording: details.marketingShown?.wording,
-          marketingLanguage: details.marketingShown?.language,
+          marketingWording: details.marketingShown.wording,
+          marketingLanguage: details.marketingShown.language,
           language: details.language,
           expiresAt: new Date(Date.now() + waitingTime),
         })

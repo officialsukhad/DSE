@@ -8,6 +8,7 @@ import { readRaw } from "../http/read-body";
 import { countEmail } from "../limits/emails";
 import { log } from "../log";
 import { sendMessage, type OrderNotice } from "../messages/messages";
+import { compareRecords } from "../payments/compare";
 import { traced } from "../tracing";
 import { queue } from "./queue";
 
@@ -17,6 +18,10 @@ const mostTries = waitMinutes.length + 1;
 
 /** Far longer than one try takes. Afterwards another may take over, because the first was cut short. */
 const leaseMinutes = 2;
+
+/** How often our records are compared with the payment company's, and how far back each time. */
+const compareEveryHours = 24;
+const compareBackHours = 72;
 
 /** What one wake-up does at most. If there is more, it asks to be woken again. */
 const mostAtOnce = 25;
@@ -68,9 +73,12 @@ export async function runJobs(): Promise<void> {
     if (!rows[0]?.job) break;
     await traced("jobs.run", () => runJob(rows[0]!.job!));
   }
+  await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
   const waiting = queue();
   if (!waiting) return;
-  const { rows } = await sql<{ seconds: number | null }>`select app.plan_wake('1 minute') as seconds`.execute(database);
+  const { rows } = await sql<{ seconds: number | null }>`
+    select app.plan_wake('1 minute', ${`${compareEveryHours} hours`}::interval) as seconds
+  `.execute(database);
   const seconds = rows[0]?.seconds ?? null;
   if (seconds === null) return;
   try {
@@ -80,6 +88,13 @@ export async function runJobs(): Promise<void> {
     await sql`select app.forget_wake()`.execute(database);
     throw error;
   }
+}
+
+async function compareIfDue(): Promise<void> {
+  const { rows } = await sql<{ since: Date | null }>`
+    select app.take_comparison(${`${compareEveryHours} hours`}::interval, ${`${compareBackHours} hours`}::interval) as since
+  `.execute(jobsDatabase());
+  if (rows[0]?.since) await compareRecords(rows[0].since);
 }
 
 /**

@@ -1,4 +1,5 @@
 import "server-only";
+import { sql, type Transaction } from "kysely";
 import type { PaymentMethod, Receipt } from "../../contracts/commerce";
 import { readEnv } from "../env";
 import { paymentCompany } from "../payments/company";
@@ -20,16 +21,25 @@ export const leastMinutesToPay = 10;
 /** How long after the order a payment that the company is still working on can keep its places. */
 export const processingHours = 24;
 
+/** Above this, for everything paid back on one order together, a second person has to agree. In whole cents. */
+export const secondApprovalAboveCents = 100_000;
+
 const madeUpIssuer: Receipt["issuer"] = {
   name: { en: "Example Education (made up)", "zh-HK": "示例教育（虛構）" },
   address: { en: "1 Example Road, Hong Kong", "zh-HK": "香港示例道1號" },
   registrationNumber: null,
 };
 
-/** Who issues the receipts. Null in production until the client's details are set. */
+/** The seller, for receipts, emails and `GET /seller`. Null in production until the client's details are set. */
 export function receiptIssuer(): Receipt["issuer"] | null {
   const { APP_ENV, RECEIPT_ISSUER } = readEnv(process.env);
   return RECEIPT_ISSUER ?? (APP_ENV === "production" ? null : madeUpIssuer);
+}
+
+/** Lets this one transaction issue a receipt or a credit note. Each keeps the details of the day it was issued. */
+export async function setIssuer<Tables>(transaction: Transaction<Tables>): Promise<void> {
+  const issuer = receiptIssuer();
+  await sql`select set_config('app.receipt_issuer', ${issuer ? JSON.stringify(issuer) : ""}, true)`.execute(transaction);
 }
 
 /**

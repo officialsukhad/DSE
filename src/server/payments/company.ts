@@ -30,12 +30,46 @@ export interface PaymentReport {
   readonly method: PaymentMethod | null;
 }
 
-export interface PaymentMessage {
+/** One try at paying money back. The refund and the number together are its name. */
+export interface RefundTry {
+  readonly refundId: string;
+  readonly try: number;
+}
+
+export interface RefundRequest extends RefundTry {
+  /** The company's name for the payment that the money goes back to. */
+  readonly paymentReference: string;
+  readonly amountCents: number;
+  readonly currency: string;
+}
+
+export interface RefundReport extends RefundTry {
+  /** The company's own name for it. */
+  readonly reference: string;
+  /** `failed` only when the company is sure that nothing was or will be paid back by this try. */
+  readonly state: "processing" | "succeeded" | "failed";
+  readonly currency: string;
+  readonly amountCents: number;
+}
+
+/** The payer questioned a payment with their bank. */
+export interface DisputeReport {
+  readonly reference: string;
+  readonly paymentId: string;
+  readonly paymentReference: string;
+  /** `won` means that we keep the money. */
+  readonly state: "open" | "won" | "lost";
+}
+
+export type PaymentMessage = {
   /** The company's own identifier for the message, the same when it is sent again. */
   readonly key: string;
   readonly happenedAt: Date;
-  readonly report: PaymentReport;
-}
+} & (
+  | { readonly kind: "payment"; readonly report: PaymentReport }
+  | { readonly kind: "refund"; readonly report: RefundReport }
+  | { readonly kind: "dispute"; readonly report: DisputeReport }
+);
 
 /**
  * The payment company, behind one small interface. Never call it inside a database transaction. Anything it throws
@@ -51,6 +85,15 @@ export interface PaymentCompany {
   findPayment(payment: { readonly paymentId: string; readonly reference: string | null }): Promise<PaymentReport | null>;
   /** Stops a page from taking money. The money can still arrive if someone was quicker. */
   closePage(reference: string): Promise<void>;
+  /** Pays back. Asking again for the same try must give the same refund, never a second one. */
+  createRefund(request: RefundRequest): Promise<RefundReport>;
+  /** Asks what became of a try. Null if the company does not know it, so it can be asked for again. */
+  findRefund(refund: RefundTry & { readonly reference: string | null }): Promise<RefundReport | null>;
+  /**
+   * Every payment and refund that the company has from this time, to compare with ours. One that did not come from us
+   * gets the identifier of all zeros. Null if this company cannot say.
+   */
+  listRecords(from: Date, to: Date): Promise<{ readonly payments: readonly PaymentReport[]; readonly refunds: readonly RefundReport[] } | null>;
   /**
    * Checks the signature and the time of a message first, over the exact bytes, then reads it. Null for a real message
    * about something we do not use. Throws `ACTION_FORBIDDEN` for a message that is not from the company, or is too old.

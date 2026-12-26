@@ -21,7 +21,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | A1 | Classify the teaching | Outside advice | Online only (decision 31). Our only source that online teaching need not register is a 2006 reply about homework help. The Education Bureau should confirm it in writing, with the largest live class size. |
 | A2 | School registration route | Outside advice | Only if A1 says that we are a school. |
 | A3 | Business registration | Client | We need the legal name, type of business, and registration number. |
-| A4 | Company name on the site, emails and receipts | Client | Receipts have a place for it. The footer and emails do not. Needs the name, then a small contract with Sukhad. |
+| A4 | Company name on the site, emails and receipts | Client | The footer, course page, checkout, receipts and emails all read one setting, `RECEIPT_ISSUER`. Needs the client's name and address before the first course is published. |
 | A5 | School advertising | Met | No page claims registration. Search engines are kept out until launch. |
 
 ## B Registration forms
@@ -79,7 +79,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | Check | Subject | State | Now |
 | --- | --- | --- | --- |
 | G1 | True claims | Partly met | No invented reviews or results in the app. Each course needs its own check when written. |
-| G2 | Seller's name and address beside a price | Client | Same gap as A4. A post office box is not enough. |
+| G2 | Seller's name and address beside a price | Client | Built, and waits for the same setting as A4. A post office box is not enough. |
 | G3 | Terms before paying | Met | Price, access, class dates and the refund policy are shown before paying. |
 | G4 | No false pressure | Met | Places left come from the server. There is no countdown. |
 | G5 | Sell only what can be delivered | Partly met | Full and closed classes cannot be bought. Tutor and marking capacity is the client's to check. |
@@ -111,7 +111,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | J1 | Each way to pay | Client | Decision 8. No payment company yet. |
 | J2 | Payer and student apart | Met | A parent can pay, and gets no access. Test again with the real company. |
 | J3 | 7 years of records | Met | Orders cannot be deleted with an account. Finance checks the sums against the bank. |
-| J4 | Tax and receipt | Partly met | No tax line. The seller's details are missing. |
+| J4 | Tax and receipt | Partly met | No tax line. The seller's details wait for the client (A4). |
 | J5 | Refund approval | Client | Decision 28. A second person above HK$1,000 is our suggestion, not a law. |
 
 ## K Teaching
