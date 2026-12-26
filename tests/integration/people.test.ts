@@ -77,7 +77,7 @@ describe("two learners on one reused connection", () => {
 });
 
 describe("the database roles", () => {
-  it.each(["users", "credentials", "sessions", "registrations", "codes", "second_steps", "backup_codes", "attempts"])(
+  it.each(["users", "credentials", "sessions", "registrations", "codes", "second_steps", "backup_codes", "attempts", "sent_emails"])(
     "the web app's login cannot read identity.%s",
     async (table) => {
       await expect(as(first, `select * from identity.${table}`)).rejects.toMatchObject({ code: "42501" });

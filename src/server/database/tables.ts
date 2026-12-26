@@ -66,15 +66,17 @@ export interface SignInTables {
   };
   "identity.backupCodes": { userId: string; codeHash: string; usedAt: Date | null };
   "identity.attempts": { key: string; hits: number; windowEndsAt: Date };
+  /** The driver returns a `bigint` as text. */
+  "identity.sentEmails": { id: ColumnType<string, never, never>; sentAt: Date };
 }
 
 export type CodePurpose = "registration" | "email" | "phone" | "secondStep" | "newEmail" | "recovery";
 
 /** What a person changed about their own account. The database adds the staff changes itself. */
 export type AccountChange =
-  | `account.${"nameChanged" | "parentContactSaved" | "parentContactRemoved"}`
+  | `account.${"nameChanged" | "phoneChanged" | "parentContactSaved" | "parentContactRemoved"}`
   // These need the sign-in login.
-  | `account.${"phoneChanged" | "emailChanged" | "passwordChanged" | "recovered" | "secondStepSet"}`;
+  | `account.${"emailChanged" | "passwordChanged" | "recovered" | "secondStepSet"}`;
 
 export interface PersonTables {
   "app.profiles": {
@@ -86,6 +88,7 @@ export interface PersonTables {
   };
   "app.phones": {
     personId: string;
+    /** From when phones were confirmed by a code. `savedPhone` says which number counts now. */
     verifiedNumber: string | null;
     verifiedAt: Date | null;
     pendingNumber: string | null;

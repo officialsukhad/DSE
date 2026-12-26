@@ -37,8 +37,11 @@ export function asAdministrator(text: string, ...values: unknown[]) {
   return query(address.href, text, values);
 }
 
-/** Every local browser counts as one network, so repeated runs would reach its limits. */
-export const forgetAttempts = () => asServer("delete from identity.attempts");
+/** Every local browser counts as one network, so repeated runs would reach its limits, and the day's total of emails. */
+export async function forgetAttempts() {
+  await asServer("delete from identity.attempts");
+  await asServer("delete from identity.sent_emails");
+}
 
 /** The server allows a new code after a minute. This moves the earlier ones into the past instead of waiting. */
 export const passAMinute = (email: string) =>
@@ -66,19 +69,12 @@ export const allowNextAppCode = (email: string) =>
     email,
   );
 
-/** Registers and stops at the phone step. */
-export async function registerUntilPhone(page: Page, details: Details & { email: string }) {
+/** Registers, which signs the person in. */
+export async function registerPerson(page: Page, details: Details & { email: string }) {
   await page.goto("/en/register");
   await register(page, details);
   await enterCode(page, await waitForCode(messages, details.email));
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
-}
-
-export async function verifyPhone(page: Page, phone: string) {
-  const after = readSimulatedMessages(messages, international(phone)).length;
-  await button(page, m.sendCode).click();
-  await expect(field(page, m.code)).toBeVisible();
-  await enterCode(page, await waitForCode(messages, international(phone), { after }));
+  await expect(page).toHaveURL(/\/en\/student$/);
 }
 
 export async function signOut(page: Page, shownName: string) {
@@ -95,8 +91,7 @@ export const codesTo = (email: string) => readSimulatedMessages(messages, email)
 
 export async function newStudent(page: Page): Promise<Person> {
   const person = { email: newEmail(), phone: newPhone() };
-  await registerUntilPhone(page, person);
-  await verifyPhone(page, person.phone);
+  await registerPerson(page, person);
   await expect(button(page, shownName)).toBeVisible();
   return person;
 }

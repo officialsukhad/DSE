@@ -5,18 +5,20 @@ import { zhHK } from "../src/i18n/messages/zh-HK";
 import { readSimulatedMessages, waitForCode } from "../tests/support/simulated-messages";
 import { button, enterCode, field, giveDetails, heading, m, register, signIn } from "./support/identity-pages";
 import {
+  forgetAttempts,
   hasRealServer,
+  international,
   messages,
   newEmail,
   newPhone,
   passAMinute,
-  registerUntilPhone,
+  registerPerson,
   signOut,
-  verifyPhone,
 } from "./support/real-server";
 
 // These run against the real server and database. CI runs them in its database job.
 test.skip(!hasRealServer, "needs the local database and SIMULATED_MESSAGES_DIR");
+test.beforeAll(forgetAttempts);
 
 for (const [who, details, shownName] of [
   ["a student", {}, "Tai Man Chan"],
@@ -25,8 +27,7 @@ for (const [who, details, shownName] of [
 ] as const) {
   test(`${who} registers, signs out, and signs in from a second browser`, async ({ page, browser, baseURL }) => {
     const person = { ...details, email: newEmail(), phone: newPhone() };
-    await registerUntilPhone(page, person);
-    await verifyPhone(page, person.phone);
+    await registerPerson(page, person);
     await signOut(page, shownName);
 
     const second = await browser.newContext({ baseURL: baseURL! });
@@ -46,22 +47,25 @@ for (const [who, details, shownName] of [
 
 test("two people can share a phone, and the page never says so", async ({ page, browser, baseURL }) => {
   const phone = newPhone();
-  await registerUntilPhone(page, { email: newEmail(), phone });
-  await verifyPhone(page, phone);
+  await registerPerson(page, { email: newEmail(), phone });
   await expect(button(page, "Tai Man Chan")).toBeVisible();
   const second = await browser.newContext({ baseURL: baseURL! });
   const other = await second.newPage();
-  await registerUntilPhone(other, { email: newEmail(), phone, first: "Siu Ming" });
-  await verifyPhone(other, phone);
+  await registerPerson(other, { email: newEmail(), phone, first: "Siu Ming" });
   await expect(button(other, "Siu Ming Chan")).toBeVisible();
   await second.close();
 });
 
 test("an incomplete profile is refused by address and by direct request", async ({ page }) => {
-  await registerUntilPhone(page, { email: newEmail(), phone: newPhone() });
+  const person = { email: newEmail(), phone: newPhone() };
+  await registerPerson(page, person);
+  await signOut(page, "Tai Man Chan");
+  await page.goto("/en/sign-in");
+  await signIn(page, person);
+  await expect(heading(page)).toHaveText(m.detailsTitle);
   for (const address of ["/en/sign-in", "/en/register"]) {
     await page.goto(address);
-    await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+    await expect(heading(page)).toHaveText(m.detailsTitle);
   }
   const { status, body, viewer } = await page.evaluate(async () => {
     const refused = await fetch("/api/v1/account/terms", {
@@ -74,12 +78,12 @@ test("an incomplete profile is refused by address and by direct request", async 
   });
   expect(status).toBe(409);
   expect(readErrorResponse(body).code).toBe("CONFLICT");
-  expect(viewer).toMatchObject({ displayName: null, workspaces: [], permissions: [], nextStep: "verifyPhone" });
+  expect(viewer).toMatchObject({ displayName: null, workspaces: [], permissions: [], nextStep: "confirmDetails" });
 });
 
 test("a known and an unknown email look the same, also after five wrong codes", async ({ page, browser, baseURL }) => {
   const known = newEmail();
-  await registerUntilPhone(page, { email: known, phone: newPhone() });
+  await registerPerson(page, { email: known, phone: newPhone() });
   const seen: string[][] = [];
   for (const email of [known, newEmail()]) {
     const context = await browser.newContext({ baseURL: baseURL! });
@@ -122,21 +126,21 @@ test("a new registration code replaces the old one", async ({ page }) => {
     await expect(page.getByText(en.error.codeInvalid.title)).toBeVisible();
   }
   await enterCode(page, fresh);
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
-test("a wrong phone is corrected at the last step, and an outside next address is ignored", async ({ page }) => {
-  const email = newEmail();
-  const [wrong, right] = ["00000001", newPhone()];
-  await registerUntilPhone(page, { email, phone: wrong });
-  await page.goto("/en/complete-profile?next=//example.com/en");
-  await button(page, m.correctPhone).click();
-  await giveDetails(page, { phone: right });
+test("a new phone is saved at sign-in once confirmed, and an outside next address is ignored", async ({ page }) => {
+  const [email, phone] = [newEmail(), newPhone()];
+  await registerPerson(page, { email, phone: "00000001" });
+  await signOut(page, "Tai Man Chan");
+  await page.goto("/en/sign-in?next=//example.com/en");
+  await signIn(page, { email });
+  await giveDetails(page, { phone });
   await button(page, m.continue).click();
   await button(page, m.saveChanges).click();
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
-  await verifyPhone(page, right);
   await expect(page).toHaveURL(/localhost:\d+\/en\/student$/);
+  await page.goto("/en/account");
+  await expect(page.getByText(international(phone))).toBeVisible();
 });
 
 test("a common password is explained at its field, in Chinese", async ({ page }) => {
@@ -154,8 +158,7 @@ test("a common password is explained at its field, in Chinese", async ({ page })
 
 test("registering gives the Student workspace and no staff workspace", async ({ page }) => {
   const person = { email: newEmail(), phone: newPhone() };
-  await registerUntilPhone(page, person);
-  await verifyPhone(page, person.phone);
+  await registerPerson(page, person);
   await expect(page).toHaveURL(/\/en\/student$/);
   await expect(page.getByRole("navigation", { name: "Student menu" })).toBeVisible();
   for (const address of ["admin", "admin/staff", "tutor", "finance"]) {

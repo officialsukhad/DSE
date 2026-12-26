@@ -26,7 +26,7 @@ beforeAll(async () => {
 afterAll(() => server?.stop());
 beforeEach(async () => {
   email = `person-${++people}@example.invalid`;
-  // Everyone here shares one phone, which has a daily limit.
+  // Everyone here shares one network.
   await server.sql("delete from identity.attempts");
   await registerFully(server, email);
 });

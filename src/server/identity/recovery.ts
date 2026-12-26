@@ -9,6 +9,7 @@ import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { requestId } from "../http/request-id";
 import { clearAttempts, limitUses } from "../limits/attempts";
+import { countEmail } from "../limits/emails";
 import { emailsSent, passwordAttemptsOfOwner } from "../limits/limits";
 import { sendMessage } from "../messages/messages";
 import { recordChange } from "./audit";
@@ -37,7 +38,11 @@ export async function startRecovery(
       if (repeat) return { repeat };
       return { code: await createCode(transaction, { purpose: "recovery", email }, email, request) };
     });
-  const { repeat, code } = await limitUses(emailsSent(email, network), save, ({ repeat }) => !repeat);
+  const { repeat, code } = await limitUses(
+    emailsSent(email, network),
+    () => countEmail("other", save, ({ repeat }) => !repeat),
+    ({ repeat }) => !repeat,
+  );
   if (repeat) return toChallenge(repeat, typed);
   afterReply("recovery.messageFailed", () => sendRecoveryCode(email, language, code.code));
   return toChallenge(code, typed);

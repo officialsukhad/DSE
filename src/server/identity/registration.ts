@@ -6,6 +6,7 @@ import { signInDatabase } from "../database/access";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { limitUses } from "../limits/attempts";
+import { countEmail } from "../limits/emails";
 import { emailsSent, repeatedRegistrations } from "../limits/limits";
 import { sendMessage } from "../messages/messages";
 import { signInLibrary } from "./better-auth";
@@ -83,7 +84,7 @@ export async function register(
     });
   };
   try {
-    const code = await limitUses(emailsSent(email, network), save);
+    const code = await limitUses(emailsSent(email, network), () => countEmail("registration", save));
     afterReply("registration.messageFailed", () => sendRegistrationCode({ ...details, email }, code.code));
     return toChallenge(code, registration.email);
   } catch (error) {
@@ -171,7 +172,9 @@ export async function resendRegistrationCode(
       return { code, registration };
     });
   try {
-    const { code, registration } = await limitUses(emailsSent(waiting.destination, network), resend);
+    const { code, registration } = await limitUses(emailsSent(waiting.destination, network), () =>
+      countEmail("registration", resend),
+    );
     afterReply("registration.messageFailed", () => sendRegistrationCode(registration, code.code));
     return toChallenge(code, registration.email);
   } catch (error) {

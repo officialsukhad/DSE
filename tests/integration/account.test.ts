@@ -13,7 +13,6 @@ import {
   registration,
   signInAgain,
   startServer,
-  verifyPhone,
   wrongFor,
   type TestServer,
 } from "./browser";
@@ -187,13 +186,10 @@ describe("a new email", () => {
 describe("a new phone or name after sign-in", () => {
   const details = { firstName: "Tai Man", lastName: "Chan", phone: "+85200000000", confirmChanges: true };
 
-  it("keeps the old phone until the new one's code is entered, and the person stays signed in", async () => {
+  it("saves the phone at once, and the person stays signed in", async () => {
     const phone = "+85200000055";
     const saved = await (await browser.send("PUT /account/details", { ...details, phone })).json();
-    expect(saved).toMatchObject({ outcome: "saved", phoneCodeRequired: true, viewer: { nextStep: null, workspaces: ["student"] } });
-    expect((await account()).phone).toBe("+85200000000");
-    await passAMinute();
-    expect(await verifyPhone(server, browser, phone)).toMatchObject({ nextStep: null });
+    expect(saved).toMatchObject({ outcome: "saved", phoneCodeRequired: false, viewer: { nextStep: null, workspaces: ["student"] } });
     expect((await account()).phone).toBe(phone);
     await expect.poll(() => kindsTo(server, email)).toContain("detailsChanged");
   });

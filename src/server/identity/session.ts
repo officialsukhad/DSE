@@ -161,8 +161,7 @@ function buildViewer(
     if (isStaff && !hasSecondStep) return "setUpSecondStep";
     if (isStaff && !secondStepConfirmedAt) return "secondStep";
     if (!hasAccepted) return "acceptTerms";
-    if (!profile || !detailsConfirmedAt) return "confirmDetails";
-    if (!phone?.verifiedNumber || phone.pendingNumber) return "verifyPhone";
+    if (!profile || !phone || !detailsConfirmedAt) return "confirmDetails";
     return null;
   }
 
@@ -174,7 +173,7 @@ function buildViewer(
   return {
     id,
     displayName: isReady && profile ? displayName(profile, profile.nameOrder) : null,
-    profileComplete: Boolean(profile && phone?.verifiedNumber),
+    profileComplete: Boolean(emailVerified && profile && phone),
     nextStep,
     workspaces,
     permissions: permissionsOf(workspaces),

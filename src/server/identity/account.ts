@@ -12,12 +12,13 @@ import { asPerson, signInDatabase } from "../database/access";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { limitGuesses, limitUses } from "../limits/attempts";
+import { countEmail } from "../limits/emails";
 import { emailsSent, emailsTo, passwordAttempts } from "../limits/limits";
 import { networkOf } from "../limits/network";
 import { sendMessage } from "../messages/messages";
 import { recordChange } from "./audit";
 import { consumeCode, createCode, endCodes, findRepeat, fingerprint, requestKey, toChallenge } from "./codes";
-import { checkContact } from "./details";
+import { checkContact, savedPhone } from "./details";
 import { tellOwner } from "./owner";
 import { hashPassword, isTooCommon, verifyPassword } from "./passwords";
 import { isDuplicate } from "./registration";
@@ -32,9 +33,9 @@ export async function readAccount({ personId, email, hasSecondStep }: Session): 
       .selectFrom("app.profiles")
       .selectAll()
       .executeTakeFirstOrThrow();
-    const { verifiedNumber } = await transaction
+    const phone = await transaction
       .selectFrom("app.phones")
-      .select("verifiedNumber")
+      .select(["pendingNumber", "verifiedNumber"])
       .executeTakeFirstOrThrow();
     const consents = await transaction
       .selectFrom("app.consents")
@@ -52,7 +53,7 @@ export async function readAccount({ personId, email, hasSecondStep }: Session): 
       lastName,
       nameOrder,
       email,
-      phone: verifiedNumber!,
+      phone: savedPhone(phone)!,
       acceptedTerms: {
         terms: terms.version!,
         privacy: privacy.version!,
@@ -221,7 +222,11 @@ export async function startEmailChange(
       if (repeat) return { repeat };
       return { code: await createCode(transaction, { purpose: "newEmail", userId: personId }, email, codeRequest) };
     });
-  const { repeat, code } = await limitUses(counts, save, ({ repeat }) => !repeat);
+  const { repeat, code } = await limitUses(
+    counts,
+    () => countEmail("other", save, ({ repeat }) => !repeat),
+    ({ repeat }) => !repeat,
+  );
   if (repeat) return { challenge: toChallenge(repeat, typed), session };
   afterReply("identity.messageFailed", async () => {
     const owner = await database

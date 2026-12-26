@@ -107,8 +107,6 @@ describe("an invited person", () => {
     await browser.viewer("POST /account/terms", registration(email).acceptedTerms);
     const { firstName, lastName, nameOrder, phone } = registration(email);
     await browser.send("PUT /account/details", { firstName, lastName, nameOrder, phone, confirmChanges: false });
-    const sent = codeChallengeSchema.parse(await (await browser.send("POST /account/phone-code", { language: "en" })).json());
-    await browser.viewer("POST /account/phone-code/confirm", { challengeId: sent.challengeId, code: codesTo(server, phone).at(-1) });
     const ready = await browser.viewer();
     expect(ready).toMatchObject({ nextStep: null, workspaces: ["content", "tutor"] });
     expect(ready!.permissions.sort()).toEqual([...testUsers.tutorAndContent.permissions].sort());
@@ -587,10 +585,6 @@ describe("audit records", () => {
     const id = await idOf(server, email);
     const details = { firstName: "Made", lastName: "Up", phone: "+85290000001", confirmChanges: true };
     await browser.send("PUT /account/details", details);
-    // The code sent while registering was less than a minute ago.
-    await server.sql("update identity.codes set created_at = created_at - interval '61 seconds'");
-    const phone = codeChallengeSchema.parse(await (await browser.send("POST /account/phone-code", { language: "en" })).json());
-    await browser.viewer("POST /account/phone-code/confirm", { challengeId: phone.challengeId, code: codesTo(server, "+85290000001").at(-1) });
     // Saving the same details again changes nothing.
     await browser.send("PUT /account/details", details);
     const contact = { name: "Made-up Parent", phone: "+85290000002" };
