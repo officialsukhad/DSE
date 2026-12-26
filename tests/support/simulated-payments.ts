@@ -4,9 +4,35 @@ import { createHmac, randomUUID } from "node:crypto";
  * Plays the made-up payment company. Give it the address of the payment page that our server gave the browser, and it
  * sends our server a correctly signed message about that payment. No money moves, and nothing here is a real company.
  */
-export interface SimulatedMessage {
+export type SimulatedMessage = PaymentSaid | RefundSaid | DisputeSaid;
+
+interface Said {
   readonly id: string;
   readonly happenedAt: string;
+}
+
+export interface RefundSaid extends Said {
+  readonly refund: {
+    readonly refundId: string;
+    /** 1, and one more each time that staff sent a failed one again. */
+    readonly try: number;
+    readonly reference: string;
+    readonly state: "processing" | "succeeded" | "failed";
+    readonly currency: string;
+    readonly amountCents: number;
+  };
+}
+
+export interface DisputeSaid extends Said {
+  readonly dispute: {
+    readonly reference: string;
+    readonly paymentId: string;
+    readonly paymentReference: string;
+    readonly state: "open" | "won" | "lost";
+  };
+}
+
+export interface PaymentSaid extends Said {
   readonly payment: {
     readonly id: string;
     readonly reference: string;
@@ -35,13 +61,35 @@ export function readPaymentPage(address: string) {
 }
 
 /** `changes` make a message that is wrong in some way, such as another amount. */
-export function messageAbout(address: string, state: SimulatedState, changes: Partial<SimulatedMessage["payment"]> = {}): SimulatedMessage {
+export function messageAbout(address: string, state: SimulatedState, changes: Partial<PaymentSaid["payment"]> = {}): PaymentSaid {
   const { paymentId, amountCents, currency } = readPaymentPage(address);
   return {
     id: `made-up-${randomUUID()}`,
     happenedAt: new Date().toISOString(),
     payment: { id: paymentId, reference: `simulated-${paymentId}`, state, currency, amountCents, method: "fps", ...changes },
   };
+}
+
+const said = (): Said => ({ id: `made-up-${randomUUID()}`, happenedAt: new Date().toISOString() });
+
+/** About a refund. Its identifier is in the address of its page for staff, and the amount is on that page. */
+export function messageAboutRefund(
+  refundId: string,
+  amountCents: number,
+  state: RefundSaid["refund"]["state"],
+  changes: Partial<RefundSaid["refund"]> = {},
+): RefundSaid {
+  const number = changes.try ?? 1;
+  return { ...said(), refund: { refundId, try: number, reference: `simulated-${refundId}-${number}`, state, currency: "HKD", amountCents, ...changes } };
+}
+
+/** The payer questions a payment with their bank, or the bank has decided. */
+export function messageAboutDispute(
+  paymentId: string,
+  state: DisputeSaid["dispute"]["state"],
+  changes: Partial<DisputeSaid["dispute"]> = {},
+): DisputeSaid {
+  return { ...said(), dispute: { reference: `simulated-dispute-${paymentId}`, paymentId, paymentReference: `simulated-${paymentId}`, state, ...changes } };
 }
 
 /** The headers that prove it. `authSecret` is the `AUTH_SECRET` of the server that will read it. */

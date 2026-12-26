@@ -19,8 +19,8 @@ type Content =
   /** Says what happened to an order, and links to it. The receipt is on that page. */
   | { readonly kind: OrderNotice; readonly orderId: string; readonly orderNumber: string };
 
-/** The order was paid, or the money arrived and Finance decides what happens next. */
-export type OrderNotice = "orderPaid" | "orderUnderReview";
+/** What happened to the order or to its money. Under review means that the money arrived and Finance decides what happens next. */
+export type OrderNotice = "orderPaid" | "orderUnderReview" | "refundPaid" | "refundRefused";
 
 /** Tells an account's owner what happened, in case it was someone else. It never holds a code. */
 export type Notice =

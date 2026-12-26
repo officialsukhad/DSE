@@ -265,7 +265,7 @@ describe("the job", () => {
     const granted = await server.sql<{ name: string }>(
       "select proname as name from pg_proc join pg_namespace on pg_namespace.oid = pronamespace where nspname in ('app', 'identity') and has_function_privilege('dse_jobs', pg_proc.oid, 'execute') order by 1",
     );
-    expect(granted.map(({ name }) => name)).toEqual(["expire_orders", "fail_job", "finish_job", "forget_wake", "plan_wake", "postpone_job", "take_job"]);
+    expect(granted.map(({ name }) => name)).toEqual(["expire_orders", "fail_job", "finish_job", "forget_wake", "plan_wake", "postpone_job", "take_comparison", "take_job"]);
     expect(await server.sql("select table_name from information_schema.role_table_grants where grantee = 'dse_jobs'")).toEqual([]);
     for (const call of ["select app.take_job('1 minute', 5)", "select * from app.outbox", "select * from app.receipt_details", "select app.expire_orders(5)"]) {
       await expect(as(person, call)).rejects.toMatchObject({ code: "42501" });
@@ -300,8 +300,17 @@ describe("the queue", () => {
       const signature = signedByQueue(signingKey, `${origin}/api/v1/jobs`, "{}");
       for (let time = 0; time < 2; time += 1) expect((await knock({ "Upstash-Signature": signature })).status).toBe(204);
       expect(about(id)).toHaveLength(1);
-      // Nothing waits, so nothing wakes the database again.
-      expect(wakes).toEqual([]);
+      // Nothing waits, so nothing wakes the database again before the next day, when the sale is compared with the company's records.
+      expect(wakes).toHaveLength(1);
+      expect(Number.parseInt(wakes[0]!)).toBeGreaterThan(23 * 3600);
+      // Without a sale since the last comparison, nothing wakes it at all.
+      await together(server, async (client) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query("update app.payments set created_at = created_at - interval '3 days'");
+        await client.query("update app.job_clock set wake_at = null, compared_at = now()");
+      });
+      expect((await knock({ "Upstash-Signature": signature })).status).toBe(204);
+      expect(wakes).toHaveLength(1);
     } finally {
       withoutQueue();
     }
@@ -330,7 +339,8 @@ describe("the queue", () => {
     try {
       const { wakeJobs } = await import("../../src/server/jobs/run");
       await wakeJobs();
-      expect(wakes).toEqual(["0s"]);
+      // The second is for the daily comparison.
+      expect(wakes).toEqual(["0s", expect.stringMatching(/^8640[01]s$/)]);
       expect(about(id)).toHaveLength(1);
     } finally {
       withoutQueue();
