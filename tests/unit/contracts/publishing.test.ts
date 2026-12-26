@@ -17,6 +17,8 @@ import {
   contentDraftSchemas,
   contentItemSchema,
   contentKinds,
+  contentListSchema,
+  contentOrderRequestSchema,
   contentReadySchemas,
   courseActionRequestSchema,
   courseDraftSchema,
@@ -28,7 +30,7 @@ import { articleSchema, faqSchema, publicPageSchema, reviewSchema, tutorSchema }
 import { locales } from "../../../src/i18n/locales";
 import * as examples from "../../support/catalogue-examples";
 
-const { algebraDraft, contentDrafts, emptyDraft } = examples;
+const { algebraDraft, contentDrafts, emptyDraft, exampleIds } = examples;
 const accepts = (schema: { safeParse(value: unknown): { success: boolean } }, value: unknown) => schema.safeParse(value).success;
 
 describe("the shared examples", () => {
@@ -71,14 +73,14 @@ describe("a course draft", () => {
     ["no price", { price: null }, "price"],
     ["no modules", { modules: [] }, "modules"],
     ["a bundle without courses", { type: "bundle" }, "bundledCourses"],
-    ["courses in something that is not a bundle", { bundledCourses: ["a", "b"] }, "bundledCourses"],
+    ["courses in something that is not a bundle", { bundledCourses: [exampleIds.cells, exampleIds.essay] }, "bundledCourses"],
   ])("cannot be submitted with %s", (_, change, path) => {
     const result = courseReadySchema.safeParse({ ...algebraDraft, ...change });
     expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([path]);
   });
 
   it("accepts a bundle with no modules of its own", () => {
-    expect(accepts(courseReadySchema, { ...algebraDraft, type: "bundle", modules: [], bundledCourses: ["a", "b"] })).toBe(true);
+    expect(accepts(courseReadySchema, { ...algebraDraft, type: "bundle", modules: [], bundledCourses: [exampleIds.cells, exampleIds.essay] })).toBe(true);
   });
 
   it("refuses the same identifier twice, even in different modules", () => {
@@ -121,6 +123,26 @@ describe("text", () => {
   );
 });
 
+describe("text that Postgres cannot store", () => {
+  const broken = ["a\0b", "a\u001fb", "a\ud800b", "\udc00"];
+
+  it.each(broken)("is refused everywhere: %j", (text) => {
+    expect(accepts(courseQuerySchema, { locale: "en", q: text })).toBe(false);
+    expect(accepts(textBlockSchema, { kind: "paragraph", text })).toBe(false);
+    expect(accepts(textBlockSchema, { kind: "link", text: "Link", href: `/en/${text}` })).toBe(false);
+    expect(accepts(textBlockSchema, { kind: "link", text: "Link", href: `https://example.invalid/${text}` })).toBe(false);
+    expect(accepts(courseDraftSchema, { ...algebraDraft, title: { en: text, "zh-HK": "" } })).toBe(false);
+    expect(accepts(courseDraftSchema, { ...algebraDraft, tutors: [text] })).toBe(false);
+    expect(accepts(courseActionRequestSchema, { action: "return", version: 1, note: text })).toBe(false);
+  });
+
+  it("does not include rare characters, or line breaks in a reason", () => {
+    expect(accepts(courseQuerySchema, { locale: "en", q: "𠮷 😀" })).toBe(true);
+    expect(accepts(courseActionRequestSchema, { action: "return", version: 1, note: "One 😀\nTwo" })).toBe(true);
+    expect(accepts(textBlockSchema, { kind: "paragraph", text: "One\nTwo" })).toBe(false);
+  });
+});
+
 describe("public requests", () => {
   it("read filters from an address", () => {
     expect(courseQuerySchema.parse({ locale: "zh-HK", q: " 代數 ", examYear: "2027", maxCents: "50000" })).toEqual({
@@ -133,7 +155,7 @@ describe("public requests", () => {
     });
   });
 
-  it.each([{ sort: "title; drop table" }, { limit: "101" }, { subject: "Maths!" }, { locale: "fr" }])("refuse %j", (change) => {
+  it.each([{ sort: "title; drop table" }, { limit: "101" }, { subject: "Maths!" }, { minCents: "10000001" }, { locale: "fr" }])("refuse %j", (change) => {
     expect(accepts(courseQuerySchema, { locale: "en", ...change })).toBe(false);
   });
 
@@ -191,6 +213,7 @@ describe("the state of a course", () => {
     content: algebraDraft,
     liveContent: algebraDraft,
     slugFixed: true,
+    missingCourses: [],
     canEdit: false,
     actions: ["withdraw"],
     history: [{ at: "2026-12-26T10:00:00Z", action: "publish", number: 2, byName: "Test Admin", note: null }],
@@ -209,7 +232,8 @@ describe("the state of a course", () => {
 });
 
 describe("site content", () => {
-  const item = { id: "x", version: 1, live: null, archived: false, updatedAt: "2026-12-26T09:00:00Z", canEdit: true, actions: [] };
+  const status = { id: exampleIds.faq, version: 1, live: null, archived: false, updatedAt: "2026-12-26T09:00:00Z", canEdit: true, actions: [] };
+  const item = { ...status, slugFixed: false };
 
   it.each(contentKinds)("%s can be saved as a draft and never waits for approval", (kind) => {
     const schema = contentItemSchema(kind);
@@ -225,5 +249,20 @@ describe("site content", () => {
     const review = { ...contentDrafts.reviews, permission: "" };
     expect(accepts(contentDraftSchemas.reviews, review)).toBe(true);
     expect(accepts(contentReadySchemas.reviews, review)).toBe(false);
+  });
+
+  it("is listed without its text", () => {
+    const listed = { ...status, working: null, title: contentDrafts.articles.title, pageKey: null };
+    expect(accepts(contentListSchema, { items: [listed], nextCursor: null })).toBe(true);
+    expect(accepts(contentListSchema, { items: [{ ...listed, content: contentDrafts.articles }], nextCursor: null })).toBe(false);
+  });
+
+  it("changes order only for the same items, and says which order was seen", () => {
+    const { faq, review, tutor } = exampleIds;
+    expect(accepts(contentOrderRequestSchema, { from: [faq, review], to: [review, faq] })).toBe(true);
+    for (const to of [[faq], [faq, faq], [faq, tutor]]) {
+      expect(accepts(contentOrderRequestSchema, { from: [faq, review], to })).toBe(false);
+    }
+    expect(accepts(contentOrderRequestSchema, { to: [review, faq] })).toBe(false);
   });
 });

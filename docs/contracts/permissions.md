@@ -43,7 +43,8 @@ Status: names agreed in S01.2. Holders checked in S02.0b, and agreed. The server
 | `ticket.reply` | Reply to tickets | Support, Admin |
 | `ticket.escalate` | Escalate tickets | Support, Admin |
 | `page.edit` | Change public pages | Content, Admin |
-| `page.publish` | Publish public pages | Content, Admin |
+| `page.publish` | Publish public pages, except the legal pages | Content, Admin |
+| `policy.publish` | Publish or withdraw the legal pages | Admin |
 | `article.edit` | Write articles | Content, Admin |
 | `article.publish` | Publish articles | Content, Admin |
 | `faq.edit` | Write and publish FAQs | Content, Admin |

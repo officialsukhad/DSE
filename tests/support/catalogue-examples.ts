@@ -10,7 +10,15 @@ import type { Locale } from "../../src/i18n/locales";
  */
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-export const exampleIds = { algebra: "course-algebra", cells: "course-cells", essay: "course-essay", tutor: "tutor-example" };
+export const exampleIds = {
+  algebra: uuid(101),
+  cells: uuid(102),
+  essay: uuid(103),
+  tutor: uuid(201),
+  batch: uuid(301),
+  faq: uuid(401),
+  review: uuid(501),
+};
 
 export const algebraDraft: CourseDraft = {
   slug: "example-algebra-s6",
@@ -207,7 +215,7 @@ export function exampleCourses(locale: Locale): CourseSummary[] {
 export function exampleBatch(locale: Locale): Batch {
   const { title, timetable } = contentDrafts.batches;
   return {
-    id: "batch-example",
+    id: exampleIds.batch,
     title: title[locale],
     course: { slug: "example-algebra-s6", title: algebraDraft.title[locale] },
     startsAt: "2027-03-06T02:00:00Z",
@@ -271,7 +279,7 @@ export function exampleArticle(locale: Locale): Article {
 
 export function exampleFaq(locale: Locale): Faq {
   const { topic, question, answer } = contentDrafts.faqs;
-  return { id: "faq-example", topic, question: question[locale], answer: answer[locale] };
+  return { id: exampleIds.faq, topic, question: question[locale], answer: answer[locale] };
 }
 
 export function exampleTutor(locale: Locale): Tutor {
@@ -288,7 +296,7 @@ export function exampleTutor(locale: Locale): Tutor {
 export function exampleReview(locale: Locale): Review {
   const { displayName, language, quote, stars } = contentDrafts.reviews;
   return {
-    id: "review-example",
+    id: exampleIds.review,
     displayName,
     language,
     quote,

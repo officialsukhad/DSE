@@ -6,6 +6,7 @@ import {
   courseLanguages,
   courseTypes,
   forms,
+  lineSchema,
   priceSchema,
   slugSchema,
   subjectKeySchema,
@@ -14,11 +15,10 @@ import {
 
 /** What staff write, send for approval and publish. The rules are in docs/contracts/s03-publishing.md. */
 
-const plain = (max: number) => z.string().normalize("NFC").trim().max(max).regex(/^\P{Cc}*$/u);
 
 /** Text in both languages. A draft may leave either empty. */
-const draftText = (max: number) => z.strictObject({ en: plain(max), "zh-HK": plain(max) });
-const readyText = (max: number) => z.strictObject({ en: plain(max).min(1), "zh-HK": plain(max).min(1) });
+const draftText = (max: number) => z.strictObject({ en: lineSchema(max), "zh-HK": lineSchema(max) });
+const readyText = (max: number) => z.strictObject({ en: lineSchema(max).min(1), "zh-HK": lineSchema(max).min(1) });
 const draftBlocks = z.strictObject({
   en: z.array(textBlockSchema).max(100),
   "zh-HK": z.array(textBlockSchema).max(100),
@@ -32,10 +32,11 @@ const readyBlocks = z.strictObject({
 const versionSchema = z.int().positive();
 /** The number of a version of the content, starting at 1. */
 const numberSchema = z.int().positive();
-const reasonSchema = z.string().trim().min(1).max(1000);
+/** The only text here that may have line breaks. */
+const reasonSchema = z.string().normalize("NFC").trim().min(1).max(1000).regex(/^(?:[^\p{Cc}\p{Cs}]|\n)*$/u);
 /** Null means now. A time in the past counts as now. */
 const publishAtSchema = z.iso.datetime().nullable();
-const id = z.string().min(1);
+const id = z.uuid();
 
 const noRepeats = (list: readonly unknown[]) => new Set(list).size === list.length;
 
@@ -169,6 +170,8 @@ export const managedCourseSchema = courseStatusSchema.extend({
   liveContent: courseDraftSchema.nullable(),
   /** The address cannot change after the first publication. */
   slugFixed: z.boolean(),
+  /** For a bundle: its courses that are not public now. While there are any, visitors do not see the bundle. */
+  missingCourses: z.array(id),
   /** For this person, now. It decides which buttons show. The server checks again. */
   canEdit: z.boolean(),
   actions: z.array(z.enum(courseActions)),
@@ -209,7 +212,7 @@ export type CourseActionRequest = z.infer<typeof courseActionRequestSchema>;
 
 // ---- Subjects ----
 
-const resultLevelsSchema = z.array(plain(30).min(1)).min(1).max(12).refine(noRepeats);
+const resultLevelsSchema = z.array(lineSchema(30).min(1)).min(1).max(12).refine(noRepeats);
 
 /** `GET /admin/subjects`, in the order shown. */
 export const managedSubjectSchema = z.strictObject({
@@ -277,14 +280,14 @@ function contentSchemas({ text, blocks }: (typeof textSchemas)[keyof typeof text
     }),
     reviews: z.strictObject({
       /** As the person agreed to be named. */
-      displayName: plain(100).min(strict ? 1 : 0),
+      displayName: lineSchema(100).min(strict ? 1 : 0),
       /** Kept in the language it was written in, never translated. */
       language: z.enum(["en", "zh-HK"]),
-      quote: plain(1000).min(strict ? 1 : 0),
+      quote: lineSchema(1000).min(strict ? 1 : 0),
       stars: z.int().min(1).max(5),
       courseId: id.nullable(),
       /** How and when the person gave permission. For staff only: no public reply may hold it. */
-      permission: plain(500).min(strict ? 1 : 0),
+      permission: lineSchema(500).min(strict ? 1 : 0),
     }),
   };
 }
@@ -292,6 +295,9 @@ function contentSchemas({ text, blocks }: (typeof textSchemas)[keyof typeof text
 export const contentDraftSchemas = contentSchemas(textSchemas.draft);
 /** What publishing needs. The server also checks that a batch closes no later than it starts, and that a page has its body. */
 export const contentReadySchemas = contentSchemas(textSchemas.ready);
+
+/** Only a Super admin may publish these, with `policy.publish`. */
+export const legalPageKeys = ["terms", "privacy", "refunds", "community"] as const satisfies readonly PageKey[];
 
 /** Also the part of the address in `/site-content/{kind}`. */
 export const contentKinds = ["pages", "articles", "faqs", "tutors", "batches", "reviews"] as const;
@@ -312,21 +318,38 @@ const itemStatusShape = {
   actions: z.array(z.enum(contentActions)),
 };
 
-/** The reply about one item. The list holds the same, because the items are small. */
+/** What every kind is called in a list: its title, name or question. A review has the same name in both languages. */
+const itemTitleSchema = draftText(300);
+
+/** One item in a list. It has no text, because a page of long articles would be many megabytes. */
+export const contentSummarySchema = z.strictObject({
+  ...itemStatusShape,
+  title: itemTitleSchema,
+  /** Which fixed page it is. Null for every other kind. */
+  pageKey: z.enum(pageKeys).nullable(),
+});
+export type ContentSummary = z.infer<typeof contentSummarySchema>;
+
+/** The reply about one item. */
 export function contentItemSchema<Kind extends ContentKind>(kind: Kind) {
-  return z.strictObject({ ...itemStatusShape, content: contentDraftSchemas[kind] });
+  return z.strictObject({
+    ...itemStatusShape,
+    /** The address of an article or a tutor cannot change after the first publication. False for the other kinds. */
+    slugFixed: z.boolean(),
+    content: contentDraftSchemas[kind],
+  });
 }
 export type ContentItem<Kind extends ContentKind> = Omit<z.infer<ReturnType<typeof contentItemSchema<Kind>>>, "content"> & {
   content: ContentDraft<Kind>;
 };
 
-/** `GET /site-content/{kind}`. In the order set for tutors, FAQs and reviews, by start for batches, else newest first. */
+/** `GET /site-content/{kind}`, with `contentListSchema`. In the order set for tutors, FAQs and reviews, by start for batches, else newest first. */
 export const contentQuerySchema = pageQuerySchema.extend({
   working: z.enum(["draft", "scheduled"]).optional(),
   live: z.enum(liveStates).optional(),
   archived: z.stringbool().default(false),
 });
-export const contentListSchema = <Kind extends ContentKind>(kind: Kind) => pageSchema(contentItemSchema(kind));
+export const contentListSchema = pageSchema(contentSummarySchema);
 
 /** `POST /site-content/{kind}`, for every kind but pages. */
 export const createContentRequestSchema = <Kind extends ContentKind>(kind: Kind) =>
@@ -344,19 +367,25 @@ export const contentActionRequestSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.enum(["archive", "unarchive"]), version: versionSchema }),
 ]);
 
-/** `GET /site-content/{kind}/{id}/history`. Every version that was ever published, newest first. */
-export const contentHistoryResponseSchema = <Kind extends ContentKind>(kind: Kind) =>
-  pageSchema(
-    z.strictObject({
-      number: numberSchema,
-      publishedAt: z.iso.datetime(),
-      byName: z.string().min(1).nullable(),
-      content: contentDraftSchemas[kind],
-    }),
-  );
+/** `GET /site-content/{kind}/{id}/history`. Every version that was ever published, newest first. `restore` brings its text back. */
+export const contentHistoryResponseSchema = pageSchema(
+  z.strictObject({
+    number: numberSchema,
+    publishedAt: z.iso.datetime(),
+    byName: z.string().min(1).nullable(),
+    title: itemTitleSchema,
+  }),
+);
 
 /** The kinds whose order staff choose. */
 export const orderedKinds = ["faqs", "tutors", "reviews"] as const satisfies readonly ContentKind[];
 
-/** `PUT /site-content/{kind}/order`. Every item that is not archived, once. Any other set is a `CONFLICT`. */
-export const contentOrderRequestSchema = z.strictObject({ ids: z.array(id).max(500).refine(noRepeats) });
+const orderSchema = z.array(id).max(500).refine(noRepeats);
+
+/**
+ * `PUT /site-content/{kind}/order`. Every item that is not archived, once.
+ * `from` is the order last read. If it is not the order now, the reply is a `CONFLICT`.
+ */
+export const contentOrderRequestSchema = z
+  .strictObject({ from: orderSchema, to: orderSchema })
+  .refine(({ from, to }) => from.length === to.length && from.every((item) => to.includes(item)), { path: ["to"] });
