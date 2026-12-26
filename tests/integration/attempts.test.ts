@@ -92,8 +92,8 @@ describe("an attempt", () => {
     const [one, two, three] = parts(paper);
     const correct = rightIds(question)[0]!;
     const wrong = (one as { options: { id: string }[] }).options.find(({ id }) => id !== correct)!.id;
-    for (const answer of [put(paper.id, one!.id, { kind: "choice", optionIds: [wrong] }), put(paper.id, two!.id, { kind: "number", typed: "1" }), put(paper.id, three!.id, written("Mine")),
-      open(paper.id), result(paper.id), student.send("GET /attempts", undefined, { query }), student.send("GET /tests", undefined, { query }), student.send("GET /student-home", undefined, { query }),
+    for (const answer of [put(paper.id, one!.id, { kind: "choice", optionIds: [wrong] }), put(paper.id, two!.id, { kind: "number", typed: "1" }), put(paper.id, three!.id, written("Mine"))]) replies.push(await (await answer).text());
+    for (const answer of [open(paper.id), result(paper.id), student.send("GET /attempts", undefined, { query }), student.send("GET /tests", undefined, { query }), student.send("GET /student-home", undefined, { query }),
       student.send("GET /my-courses/[courseId]/lessons/[lessonId]", undefined, { parts: { courseId: course.id, lessonId: lessonsOf(course)[0]!.id }, query })]) replies.push(await (await answer).text());
     for (const reply of replies) {
       for (const word of [secret, "987654.5", "0.125", hidden.id, "correctIds", "tolerance", "guide", "explanation", "isRight", "outcome"]) expect(reply).not.toContain(word);

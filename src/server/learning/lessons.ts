@@ -114,6 +114,10 @@ export function readStudentLesson(session: Session, courseId: string, lessonId: 
       select id, title, minutes, last_attempt_id from app.my_lesson_tests
       where course_id = ${courseId} and lesson_id = ${lessonId} order by position
     `.execute(transaction);
+    const { rows: tasks } = await sql<Omit<StudentLesson["tasks"][number], "title" | "dueAt"> & { title: Words; dueAt: Date | null }>`
+      select id, title, kind, due_at, is_submitted from app.my_lesson_tasks
+      where course_id = ${courseId} and lesson_id = ${lessonId} order by position
+    `.execute(transaction);
     const [video] = videos;
     const [previous, next] = [lessons[place - 1], lessons[place + 1]];
     return {
@@ -137,7 +141,7 @@ export function readStudentLesson(session: Session, courseId: string, lessonId: 
         : null,
       documents: documents.map((document) => ({ ...document, title: document.title[locale] })),
       tests: tests.map((test) => ({ ...test, title: test.title[locale] })),
-      tasks: [],
+      tasks: tasks.map((task) => ({ ...task, title: task.title[locale], dueAt: task.dueAt?.toISOString() ?? null })),
       previous: previous ? nameLesson(previous, locale) : null,
       next: next ? nameLesson(next, locale) : null,
     };

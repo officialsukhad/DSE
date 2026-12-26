@@ -154,3 +154,23 @@ All of it works as agreed.
 | A mistake shows the newest wrong answer | It is the one to learn from |
 | A task about a mistake that is done can be opened again only if no other is open for it. Otherwise it is a `CONFLICT`. | The agreement allows one open task for each |
 | Practice from mistakes is titled "Trying mistakes again" and "再做錯題" | The Chinese reader should check it |
+
+## S8: tasks and written work
+
+Tasks, drafts, submitted versions, the self-check and the student's own writing after the access ends work as agreed.
+
+- **Deleting old student work** (decision 15) is not built. The tables leave room for it: a work's versions go with it, and
+  its files are then removed by the job once nothing uses them.
+- **For the pages:** the agreed format trims each paragraph and refuses an empty one. So the page leaves empty paragraphs out
+  before it saves a draft. Otherwise the whole save is `VALIDATION_FAILED`.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| A task needs a prompt, and is complete in every language that it has, as a question is | The agreement leaves `finish` of a task open |
+| A task may have no marking scheme and no example answer. `guide` is then an empty list after submitting, and `exampleAnswer` null. | The criteria are always there |
+| "The same as the newest version" compares the words and files, not the identifiers of paragraphs | A student sees no difference |
+| Tasks are listed by date, then those without one, the newest first | The agreement names no order |
+| The first page leaves out a late task that can no longer be submitted | There is nothing left to do |
+| A date follows the access that ends last, if a student bought a course twice | It is the access that counts for everything else |

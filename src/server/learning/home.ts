@@ -33,6 +33,11 @@ export async function readStudentHome(session: Session, locale: Locale): Promise
     const { rows: revisionTasks } = await sql<StudentHome["revisionTasks"][number]>`
       select id, title, due_on from app.my_revision_tasks where not is_done order by rank, id limit 5
     `.execute(transaction);
+    // One that is late and can no longer be submitted is left out.
+    const { rows: due } = await sql<{ id: string; title: Record<Locale, string>; dueAt: Date }>`
+      select id, content -> 'title' as title, due_at from app.open_tasks()
+      where versions = 0 and due_at is not null and (due_at > now() or content ->> 'late' <> 'refuse') order by due_at, id limit 5
+    `.execute(transaction);
     const lastUse = (course: LessonRow[]) => Math.max(...course.map(({ lastAt }) => lastAt?.getTime() ?? 0));
     const courses = [...new Set(lessons.map(({ courseId }) => courseId))]
       .map((id) => lessons.filter(({ courseId }) => courseId === id))
@@ -55,7 +60,7 @@ export async function readStudentHome(session: Session, locale: Locale): Promise
           };
         })
         .slice(0, mostCourses),
-      dueTasks: [],
+      dueTasks: due.map(({ id, title, dueAt }) => ({ taskId: id, title: title[locale], dueAt: dueAt.toISOString() })),
       openAttempts: open.map(({ id, title, endsAt }) => ({ attemptId: id, title: title[locale], endsAt: endsAt?.toISOString() ?? null })),
       recentResults: finished.map(({ id, title, marks, outOf }) => ({ attemptId: id, title: title[locale], marks, outOf })),
       revisionTasks,
