@@ -9,7 +9,7 @@
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
 | Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
 | Slice 5 | `feat/s04-5-refunds-final`, on `staging` at `3115021`. **Reviewed alone.** |
-| Slice 6 | `feat/s04-6-tickets-final`, from slice 5 |
+| Slice 6 | `feat/s04-6-tickets-review-2`, on `staging` at `fc79177` |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -202,6 +202,7 @@ The job that sends emails also looks for courses that opened. It writes to whoev
 | --- | --- |
 | Staff do not see the private notes on their own ticket | They are the student there |
 | A Super admin can give back a ticket that someone else took, and do nothing else to it | To answer it, they take it first, so that the history says who did |
+| Someone in Finance who also buys courses no longer sees colleagues' notes on their own refund | Eshan's review of slice 5 found this. They see what was decided, and by whom. |
 | Every look at a parent contact is recorded, also a repeated one | The agreement asks for each view |
 | A call cannot be saved before the 7 days are over | Nobody can have seen the number yet |
 | A place that is free only because a hold ended is told at the next job, not at once | There is no timer. The next order, ticket or publication starts a job. |
@@ -211,7 +212,7 @@ The job that sends emails also looks for courses that opened. It writes to whoev
 
 ## Checks
 
-These are for slice 6, on slice 5 and `staging` at `3115021`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 6 on `staging` at `fc79177`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |

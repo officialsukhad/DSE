@@ -590,6 +590,16 @@ create or replace view app.my_notifications with (security_barrier) as
   left join app.courses on courses.id = notices.course_id
   where notices.person_id = (select app.current_person());
 
+-- As before, but someone in Finance who buys courses too does not read what colleagues wrote about their own refund.
+create or replace view app.managed_refund_history with (security_barrier) as
+  select history.id, history.refund_id, history.at, history.action,
+    case when orders.person_id <> (select app.current_person()) then history.note end as note,
+    profiles.first_name, profiles.last_name, profiles.name_order
+  from app.refund_history history
+  join app.refunds on refunds.id = history.refund_id join app.orders on orders.id = refunds.order_id
+  left join app.profiles on profiles.person_id = history.person_id
+  where (select app.views_payments());
+
 grant execute on function app.open_ticket, app.write_ticket, app.close_own_ticket, app.handles_tickets, app.ticket_actions, app.has_taken,
   app.act_on_ticket, app.answer_ticket, app.see_parent_contact, app.save_parent_call, app.manages_coupons, app.save_coupon,
   app.holds_places to dse_request;
