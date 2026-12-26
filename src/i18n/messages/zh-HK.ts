@@ -204,6 +204,7 @@ export const zhHK: Messages = {
     tooLong: "請輸入不超過 {max} 個字元",
     outOfRange: "請輸入 {min} 至 {max} 之間的數值",
     alreadyUsed: "此資料已被使用",
+    tooCommon: "此密碼過於常見或曾經外洩，請使用其他密碼",
     unsavedChanges: "你有尚未儲存的更改",
   },
   state: {
@@ -219,6 +220,26 @@ export const zhHK: Messages = {
     unauthenticated: {
       title: "請重新登入",
       message: "你的登入時段已結束，此頁已輸入的內容仍然保留。",
+    },
+    signInFailed: {
+      title: "電郵或密碼不正確",
+      message: "請檢查兩者，然後再試。",
+    },
+    passwordIncorrect: {
+      title: "密碼不正確",
+      message: "請檢查密碼，然後再試。",
+    },
+    codeInvalid: {
+      title: "驗證碼不正確或已過期",
+      message: "請檢查驗證碼，或重新發送。",
+    },
+    secondStepRequired: {
+      title: "請使用驗證應用程式確認身分",
+      message: "請輸入應用程式顯示的驗證碼，或其中一個備用碼。",
+    },
+    passwordRequired: {
+      title: "請輸入密碼以繼續",
+      message: "為保障帳戶安全，進行重要更改前須再次輸入密碼。",
     },
     profileIncomplete: {
       title: "請先完成個人資料",

@@ -1,6 +1,6 @@
 # S02 web proposal: accounts and sign-in
 
-Status: proposed by Eshan Jain and agreed by Sukhad Sahay on 26 December 2026 in pull request 17. The staff access and parent contact sections, and the removal of guardian links, came later that day and are agreed once Sukhad approves the pull request that adds them. Nothing here is built.
+Status: proposed by Eshan Jain and agreed by Sukhad Sahay on 26 December 2026 in pull request 17. The staff access and parent contact sections, and the removal of guardian links, were agreed later that day in pull request 19. S02.0b adds the schemas and the changes listed under "Changes made in S02.0b", which are agreed when Eshan approves that pull request. No request or page is built yet.
 
 This is the web side of the S02 contract: the order of sign-in, pages, requests, wording and states. Sukhad turns it into schemas in `src/contracts/` in S02.0b. Table and function design is Sukhad's.
 
@@ -33,6 +33,17 @@ Covers D01, P28a and P30a, and the web side of E14, E16, E18 and E19. The [S01 p
 | 5 | What are the code limits? | Six digits, valid for 10 minutes, five wrong tries, and 60 seconds between sends. The server sends the times, so the pages never hold them. |
 | 6 | How do browser tests read a simulated code? | From a test-only outbox outside the built app. No request ever returns a code. |
 | 7 | How do server-rendered pages get the viewer? | They call one function in `src/server/`, which applies the same rules as the requests. |
+
+## Changes made in S02.0b
+
+| # | Gap | Change |
+| --- | --- | --- |
+| 1 | No request told the page which terms are current. | `GET /auth/availability` returns `currentTerms`. Registering with old terms returns `CONFLICT`. |
+| 2 | A signed-in person who changes their phone was not told that it needs a code. | The `saved` reply has `phoneCodeRequired`. `nextStep` stays null, so nothing locks. |
+| 3 | The viewer could show a saved name before it was typed. | `displayName` is null while a step is left. |
+| 4 | Name order is not typed at sign-in, so the page had nothing to send. | `nameOrder` can be left out of `PUT /account/details`, which keeps the saved choice. |
+| 5 | A student who is also staff needs the second step to change their parent contact. | Both parent contact requests list `SECOND_STEP_REQUIRED`. |
+| 6 | The page did not know what follows setting up a second step. | The reply with the backup codes has `viewer` too. |
 
 ## Defaults
 
@@ -138,7 +149,7 @@ This covers registration, a new registration code, sign-in, recovery, confirming
 | --- | --- | --- |
 | `nextStep` | `verifyEmail`, `setUpSecondStep`, `secondStep`, `acceptTerms`, `confirmDetails`, `verifyPhone` or null | The step still to do |
 
-While `nextStep` is not null, `workspaces` and `permissions` are empty. The viewer carries no email or phone. Those come only from `GET /account`.
+While `nextStep` is not null, `displayName` is null, and `workspaces` and `permissions` are empty. The viewer carries no email or phone. Those come only from `GET /account`.
 
 ## Requests
 
@@ -147,8 +158,8 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | Request | Who | Sends | Success | Errors besides the usual |
 | --- | --- | --- | --- | --- |
 | `GET /viewer` | Anyone | None | `viewer`, or null when signed out | None |
-| `GET /auth/availability` | Anyone | None | Whether registration, recovery and phone codes are switched on | None |
-| `POST /auth/register` | Signed out | Email, password, names, name order, phone, consent versions, marketing choice, language | 202 and a code challenge | `VALIDATION_FAILED`, `RATE_LIMITED`, `FEATURE_UNAVAILABLE` |
+| `GET /auth/availability` | Anyone | None | Whether registration, recovery and phone codes are switched on, and the current terms | None |
+| `POST /auth/register` | Signed out | Email, password, names, name order, phone, consent versions, marketing choice, language | 202 and a code challenge | `VALIDATION_FAILED`, `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `CONFLICT` for old terms |
 | `POST /auth/register/confirm` | Signed out | Challenge, code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/register/resend` | Signed out | Challenge | 202 and a new code challenge | `RATE_LIMITED` |
 | `POST /auth/sign-in` | Signed out | Email, password | `viewer` | `SIGN_IN_FAILED`, `RATE_LIMITED` |
@@ -157,19 +168,19 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `POST /auth/second-step` | At step 3, or confirming a sensitive change | Authenticator or backup code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/sign-out` | Anyone | None | 204, even if the session had already ended | None |
 | `POST /account/terms` | At step 4 | Terms and privacy versions | `viewer` | `CONFLICT` if a version is no longer current |
-| `PUT /account/details` | Step 5, or signed in | Names, name order, phone, whether changes are confirmed | `outcome`: `saved` with `viewer`, or `needsConfirmation` with the fields that differ | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
+| `PUT /account/details` | Step 5, or signed in | Names, phone, whether changes are confirmed, and name order if it changes | `outcome`: `saved` with `viewer` and whether the phone needs a code, or `needsConfirmation` with the fields that differ | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
 | `POST /account/phone-code` | Step 6, or changing phone | Language | 202 and a code challenge | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` |
 | `POST /account/phone-code/confirm` | Step 6, or changing phone | Challenge, code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/recovery` | Signed out | Email, language | 202 and a code challenge | `RATE_LIMITED`, `FEATURE_UNAVAILABLE` |
 | `POST /auth/recovery/confirm` | Signed out | Challenge, code, new password | 204, and every session ends | `CODE_INVALID`, `VALIDATION_FAILED`, `RATE_LIMITED` |
 | `GET /account` | Signed in | None | Own names, email, phone, consents, second step status, and `parentContact` or null | None |
-| `PUT /account/parent-contact` | Student, password confirmed | Parent's name and phone | The saved contact | `VALIDATION_FAILED`, `PASSWORD_REQUIRED`, `ACTION_FORBIDDEN` without the Student workspace |
-| `DELETE /account/parent-contact` | Student, password confirmed | None | 204, even if repeated | `PASSWORD_REQUIRED` |
+| `PUT /account/parent-contact` | Student, password confirmed | Parent's name and phone | The saved contact | `VALIDATION_FAILED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `ACTION_FORBIDDEN` without the Student workspace |
+| `DELETE /account/parent-contact` | Student, password confirmed | None | 204, even if repeated | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `ACTION_FORBIDDEN` without the Student workspace |
 | `PUT /account/marketing-consent` | Signed in | On or off | 204 | None |
 | `POST /account/confirm-password` | Signed in | Password | 204, valid for 10 minutes in this session | `SIGN_IN_FAILED`, `RATE_LIMITED` |
 | `PUT /account/password` | Signed in, password confirmed | New password | 204, and every other session ends | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `VALIDATION_FAILED` |
 | `POST /account/email` and `/account/email/confirm` | Signed in, password confirmed | New email, then challenge and code | 202, then 204. The old address is told. | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `CODE_INVALID`, `RATE_LIMITED` |
-| `POST /account/second-step` and `/account/second-step/confirm` | Step 3 setup, or signed in with password confirmed | Email challenge and code, then an authenticator code | Setup key, then backup codes shown once. The owner is told by email. | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` when replacing one, `CODE_INVALID`, `RATE_LIMITED` |
+| `POST /account/second-step` and `/account/second-step/confirm` | Step 3 setup, or signed in with password confirmed | Email challenge and code, then an authenticator code | Setup key, then `viewer` and backup codes shown once. The owner is told by email. | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` when replacing one, `CODE_INVALID`, `RATE_LIMITED` |
 | `GET /account/devices` | Signed in | Usual list query | List of devices | None |
 | `DELETE /account/devices/{id}` | Signed in | None | 204, even if repeated | `NOT_FOUND` for another person's device |
 | `POST /account/devices/sign-out-others` | Signed in | None | 204 | None |

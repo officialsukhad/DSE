@@ -2,7 +2,7 @@
  * When repeating a failed request can work.
  * `now` and `afterWait` repeat it unchanged. The others need the person to do something first.
  */
-type Retry = "never" | "now" | "afterWait" | "afterSignIn" | "afterProfile" | "afterCorrection" | "afterReload";
+type Retry = "never" | "now" | "afterWait" | "afterSignIn" | "afterConfirming" | "afterProfile" | "afterCorrection" | "afterReload";
 
 interface ErrorDefinition {
   readonly status: number;
@@ -14,6 +14,12 @@ interface ErrorDefinition {
 /** Every error code the server can send. Each has one meaning. Later stages add their own. */
 export const errorDefinitions = {
   UNAUTHENTICATED: { status: 401, retry: "afterSignIn", wordingKey: "error.unauthenticated" },
+  /** Wrong email or password, or a closed account. The reply never says which. */
+  SIGN_IN_FAILED: { status: 401, retry: "afterCorrection", wordingKey: "error.signInFailed" },
+  /** Someone signed in must type their password again before a sensitive change. */
+  PASSWORD_REQUIRED: { status: 403, retry: "afterConfirming", wordingKey: "error.passwordRequired" },
+  /** Staff must do their second step, at sign-in or again before a sensitive change. */
+  SECOND_STEP_REQUIRED: { status: 403, retry: "afterConfirming", wordingKey: "error.secondStepRequired" },
   PROFILE_INCOMPLETE: { status: 403, retry: "afterProfile", wordingKey: "error.profileIncomplete" },
   /** The person has no access to the whole workspace. */
   FORBIDDEN: { status: 403, retry: "never", wordingKey: "error.forbidden" },
@@ -24,6 +30,8 @@ export const errorDefinitions = {
   CONFLICT: { status: 409, retry: "afterReload", wordingKey: "error.conflict" },
   PAYLOAD_TOO_LARGE: { status: 413, retry: "afterCorrection", wordingKey: "error.payloadTooLarge" },
   VALIDATION_FAILED: { status: 422, retry: "afterCorrection", wordingKey: "error.validationFailed" },
+  /** A wrong, expired, used or replaced code. The reply never says which. */
+  CODE_INVALID: { status: 422, retry: "afterCorrection", wordingKey: "error.codeInvalid" },
   RATE_LIMITED: { status: 429, retry: "afterWait", wordingKey: "error.rateLimited" },
   INTERNAL: { status: 500, retry: "now", wordingKey: "error.internal" },
   FEATURE_UNAVAILABLE: { status: 503, retry: "never", wordingKey: "error.featureUnavailable" },
@@ -49,6 +57,8 @@ export const fieldWordingKeys = {
   TOO_LONG: "form.tooLong",
   OUT_OF_RANGE: "form.outOfRange",
   ALREADY_USED: "form.alreadyUsed",
+  /** A common password, or one from a data leak. */
+  TOO_COMMON: "form.tooCommon",
 } as const;
 
 export type FieldErrorCode = keyof typeof fieldWordingKeys;

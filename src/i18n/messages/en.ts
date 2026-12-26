@@ -210,6 +210,7 @@ export const en = {
     tooLong: "Enter no more than {max} characters",
     outOfRange: "Enter a value from {min} to {max}",
     alreadyUsed: "This is already in use",
+    tooCommon: "This password is too common or has appeared in a data leak. Choose another.",
     unsavedChanges: "You have unsaved changes",
   },
   state: {
@@ -225,6 +226,26 @@ export const en = {
     unauthenticated: {
       title: "Please sign in again",
       message: "Your session has ended. Anything you typed on this page is still here.",
+    },
+    signInFailed: {
+      title: "That email or password isn't right",
+      message: "Check both, then try again.",
+    },
+    passwordIncorrect: {
+      title: "That password isn't right",
+      message: "Check it, then try again.",
+    },
+    codeInvalid: {
+      title: "That code is wrong or has expired",
+      message: "Check the code, or send a new one.",
+    },
+    secondStepRequired: {
+      title: "Confirm it's you with your authenticator app",
+      message: "Enter the code from the app, or one of your backup codes.",
+    },
+    passwordRequired: {
+      title: "Enter your password to continue",
+      message: "We ask again before important changes, to keep your account safe.",
     },
     profileIncomplete: {
       title: "Complete your profile",

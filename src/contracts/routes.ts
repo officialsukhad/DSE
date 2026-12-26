@@ -131,6 +131,8 @@ export const linkedPages = {
   register: { path: "/register", audience: "signedOut" },
   recover: { path: "/recover", audience: "signedOut" },
   completeProfile: { path: "/complete-profile", audience: "signedIn" },
+  account: { path: "/account", audience: "signedIn" },
+  accountSecurity: { path: "/account/security", audience: "signedIn" },
   checkout: { path: "/checkout", audience: "signedIn" },
   lesson: { path: "/student/my-courses/[courseSlug]/lessons/[lessonId]", audience: "student" },
   reader: { path: "/student/notes/[documentId]", audience: "student" },

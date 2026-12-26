@@ -42,6 +42,10 @@ describe("error codes", () => {
     }
   });
 
+  it("has its own wording for a wrong password where no email was asked for", () => {
+    for (const locale of locales) expect(messages[locale].error.passwordIncorrect.title).toEqual(expect.any(String));
+  });
+
   it("lets only these be repeated unchanged", () => {
     expect(errorCodes.filter(isRetryable).sort()).toEqual([
       "INTERNAL",

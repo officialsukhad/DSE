@@ -35,14 +35,15 @@ describe("test users", () => {
     expect(email).toMatch(/@example\.invalid$/);
   });
 
-  it("are 12 different people covering every signed-in workspace", () => {
-    expect(users).toHaveLength(12);
-    expect(new Set(users.map((user) => user.id)).size).toBe(12);
+  it("are 13 different people covering every signed-in workspace", () => {
+    expect(users).toHaveLength(13);
+    expect(new Set(users.map((user) => user.id)).size).toBe(13);
     expect(new Set(users.flatMap((user) => user.workspaces))).toEqual(new Set(signedInWorkspaces));
   });
 
-  it("gives learners no staff permission", () => {
-    for (const user of [testUsers.student, testUsers.noWorkspace, testUsers.unfinishedProfile]) {
+  it("gives learners and unfinished people no staff permission", () => {
+    const { student, noWorkspace, unfinishedProfile, staffWithoutSecondStep } = testUsers;
+    for (const user of [student, noWorkspace, unfinishedProfile, staffWithoutSecondStep]) {
       expect(user.permissions).toEqual([]);
     }
   });

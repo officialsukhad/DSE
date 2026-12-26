@@ -1,6 +1,6 @@
 # Permissions
 
-Status: names proposed by Sukhad Sahay in S01.2, agreed when Eshan Jain approves that pull request. The holders are a proposal. **Nothing enforces them until S02.**
+Status: names agreed in S01.2. Holders checked in S02.0b, and agreed when Eshan Jain approves that pull request. **Nothing enforces them until S02.5.**
 
 - Names are `thing.action`. The typed list is `src/contracts/permissions.ts`.
 - The server checks the permission, never the workspace name.
@@ -8,7 +8,7 @@ Status: names proposed by Sukhad Sahay in S01.2, agreed when Eshan Jain approves
 - Students act on their own records, so they need no permission from this list. The same applies to a tutor viewing their own earnings or assigned students.
 - The web app may hide a control the person cannot use. That is convenience, not protection.
 
-| Permission | Allows | Proposed holders |
+| Permission | Allows | Holders |
 | --- | --- | --- |
 | `course.create` | Create a course | Tutor |
 | `course.edit` | Change a course draft | Tutor |
@@ -61,4 +61,11 @@ Status: names proposed by Sukhad Sahay in S01.2, agreed when Eshan Jain approves
 | `integration.manage` | Manage integrations | Admin |
 | `migration.run` | Run the Shopify migration | Admin |
 
-The holders follow DSC-02 section C and the menus in the web proposal. `tests/support/test-users.ts` uses the same list, so change both together.
+The holders follow DSC-02 section C and the menus in the web proposal. S02.0b checked each row against both and changed none:
+
+- Only the Super admin workspace, called Admin here, holds `role.grant`, `access.grant` and `access.revoke`.
+- Support holds neither `refund.approve` nor `grade.release`. A teaching assistant marks, and only a tutor releases grades.
+- A student holds nothing from this list.
+- Someone with several workspaces holds the permissions of each.
+
+`tests/support/test-users.ts` uses the same list, so change both together.
