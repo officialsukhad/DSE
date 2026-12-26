@@ -133,15 +133,16 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come w
 
 ## Checks
 
-These are for slice 4, which holds slices 1 to 3. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 4 on `staging` at `3676ec1`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,508 passed. One failed in the first full run, because a test's list of settings lacked the new one. After the fix, that file was run again. |
+| Unit tests | 1,980 passed |
 | `db:rehearse` on a new database | All 15 migrations worked and were undone |
-| Database tests, as the restricted logins | 615 passed, run in two parts on two separate Postgres servers. One failed in the first full run, because `POST /jobs` without a queue answered 503 instead of 403. After the fix, that file and the job's tests were run again. |
+| Database tests, as the restricted logins | 624 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
+| Browser tests | 229 passed. Two throwaway tests that buy a course on the real server passed too. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
