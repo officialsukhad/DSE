@@ -207,6 +207,17 @@ test.describe("coupons", () => {
   });
 });
 
+test("the coupon form is readable while its courses load", async ({ page, site, signedInAs }) => {
+  signedInAs("marketing");
+  const release = site.hold("/courses?locale=en&limit=100");
+  await page.goto("/en/marketing/coupons");
+  await button(page, coupons.new).click();
+  await expect(page.getByText(coupons.coursesHelp)).toBeVisible();
+  await expect(page.getByRole("button", { name: coupons.courses })).toBeDisabled();
+  await expectAccessible(page);
+  release();
+});
+
 test.describe("support tickets", () => {
   test("show the student only once taken, and keep a note private", async ({ page, site, signedInAs }) => {
     signedInAs("support");
