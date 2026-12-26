@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Client } from "pg";
-import type { CourseDraft } from "../../src/contracts/publishing";
+import type { ContentDraft, CourseDraft } from "../../src/contracts/publishing";
 import { withClient } from "../../scripts/db/bootstrap";
 import type { TestServer } from "./browser";
+import { contentDrafts } from "../support/catalogue-examples";
 import { courseLike } from "./publishing-people";
 
 /** Arranges orders and payments as the owner of the tables, before any request can make one. */
@@ -23,6 +24,7 @@ export async function student(server: TestServer): Promise<string> {
   const id = randomUUID();
   await server.sql("insert into identity.users (id, email) values ($1, $2)", [id, `${id}@example.invalid`]);
   await server.sql("insert into app.workspace_access values ($1, 'student')", [id]);
+  await server.sql("insert into app.profiles (person_id, first_name, name_order) values ($1, 'Made Up', 'firstNameFirst')", [id]);
   return id;
 }
 
@@ -37,6 +39,48 @@ export async function publicCourse(server: TestServer, changes: Partial<CourseDr
     );
   });
   return id;
+}
+
+const day = 24 * 60 * 60 * 1000;
+export const inDays = (days: number) => new Date(Date.now() + days * day).toISOString();
+
+/** A batch that visitors can see, open for the next ten days unless the changes say otherwise. */
+export async function publicBatch(server: TestServer, course: string, changes: Partial<ContentDraft<"batches">> = {}): Promise<string> {
+  const id = randomUUID();
+  await server.sql("insert into app.content_items (id, kind, first_public_at) values ($1, 'batches', now())", [id]);
+  await server.sql("insert into app.content_versions (item_id, number, state, public_from, content) values ($1, 1, 'published', now(), $2)", [
+    id,
+    { ...contentDrafts.batches, courseId: course, startsAt: inDays(11), enrolmentClosesAt: inDays(10), ...changes },
+  ]);
+  return id;
+}
+
+/** Nothing is sold without published refund terms. */
+export const publishRefundTerms = (server: TestServer) =>
+  server.sql(`update app.content_versions set state = 'published', public_from = now()
+    where item_id = (select id from app.content_items where kind = 'pages' and slug = 'refunds')`);
+
+export interface CouponChanges {
+  readonly percent?: number;
+  readonly amount?: number;
+  readonly startsAt?: string;
+  readonly endsAt?: string;
+  readonly most?: number;
+  readonly mostEach?: number;
+  readonly courses?: readonly string[];
+  readonly worksOnBundles?: boolean;
+  readonly isPaused?: boolean;
+}
+
+export async function coupon(server: TestServer, code: string, { amount, percent = amount ? undefined : 10, ...changes }: CouponChanges = {}) {
+  await server.sql(
+    `insert into app.coupons (code, name, percent, amount_cents, starts_at, ends_at, maximum_uses, maximum_uses_each, course_ids, works_on_bundles, is_paused)
+      values ($1, 'Made up', $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [
+      code, percent ?? null, amount ?? null, changes.startsAt ?? inDays(-1), changes.endsAt ?? inDays(1), changes.most ?? null,
+      changes.mostEach ?? 1, changes.courses ?? null, changes.worksOnBundles ?? true, changes.isPaused ?? false,
+    ],
+  );
 }
 
 export interface Line {
