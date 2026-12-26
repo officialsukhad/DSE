@@ -21,6 +21,14 @@ export async function readBody<Schema extends z.ZodType>(request: Request, schem
   throw new ApiError("VALIDATION_FAILED", { fields: result.error.issues.map((issue) => toFieldError(issue, body)) });
 }
 
+/** Reads the query of a list. */
+export function readQuery<Schema extends z.ZodType>(request: Request, schema: Schema): z.infer<Schema> {
+  const result = schema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+  if (result.success) return result.data;
+  const paths = new Set(result.error.issues.map((issue) => issue.path.join(".")));
+  throw new ApiError("VALIDATION_FAILED", { fields: [...paths].map((path) => ({ path, code: "INVALID_FORMAT" })) });
+}
+
 /** The key that lets a person try again without anything happening twice. */
 export function readIdempotencyKey(request: Request): string {
   const result = idempotencyKeySchema.safeParse(request.headers.get(idempotencyHeader));

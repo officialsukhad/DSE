@@ -11,6 +11,7 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Framework | next 16.5.3, react 19.3.1, server-only 0.0.1 | Installed |
 | Language | typescript 6.0.3 | Installed. Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
 | Identity | better-auth 1.7.32, @noble/hashes 2.5.1 | Installed. Never go below better-auth 1.7.16, which fixed twelve security problems. @noble/hashes makes the Argon2id hashes, because native packages do not run on Cloudflare. The tests compare it with the native @node-rs/argon2 2.2.2. |
+| Authenticator apps | otpauth 9.6.0 | Installed. Checks the codes. Better Auth's own plugin accepts one code twice, so we do not use it. |
 | Phone numbers | libphonenumber-js 1.13.19 | Installed. Checks that an international number can exist. |
 | Database | pg 8.23.1, kysely 0.29.10 | Installed. Kysely writes typed SQL. Migrations stay as plain SQL files. |
 | Local database | Postgres 17.12 | The major version Supabase offers. `compose.yaml` and CI pin the same image. |
@@ -35,7 +36,7 @@ No provider account has been seen or verified. Request the slow ones early.
 | --- | --- | --- | --- |
 | Cloudflare | S01 | Client-owned account, both developers as members, Access for staging | Low |
 | Supabase | S01 for staging | Separate staging and production projects | Low. Daily backups cover the database only, so files need their own backup. |
-| Upstash | S02 staging, for attempt limits | Separate Redis and queue per environment | Low |
+| Upstash | S03, for public data | Separate Redis and queue per environment | Low. Attempt limits no longer need it. |
 | SMS and mail | S02 staging | Sender registration and test recipients | Medium |
 | Payments | S04 | Merchant account, HKD methods, sandbox keys | High. Start now. |
 | Bunny Stream | S05 | Test library with signed playback | Low |

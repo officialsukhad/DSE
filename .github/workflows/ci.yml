@@ -87,6 +87,7 @@ jobs:
       DATABASE_URL: postgres://dse_request:made-up-request@localhost:5432/dse
       AUTH_DATABASE_URL: postgres://dse_auth:made-up-auth@localhost:5432/dse
       AUTH_SECRET: made-up-secret-that-disappears-with-this-job
+      SECOND_STEP_SECRET: another-made-up-secret-that-disappears
       SIMULATED_MESSAGES_DIR: ${{ github.workspace }}/.simulated-messages
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
