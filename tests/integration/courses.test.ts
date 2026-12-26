@@ -158,6 +158,8 @@ describe("a draft", () => {
     expect(created.status).toBe(201);
     const course = managedCourseSchema.parse(await created.json());
     expect(course).toMatchObject({ version: 1, working: { number: 1, state: "draft" }, live: null, canEdit: true, actions: ["submit", "archive"] });
+    // 12 months, unless the tutor changes it.
+    expect(course.content.accessDays).toBe(365);
     const saved = await save(owner!, course, { ...emptyDraft, bundledCourses: [] });
     expect(saved).toMatchObject({ version: 2, content: emptyDraft, slugFixed: false, liveContent: null, missingCourses: [] });
   });

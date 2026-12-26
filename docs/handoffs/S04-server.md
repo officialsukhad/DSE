@@ -3,11 +3,11 @@
 | Item | Value |
 | --- | --- |
 | Stage and owner | S04 Commerce, server side, Sukhad Sahay. GitHub issue 37. |
-| Contract | `docs/contracts/s04-commerce.md`, unchanged |
+| Contract | `docs/contracts/s04-commerce.md`. Pull requests 52 and 57 added to it. |
 | Slice 1 | `feat/s04-1-orders`, with `staging` at `08134be`. **Reviewed alone.** |
 | Slice 2 | `feat/s04-2-cart`, from slice 1 |
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
-| Slice 4 | `feat/s04-4-jobs`, from slice 3 |
+| Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `3676ec1` |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -111,11 +111,13 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come w
 
 - **A receipt and a notification are saved in the same transaction as the payment.** So there is one of each, or none. The database refuses a paid order without its receipt, and any change to a receipt.
 - **Only the email needs a job.** `app.outbox` keeps it until it is sent. A try takes the row for two minutes, sends the email outside any transaction, then marks it as done.
-- **A failed email** is tried again after 1, 5, 30 and 120 minutes. After the fifth failure it is set aside, with an error in the log. `app.managed_jobs` shows those to a Super admin, and `app.retry_job` tries one again, with a reason, proof and an audit record.
+- **A failed email** is tried again after 1, 5, 30 and 120 minutes. After the fifth failure it is set aside, with an error in the log. Super admins see those at `GET /failed-emails`, without whom they are for, and `POST /failed-emails/{id}/retry` sends one again, with a note, proof and an audit record.
 - **The queue** (record 0006) only wakes the server. Its messages hold nothing about anyone. `POST /api/v1/jobs` checks the signature, the address, the time and the body before anything else. **No Upstash account exists, so this has never met the real service.** Its rules come from their documentation and their own published code.
 - **Without the queue**, the server sends right after the change, and tries a failed email again at the next order.
 - **`dse_jobs`** is a new login that can call six functions and read no table.
 - **Nothing asks the database on a timer.** When nothing waits, nobody is woken.
+
+**Also here:** a new course starts with 365 days of access, as the client decided. Staff can change it for each course.
 
 ### Choices to review
 
@@ -174,4 +176,3 @@ Slice 3 was merged with the pages at `84a9c4f` in a copy that was thrown away. T
 
 - `CLAUDE.md`: "Only `src/server/payments/` uses `dse_payments`. Never call the payment company inside a database transaction." and the command `payment:simulate`.
 - `CLAUDE.md`: "Only `src/server/jobs/` uses `dse_jobs`. Something that must be sent after a change gets a row in `app.outbox` in the same transaction, then `wakeJobs`."
-- `docs/contracts/s04-commerce.md`: staff have no agreed way yet to see the emails that were set aside. The smallest addition, for `integration.manage`: `GET /failed-jobs`, a page of `{ id, kind, createdAt, setAsideAt, attempts, problem, orderId, orderNumber }`, and `POST /failed-jobs/{id}/retry` with `{ reason }`, which answers 204. The database side is ready and tested.

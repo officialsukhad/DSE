@@ -136,7 +136,8 @@ const emptyCourse = {
   examLanguage: "chinese",
   tutors: [],
   price: null,
-  accessDays: null,
+  // 12 months, from the client. Staff can change it for each course.
+  accessDays: 365,
   artwork: "general",
   includes: [],
   objectives: [],
