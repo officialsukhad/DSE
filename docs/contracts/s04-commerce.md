@@ -265,11 +265,14 @@ All need the Student workspace, except the last three. Anyone else signed in get
 | `POST /managed-tickets/{id}/actions` | `ticket.reply` | `ticketActionRequestSchema` | `managedTicketSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` |
 | `POST /managed-tickets/{id}/parent-contact` | `ticket.reply`, and has taken it | None | `parentContactViewSchema` | `NOT_FOUND`, `ACTION_FORBIDDEN` |
 | `POST /managed-tickets/{id}/parent-calls` | `ticket.reply`, and has taken it | `parentCallRequestSchema` | `managedTicketSchema` | `NOT_FOUND`, `ACTION_FORBIDDEN` |
+| `GET /failed-emails` | `integration.manage` | `pageQuerySchema` | `failedEmailsResponseSchema` | None |
+| `POST /failed-emails/{id}/retry` | `integration.manage`, and proof | `retryEmailRequestSchema` | 204 | `NOT_FOUND` |
 
 - "And proof" means that `PASSWORD_REQUIRED` and `SECOND_STEP_REQUIRED` are possible.
 - **Someone's own order:** a member of staff who is also a student sees it in the lists, with no `actions`.
 - **A search** by name or email finds the start of a word, whatever the case. It is limited, as `RATE_LIMITED`.
 - **A repeated action** returns the record as it is now.
+- **Emails that could not be sent:** the server tries each email five times. After that it is in `/failed-emails`, for Super admins, until someone asks for it to be sent again. The list never says who it is for. `retry` answers 204 when the email is waiting to be sent, also when it was already waiting or has been sent since. It is recorded with `recordChange`. The notification and the receipt never depend on the email, so the student has those anyway.
 
 ## New page addresses
 

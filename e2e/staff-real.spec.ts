@@ -144,8 +144,6 @@ test("an existing account waits for confirmation, and nobody but a Super admin c
   await other.reload();
   await expect(other).toHaveURL(/\/en\/sign-in\?next=/);
   await signInAsNewStaff(other, "/en/support-desk", student);
-  await giveDetails(other, student);
-  await button(other, m.continue).click();
   await expect(heading(other)).toHaveText(en.workspace.support);
   await other.goto("/en/student");
   await expect(heading(other)).toHaveText(en.workspace.student);

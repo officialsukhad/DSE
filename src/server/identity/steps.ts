@@ -167,13 +167,6 @@ export async function saveDetails(request: Request, details: Details): Promise<{
   if (!isSaved) return { body: { outcome: "needsConfirmation", differentFields: different }, session };
 
   if (different.length > 0) tellOwner(personId, "detailsChanged");
-  if (nextStep !== null) {
-    await signInDatabase()
-      .updateTable("identity.sessions")
-      .set({ detailsConfirmedAt: new Date() })
-      .where("id", "=", session.id)
-      .execute();
-  }
   const next = await refreshed(request, session);
   return {
     body: { outcome: "saved", viewer: next.viewer },

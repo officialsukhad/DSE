@@ -19,27 +19,28 @@ afterAll(() => server?.stop());
 beforeEach(async () => {
   browser = new Browser();
   // Each test starts from the same person.
-  await server.sql("update app.profiles set first_name = 'Tai Man', last_name = 'Chan', name_order = 'firstNameFirst'");
-  await server.sql("update app.phones set number = $1", [phone]);
+  await server.sql(
+    `insert into app.profiles (person_id, first_name, last_name, name_order) select id, 'Tai Man', 'Chan', 'firstNameFirst' from identity.users
+      on conflict (person_id) do update set first_name = 'Tai Man', last_name = 'Chan', name_order = 'firstNameFirst'`,
+  );
+  await savePhone();
   await server.sql("update identity.users set email_verified = true");
   await server.sql("update app.consents set version = 'draft-2026-12-26' where version is not null");
   await server.sql("delete from identity.codes");
 });
 
 const signIn = (by = browser) => by.viewer("POST /auth/sign-in", { email, password });
-async function signInFully() {
-  await signIn();
-  await browser.send("PUT /account/details", details);
-  return browser.viewer();
-}
+const savePhone = () =>
+  server.sql("insert into app.phones (person_id, number) select id, $1 from identity.users on conflict (person_id) do update set number = $1", [phone]);
+const send = async (changes: object) => (await browser.send("PUT /account/details", { ...details, ...changes })).json();
 const sessions = () => server.sql<{ token: string }>("select token from identity.sessions join identity.users u on u.id = user_id where email = $1", [email]);
 
 describe("signing in", () => {
-  it("asks for the name and phone each time, then opens the Student workspace", async () => {
-    expect(await signIn()).toMatchObject({ nextStep: "confirmDetails", displayName: null, workspaces: [], profileComplete: true });
-    const saved = await (await browser.send("PUT /account/details", { ...details, firstName: " Tai Man " })).json();
-    expect(saved).toMatchObject({ outcome: "saved", viewer: { nextStep: null, displayName: "Tai Man Chan" } });
-    expect(await browser.viewer()).toMatchObject({ workspaces: ["student"] });
+  it("asks a returning student for nothing more, and opens the Student workspace", async () => {
+    const ready = { nextStep: null, displayName: "Tai Man Chan", workspaces: ["student"], profileComplete: true };
+    expect(await signIn()).toMatchObject(ready);
+    expect(await browser.viewer()).toMatchObject(ready);
+    expect((await browser.send("GET /account")).status).toBe(200);
   });
 
   it("refuses a wrong password and an unknown email in the same way, after the same wait", async () => {
@@ -91,13 +92,13 @@ describe("the cookie", () => {
     ["changed", (value: string) => `${value.slice(0, -8)}AAAAAAA%3D`],
     ["made up", () => "made-up"],
   ])("means nobody when it was %s", async (_, change) => {
-    await signInFully();
+    await signIn();
     browser.cookies.set(cookieName, change(browser.cookies.get(cookieName)!));
     expect(await browser.viewer()).toBeNull();
   });
 
   it("cannot be made from a token read in the database", async () => {
-    await signInFully();
+    await signIn();
     for (const { token } of await sessions()) {
       browser.cookies.set(cookieName, token);
       expect(await browser.viewer()).toBeNull();
@@ -107,7 +108,7 @@ describe("the cookie", () => {
 
 describe("a session", () => {
   it("ends when the person signs out, also for a copied cookie", async () => {
-    await signInFully();
+    await signIn();
     const copy = new Browser();
     copy.cookies.set(cookieName, browser.cookies.get(cookieName)!);
     const reply = await browser.send("POST /auth/sign-out");
@@ -128,7 +129,7 @@ describe("a session", () => {
   });
 
   it("is renewed by use, without repeating a step", async () => {
-    await signInFully();
+    await signIn();
     await server.sql("update identity.sessions set expires_at = now() + interval '5 days'");
     // The terms change in the middle of an exam.
     await server.sql("update app.consents set version = 'older' where version is not null");
@@ -145,11 +146,10 @@ describe("a session", () => {
     ["seven days without use", "expires_at = now() - interval '1 second'"],
     ["thirty days, however much it is used", "created_at = now() - interval '30 days'"],
   ])("ends after %s", async (_, change) => {
-    await signInFully();
+    await signIn();
     await server.sql(`update identity.sessions set ${change}`);
     expect(await browser.viewer()).toBeNull();
-    await signIn();
-    expect(await browser.viewer()).toMatchObject({ nextStep: "confirmDetails" });
+    expect(await signIn()).toMatchObject({ nextStep: null });
   });
 });
 
@@ -180,6 +180,7 @@ describe("the steps", () => {
   it("run in order, and refuse direct requests for a later one", async () => {
     await server.sql("update identity.users set email_verified = false");
     await server.sql("update app.consents set version = 'older' where version is not null");
+    await server.sql("delete from app.phones");
     const refused = async (...addresses: Address[]) => {
       for (const address of addresses) {
         expect((await errorOf(await browser.send(address, bodyFor(address)))).code).toBe("PROFILE_INCOMPLETE");
@@ -238,14 +239,13 @@ describe("the steps", () => {
 
 describe("a name or phone that differs", () => {
   beforeEach(async () => void (await signIn()));
-  const send = async (changes: object) => (await browser.send("PUT /account/details", { ...details, ...changes })).json();
   const messages = () => readSimulatedMessages(server.messages, email).filter(({ kind }) => kind === "detailsChanged").length;
 
   it("changes nothing until the person confirms, and never signs them out", async () => {
     const reply = await send({ firstName: "Siu Ming", phone: "+85200000001" });
     expect(reply).toEqual({ outcome: "needsConfirmation", differentFields: ["firstName", "phone"] });
-    expect(await browser.viewer()).toMatchObject({ nextStep: "confirmDetails" });
-    expect(await send({})).toMatchObject({ outcome: "saved", viewer: { displayName: "Tai Man Chan" } });
+    expect(await browser.viewer()).toMatchObject({ nextStep: null, displayName: "Tai Man Chan" });
+    expect(await send({ firstName: " Tai Man " })).toMatchObject({ outcome: "saved", viewer: { displayName: "Tai Man Chan" } });
   });
 
   it("changes the name once confirmed, and tells the owner", async () => {
@@ -264,28 +264,81 @@ describe("a name or phone that differs", () => {
     expect(await (await browser.send("GET /account")).json()).toMatchObject({ phone: "+85200000001" });
     expect(await recorded()).toHaveLength(records + 1);
     await expect.poll(messages).toBe(before + 1);
-    // The next sign-in compares with the new number, and no longer accepts the old one.
+    // From then on, typed details are compared with the new number.
     await signIn();
     expect(await send({})).toEqual({ outcome: "needsConfirmation", differentFields: ["phone"] });
     expect(await send({ phone: "+85200000001" })).toMatchObject({ outcome: "saved", viewer: { nextStep: null } });
   });
 
-  it("can be sent again after sign-in without changing anything", async () => {
-    await send({});
+  it("needs a recent password, unless nothing changes", async () => {
+    await server.sql("update identity.sessions set password_confirmed_at = now() - interval '11 minutes'");
+    for (const changes of [{ firstName: "Siu Ming" }, { phone: "+85200000001" }]) {
+      expect(await send({ ...changes, confirmChanges: true })).toMatchObject({ error: { code: "PASSWORD_REQUIRED" } });
+    }
+    expect(await (await browser.send("GET /account")).json()).toMatchObject({ firstName: "Tai Man", phone });
     expect(await send({})).toMatchObject({ outcome: "saved", viewer: { nextStep: null } });
   });
+});
 
-  it("needs a name order the first time only", async () => {
-    await server.sql("delete from app.profiles");
+describe("an account with something missing", () => {
+  const waiting = { nextStep: "confirmDetails", displayName: null, workspaces: [], permissions: [], profileComplete: false };
+  const forget = async (...tables: string[]) => {
+    for (const table of tables) await server.sql(`delete from ${table}`);
+  };
+
+  it.each([
+    ["no name", ["app.profiles"]],
+    ["no phone", ["app.phones"]],
+    ["neither", ["app.profiles", "app.phones"]],
+  ])("with %s, is asked once and opens nothing until then", async (_, tables) => {
+    await forget(...tables);
+    expect(await signIn()).toMatchObject(waiting);
+    for (const [address, body] of [
+      ["GET /account"],
+      ["PUT /account/marketing-consent", { marketingConsent: true }],
+      ["PUT /account/parent-contact", { name: "Made Up", phone }],
+    ] as [Address, unknown?][]) {
+      expect((await errorOf(await browser.send(address, body))).code).toBe("PROFILE_INCOMPLETE");
+    }
+    expect(await send({ nameOrder: "firstNameFirst" })).toMatchObject({
+      outcome: "saved",
+      viewer: { nextStep: null, displayName: "Tai Man Chan", workspaces: ["student"] },
+    });
+    expect(await signIn()).toMatchObject({ nextStep: null, workspaces: ["student"] });
+  });
+
+  it("needs a name order only when no name is saved", async () => {
+    await forget("app.profiles");
+    await signIn();
     expect(await send({})).toMatchObject({ error: { fields: [{ path: "nameOrder", code: "REQUIRED" }] } });
     expect(await send({ nameOrder: "lastNameFirst" })).toMatchObject({ viewer: { displayName: "Chan Tai Man" } });
-    await server.sql("insert into app.profiles select id, 'Tai Man', 'Chan', 'firstNameFirst' from identity.users on conflict do nothing");
+    await forget("app.phones");
+    await signIn();
+    expect(await send({})).toMatchObject({ viewer: { displayName: "Chan Tai Man" } });
+  });
+
+  it.each([
+    ["name", "app.phones", { firstName: "Siu Ming" }, "firstName"],
+    ["phone", "app.profiles", { phone: "+85200000001" }, "phone"],
+  ])("compares what is typed with a saved %s", async (_, missing, changes, field) => {
+    await forget(missing);
+    await signIn();
+    expect(await send({ ...changes, nameOrder: "firstNameFirst" })).toEqual({ outcome: "needsConfirmation", differentFields: [field] });
+    expect(await browser.viewer()).toMatchObject(waiting);
+  });
+
+  it("moves on by itself once the details are saved elsewhere", async () => {
+    await forget("app.phones");
+    expect(await signIn()).toMatchObject(waiting);
+    await savePhone();
+    expect((await browser.send("GET /account")).status).toBe(200);
+    expect(await browser.viewer()).toMatchObject({ nextStep: null, workspaces: ["student"] });
   });
 });
 
 describe("a page rendered on the server", () => {
   it("gets the same viewer, without renewing the session", async () => {
-    await signInFully();
+    await signIn();
     await server.sql("update identity.sessions set expires_at = now() + interval '5 days'");
     const cookie = [...browser.cookies].map((pair) => pair.join("=")).join("; ");
     vi.doMock("next/headers", () => ({ headers: async () => new Headers({ Cookie: cookie }) }));
@@ -309,7 +362,7 @@ describe("requests from elsewhere", () => {
   });
 
   it("does not sign anyone out for another site", async () => {
-    await signInFully();
+    await signIn();
     await browser.send("POST /auth/sign-out", undefined, { headers: { Origin: "https://evil.example" } });
     expect(await browser.viewer()).toMatchObject({ nextStep: null });
   });
@@ -323,7 +376,7 @@ describe("requests from elsewhere", () => {
 
 describe("a database that stops answering", () => {
   it("never looks like being signed out, and works again afterwards", async () => {
-    await signInFully();
+    await signIn();
     const working = server.database.signIn.href;
     const broken = new URL(working);
     broken.port = "1";

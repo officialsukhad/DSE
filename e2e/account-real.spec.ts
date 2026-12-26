@@ -82,7 +82,7 @@ test("recovery refuses wrong, common, expired and used attempts, then signs out 
   await signIn(page, person);
   await expect(alert(page)).toContainText(en.error.signInFailed.title);
   await signIn(page, { email: person.email, password: newPassword });
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(button(page, shownName)).toBeVisible();
 });
 
 test("recovery looks the same for an unknown email, which gets no message", async ({ page }) => {
@@ -251,8 +251,6 @@ test("an invited member of staff sets a password and an authenticator app, and u
   await second.goto("/en/account/security");
   await signIn(second, person);
   await field(second, m.secondStepCode).fill(backupCodes[0]!);
-  await button(second, m.continue).click();
-  await giveDetails(second, person);
   await button(second, m.continue).click();
   await expect(heading(second)).toHaveText(a.securityTitle);
   await passTenMinutes(person.email);

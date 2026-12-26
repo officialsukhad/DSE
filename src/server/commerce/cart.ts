@@ -51,6 +51,12 @@ async function savedCart(transaction: Transaction<PersonTables>): Promise<SavedC
   return rows[0]!.cart;
 }
 
+/** What a checkout compares with what the student saw. */
+export async function quotedCart(transaction: Transaction<PersonTables>, personId: string) {
+  const { basis, refundTerms } = await savedCart(transaction);
+  return { basis, isOpen: isSelling() && refundTerms !== null, quote: basis === null ? null : quoteOf(personId, basis) };
+}
+
 const toItem =
   (locale: Locale) =>
   (item: SavedItem): CartItem => ({

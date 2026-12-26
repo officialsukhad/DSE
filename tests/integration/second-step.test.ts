@@ -10,7 +10,6 @@ import {
   logLines,
   password,
   registerFully,
-  registration,
   startServer,
   wrongFor,
   type TestServer,
@@ -59,16 +58,10 @@ async function setUp(browser: Browser) {
   const { backupCodes, viewer } = confirmSecondStepSetupResponseSchema.parse(await reply.json());
   return { setupKey, backupCodes, viewer };
 }
-async function finish(browser: Browser) {
-  const { firstName, lastName, phone } = registration(email);
-  await browser.send("PUT /account/details", { firstName, lastName, phone, confirmChanges: false });
-  return browser.viewer();
-}
 /** Staff, fully signed in. */
 async function staff() {
   const browser = await signIn();
   const made = await setUp(browser);
-  await finish(browser);
   await nextCode();
   return { browser, ...made };
 }
@@ -79,9 +72,9 @@ describe("setting up", () => {
     expect(await browser.viewer()).toMatchObject({ nextStep: "setUpSecondStep", workspaces: [] });
     expect((await errorOf(await browser.send("GET /account"))).code).toBe("SECOND_STEP_REQUIRED");
     const { viewer, backupCodes } = await setUp(browser);
-    expect(viewer.nextStep).toBe("confirmDetails");
+    // Their name and phone are saved, so nothing else is asked.
+    expect(viewer).toMatchObject({ nextStep: null, workspaces: ["admin", "student"] });
     expect(new Set(backupCodes).size).toBe(10);
-    expect(await finish(browser)).toMatchObject({ nextStep: null, workspaces: ["admin", "student"] });
     expect(await (await browser.send("GET /account")).json()).toMatchObject({ secondStepOn: true });
     await expect.poll(() => kindsTo(server, email)).toContain("secondStepOn");
   });
@@ -135,7 +128,8 @@ describe("signing in as staff", () => {
     for (const [name, value] of browser.cookies) before.cookies.set(name, value);
     expect((await enter(browser, appCode(setupKey))).status).toBe(200);
     expect(await before.viewer()).toBeNull();
-    expect(await finish(browser)).toMatchObject({ workspaces: ["admin", "student"] });
+    // A returning member of staff is asked for nothing more.
+    expect(await browser.viewer()).toMatchObject({ nextStep: null, displayName: "Tai Man Chan", workspaces: ["admin", "student"] });
   });
 
   it("accepts each code once, even for several requests at the same moment", async () => {
@@ -237,7 +231,6 @@ describe("a staff session", () => {
     await staff();
     await server.sql("delete from app.workspace_access where person_id = $1 and workspace = 'admin'", [id]);
     const browser = await signIn();
-    await finish(browser);
     await server.sql("insert into app.workspace_access values ($1, 'admin')", [id]);
     expect(await browser.viewer()).toMatchObject({ nextStep: null, workspaces: ["student"] });
   });

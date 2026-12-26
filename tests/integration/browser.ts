@@ -85,6 +85,13 @@ const routes = {
   "PUT /waitlist/[id]": () => import("../../src/app/api/v1/waitlist/[courseId]/route"),
   "DELETE /waitlist/[id]": () => import("../../src/app/api/v1/waitlist/[courseId]/route"),
   "GET /courses/[slug]/enrolment": () => import("../../src/app/api/v1/courses/[slug]/enrolment/route"),
+  "POST /checkout": () => import("../../src/app/api/v1/checkout/route"),
+  "GET /orders": () => import("../../src/app/api/v1/orders/route"),
+  "GET /orders/[id]": () => import("../../src/app/api/v1/orders/[orderId]/route"),
+  "POST /orders/[id]/pay": () => import("../../src/app/api/v1/orders/[orderId]/pay/route"),
+  "POST /orders/[id]/cancel": () => import("../../src/app/api/v1/orders/[orderId]/cancel/route"),
+  "GET /my-courses": () => import("../../src/app/api/v1/my-courses/route"),
+  "POST /payment-messages": () => import("../../src/app/api/v1/payment-messages/route"),
   "GET /cart": () => import("../../src/app/api/v1/cart/route"),
   "PUT /cart/items/[id]": () => import("../../src/app/api/v1/cart/items/[courseId]/route"),
   "DELETE /cart/items/[id]": () => import("../../src/app/api/v1/cart/items/[courseId]/route"),
@@ -114,6 +121,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
     APP_ORIGIN: origin,
     DATABASE_URL: database.runtime.href,
     AUTH_DATABASE_URL: database.signIn.href,
+    PAYMENTS_DATABASE_URL: database.payments.href,
     AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
     SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
     SIMULATED_MESSAGES_DIR: messages,
@@ -233,12 +241,10 @@ export async function registerFully(server: TestServer, email: string, changes?:
   return browser;
 }
 
-/** Signs in and answers the steps that ask again for what is saved. */
+/** Signs in someone whose details are saved, so nothing more is asked of a student. */
 export async function signInAgain(email: string, headers?: Record<string, string>, typedPassword = password): Promise<Browser> {
   const browser = new Browser(headers);
   await browser.viewer("POST /auth/sign-in", { email, password: typedPassword });
-  const { firstName, lastName, phone } = registration(email);
-  await browser.send("PUT /account/details", { firstName, lastName, phone, confirmChanges: false });
   return browser;
 }
 
