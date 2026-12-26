@@ -89,7 +89,8 @@ Run on 27 December 2026 on Eshan's computer, after the last slice.
 | `db:rehearse` | Nothing new to apply. This branch has no migration. |
 
 Not run: anything of S05 to S07 against the real server, Bunny, a real file service, `build:cloudflare`, a real phone or a real screen reader.
-The browser tests check names, roles and contrast with axe, both languages, phone width and the keyboard. No test covers 200% zoom by itself; the pages were tested at 320 px, which is the same width.
+The browser tests check names, roles and contrast with axe, both languages, phone width and the keyboard.
+No test zooms to 200%. Each new spec file checks its main pages at 320 px, which is narrower than a 1280 px window at 200%.
 
 ## Not built, and waiting
 

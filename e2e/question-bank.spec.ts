@@ -232,7 +232,7 @@ test("a test is put together with buttons, and the approver sees every answer", 
 });
 
 test("the bank and a test work in Chinese on a phone", async ({ page, site, signedInAs }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 740 });
   signedInAs("tutor");
   const question = site.addQuestion(exampleQuestion.content);
   const course = ownCourse(page, site);

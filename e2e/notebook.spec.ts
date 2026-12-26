@@ -106,7 +106,7 @@ test("a note is written at a moment of the video, and a lesson is saved", async 
 });
 
 test("the list of notes tells what is new, and everything works in Chinese on a phone", async ({ page, site, signedInAs }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
+  await page.setViewportSize({ width: 320, height: 740 });
   signedInAs("student");
   site.documentChange = { latest: 2, update: { change: "One more example." } };
   site.notes = notes();

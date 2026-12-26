@@ -201,7 +201,7 @@ test("a card from a note and one from a mistake", async ({ page, site, signedInA
 
 test("the pages fit a phone in Chinese, and say what to do when they are empty", async ({ page, site, signedInAs }) => {
   signedInAs("student");
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/zh-HK/student/mistakes");
   await expect(page.getByText(zh.mistakes.noneHelp)).toBeVisible();
   await expectFits(page);

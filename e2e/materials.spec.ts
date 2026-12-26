@@ -237,7 +237,7 @@ test("a Super admin opens each material before approving", async ({ page, site, 
 });
 
 test("the pages for videos and notes work in Chinese, on a phone and without a course", async ({ page, site, signedInAs }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
+  await page.setViewportSize({ width: 320, height: 740 });
   signedInAs("tutor");
   await page.goto("/zh-HK/tutor/videos");
   await expect(page.getByText(zh.items.noCourse)).toBeVisible();

@@ -148,7 +148,7 @@ test("the first page and a course say what to do when there is nothing yet", asy
 });
 
 test("lessons work in Chinese and on a phone, and return after signing in", async ({ page, site }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
+  await page.setViewportSize({ width: 320, height: 740 });
   site.identity.addAccount({ email: "student@example.invalid" });
   await page.goto(`/zh-HK/${lessonPath}`);
   await page.goto(page.url().replace("/zh-HK/", "/en/"));

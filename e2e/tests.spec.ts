@@ -214,7 +214,7 @@ test("a test that is open elsewhere opens, one without attempts says so, and end
 
 test("the exam works with the keyboard, on a phone and in Chinese", async ({ page, signedInAs }) => {
   signedInAs("student");
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 320, height: 740 });
   await start(page, practice);
   await expectFits(page);
   await page.getByRole("radio").first().focus();
