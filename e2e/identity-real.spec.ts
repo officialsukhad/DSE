@@ -3,11 +3,11 @@ import { readErrorResponse } from "../src/contracts/api";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
 import { readSimulatedMessages, waitForCode } from "../tests/support/simulated-messages";
-import { button, enterCode, field, giveDetails, heading, m, register, signIn } from "./support/identity-pages";
+import { button, choose, enterCode, field, giveDetails, heading, m, register, signIn } from "./support/identity-pages";
 import {
+  asAdministrator,
   forgetAttempts,
   hasRealServer,
-  international,
   messages,
   newEmail,
   newPhone,
@@ -34,8 +34,7 @@ for (const [who, details, shownName] of [
     const other = await second.newPage();
     await other.goto("/en/sign-in");
     await signIn(other, person);
-    await giveDetails(other, person);
-    await button(other, m.continue).click();
+    // The email and password are enough.
     await expect(button(other, shownName)).toBeVisible();
     // Signing out here leaves nobody signed in after a reload.
     await signOut(other, shownName);
@@ -56,10 +55,13 @@ test("two people can share a phone, and the page never says so", async ({ page, 
   await second.close();
 });
 
-test("an incomplete profile is refused by address and by direct request", async ({ page }) => {
+test("an incomplete profile is refused by address and by direct request, then completed once", async ({ page }) => {
+  test.skip(!process.env.ADMIN_DATABASE_URL, "needs the administrator");
   const person = { email: newEmail(), phone: newPhone() };
   await registerPerson(page, person);
   await signOut(page, "Tai Man Chan");
+  // Like someone imported without a phone.
+  await asAdministrator("delete from app.phones where person_id = (select id from identity.users where email = $1)", person.email);
   await page.goto("/en/sign-in");
   await signIn(page, person);
   await expect(heading(page)).toHaveText(m.detailsTitle);
@@ -79,6 +81,15 @@ test("an incomplete profile is refused by address and by direct request", async 
   expect(status).toBe(409);
   expect(readErrorResponse(body).code).toBe("CONFLICT");
   expect(viewer).toMatchObject({ displayName: null, workspaces: [], permissions: [], nextStep: "confirmDetails" });
+
+  await giveDetails(page, person);
+  await choose(page, m.nameOrder, m.firstNameFirst);
+  await button(page, m.continue).click();
+  await expect(page).toHaveURL(/\/en\/student$/);
+  await signOut(page, "Tai Man Chan");
+  await page.goto("/en/sign-in");
+  await signIn(page, person);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("a known and an unknown email look the same, also after five wrong codes", async ({ page, browser, baseURL }) => {
@@ -129,18 +140,13 @@ test("a new registration code replaces the old one", async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/student$/);
 });
 
-test("a new phone is saved at sign-in once confirmed, and an outside next address is ignored", async ({ page }) => {
-  const [email, phone] = [newEmail(), newPhone()];
-  await registerPerson(page, { email, phone: "00000001" });
+test("an outside next address is ignored after signing in", async ({ page }) => {
+  const email = newEmail();
+  await registerPerson(page, { email, phone: newPhone() });
   await signOut(page, "Tai Man Chan");
   await page.goto("/en/sign-in?next=//example.com/en");
   await signIn(page, { email });
-  await giveDetails(page, { phone });
-  await button(page, m.continue).click();
-  await button(page, m.saveChanges).click();
   await expect(page).toHaveURL(/localhost:\d+\/en\/student$/);
-  await page.goto("/en/account");
-  await expect(page.getByText(international(phone))).toBeVisible();
 });
 
 test("a common password is explained at its field, in Chinese", async ({ page }) => {

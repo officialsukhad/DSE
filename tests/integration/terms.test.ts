@@ -6,6 +6,7 @@ import { contentHistoryResponseSchema, contentListSchema } from "../../src/contr
 import { publicPageSchema } from "../../src/contracts/site-content";
 import { contentDrafts } from "../support/catalogue-examples";
 import { waitForCode } from "../support/simulated-messages";
+import { viewerResponseSchema } from "../../src/contracts/viewer";
 import { Browser, password, registerFully, registration, restartWith, signInAgain, startServer, type TestServer } from "./browser";
 import { actOnItem, read, readItem, refreshProof, refusal, saveItem, sendItemAction, type Staff } from "./publishing-people";
 import { staffMember } from "./staff-people";
@@ -113,11 +114,11 @@ describe("a published version", () => {
     expect(await again.viewer("POST /auth/sign-in", { email, password })).toMatchObject({ nextStep: "acceptTerms" });
     const terms = await current();
     // Twice, because the first reply may have been lost.
-    for (let n = 0; n < 2; n++) expect(await again.viewer("POST /account/terms", terms)).toMatchObject({ nextStep: "confirmDetails" });
+    for (let n = 0; n < 2; n++) expect(await again.viewer("POST /account/terms", terms)).toMatchObject({ nextStep: null });
     expect(await (await signInAgain(email)).viewer()).toMatchObject({ nextStep: null });
   });
 
-  it("published while people accept never leaves anyone in with an old one", async () => {
+  it("published while people accept lets in only who accepted before it, and asks them at their next sign-in", async () => {
     const emails = Array.from({ length: 4 }, newEmail);
     const old = await current();
     for (const email of emails) await registerFully(server, email, { acceptedTerms: old });
@@ -139,9 +140,16 @@ describe("a published version", () => {
     for (const reply of replies) expect([200, 409]).toContain(reply.status);
     const now = await current();
     expect(Number(now.terms)).toBe(Number(before.terms) + 1);
-    for (const browser of browsers) {
+    for (const [index, reply] of replies.entries()) {
+      const isIn = reply.status === 200 && viewerResponseSchema.parse(await reply.json()).viewer?.nextStep === null;
+      let browser = browsers[index]!;
+      // Their last step was done just before the publication, so this session is not interrupted.
+      if (isIn) {
+        expect(await browser.viewer()).toMatchObject({ nextStep: null });
+        browser = await signInAgain(emails[index]!);
+      }
       expect(await browser.viewer()).toMatchObject({ nextStep: "acceptTerms" });
-      expect(await browser.viewer("POST /account/terms", now)).toMatchObject({ nextStep: "confirmDetails" });
+      expect(await browser.viewer("POST /account/terms", now)).toMatchObject({ nextStep: null });
     }
   });
 });

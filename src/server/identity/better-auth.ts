@@ -87,7 +87,6 @@ function create() {
         ...timestamps,
       },
       additionalFields: {
-        detailsConfirmedAt: { type: "date", required: false, input: false, fieldName: "details_confirmed_at" },
         lastUsedAt: { type: "date", required: false, input: false, fieldName: "last_used_at" },
         passwordConfirmedAt: { type: "date", required: false, input: false, fieldName: "password_confirmed_at" },
         secondStepConfirmedAt: { type: "date", required: false, input: false, fieldName: "second_step_confirmed_at" },
