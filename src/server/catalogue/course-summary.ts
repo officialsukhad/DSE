@@ -3,6 +3,7 @@ import { sql, type Kysely } from "kysely";
 import type { Batch, CourseSummary } from "../../contracts/catalogue";
 import type { CourseDraft } from "../../contracts/publishing";
 import type { Locale } from "../../i18n/locales";
+import { isSelling } from "../commerce/rules";
 import type { PersonTables } from "../database/tables";
 
 export type Reader = Kysely<PersonTables>;
@@ -23,7 +24,7 @@ export interface SummaryRow {
  * enrolment are joined here, so a list takes one query however many courses it has.
  */
 export const summaryColumns = (locale: Locale) => sql`
-  c.id, c.card, app.course_enrolment(c.id) as enrolment,
+  c.id, c.card, app.course_enrolment(c.id, ${isSelling()}) as enrolment,
   (
     select ${subjectName(locale)} from app.public_subjects subjects where subjects.key = c.card ->> 'subject'
   ) as subject_name,
@@ -78,7 +79,7 @@ export async function findBatches(
   const { rows } = await sql<BatchRow>`
     select batches.id, batches.content -> 'title' ->> ${locale}::text as title, batches.content -> 'timetable' ->> ${locale}::text as timetable,
       batches.starts_at, batches.closes_at, (batches.content ->> 'places')::integer as places,
-      app.batch_enrolment(batches.closes_at) as enrolment,
+      app.batch_enrolment(batches.id, batches.closes_at, ${isSelling()}) as enrolment,
       courses.slug as course_slug, courses.card -> 'title' ->> ${locale}::text as course_title
     from app.public_content batches
     join app.public_courses courses on courses.id = batches.course_id

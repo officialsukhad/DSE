@@ -84,6 +84,12 @@ const routes = {
   "DELETE /wishlist/[id]": () => import("../../src/app/api/v1/wishlist/[courseId]/route"),
   "PUT /waitlist/[id]": () => import("../../src/app/api/v1/waitlist/[courseId]/route"),
   "DELETE /waitlist/[id]": () => import("../../src/app/api/v1/waitlist/[courseId]/route"),
+  "GET /courses/[slug]/enrolment": () => import("../../src/app/api/v1/courses/[slug]/enrolment/route"),
+  "GET /cart": () => import("../../src/app/api/v1/cart/route"),
+  "PUT /cart/items/[id]": () => import("../../src/app/api/v1/cart/items/[courseId]/route"),
+  "DELETE /cart/items/[id]": () => import("../../src/app/api/v1/cart/items/[courseId]/route"),
+  "PUT /cart/coupon": () => import("../../src/app/api/v1/cart/coupon/route"),
+  "DELETE /cart/coupon": () => import("../../src/app/api/v1/cart/coupon/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];

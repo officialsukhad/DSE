@@ -4,7 +4,8 @@
 | --- | --- |
 | Stage and owner | S04 Commerce, server side, Sukhad Sahay. GitHub issue 37. |
 | Contract | `docs/contracts/s04-commerce.md`, unchanged |
-| Slice 1 | `feat/s04-1-orders`, with `staging` at `08134be`. **Reviewed alone.** |
+| Slice 1 | Merged as pull request 49 |
+| Slice 2 | `feat/s04-2-cart-review`, from `staging` at `9fa885d` |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -41,16 +42,38 @@ The web app's login reads views only. A student sees their own orders, payments 
 | `my_…` and `managed_…` views, as in S03 | Someone in Finance who is also a student sees only their own orders on their student pages |
 | `app.has_course_access(course)` | The one question that S05 and later ask |
 
+## Slice 2: cart, prices, coupons and places
+
+`GET /cart`, `PUT` and `DELETE /cart/items/{courseId}`, `PUT` and `DELETE /cart/coupon`, and `GET /courses/{slug}/enrolment` work as agreed. Courses and batches can now be `open` and `full`. Nothing can be bought before slice 3.
+
+- **The database works out every price**, in `app.cart_of`. The page and the order use that one function, so they cannot differ.
+- **`app.place_order`** turns the cart into an unpaid order. It takes its locks first, always in the same order: the student, the batches by identifier, the coupon, the order. Then it reads the cart again. If anything the student agreed to has changed, it makes nothing. Slice 3 calls it from `POST /checkout`.
+- **Places and coupon uses are counted from the orders themselves.** There is no second count that could drift, and an ended hold is free at the next read.
+- **Selling rules** are in `src/server/commerce/rules.ts`. In production `isSelling()` is false until a payment company is connected.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| A batch that is past its closing time stays `closed` while the checkout is not open, instead of `notOpenYet` | Both rows of the agreement's table fit. S03 already showed it this way, and its tests check it. |
+| A smaller size planned for later counts now | Otherwise the batch would be oversold when it arrives |
+| Cents left over from an amount go one each to the first courses. What one course has no room for goes to the others. | The agreement says "to the first ones". The student then gets the whole amount wherever HK$1 for each course allows it. |
+| A coupon on an empty cart has no problem | There is nothing yet to compare it with |
+| Courses that are hidden still count towards the 20 and the 50 | They come back when the course does |
+| A coupon try counts whether or not the code works: 20 an hour for each student | A right guess is the one to slow down |
+| `/enrolment` is limited to 600 a minute for each network | A whole class can share one connection |
+| A new checkout marks the earlier order's open payment as cancelled | Slice 3 also tells the payment company. Late money is still accepted. |
+
 ## Checks
 
-Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 2, which holds slice 1. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,491 passed |
+| Unit tests | 1,478 passed |
 | `db:rehearse` on a new database | All 12 migrations worked and were undone |
-| Database tests, as the restricted logins | 526 passed, run in two parts on two separate Postgres servers. 40 are new. |
+| Database tests, as the restricted logins | 540 passed, run in two parts. 40 are for slice 1 and 33 for slice 2. |
 | Built site against a database | 10 passed |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
@@ -59,11 +82,14 @@ Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 1
 
 ## Data, migration, queue and environment impact
 
-- One migration, `20261227100000_orders.sql`, all additions. No settings, packages or logins change.
-- To undo it, revert the pull request. The empty tables can stay.
+- Slice 1: one migration, `20261227100000_orders.sql`, all additions.
+- Slice 2: one migration, `20261227110000_cart.sql`. It adds tables and replaces `app.course_enrolment` and `app.batch_enrolment`, so the server must be updated right after it.
+- No settings, packages or logins change.
+- To undo slice 1, revert the pull request. The empty tables can stay. To undo slice 2, a new migration must also bring the two old functions back.
 
 ## Next action
 
 1. Eshan reviews slice 1 alone. Please look hardest at `check_order`, `check_payment_step` and `check_ledger_entry`.
 2. After it merges, run `pnpm run db:migrate`.
-3. Slice 2 follows: the cart, prices, coupons and places, and the first requests.
+3. Slice 2 is next for review. Please look hardest at `cart_of`, `place_order` and `places_taken`.
+4. Slice 3 follows: the payment company's interface, the checkout, and giving access.
