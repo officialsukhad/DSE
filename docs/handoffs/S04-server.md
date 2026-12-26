@@ -7,7 +7,7 @@
 | Slice 1 | `feat/s04-1-orders`, with `staging` at `08134be`. **Reviewed alone.** |
 | Slice 2 | `feat/s04-2-cart`, from slice 1 |
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
-| Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `3676ec1` |
+| Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -134,7 +134,7 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come w
 
 ## Checks
 
-These are for slice 4 on `staging` at `3676ec1`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 4 on `staging` at `0fff4ab`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |

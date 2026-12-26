@@ -47,13 +47,13 @@ export const paymentsDatabase = keptWhileSafe(() => connect<object>(paymentsPool
 /** The emails that are still to be sent. It can only call the functions for that, so only `src/server/jobs/` uses it. */
 export const jobsDatabase = keptWhileSafe(() => connect<object>(jobsPool()));
 
-/** True when the database could not be reached or stopped answering, as opposed to refusing a query. */
+/** True when the database could not be reached, stopped answering or was too busy, as opposed to refusing a query. */
 export function isDatabaseDown(error: unknown, depth = 0): boolean {
   if (!(error instanceof Error) || depth > 4) return false;
   const { code } = error as { code?: unknown };
   return (
-    // Classes 08, 28, 53 and 57P: connection, login, too many connections and shutdown.
-    (typeof code === "string" && /^(08|28|53)\w{3}$|^57P\d\d$|^E(CONNREFUSED|CONNRESET|PIPE|TIMEDOUT|HOSTUNREACH|NOTFOUND)$/.test(code)) ||
+    // Classes 08, 28, 53 and 57P: connection, login, too many connections and shutdown. 55P03: waited too long for a lock.
+    (typeof code === "string" && /^(08|28|53)\w{3}$|^57P\d\d$|^55P03$|^E(CONNREFUSED|CONNRESET|PIPE|TIMEDOUT|HOSTUNREACH|NOTFOUND)$/.test(code)) ||
     // pg gives these no code.
     /^(timeout exceeded when trying to connect|Connection terminated|Query read timeout)/.test(error.message) ||
     isDatabaseDown(error.cause, depth + 1)

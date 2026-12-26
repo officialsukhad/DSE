@@ -16,6 +16,7 @@ import {
   signIn,
 } from "./support/identity-pages";
 import { goodCode, IdentityServer, password } from "./support/identity-server";
+import { expectAccessible, expectFits } from "./support/site-test";
 
 const test = base.extend<{ server: IdentityServer }>({
   server: async ({ context }, provide) => {
@@ -413,4 +414,25 @@ async function enterCodeIn(page: Page, wording: { code: string; confirmCode: str
   await field(page, wording.code).fill(code);
   await button(page, wording.confirmCode).click();
   await expect(page.locator("[data-invalid]").first()).toBeVisible();
+}
+
+for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
+  test(`${locale} registration says how the details are used before they are sent`, async ({ page, server }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`/${locale}/register`);
+    const { dataNotice, marketing, marketingUse } = messages.identity;
+    const notice = page.getByRole("region", { name: dataNotice.title });
+    await expect(notice.getByRole("listitem")).toHaveText([
+      dataNotice.required,
+      dataNotice.purpose,
+      dataNotice.recipients,
+      dataNotice.rights,
+    ]);
+    const news = page.getByRole("checkbox", { name: marketing });
+    await expect(news).not.toBeChecked();
+    await expect(news).toHaveAccessibleDescription(marketingUse);
+    await expectAccessible(page);
+    await expectFits(page);
+    expect(server.requestsTo("/auth/register")).toHaveLength(0);
+  });
 }
