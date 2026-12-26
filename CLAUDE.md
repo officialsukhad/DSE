@@ -35,20 +35,26 @@ pnpm run typecheck
 pnpm run test:unit
 pnpm run test:integration
 pnpm run build
+pnpm run test:built
 pnpm run start
 pnpm run test:e2e
 ```
 
 - `dev` and `start` need `APP_ENV` and `APP_ORIGIN`. Copy `.env.example` to `.env.local` and fill it in. A server with bad settings answers every request with an error.
 - `test:e2e` tests the last build, so run `build` first. It needs `pnpm exec playwright install chromium` once.
+- `test:built` runs the last build against its own database.
 - `check:bundle` searches the build for server settings. Run it after a build, with a made-up `APP_ORIGIN` set for both.
 - `test:a11y` runs the accessibility part of `test:e2e`. It covers the shared controls in `e2e/gallery/`, not whole pages yet.
 - The `db:` commands and `test:integration` need a local Postgres 17 and both settings files. `README.md` has the setup. They refuse a database on another computer.
 - `db:rehearse` runs the new migrations, then undoes them.
 - `test:integration` creates its own databases and removes them. Your local data is not touched.
-- Without `DATABASE_URL` the app runs, and requests that need data fail with `PROVIDER_UNAVAILABLE`.
+- Without `DATABASE_URL` or `AUTH_DATABASE_URL` the app runs, and requests that need data fail with `PROVIDER_UNAVAILABLE`.
 - Never edit a migration in `supabase/migrations/` after it merges. Add a new one with a newer timestamp.
 - New tables go in the `app` schema. Each migration grants `dse_request` only what the web app needs, and turns on row security.
+- Password hashes, sessions and codes are in the `identity` schema. Only `src/server/identity/` uses it, as `dse_auth`.
+- Start a request that needs a signed-in person with `requireReady`, and read their data inside `asPerson`. A page uses `currentViewer`.
+- Read a body with `readBody` and its schema. `apiRoute` refuses writes from other sites.
+- Locally, emails and SMS are written to `SIMULATED_MESSAGES_DIR`. Tests read codes with `tests/support/simulated-messages.ts`.
 - Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.
 - Log only through `src/server/log.ts`. It writes listed fields only and never an error's message.
 - Wrap a query, or a call to a provider, in `traced("area.step", ...)` from `src/server/tracing.ts`. The name is fixed text, never a person's data.

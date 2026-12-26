@@ -1,6 +1,6 @@
 # S02 web proposal: accounts and sign-in
 
-Status: proposed by Eshan Jain and agreed by Sukhad Sahay on 26 December 2026 in pull request 17. The staff access and parent contact sections, and the removal of guardian links, were agreed later that day in pull request 19. S02.0b adds the schemas and the changes listed under "Changes made in S02.0b", which are agreed when Eshan approves that pull request. No request or page is built yet.
+Status: proposed by Eshan Jain and agreed by Sukhad Sahay on 26 December 2026 in pull request 17. The staff access and parent contact sections, and the removal of guardian links, were agreed later that day in pull request 19. S02.0b added the schemas and the changes listed under "Changes made in S02.0b". `api-v1.md` says which requests are built.
 
 This is the web side of the S02 contract: the order of sign-in, pages, requests, wording and states. Sukhad turns it into schemas in `src/contracts/` in S02.0b. Table and function design is Sukhad's.
 
