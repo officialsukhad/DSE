@@ -71,6 +71,39 @@ These are agreed when Eshan approves the pull request that adds them. No schema 
 | 8 | "Nothing is left" of an ended invitation did not mention records. | It gives no access, but its email stays as a record until the client sets how long to keep it (decision 15). No page shows it. |
 | 9 | Someone given staff access while signed in had no second step in that session, so they could not change their password or email. | Giving staff access to someone who has none signs them out everywhere. Adding a workspace for someone who is already staff does not. |
 
+## Without SMS
+
+Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operations/decisions.md): email only. Agreed when Sukhad approves the pull request that adds it. **Where the rest of this document says otherwise, this section wins.** The code still sends simulated SMS codes until both sides below are built.
+
+| # | Now | Change |
+| --- | --- | --- |
+| 1 | Step 6, `verifyPhone`, asks for a phone code. | The step goes. After `confirmDetails`, `nextStep` is null. |
+| 2 | `POST /account/phone-code` and `/account/phone-code/confirm` | Both requests go. |
+| 3 | `GET /auth/availability` returns `phoneCodes`. | The field goes. |
+| 4 | The `saved` reply has `phoneCodeRequired`. | The field goes. A new phone is saved at once, with the name. |
+| 5 | `profileComplete` needs a verified phone. | It needs the names, a phone and a verified email. |
+| 6 | After registering, only the phone code is left. | The right email code signs the person in with nothing left to do. |
+| 7 | A changed phone replaces the old one once its code is right. | It replaces the old one when it is saved. At sign-in the person first confirms the change, as for a name. Later it needs the password, and for staff the second step. The person is told by email, and `account.phoneChanged` is recorded in the same transaction. |
+| 8 | SMS limits and `SMS_DAILY_LIMIT` | They go. A daily total for email replaces them. See below. |
+
+**Unchanged:** typing names and phone at every sign-in, comparing them with the saved ones, the limit on wrong details, shared phones, the check that a number can exist, recovery, the staff second step, and the parent contact.
+
+**The daily email total.** Brevo's free plan sends 300 emails a day and holds the rest until later, when our codes have expired (record 0013). Proposed:
+
+- The server counts every email it sent in the last 24 hours, in Postgres, with the most allowed in a setting, below 300 on the free plan. It is not a count for each calendar day, because Brevo does not say when its own day starts.
+- The last part of the total is kept for everything except new registrations, so they cannot use it all up. Recovery, staff invitations, sign-in codes and security notices can use it.
+- When registration's part is used up, `registration` in `GET /auth/availability` is false, so the page says so before anyone fills in the form.
+- When the whole total is used up, recovery gives the same reply whether or not the email has an account. A change that only sends a notice, such as a new phone, is still saved, and the email that was not sent is logged.
+- The replies never show whether an email has an account, as now.
+
+**Order of work.** The pages and the server cannot change in one step, because each has its own owner:
+
+1. **Sukhad, server:** stop asking for the step. `verifyPhone` is never returned, `phoneCodeRequired` is always false, a new phone is saved at once, and people already waiting at that step move on. The schemas stay, so today's pages keep working. The browser tests against the real server expect the phone code page, so this pull request may also change `e2e/account-real`, `identity-real`, `staff-real`, `workspaces-real` and `e2e/support/real-server.ts`, only to drop that page. Eshan reviews those changes.
+2. **Eshan, pages:** remove the phone code step, its wording and its tests, in both languages.
+3. **Sukhad, clean-up:** remove the two requests, the two fields, the step name, the SMS messages, limits and setting.
+
+Connecting Brevo is separate and can happen at any time.
+
 ## Defaults
 
 These apply until the client decides otherwise. Typing name and phone at every sign-in is already decided.
@@ -80,7 +113,7 @@ These apply until the client decides otherwise. Typing name and phone at every s
 | Sign-in name | Email and password. A phone cannot be the sign-in name, because families may share one. |
 | Returning people | Type first name, last name and phone at every sign-in |
 | Staff second step | An authenticator app, with one-time backup codes |
-| Terms, privacy and learners under 18 | Wording is marked as a draft. Learners under 18 register themselves, with no parent account. Registration stays closed in production until the client approves the text and confirms in writing that this is legal. |
+| Terms, privacy and learners under 18 | Wording is marked as a draft. Learners under 18 register themselves, with no parent account. Registration stays closed in production until the client approves the text. |
 
 ## Order of sign-in
 

@@ -95,7 +95,7 @@ Source: DSC-02 sections B2, F and G, from `req.txt` in Appendix O.
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.2.md` and `docs/handoffs/S02.3.md`. Imported users missing. | In progress |
+| D01 | First name, last name, phone and verified email required, including imported users. No SMS, by decision 7. | Missing | S02 | Partner rules, Eshan screens | S01; Brevo for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.2.md` and `docs/handoffs/S02.3.md`. Imported users missing. | In progress |
 | D02 | Send report from essay review: fixed snapshot, both languages, secure link | Missing | S07 | Partner delivery, Eshan action | S05; P17, P18, mail provider | Wrong recipient, expired link, bounce and double press | None | Unstarted |
 | D03a | Daily game: 5 or 6 questions, at least two subjects, one attempt, Hong Kong midnight | Missing | S10 | Eshan game, Partner engine | S04, S06; D03b, game entitlement | 23:59 to 00:00, two devices, content shortage | None | Unstarted |
 | D03b | Batch question upload with review, error report and reversal | Missing | S06 importer, S10 review | Partner | S05 | Same file twice changes nothing | None | Unstarted |

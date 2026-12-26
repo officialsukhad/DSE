@@ -14,7 +14,7 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Authenticator apps | otpauth 9.6.0 | Installed. Checks the codes. Better Auth's own plugin accepts one code twice, so we do not use it. |
 | Phone numbers | libphonenumber-js 1.13.19 | Installed. Checks that an international number can exist. |
 | Database | pg 8.23.1, kysely 0.29.10 | Installed. Kysely writes typed SQL. Migrations stay as plain SQL files. |
-| Local database | Postgres 17.12 | The major version Supabase offers. `compose.yaml` and CI pin the same image. |
+| Local database | Postgres 17.12 | Neon offers it too. `compose.yaml` and CI pin the same image. |
 | Lint | eslint 10.17.0, eslint-config-next 16.5.3 | Installed. ESLint 9 reached end of life in August 2026. Three plugins do not declare ESLint 10 yet, so `pnpm-workspace.yaml` allows them by name. |
 | Validation | zod 4.6.7 | Installed. Source of the contract types |
 | Cache and jobs | @upstash/redis 1.41.1, @upstash/ratelimit 2.2.4, @upstash/qstash 2.13.0 |  |
@@ -35,9 +35,9 @@ No provider account has been seen or verified. Request the slow ones early.
 | Provider | Needed by | Request | Lead time risk |
 | --- | --- | --- | --- |
 | Cloudflare | S01 | Client-owned account, both developers as members, Access for staging | Low |
-| Supabase | S01 for staging | Separate staging and production projects | Low. Daily backups cover the database only, so files need their own backup. |
+| Neon, for the database | S02 staging | Separate staging and production projects, in Singapore | Low. Its history covers the database only, so files need their own backup. |
 | Upstash | S03, for public data | Separate Redis and queue per environment | Low. Attempt limits no longer need it. |
-| SMS and mail | S02 staging | Sender registration and test recipients | Medium |
+| Brevo, for email | S02 staging | A domain we own, authenticated in Brevo, transactional email activated, and test recipients | Medium. Activation may need their support. There is no SMS. |
 | Payments | S04 | Merchant account, HKD methods, sandbox keys | High. Start now. |
 | Bunny Stream | S05 | Test library with signed playback | Low |
 | Zoom | S11 | App with Meeting SDK credentials | High. Confirm review and host licence rules in S05. |
@@ -64,7 +64,7 @@ S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring it
 
 - [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
 - [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
-- [Supabase password security](https://supabase.com/docs/guides/auth/password-security) and [backups](https://supabase.com/docs/guides/platform/backups)
+- [Neon plans](https://neon.com/docs/introduction/plans) and [Brevo's free plan](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan)
 - [Better Auth email and password](https://better-auth.com/docs/authentication/email-password)
 - [Zoom Meeting SDK authorisation](https://developers.zoom.us/docs/meeting-sdk/auth/) and [Bunny Stream security](https://bunny.net/docs/stream/security)
 - [Shopify access scopes](https://shopify.dev/docs/api/usage/access-scopes)
