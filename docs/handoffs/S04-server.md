@@ -165,6 +165,12 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. For a refund, use `pn
 | A search reads every order, 60 a minute for each member of staff | Fast enough for many thousand orders. Later it needs an index. |
 | A student can ask 20 times an hour | Asking and withdrawing in turn would fill the history |
 
+### Tried with Eshan's pages
+
+In a throwaway copy, joined with `staging` 18fa545 and slices 3 and 4: a student bought a course for HK$1,200 and asked for a refund, two members of Finance approved it, and the made-up service said it was paid back. The student then saw the refund and the credit note. This is W09 with the made-up service, on Linux, in English only.
+
+**For Eshan:** a finished refund still says "Paid HK$1,200, and HK$1,200 can still be paid back". The server's `leftCents` follows the agreement: it is what is left *without this refund*. The page could show that sentence only while a decision is still open.
+
 ## Checks
 
 These are for slice 4 on `staging` at `0fff4ab`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
