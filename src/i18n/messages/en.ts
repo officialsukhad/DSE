@@ -251,6 +251,16 @@ export const en = {
     acceptRequired: "Accept these to continue",
     termsChanged: "The terms have changed. Accept the new version to continue.",
     marketing: "Send me news and offers (optional)",
+    marketingUse:
+      "If you tick this, we use your name and email to tell you about DSE Celestial courses, study material and offers. We don't do this unless you agree, and you can stop it at any time in your account, for free.",
+    dataNotice: {
+      title: "How we use your details",
+      required: "We need your name, phone number, email and password. Without them we can't open an account. News and offers are your choice.",
+      purpose: "We use your details to run your account and courses, take payments, give support and keep your account safe.",
+      recipients:
+        "Only staff who need them for their work can see them. The companies that run our database, website, email and payments handle them for us, and some are outside Hong Kong.",
+      rights: "You can see and correct your details in your account, and ask us for a copy of what we hold. The privacy policy says who to ask.",
+    },
     registrationClosed: "New accounts can't be created at the moment. If you already have one, you can sign in.",
     mayBeRegistered: "Your account may be ready although we couldn't show it. Try signing in before you enter the code again.",
     registrationEnded: "This registration has ended. Check your details and send them again.",
@@ -317,6 +327,7 @@ export const en = {
     parent: "Parent contact",
     parentIntro: "Optional. If a parent contacts support about you, staff check this name and call this number back. It gives your parent no account and no access.",
     parentSafety: "Staff never ask you or your parent for a password or a code.",
+    parentTell: "Tell your parent before you save this. We use it only when a parent contacts support about you. You can change or remove it here at any time.",
     parentNone: "No parent contact saved.",
     parentFrom: "Support can use this contact from {date}.",
     addParent: "Add a parent contact",
@@ -326,6 +337,14 @@ export const en = {
     consents: "Terms and news",
     acceptedTerms: "You accepted terms {terms} and privacy policy {privacy} on {date}.",
     marketing: "Send me news and offers",
+    marketingUse:
+      "While this is on, we use your name and email to tell you about DSE Celestial courses, study material and offers. Turn it off at any time, for free. You still get emails about your account and purchases.",
+    ownData: "Your data",
+    ownDataRights:
+      "You can ask for a copy of what we hold about you, and ask us to correct it. We answer within 40 days. You can also ask us to close your account and delete your data.",
+    ownDataKept: "We must keep some records for longer, such as those of payments for at least 7 years.",
+    ownDataAsk: "Write to support about your data",
+    ownDataPolicy: "Read the privacy policy",
     saved: "Saved.",
     removed: "Removed.",
     securityTitle: "Security and devices",
