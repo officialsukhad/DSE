@@ -9,6 +9,7 @@ This repository is `officialsukhad/DSE`. The briefs call it `DSC`.
 - Verify the branch, owner, contract and working tree.
 - Use only the issue's paths. Coordinate schema, lockfile and shared contract writes.
 - Branch from `staging` and open pull requests into `staging`. Where a brief says `main`, use `staging`.
+- Where a brief says Vercel, use Cloudflare. See `docs/architecture/decisions/0012-cloudflare.md`.
 - `main` holds approved releases only.
 
 ## Rules
@@ -42,6 +43,8 @@ pnpm run test:e2e
 - `dev` and `start` need `APP_ENV` and `APP_ORIGIN`. Copy `.env.example` to `.env.local` and fill it in. A server with bad settings answers every request with an error.
 - `test:e2e` tests the last build, so run `build` first. It needs `pnpm exec playwright install chromium` once.
 - `check:bundle` searches the build for server settings. Run it after a build, with a made-up `APP_ORIGIN` set for both.
+- `build:cloudflare` builds the app for hosting, and `preview:cloudflare` runs that build on Cloudflare's local runtime. Never deploy from your computer: the build copies `.env.local`.
+- On Cloudflare, one request cannot use another's connections or timers, and native Node modules do not run.
 - `test:a11y` runs the accessibility part of `test:e2e`. It covers the shared controls in `e2e/gallery/`, not whole pages yet.
 - The `db:` commands and `test:integration` need a local Postgres 17 and both settings files. `README.md` has the setup. They refuse a database on another computer.
 - `db:rehearse` runs the new migrations, then undoes them.

@@ -59,6 +59,10 @@ pnpm run test:e2e
 
 With the local database running, also run `pnpm run test:integration`.
 
-The browser install is needed once, and again when Playwright is updated. CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`.
+The browser install is needed once, and again when Playwright is updated.
+
+The site is hosted on Cloudflare Workers. On Linux or macOS, `pnpm run build:cloudflare` and then `pnpm run preview:cloudflare` run the hosted version on your computer.
+
+CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`.
 
 `CLAUDE.md` has the project rules. `docs/` has the brief, decisions and handoffs.

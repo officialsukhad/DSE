@@ -1,14 +1,20 @@
 import "server-only";
 import { Pool } from "pg";
+import { cloudflareRequest } from "../cloudflare";
 import { isLocalEnvironment, readEnv } from "../env";
 import { ApiError } from "../http/api-error";
 import { log } from "../log";
 
-let pool: Pool | undefined;
+let shared: Pool | undefined;
+const perRequest = new WeakMap<object, Pool>();
 
 /** The web app's connections, as the restricted `dse_request` role. Always pass values as parameters. */
 export function database(): Pool {
-  pool ??= createPool();
+  const request = cloudflareRequest();
+  if (!request) return (shared ??= createPool());
+  // Cloudflare closes a request's connections when it ends, and stops one request from using another's.
+  const pool = perRequest.get(request) ?? createPool();
+  perRequest.set(request, pool);
   return pool;
 }
 

@@ -1,6 +1,6 @@
 # 0010 Release and rollback
 
-Status: Accepted, 26 December 2026, by Sukhad Sahay. Proposed by Eshan Jain.
+Status: Accepted, 26 December 2026, by Sukhad Sahay. Proposed by Eshan Jain. Record [0012](0012-cloudflare.md) moves the hosting to Cloudflare.
 
 ## Context
 
@@ -8,7 +8,7 @@ A push must never publish a commercial release.
 
 ## Decision
 
-Use one Vercel project for previews and staging, and a second, release-only project for production with no automatic deployments from Git. Each has its own database, cache, queue, keys and callbacks. Production builds an explicitly approved commit on `main`.
+Use one Cloudflare Worker for previews and staging, and a second, release-only Worker for production with no automatic deployments from Git. Each has its own database, cache, queue, keys and callbacks. Production builds an explicitly approved commit on `main`.
 
 ## Consequences
 

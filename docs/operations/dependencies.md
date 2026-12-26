@@ -10,7 +10,7 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Package manager | pnpm 12.31.0 | Installed. One lockfile, one owner per change |
 | Framework | next 16.5.3, react 19.3.1, server-only 0.0.1 | Installed |
 | Language | typescript 6.0.3 | Installed. Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
-| Identity | better-auth 1.7.32, @node-rs/argon2 2.2.2 | Accepts custom hash and verify functions |
+| Identity | better-auth 1.7.32, @node-rs/argon2 2.2.2 | Accepts custom hash and verify functions. @node-rs/argon2 does not run on Cloudflare Workers, so S02.1 needs another Argon2id package. |
 | Database | pg 8.23.1, kysely 0.29.10 | pg is installed, with its types. Kysely, for typed SQL, joins with the first table in S02. Migrations stay as plain SQL files. |
 | Local database | Postgres 17.12 | The major version Supabase offers. `compose.yaml` and CI pin the same image. |
 | Lint | eslint 10.17.0, eslint-config-next 16.5.3 | Installed. ESLint 9 reached end of life in August 2026. Three plugins do not declare ESLint 10 yet, so `pnpm-workspace.yaml` allows them by name. |
@@ -20,7 +20,8 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Accessible controls | react-aria-components 1.23.0 | Installed. Menus, tabs, dialogs and keyboard drag |
 | Tests | vitest 5.1.2, @playwright/test 1.66.1 | Installed |
 | Accessibility tests | @axe-core/playwright 4.14.1, vite 8.4.6 | Installed. Vite serves `e2e/gallery/` to the browser tests, and Vitest already used this version. |
-| Tracing | @vercel/otel 2.3.0, @opentelemetry/api 1.9.1, @opentelemetry/sdk-trace-base 2.12.2 | Installed. Not api 1.10.0: the other OpenTelemetry packages do not accept it yet. |
+| Hosting | @opennextjs/cloudflare 1.21.2, wrangler 4.177.0 | Installed. They build the app for Cloudflare Workers and run that build locally. |
+| Tracing | @vercel/otel 2.3.0, @opentelemetry/api 1.9.1, @opentelemetry/sdk-trace-base 2.12.2 | Installed. The first works on any host and sends nothing to Vercel. Not api 1.10.0: the other OpenTelemetry packages do not accept it yet. |
 | Added later | pdfjs-dist 6.5.438 in S05, @zoom/meetingsdk 6.10.5 in S11 | Not installed before they are needed |
 
 All listed npm packages carry permissive licences except @axe-core/playwright (MPL-2.0), which is used only in tests. The Zoom package's npm entry says MIT, but Zoom's own SDK terms still need checking.
@@ -31,7 +32,7 @@ No provider account has been seen or verified. Request the slow ones early.
 
 | Provider | Needed by | Request | Lead time risk |
 | --- | --- | --- | --- |
-| Vercel | S01 | Pro team, both developers as members | Low |
+| Cloudflare | S01 | Client-owned account, both developers as members, Access for staging | Low |
 | Supabase | S01 for staging | Separate staging and production projects | Low. Daily backups cover the database only, so files need their own backup. |
 | Upstash | S02 staging, for attempt limits | Separate Redis and queue per environment | Low |
 | SMS and mail | S02 staging | Sender registration and test recipients | Medium |
@@ -59,7 +60,7 @@ S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring it
 
 ## Sources
 
-- [Vercel project collaboration](https://vercel.com/docs/deployments/troubleshoot-project-collaboration) and [rollback](https://vercel.com/docs/instant-rollback)
+- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
 - [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 - [Supabase password security](https://supabase.com/docs/guides/auth/password-security) and [backups](https://supabase.com/docs/guides/platform/backups)
 - [Better Auth email and password](https://better-auth.com/docs/authentication/email-password)

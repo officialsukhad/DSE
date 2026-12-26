@@ -16,6 +16,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "build": "next build",
     "start": "next start",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview:cloudflare": "opennextjs-cloudflare preview",
     "db:bootstrap": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts bootstrap",
     "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts migrate",
     "db:rehearse": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts rehearse",
@@ -25,6 +27,7 @@
     "test:a11y": "playwright test --grep @a11y"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
     "@opentelemetry/api": "1.9.1",
     "@opentelemetry/sdk-trace-base": "2.12.2",
     "@vercel/otel": "2.3.0",
@@ -48,6 +51,7 @@
     "eslint-config-next": "16.5.3",
     "typescript": "6.0.3",
     "vite": "8.4.6",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
   }
 }
