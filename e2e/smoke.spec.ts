@@ -7,6 +7,8 @@ test("the built app opens in both languages on a small phone without errors", as
     if (message.type() === "error") errors.push(message.text());
   });
 
+  // This test has no database, and a refused request would count as an error.
+  await page.route("**/api/v1/viewer", (route) => route.fulfill({ json: { viewer: null } }));
   await page.setViewportSize({ width: 320, height: 640 });
   for (const [address, tagline] of [
     ["/zh-HK", /\p{Script=Han}/u],

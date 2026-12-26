@@ -1,0 +1,353 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test as base, type Page } from "@playwright/test";
+import { en } from "../src/i18n/messages/en";
+import { zhHK } from "../src/i18n/messages/zh-HK";
+import { goodCode, IdentityServer, password } from "./support/identity-server";
+
+const test = base.extend<{ server: IdentityServer }>({
+  server: async ({ context }, provide) => {
+    const server = new IdentityServer();
+    await server.attach(context);
+    await provide(server);
+  },
+});
+
+const m = en.identity;
+const email = "student@example.invalid";
+const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+/** The alert Next.js uses for its own announcements is left out. */
+const alert = (page: Page) => page.getByRole("main").getByRole("alert").filter({ hasText: /./ });
+
+async function signIn(page: Page, change: { email?: string; password?: string } = {}) {
+  await field(page, m.email).fill(change.email ?? email);
+  await page.getByLabel(m.password, { exact: true }).fill(change.password ?? password);
+  await page.getByRole("main").getByRole("button", { name: en.action.signIn }).click();
+}
+
+async function giveDetails(page: Page, { first = "Tai Man", last = "Chan" as string | null, phone = "0000 0000" } = {}) {
+  await field(page, m.firstName).fill(first);
+  if (last === null) await page.getByText(m.oneName).click();
+  else await field(page, m.lastName).fill(last);
+  await field(page, m.phone).fill(phone);
+}
+
+async function choose(page: Page, select: string, option: string) {
+  await page.getByRole("button", { name: select }).click();
+  await page.getByRole("option", { name: option }).click();
+}
+
+async function register(page: Page, details: Parameters<typeof giveDetails>[1] = {}) {
+  await giveDetails(page, details);
+  if (details.last !== null) await choose(page, m.nameOrder, m.firstNameFirst);
+  await field(page, m.email).fill(email);
+  await page.getByLabel(m.password, { exact: true }).fill(password);
+  await page.getByText(m.acceptTerms).click();
+  await button(page, m.registerAction).click();
+}
+
+async function enterCode(page: Page, code = goodCode) {
+  await field(page, m.code).fill(code);
+  await button(page, m.confirmCode).click();
+}
+
+for (const [who, details, shownName] of [
+  ["a student", {}, "Tai Man Chan"],
+  ["someone with one name", { first: "Suharto", last: null }, "Suharto"],
+  ["someone with a Chinese name", { first: "大文", last: "陳" }, "大文 陳"],
+] as const) {
+  test(`${who} registers, signs out, and signs in from a second browser`, async ({ page, server, browser, baseURL }) => {
+    await page.goto("/en/register");
+    await register(page, details);
+    await expect(heading(page)).toHaveText(m.emailCodeTitle);
+    await enterCode(page);
+    await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+    await button(page, m.sendCode).click();
+    await expect(field(page, m.code)).toBeFocused();
+    await enterCode(page);
+    await expect(page).toHaveURL(/\/en$/);
+    await button(page, shownName).click();
+    await page.getByRole("menuitem", { name: en.action.signOut }).click();
+    await expect(page.getByRole("link", { name: en.action.signIn })).toBeVisible();
+
+    const second = await browser.newContext({ baseURL: baseURL! });
+    await server.attach(second);
+    const other = await second.newPage();
+    await other.goto("/en/sign-in");
+    await signIn(other);
+    await expect(heading(other)).toHaveText(m.detailsTitle);
+    await expect(field(other, m.firstName)).toHaveValue("");
+    await expect(other.getByRole("button", { name: m.nameOrder })).toHaveCount(0);
+    await giveDetails(other, details);
+    await button(other, m.continue).click();
+    await expect(other).toHaveURL(/\/en$/);
+    await expect(button(other, shownName)).toBeVisible();
+    await second.close();
+  });
+}
+
+test("a wrong email and a wrong password look the same, and only the email stays", async ({ page, server }) => {
+  server.addAccount({ email });
+  const seen: string[] = [];
+  for (const change of [{ password: "wrong" }, { email: "nobody@example.invalid" }]) {
+    await page.goto("/en/sign-in");
+    await signIn(page, change);
+    await expect(alert(page)).toContainText(en.error.signInFailed.title);
+    await expect(page.getByLabel(m.password, { exact: true })).toHaveValue("");
+    await expect(page.getByLabel(m.password, { exact: true })).toBeFocused();
+    await expect(field(page, m.email)).not.toHaveValue("");
+    seen.push((await page.getByRole("main").innerText()).trim());
+  }
+  expect(seen[0]).toBe(seen[1]);
+});
+
+test("registering a known email looks the same as a new one, also after five wrong codes", async ({ page, server }) => {
+  const seen: string[][] = [];
+  for (const isKnown of [false, true]) {
+    if (isKnown) server.addAccount({ email });
+    await page.goto("/en/register");
+    await register(page);
+    const steps: string[] = [];
+    for (let tries = 0; tries < 5; tries++) {
+      await enterCode(page, "111111");
+      await expect(page.getByText(en.error.codeInvalid.title)).toBeVisible();
+      // The seconds left before another code depend on how fast this test runs.
+      steps.push((await page.getByRole("main").innerText()).replace(/\d+ (more minutes?|seconds?)/g, "N"));
+    }
+    seen.push(steps);
+  }
+  expect(seen[0]).toEqual(seen[1]);
+});
+
+test("an incomplete profile is sent to its step, and back to the page it wanted", async ({ page, server }) => {
+  server.addAccount({ email, firstName: null, lastName: null, phone: null, isPhoneVerified: false, hasAcceptedTerms: false });
+  await page.goto("/en/complete-profile?next=/en%3Fsubject=maths");
+  await expect(page).toHaveURL(/\/en\/sign-in\?next=/);
+  await signIn(page);
+  await expect(heading(page)).toHaveText(m.termsTitle);
+
+  await button(page, m.continue).click();
+  await expect(page.getByText(m.acceptRequired)).toBeVisible();
+  await page.getByText(m.acceptTerms).click();
+  await button(page, m.continue).click();
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(heading(page)).toBeFocused();
+
+  await page.goto("/en/register");
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await page.goto("/en/complete-profile?next=/en%3Fsubject=maths");
+  await giveDetails(page);
+  await button(page, m.continue).click();
+  await expect(page.getByText(en.form.required)).toBeVisible();
+  await choose(page, m.nameOrder, m.lastNameFirst);
+  await button(page, m.continue).click();
+  await button(page, m.sendCode).click();
+  await enterCode(page);
+  await expect(page).toHaveURL(/\/en\?subject=maths$/);
+});
+
+test("a next address on another site is ignored", async ({ page, server }) => {
+  server.addAccount({ email });
+  await page.goto("/en/sign-in?next=//example.com/en");
+  await signIn(page);
+  await giveDetails(page);
+  await button(page, m.continue).click();
+  await expect(page).toHaveURL(/localhost:\d+\/en$/);
+});
+
+test("details that differ change only after the person confirms them", async ({ page, server }) => {
+  const account = server.addAccount({ email });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  await giveDetails(page, { last: "Cahn", phone: "0000 0001" });
+  await button(page, m.continue).click();
+  await expect(alert(page)).toContainText("Last name and Phone number");
+  await expect(page.getByRole("main")).not.toContainText("+852 0000 0000");
+  expect(account.lastName).toBe("Chan");
+
+  await field(page, m.lastName).fill("Chan");
+  await expect(button(page, m.saveChanges)).toHaveCount(0);
+  await button(page, m.continue).click();
+  await expect(alert(page)).toContainText(": Phone number.");
+  await button(page, m.saveChanges).click();
+  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+});
+
+test("a wait counts down, then the button works again", async ({ page, server }) => {
+  server.addAccount({ email });
+  await page.goto("/en/sign-in");
+  server.refuseNext("/auth/sign-in", "RATE_LIMITED", { retryAfterSeconds: 2 });
+  await signIn(page);
+  const submit = page.getByRole("main").getByRole("button", { name: en.action.signIn });
+  await expect(alert(page)).toHaveText(en.error.rateLimited.title);
+  await expect(page.getByText(/Try again in [12] seconds?\./)).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeEnabled({ timeout: 5000 });
+  await submit.click();
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+});
+
+test("a lost reply is tried again with the same key, and pressing twice sends once", async ({ page, server }) => {
+  await page.goto("/en/register");
+  server.next.set("/auth/register", "lost");
+  await register(page);
+  await expect(alert(page)).toContainText(en.state.writeUnconfirmed);
+  await expect(field(page, m.firstName)).toHaveValue("Tai Man");
+  await button(page, m.registerAction).dblclick();
+  await expect(heading(page)).toHaveText(m.emailCodeTitle);
+  const keys = server.requestsTo("/auth/register").map(({ key }) => key);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBe(keys[1]);
+});
+
+test("a code that worked although its reply was lost moves the person on", async ({ page, server }) => {
+  await page.goto("/en/register");
+  await register(page);
+  server.next.set("/auth/register/confirm", "lost");
+  await enterCode(page);
+  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+});
+
+test("a new code replaces the old one without sending the password again", async ({ page, server }) => {
+  await page.clock.install();
+  await page.goto("/en/register");
+  await register(page);
+  const resend = button(page, m.sendNewCode);
+  await expect(resend).toBeDisabled();
+  await page.clock.runFor(61_000);
+  await resend.click();
+  await expect.poll(() => server.requestsTo("/auth/register/resend").length).toBe(1);
+  expect(server.requestsTo("/auth/register/resend")[0]?.body).toEqual({ challengeId: "challenge-1" });
+  await expect(resend).toBeDisabled();
+  await enterCode(page, "000 000");
+  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+});
+
+test("changing language keeps the step and typed text, but not the password", async ({ page, server }) => {
+  server.addAccount({ email });
+  await page.goto("/en/register");
+  await expect(heading(page)).toHaveText(m.registerTitle);
+  await giveDetails(page);
+  await page.getByLabel(m.password, { exact: true }).fill(password);
+  await page.getByRole("link", { name: "繁體中文" }).click();
+  await expect(heading(page)).toHaveText(zhHK.identity.registerTitle);
+  await expect(field(page, zhHK.identity.firstName)).toHaveValue("Tai Man");
+  await expect(page.getByLabel(zhHK.identity.password, { exact: true })).toHaveValue("");
+
+  // Another page, then back: nothing typed is left for the next person.
+  await page.getByRole("link", { name: zhHK.identity.signInLink }).click();
+  await expect(heading(page)).toHaveText(zhHK.identity.signInTitle);
+  await page.goBack();
+  await expect(field(page, zhHK.identity.firstName)).toHaveValue("");
+});
+
+test("nothing typed is kept in the browser's storage or the address", async ({ page, server }) => {
+  server.addAccount({ email });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  await giveDetails(page);
+  const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, location.href]));
+  for (const typed of [password, email, "Tai Man", "0000"]) expect(kept).not.toContain(typed);
+});
+
+test("registration that is switched off says so before the form", async ({ page, server }) => {
+  server.isRegistrationOpen = false;
+  await page.goto("/en/register");
+  await expect(page.getByText(m.registrationClosed)).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+});
+
+test("new terms published while the form is open must be accepted again", async ({ page, server }) => {
+  await page.goto("/en/register");
+  await expect(field(page, m.firstName)).toBeVisible();
+  server.terms = { terms: "draft-2", privacy: "draft-1" };
+  await register(page);
+  await expect(page.getByText(m.termsChanged)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: m.acceptTerms })).not.toBeChecked();
+  await page.getByText(m.acceptTerms).click();
+  await button(page, m.registerAction).click();
+  await expect(heading(page)).toHaveText(m.emailCodeTitle);
+});
+
+test("an unverified email is checked first, and staff wait for their second step", async ({ page, server }) => {
+  server.addAccount({ email, isEmailVerified: false, isStaff: true });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  await expect(heading(page)).toHaveText(m.emailCodeTitle);
+  await button(page, m.sendCode).click();
+  await enterCode(page);
+  await expect(page.getByText(m.secondStepClosed)).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: en.action.signOut }).click();
+  await expect(field(page, m.email)).toHaveValue("");
+});
+
+test("a session that ended returns to sign-in", async ({ page, server, context }) => {
+  server.addAccount({ email });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  await giveDetails(page);
+  server.endSession(context);
+  await button(page, m.continue).click();
+  await expect(page).toHaveURL(/\/en\/sign-in$/);
+  await expect(field(page, m.email)).toBeVisible();
+});
+
+test("signing in works by keyboard, and the password can be shown", async ({ page, server }) => {
+  server.addAccount({ email });
+  await page.goto("/en/sign-in");
+  await field(page, m.email).focus();
+  await page.keyboard.type(email);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type(password);
+  await page.keyboard.press("Tab");
+  await expect(button(page, m.showPassword)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(field(page, m.password)).toHaveValue(password);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+});
+
+for (const [locale, { identity, action }] of [["en", en], ["zh-HK", zhHK]] as const) {
+  test(`@a11y ${locale} sign-in pages pass axe and fit 320 px, with errors showing`, async ({ page, server }) => {
+    server.addAccount({ email, firstName: null, isPhoneVerified: false, hasAcceptedTerms: false });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 800 });
+    const main = page.getByRole("main");
+    const check = async () => {
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    };
+
+    await page.goto(`/${locale}/register`);
+    await button(page, identity.registerAction).click();
+    await expect(field(page, identity.firstName)).toBeFocused();
+    await check();
+
+    await page.goto(`/${locale}/sign-in`);
+    await field(page, identity.email).fill(email);
+    await page.getByLabel(identity.password, { exact: true }).fill(password);
+    await main.getByRole("button", { name: action.signIn }).click();
+    await expect(heading(page)).toHaveText(identity.termsTitle);
+    await check();
+    await page.getByText(identity.acceptTerms).click();
+    await button(page, identity.continue).click();
+    await expect(heading(page)).toHaveText(identity.detailsTitle);
+    await button(page, identity.continue).click();
+    await check();
+    await field(page, identity.firstName).fill("大文");
+    await page.getByText(identity.oneName).click();
+    await field(page, identity.phone).fill("0000 0000");
+    await button(page, identity.continue).click();
+    await button(page, identity.sendCode).click();
+    await enterCodeIn(page, identity, "111111");
+    await check();
+  });
+}
+
+async function enterCodeIn(page: Page, wording: { code: string; confirmCode: string }, code: string) {
+  await field(page, wording.code).fill(code);
+  await button(page, wording.confirmCode).click();
+  await expect(page.locator("[data-invalid]").first()).toBeVisible();
+}
