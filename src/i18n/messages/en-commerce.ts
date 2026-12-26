@@ -234,7 +234,6 @@ export const commerce = {
     title: "My Courses",
     intro: "The courses you have, and how long you have them.",
     none: "You have no courses yet",
-    lessonsLater: "Lessons open here once they are ready.",
     state: { upcoming: "Starts later", active: "Active", ended: "Ended" },
     until: "Until {date}",
     from: "From {date} until {date2}",

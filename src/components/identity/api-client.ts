@@ -16,12 +16,14 @@ type Call<T> = {
   reply?: z.ZodType<T>;
   /** Stops waiting, such as when a newer search replaces this one. The result is then of no use. */
   signal?: AbortSignal;
+  /** Lets the browser finish sending it after the tab is closed. For small bodies only. */
+  outlivesPage?: boolean;
 };
 
 const timeoutMilliseconds = 20_000;
 
 /** Sends one request to our own server. It never throws. */
-export async function callApi<T = undefined>({ method, path, body, idempotencyKey, reply, signal }: Call<T>): Promise<Result<T>> {
+export async function callApi<T = undefined>({ method, path, body, idempotencyKey, reply, signal, outlivesPage = false }: Call<T>): Promise<Result<T>> {
   // `AbortSignal.any` would join the two, but Safari before 17.4 does not have it.
   const stop = new AbortController();
   const abort = () => stop.abort();
@@ -40,6 +42,7 @@ export async function callApi<T = undefined>({ method, path, body, idempotencyKe
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
       signal: stop.signal,
+      ...(outlivesPage && { keepalive: true }),
     });
     const text = await response.text();
     received = parseJson(text);

@@ -43,7 +43,7 @@ test("in Chinese, a student registers, becomes staff, uses the new access and lo
   await field(page, z.code).fill(await waitForCode(messages, person.email));
   await button(page, z.confirmCode).click();
   await expect(page).toHaveURL(/\/zh-HK\/student$/);
-  await expect(heading(page)).toHaveText(zhHK.workspace.student);
+  await expect(heading(page)).toHaveText(zhHK.home.title);
   await page.goto("/zh-HK/admin/staff");
   await expect(heading(page)).toHaveText(zhHK.error.forbidden.title);
 
@@ -86,7 +86,7 @@ test("in Chinese, a student registers, becomes staff, uses the new access and lo
   await page.goto("/zh-HK/content");
   await expect(heading(page)).toHaveText(zhHK.error.forbidden.title);
   await page.goto("/zh-HK/student");
-  await expect(heading(page)).toHaveText(zhHK.workspace.student);
+  await expect(heading(page)).toHaveText(zhHK.home.title);
   await adminPage.context().close();
 });
 

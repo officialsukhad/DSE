@@ -33,12 +33,11 @@ export function MyCoursesPage() {
       >
         {(course) => <Owned key={course.courseId} course={course} />}
       </OwnList>
-      <p className={styles.note}>{t("myCourses.lessonsLater")}</p>
     </PageFrame>
   );
 }
 
-function Owned({ course: { state, title, type, slug, batch, startsAt, endsAt } }: { course: OwnedCourse }) {
+function Owned({ course: { courseId, state, title, type, slug, batch, startsAt, endsAt } }: { course: OwnedCourse }) {
   const t = useTranslations();
   const locale = useLocale();
   const end = shownDay(locale, endsAt);
@@ -59,6 +58,14 @@ function Owned({ course: { state, title, type, slug, batch, startsAt, endsAt } }
           ? t("myCourses.from", { date: shownDay(locale, startsAt), date2: end })
           : t(state === "active" ? "myCourses.until" : "myCourses.ended", { date: end })}
       </p>
+      {/* An ended course is listed, and no longer opens. */}
+      {state !== "ended" && (
+        <p>
+          <Link href={linkedPagePath(locale, "studentCourse", { courseId })} aria-label={`${t("study.openCourse")}: ${title}`} className={styles.action}>
+            {t("study.openCourse")}
+          </Link>
+        </p>
+      )}
       {slug && (
         <p>
           <Link href={linkedPagePath(locale, "courseDetails", { courseSlug: slug })} aria-label={`${t("myCourses.about")}: ${title}`}>

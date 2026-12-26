@@ -253,7 +253,6 @@ export const commerce: Pick<
     title: "我的課程",
     intro: "你擁有的課程及使用期限。",
     none: "你尚未有任何課程",
-    lessonsLater: "課堂準備好後會在此開放。",
     state: { upcoming: "尚未開始", active: "使用中", ended: "已結束" },
     until: "至{date}",
     from: "由{date}至{date2}",

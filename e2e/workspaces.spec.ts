@@ -49,7 +49,7 @@ const passwordField = (page: Page | Locator, name: string) => page.getByLabel(na
 
 /** What each menu lists after the overview, in its order. */
 const staffPages: Partial<Record<SignedInWorkspace, (keyof typeof en.nav)[]>> = {
-  tutor: ["courseBuilder"],
+  tutor: ["courseBuilder", "videoLibrary", "digitalNotes"],
   admin: [
     "tutors",
     "staff",
@@ -76,7 +76,7 @@ for (const workspace of signedInWorkspaces) {
     await page.goto("/en/sign-in");
     await finishSignIn(page);
     await expect(page).toHaveURL(new RegExp(`/en/${workspaceSegments[workspace]}$`));
-    await expect(heading(page)).toHaveText(en.workspace[workspace]);
+    await expect(heading(page)).toHaveText(workspace === "student" ? en.home.title : en.workspace[workspace]);
     const links = menu(page, workspace).getByRole("link");
     await expect(links).toHaveText(
       workspace === "student"
@@ -93,7 +93,7 @@ for (const workspace of signedInWorkspaces) {
     }
     expect(server.requestsTo("/admin/staff")).toEqual([]);
     await page.getByRole("main").getByRole("link").click();
-    await expect(heading(page)).toHaveText(en.workspace[workspace]);
+    await expect(heading(page)).toHaveText(workspace === "student" ? en.home.title : en.workspace[workspace]);
   });
 }
 

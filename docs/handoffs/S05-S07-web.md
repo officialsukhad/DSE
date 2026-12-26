@@ -8,6 +8,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 | Slice | Pages |
 | --- | --- |
 | E1 | Video Library and one video (upload, chapters, captions, preview). Digital Notes for tutors (upload, preview, numbered versions). Materials of each lesson in the course builder. A Super admin opens each material before approving. |
+| E2 | Student home, the outline of a course from My Courses, the lesson page and the player (chapters, transcript, speed, large view, keyboard, goes on where it stopped, next lesson). |
 
 ## Choices to review
 
@@ -16,6 +17,10 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **An upload goes on** while the tutor looks at other pages or changes the language. It stops when the tab closes or on sign-out. Nothing about it is kept on the computer.
 - **PDF pages are counted in the tutor's browser**, again for every save, because the reply does not have the number.
 - **`public/pdf/`** holds the letter tables and fonts of the PDF reader, 3 MB, loaded only when a file needs them.
+- **The video company is asked for nothing before the student presses play.** The transcript comes with the player's address, so it shows only then.
+- **What was watched** is sent every 15 seconds, on pause, at the end and on leaving. Skipped parts are left out. If a report fails, the page says so and sends the same parts with the next one.
+- **At the end of a video** the next lesson is offered. It never starts by itself.
+- **The first page of a student** is called "My learning". Revision tasks on it lead to the Mistake Book, where they are kept.
 
 ## Known limits
 
