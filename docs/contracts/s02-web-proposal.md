@@ -170,9 +170,9 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `DELETE /account/devices/{id}` | Signed in | None | 204, even if repeated | `NOT_FOUND` for another person's device |
 | `POST /account/devices/sign-out-others` | Signed in | None | 204 | None |
 | `GET /admin/staff` | `role.grant` | Usual list query | List of staff and open invitations | None |
-| `POST /admin/staff/invitations` | `role.grant`, confirmed | Email, workspaces, reason | 202 | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `PROVIDER_UNAVAILABLE` |
+| `POST /admin/staff/invitations` | `role.grant`, confirmed | Email, staff workspaces, reason, whether access for an existing account is confirmed | `outcome`: `invited`, `needsConfirmation` with the person's name, or `granted` | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `PROVIDER_UNAVAILABLE` |
 | `DELETE /admin/staff/invitations/{id}` | `role.grant` | None | 204, even if repeated | `NOT_FOUND`, `CONFLICT` if already used |
-| `PUT /admin/staff/{id}/workspaces` | `role.grant`, confirmed | Full list of workspaces, which may be empty, the version last read, and a reason | The updated person | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` for oneself or the last Super admin, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
+| `PUT /admin/staff/{id}/workspaces` | `role.grant`, confirmed | Full list of staff workspaces, which may be empty, the version last read, and a reason | The updated person | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` for oneself or the last Super admin, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
 
 - **Code challenge:** an opaque identifier, a partly hidden destination, seconds until it expires and seconds until another can be sent. For registration and recovery the destination is what the person typed, so it reveals nothing.
 - **Requests that send a message or create an account** need an `Idempotency-Key`, so trying again after a lost connection never sends a second message. To compare a repeated registration, the server must not store the password or a plain hash of it.
@@ -236,12 +236,15 @@ The page stays, keeps the text and opens sign-in on top, with every step that ap
 
 Nobody becomes staff by registering. A Super admin gives access from the Super admin dashboard, on the Staff page, `/admin/staff`.
 
-- **Invite:** the Super admin enters an email and picks one or more staff workspaces. The person joins as described in "Invited and imported people". An unused invitation ends after 7 days and can be withdrawn.
-- **Give access:** the same form works for someone who already has an account. They are told by email, and use it from their next sign-in, when the second step also starts.
-- **Change or remove:** takes effect on the person's next request, in every session.
+- **Invite:** the Super admin enters an email and picks one or more staff workspaces. The person joins as described in "Invited and imported people". An invitation is used when they set their first password. An unused one ends after 7 days and can be withdrawn.
+- **Give access:** the same form works for someone who already has an account with a verified email. Nothing is given at first. The page shows their name and asks the Super admin to confirm. They are then told by email, and use the access from their next sign-in, when the second step also starts.
+- **An unverified email never gets access.** If someone has only started registering with it, that registration and its password are discarded, and the person is invited as new. Otherwise anyone could register a future colleague's email and wait for the access.
+- **After an invitation ends or is withdrawn**, nothing is left of it. Recovery treats the email as unknown, and never gives the staff workspaces. The person can still register as a Student.
+- **If the person registers while an invitation is open**, they become a Student and the invitation ends. The Super admin can then give access as above.
+- **Change or remove:** covers staff workspaces only, so it never touches a Student workspace. It takes effect on the person's next request, in every session.
 - An invited person gets only the staff workspaces chosen, not the Student workspace. Someone who was already a student keeps their Student workspace.
-- Every change needs `role.grant`, the password and second step, and a reason, and is recorded in the audit log.
-- Super admins cannot change their own access, and the last one cannot be removed.
+- Every change needs `role.grant`, the password and second step, and a reason. Withdrawing an invitation is the exception: it needs only `role.grant`, so that a mistake can be undone quickly. All of them are recorded in the audit log.
+- Super admins cannot change their own access, and the last one cannot be removed. Two who remove each other at the same moment must not leave none.
 - The first Super admin is created by a server command that Sukhad runs. No page can do it.
 
 The rest of staff administration, such as capacity, pay and bulk changes, stays in S13.
@@ -254,7 +257,7 @@ Each runs in English and Traditional Chinese, by keyboard and at 320 px where it
 | --- | --- |
 | S02.2 | Register, sign in and sign out in a second browser. Single name, Chinese name and shared phone. An incomplete profile refused by address and by direct request. A known and an unknown email look the same, including after five wrong codes. A new registration code. An outside `next` is ignored. |
 | S02.4 | An invited person sets a first password and accepts terms. Staff cannot set up a second step without the emailed code. Recovery ends other sessions. A lost device is signed out from another browser. Wrong, expired and reused codes. A sensitive change asks for the password. |
-| S02.6 | Each role sees its own menu. A wrong workspace is refused. Two workspaces switch. A removed role and an ended session while typing. Registering never gives a staff workspace. A Super admin invites, changes and removes a member of staff, and nobody else can, by page or by direct request. |
+| S02.6 | Each role sees its own menu. A wrong workspace is refused. Two workspaces switch. A removed role and an ended session while typing. Registering never gives a staff workspace. A Super admin invites, changes and removes a member of staff, and nobody else can, by page or by direct request. Access for an existing account waits for confirmation. An unfinished registration never receives it. Recovery after a withdrawn invitation gives nothing. |
 
 A page slice merges only after these pass against the real server, not only against test data.
 
