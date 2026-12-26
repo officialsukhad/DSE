@@ -1,13 +1,14 @@
 import "server-only";
 import { sql } from "kysely";
 import type { Locale } from "../../i18n/locales";
+import { isSelling } from "../commerce/rules";
 import { jobsDatabase } from "../database/access";
 import { readEnv } from "../env";
 import { ApiError } from "../http/api-error";
 import { readRaw } from "../http/read-body";
 import { countEmail } from "../limits/emails";
 import { log } from "../log";
-import { sendMessage, type OrderNotice } from "../messages/messages";
+import { sendMessage, type JobContent } from "../messages/messages";
 import { compareRecords } from "../payments/compare";
 import { traced } from "../tracing";
 import { queue } from "./queue";
@@ -30,11 +31,9 @@ const mostAtOnce = 25;
 interface Job {
   readonly id: string;
   readonly attempt: number;
-  readonly kind: OrderNotice;
   readonly to: string;
   readonly language: Locale;
-  readonly orderId: string;
-  readonly orderNumber: string;
+  readonly content: JobContent;
 }
 
 /**
@@ -66,6 +65,7 @@ export async function receiveWake(request: Request): Promise<void> {
 export async function runJobs(): Promise<void> {
   const database = jobsDatabase();
   await sql`select app.expire_orders(${mostAtOnce})`.execute(database);
+  await sql`select app.tell_waitlist(${isSelling()})`.execute(database);
   for (let count = 0; count < mostAtOnce; count += 1) {
     const { rows } = await sql<{ job: Job | null }>`
       select app.take_job(${`${leaseMinutes} minutes`}::interval, ${mostTries}) as job
@@ -101,10 +101,10 @@ async function compareIfDue(): Promise<void> {
  * Sends one email, and only then says that it is done. If the server stops in between, the next try sends it again with
  * the same key, and the email provider drops the second one.
  */
-async function runJob({ id, attempt, kind, to, language, orderId, orderNumber }: Job): Promise<void> {
+async function runJob({ id, attempt, to, language, content }: Job): Promise<void> {
   const database = jobsDatabase();
   try {
-    await countEmail("job", () => sendMessage({ kind, to, language, orderId, orderNumber, key: id }));
+    await countEmail(content.kind === "enrolmentOpen" ? "waitlist" : "job", () => sendMessage({ ...content, to, language, key: id }));
   } catch (error) {
     if (error instanceof ApiError && error.code === "RATE_LIMITED") {
       await sql`select app.postpone_job(${id}, ${attempt}, ${`${error.retryAfterSeconds ?? 3600} seconds`}::interval)`.execute(database);
