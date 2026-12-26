@@ -28,8 +28,8 @@ Everything is in English and Traditional Chinese.
 
 ## Limits of this work
 
-- Buying a course is tested with the real server and the made-up payment company, in `e2e/buying-real.spec.ts`. Receipts, notifications, refunds, coupons and tickets are tested only against a stand-in that follows the contract, until server slices 4 to 6 are merged.
-- `GET /seller` and `GET /orders/{id}/refund-terms` do not exist on the server yet. Until then the seller is left out, and the policy of an order says that it was not found.
+- Buying a course is tested with the real server and the made-up payment company, in `e2e/buying-real.spec.ts`. So are its receipt, its notification and its refund policy. Refund requests, the coupon page and tickets are tested only against a stand-in that follows the contract, until server slices 5 and 6 are merged.
+- `GET /seller` does not exist on the server yet. Until then the seller is left out.
 - Moving a batch does not say how many students are affected.
 - My Courses lists the courses. Lessons come in a later stage.
 - Gifts, group places and school licences need their own agreement.
