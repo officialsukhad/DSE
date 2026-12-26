@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
+import { bankQuestionSchema, managedTestSchema, type BankPart, type BankQuestion, type ManagedTest, type QuestionContent, type TestContent } from "../../src/contracts/assessment";
 import { managedDocumentSchema, managedVideoSchema, videoUploadResponseSchema, type ManagedDocument, type ManagedVideo, type Material } from "../../src/contracts/materials";
 import type { CourseDraft, ManagedCourse } from "../../src/contracts/publishing";
 import type { TestServer } from "./browser";
 import { sendFile, type Sent } from "./file-records";
+import { exampleQuestion, exampleTest } from "../support/learning-examples";
 import { paidOrder } from "./order-records";
 import { act, courseLike, draft, read, save, type Staff } from "./publishing-people";
 
@@ -80,3 +83,34 @@ export async function publishWith(owner: Staff, admin: Staff, course: ManagedCou
 export const giveCourse = (server: TestServer, person: string, course: string) => paidOrder(server, person, [{ course }]);
 /** As a refund does. */
 export const takeCourse = (server: TestServer, line: string) => server.sql("select app.end_access($1)", [line]);
+
+export const words = (text: string) => ({ en: [{ kind: "text" as const, text }], "zh-HK": [{ kind: "text" as const, text: `${text}（中文）` }] });
+
+/** The example's question with identifiers of its own. */
+export function questionLike(changes: Partial<QuestionContent> = {}): QuestionContent {
+  const parts = exampleQuestion.content.parts.map((part): BankPart => {
+    if (part.kind !== "choice") return { ...part, id: randomUUID() };
+    const options = part.options.map(({ content }) => ({ id: randomUUID(), content }));
+    return { ...part, id: randomUUID(), options, correctIds: [options[1]!.id] };
+  });
+  return { ...exampleQuestion.content, parts, ...changes };
+}
+
+export const actOnQuestion = ({ browser }: Staff, { id, version }: Pick<BankQuestion, "id" | "version">, action: "finish" | "archive" | "unarchive" | "correct") =>
+  read(bankQuestionSchema, browser, "POST /bank-questions/[id]/actions", { action, version, ...(action === "correct" && { reason: "The key was wrong" }) }, { id });
+export const saveQuestion = ({ browser }: Staff, { id, version }: BankQuestion, content: QuestionContent) =>
+  read(bankQuestionSchema, browser, "PUT /bank-questions/[id]", { version, content }, { id });
+
+/** A finished question. */
+export async function addQuestion(owner: Staff, changes: Partial<QuestionContent> = {}): Promise<BankQuestion> {
+  return actOnQuestion(owner, await read(bankQuestionSchema, owner.browser, "POST /bank-questions", { content: questionLike(changes) }), "finish");
+}
+
+export const actOnTest = ({ browser }: Staff, { id, version }: Pick<ManagedTest, "id" | "version">, action: "finish" | "archive" | "unarchive") =>
+  read(managedTestSchema, browser, "POST /managed-tests/[id]/actions", { action, version }, { id });
+
+/** A finished test with the newest version of these questions. */
+export async function addTest(owner: Staff, courseId: string, questions: readonly BankQuestion[], changes: Partial<TestContent> = {}): Promise<ManagedTest> {
+  const content = { ...exampleTest.content, questions: questions.map(({ id, latest }) => ({ id, number: latest! })), ...changes };
+  return actOnTest(owner, await read(managedTestSchema, owner.browser, "POST /managed-tests", { courseId, content }), "finish");
+}

@@ -1,5 +1,6 @@
 import "server-only";
 import { sql } from "kysely";
+import type { TestContent } from "../../contracts/assessment";
 import type { MaterialReview } from "../../contracts/material-review";
 import type { AvailableMaterials, FileRecord, ManagedVideo } from "../../contracts/materials";
 import { asSignedIn } from "../database/signed-in";
@@ -8,6 +9,7 @@ import type { Session } from "../identity/session";
 import type { PublishingTransaction } from "../publishing/as-staff";
 import { toDocument, type DocumentContent, type FinishedVersion } from "./documents";
 import { requireOwnCourse, type ItemRow } from "./items";
+import { toTest } from "./tests";
 
 /** Far more than a course has. It only keeps one reply from growing without end. */
 const most = 2000;
@@ -37,7 +39,7 @@ export type ReviewedItem<Kind extends string, Content> = ItemRow<Content> & {
   readonly number: number;
   readonly versions: FinishedVersion<Content>[];
 };
-type Reviewed = ReviewedVideo | ReviewedItem<"document", DocumentContent>;
+type Reviewed = ReviewedVideo | ReviewedItem<"document", DocumentContent> | ReviewedItem<"test", TestContent>;
 
 /** One material as a lesson names it, with its answers, for its tutor and for whoever approves the course. */
 export function reviewMaterial(session: Session, courseId: string, id: string, number: number | undefined): Promise<MaterialReview> {
@@ -55,7 +57,18 @@ export function reviewMaterial(session: Session, courseId: string, id: string, n
   });
 }
 
-async function reviewItem(transaction: PublishingTransaction, item: ReviewedItem<"document", DocumentContent>): Promise<MaterialReview> {
+async function reviewItem(transaction: PublishingTransaction, item: Exclude<Reviewed, ReviewedVideo>): Promise<MaterialReview> {
+  if (item.kind === "test") return reviewTest(transaction, item);
   const { rows } = await sql<{ file: FileRecord | null }>`select app.find_file(${item.content.fileId}) -> 'file' as file`.execute(transaction);
   return { kind: "document", number: item.number, document: toDocument({ ...item, file: rows[0]!.file }), fileId: item.content.fileId! };
+}
+
+type ReviewedTest = Extract<MaterialReview, { kind: "test" }>;
+
+async function reviewTest(transaction: PublishingTransaction, item: ReviewedItem<"test", TestContent>): Promise<ReviewedTest> {
+  const { rows: questions } = await sql<ReviewedTest["questions"][number]>`
+    select id, number, content from app.review_questions(${item.id}, ${item.number}) order by place
+  `.execute(transaction);
+  const marks = questions.reduce((sum, { content }) => sum + content.parts.reduce((total, part) => total + part.marks, 0), 0);
+  return { kind: "test", number: item.number, test: toTest({ ...item, marks }), questions };
 }

@@ -91,3 +91,20 @@ Notes, highlights, bookmarks, folders and `documentUpdated` work as agreed.
 | `quote` is also null when the document is no longer in the course | It is a piece of the course, and the document does not open any more |
 | Words of the course in `quote` are searched only while the course is open | Otherwise the search would tell what they say |
 | A note may still be edited and moved to a folder after the access ends | They are the student's own words |
+
+## S5: question bank and tests
+
+Questions with versions, tests, and the correction of an answer key work as agreed.
+
+- **A correction** is a new version. Each older version that it repairs points to it, and is marked and explained with it from then on. The database compares everything else in the question, and refuses a correction that changes more.
+- **What each finished test names** is also a table, `app.test_questions`, so that nothing depends on reading the content again.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| A language that has any text must be complete before `finish` | The agreement says "a language that is there is complete" |
+| `licensed` and `publicDomain` need a note about the rights. `ownWork` does not. | Otherwise nobody can check the claim |
+| An archived question stays in the tests that have it, and cannot be put in others | Archiving hides it from the bank. Students keep what they had. |
+| The search of the bank does not look in explanations and marking schemes | It matches what a question asks |
+| An approver sees a corrected answer key, also under the old number | It is what students are marked with |
