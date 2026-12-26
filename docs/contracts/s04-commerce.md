@@ -175,6 +175,7 @@ From the client on 26 December 2026. They may change it.
 - **After that, or with more watched**, they can still ask while the access lasts. An admin decides after seeing how much of the course they used.
 - **`canAskRefund` does not change**, and nothing is paid back by itself. Staff approve every refund.
 - **What staff can see to decide:** in S04, `payment.paidAt` and `requestedAt` on the refund, and when the access starts and ends on the order. S04 has no lessons, so nobody can have watched anything. S05 adds how much was watched, and the student's full report comes with the reports in a later stage.
+- **The rule is for a change of mind.** `duplicate`, `notGiven` and `notAsDescribed` are about something that went wrong on our side, so the time limit and the use of the course do not decide them. Staff look at what happened.
 - **The published refund policy must say the same.** The pages send people there instead of repeating the rule.
 
 **Open until the client answers.** No page and no request assumes an answer:

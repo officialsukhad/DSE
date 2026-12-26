@@ -9,6 +9,7 @@ import {
   type ManagedRefund,
   type RefundAction,
 } from "../../contracts/commerce-staff";
+import { ourFaultReasons } from "../../contracts/commerce";
 import { destinationPath } from "../../contracts/routes";
 import { SaveForm } from "../account/save-form";
 import { useOwn } from "../account/use-own";
@@ -84,7 +85,7 @@ function StaffRefund({ refundId, workspace }: PageProps) {
             </ul>
             {refund.lines.length > 0 && <p className={styles.note}>{t("endsAccess")}</p>}
             <p>{t("paidAndAsked", { paid: shownMoment(locale, refund.payment.paidAt), asked: shownMoment(locale, refund.requestedAt) })}</p>
-            {refund.reason && isOpen(refund) && <p className={styles.note}>{t("rule")}</p>}
+            {refund.reason && isOpen(refund) && <p className={styles.note}>{t(ourFaultReasons.includes(refund.reason) ? "ruleOurFault" : "rule")}</p>}
             {isOpen(refund) && (
               <p className={styles.note}>{t("secondNeeded", { price: shownCents(locale, refund.secondApprovalAboveCents) })}</p>
             )}

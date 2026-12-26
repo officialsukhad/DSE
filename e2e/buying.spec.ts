@@ -179,6 +179,7 @@ test.describe("the checkout", () => {
     await playPaymentCompany(page);
     await page.goto("/en/checkout");
     await expect(page.getByText(checkout.accessFor)).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: checkout.privacyPolicy })).toHaveAttribute("href", "/en/policies/privacy");
     await expectAccessible(page);
     const release = site.hold("/checkout");
     const pay = button(page, "Pay HK$567");
@@ -497,6 +498,7 @@ test.describe("on a small phone, in both languages", () => {
         ["/student/my-courses", texts.myCourses.state.active],
         ["/student/notifications", texts.notifications.unread],
         ["/student/tickets", texts.tickets.state.open],
+        [`/student/tickets?order=${commerceIds.order}`, texts.tickets.privacyPolicy],
         [`/student/tickets/${commerceIds.ticket}`, texts.tickets.close],
       ] as const) {
         await page.goto(`/${locale}${path}`);

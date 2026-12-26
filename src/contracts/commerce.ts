@@ -182,7 +182,10 @@ export type PaymentState = (typeof paymentStates)[number];
 export const refundStates = ["requested", "processing", "refunded", "refused", "withdrawn"] as const;
 export type RefundState = (typeof refundStates)[number];
 
-export const refundReasons = ["changedMind", "wrongCourse", "timetable", "technical", "duplicate", "other"] as const;
+export const refundReasons = ["changedMind", "wrongCourse", "timetable", "technical", "duplicate", "notGiven", "notAsDescribed", "other"] as const;
+export type RefundReason = (typeof refundReasons)[number];
+/** Something went wrong on our side. The limits for a change of mind do not decide these. */
+export const ourFaultReasons: readonly RefundReason[] = ["duplicate", "notGiven", "notAsDescribed"];
 
 const orderBatchSchema = z.strictObject({ courseTitle: text, title: text, timetable: text, startsAt: moment });
 

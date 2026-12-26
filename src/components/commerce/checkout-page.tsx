@@ -147,6 +147,12 @@ function Checkout({ viewer }: { viewer: Viewer }) {
                 {t("checkout.refundTerms")}
               </Link>
             </p>
+            <p className={styles.note}>
+              {t("checkout.privacy")}{" "}
+              <Link href={linkedPagePath(locale, "policy", { policy: "privacy" })} target="_blank">
+                {t("checkout.privacyPolicy")}
+              </Link>
+            </p>
             <Button variant="primary" isBusy={isPaying || isLeaving} isDisabled={waitSeconds > 0} onPress={() => void pay(cart)}>
               {t("checkout.pay", { price: shownCents(locale, cart.totalCents) })}
             </Button>

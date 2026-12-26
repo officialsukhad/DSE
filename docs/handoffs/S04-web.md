@@ -2,7 +2,7 @@
 
 | Item | Value |
 | --- | --- |
-| Issue and owner | S04 Buying a course, pages, Eshan Jain. No GitHub issue exists yet. |
+| Issue and owner | S04 Buying a course, pages, Eshan Jain. GitHub issue 37 is the server's. |
 | Branch and base | `claude/project-thread-hn4qos`, from `staging` |
 | Contract | `docs/contracts/s04-commerce.md`, unchanged |
 
@@ -27,7 +27,7 @@ Everything is in English and Traditional Chinese.
 
 ## Limits of this work
 
-- The pages were tested against a stand-in for the server of S04, which follows the contract. **They have not run with the real one yet.**
+- Buying a course is tested with the real server and the made-up payment company, in `e2e/buying-real.spec.ts`. Receipts, notifications, refunds, coupons and tickets are tested only against a stand-in that follows the contract, until server slices 4 to 6 are merged.
 - Moving a batch does not say how many students are affected.
 - My Courses lists the courses. Lessons come in a later stage.
 - Gifts, group places and school licences need their own agreement.
@@ -39,5 +39,5 @@ None from the pages.
 
 ## Next action
 
-1. Join with the S04 server, and test W01 and W09 from start to finish.
+1. Add the refund test (W09) to `e2e/buying-real.spec.ts` after server slice 5, and finish W01 after slice 6, because its coupon needs the coupon requests.
 2. Sukhad reviews. Eshan approves the server's changes to payments, refunds and course access.

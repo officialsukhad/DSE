@@ -94,6 +94,12 @@ function NewTicket({ orderId }: { orderId: string | null }) {
   return (
     <div className={styles.stack}>
       <p>{t("tickets.newIntro")}</p>
+      <p className={styles.note}>
+        {t("tickets.privacy")}{" "}
+        <Link href={linkedPagePath(locale, "policy", { policy: "privacy" })} target="_blank">
+          {t("tickets.privacyPolicy")}
+        </Link>
+      </p>
       {orderId && <AboutOrder key={orderId} orderId={orderId} />}
       <SaveForm request={request} errors={errors} onSave={() => void open()} saveLabel={t("tickets.send")}>
         <Select
