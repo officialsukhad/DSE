@@ -217,7 +217,7 @@ These are for slice 6 on `staging` at `1010418`, with the pages. Run on 26 Decem
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 2,019 passed |
+| Unit tests | 2,025 passed |
 | `db:rehearse` on a new database | All 18 migrations worked and were undone |
 | Database tests, as the restricted logins | 729 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
