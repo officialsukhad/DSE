@@ -2,7 +2,20 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
-import { goodCode, IdentityServer, password } from "./support/identity-server";
+import {
+  alert,
+  button,
+  choose,
+  defaultEmail as email,
+  enterCode,
+  field,
+  giveDetails,
+  heading,
+  m,
+  register,
+  signIn,
+} from "./support/identity-pages";
+import { IdentityServer, password } from "./support/identity-server";
 
 const test = base.extend<{ server: IdentityServer }>({
   server: async ({ context }, provide) => {
@@ -12,50 +25,10 @@ const test = base.extend<{ server: IdentityServer }>({
   },
 });
 
-const m = en.identity;
-const email = "student@example.invalid";
-const heading = (page: Page) => page.getByRole("heading", { level: 1 });
-const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-/** The alert Next.js uses for its own announcements is left out. */
-const alert = (page: Page) => page.getByRole("main").getByRole("alert").filter({ hasText: /./ });
-
-async function signIn(page: Page, change: { email?: string; password?: string } = {}) {
-  await field(page, m.email).fill(change.email ?? email);
-  await page.getByLabel(m.password, { exact: true }).fill(change.password ?? password);
-  await page.getByRole("main").getByRole("button", { name: en.action.signIn }).click();
-}
-
-async function giveDetails(page: Page, { first = "Tai Man", last = "Chan" as string | null, phone = "0000 0000" } = {}) {
-  await field(page, m.firstName).fill(first);
-  if (last === null) await page.getByText(m.oneName).click();
-  else await field(page, m.lastName).fill(last);
-  await field(page, m.phone).fill(phone);
-}
-
-async function choose(page: Page, select: string, option: string) {
-  await page.getByRole("button", { name: select }).click();
-  await page.getByRole("option", { name: option }).click();
-}
-
-async function register(page: Page, details: Parameters<typeof giveDetails>[1] = {}) {
-  await giveDetails(page, details);
-  if (details.last !== null) await choose(page, m.nameOrder, m.firstNameFirst);
-  await field(page, m.email).fill(email);
-  await page.getByLabel(m.password, { exact: true }).fill(password);
-  await page.getByText(m.acceptTerms).click();
-  await button(page, m.registerAction).click();
-}
-
-async function enterCode(page: Page, code = goodCode) {
-  await field(page, m.code).fill(code);
-  await button(page, m.confirmCode).click();
-}
-
 for (const [who, details, shownName] of [
   ["a student", {}, "Tai Man Chan"],
   ["someone with one name", { first: "Suharto", last: null }, "Suharto"],
-  ["someone with a Chinese name", { first: "大文", last: "陳" }, "大文 陳"],
+  ["someone with a Chinese name", { first: "大文", last: "陳" }, "大文陳"],
 ] as const) {
   test(`${who} registers, signs out, and signs in from a second browser`, async ({ page, server, browser, baseURL }) => {
     await page.goto("/en/register");
@@ -222,6 +195,31 @@ test("a new code replaces the old one without sending the password again", async
   await expect(resend).toBeDisabled();
   await enterCode(page, "000 000");
   await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+});
+
+test("a registration that has ended starts again, with the details kept", async ({ page, server }) => {
+  await page.clock.install();
+  await page.goto("/en/register");
+  await register(page);
+  await expect(heading(page)).toHaveText(m.emailCodeTitle);
+  await page.clock.runFor(61_000);
+  server.refuseNext("/auth/register/resend", "NOT_FOUND");
+  await button(page, m.sendNewCode).click();
+  await expect(alert(page)).toHaveText(m.registrationEnded);
+  await expect(field(page, m.firstName)).toHaveValue("Tai Man");
+  await expect(page.getByLabel(m.password, { exact: true })).toHaveValue("");
+});
+
+test("a step finished in another tab moves this one on", async ({ page, server }) => {
+  const account = server.addAccount({ email, hasAcceptedTerms: false });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  await expect(heading(page)).toHaveText(m.termsTitle);
+  account.hasAcceptedTerms = true;
+  server.refuseNext("/account/terms", "CONFLICT");
+  await page.getByText(m.acceptTerms).click();
+  await button(page, m.continue).click();
+  await expect(heading(page)).toHaveText(m.detailsTitle);
 });
 
 test("changing language keeps the step and typed text, but not the password", async ({ page, server }) => {

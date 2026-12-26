@@ -239,6 +239,7 @@ export const zhHK: Messages = {
     termsChanged: "條款已更新，請接受新版本以繼續。",
     marketing: "向我發送最新消息及優惠（選填）",
     registrationClosed: "目前未能建立新帳戶。如你已有帳戶，可直接登入。",
+    registrationEnded: "此次登記已結束，請檢查資料並重新提交。",
     secondStepClosed: "職員登入須使用驗證應用程式，有關頁面尚未開放。",
     phoneCodesClosed: "目前未能以短訊發送驗證碼。請登出，稍後再試。",
     emailCodeTitle: "請查看電郵",

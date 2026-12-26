@@ -13,7 +13,7 @@ type Write<T> = {
 };
 
 /** The step was done in another tab, or the session ended. */
-const stepMayHaveMoved = ["UNAUTHENTICATED", "PROFILE_INCOMPLETE", "SECOND_STEP_REQUIRED", "FORBIDDEN"];
+const stepMayHaveMoved = ["UNAUTHENTICATED", "PROFILE_INCOMPLETE", "SECOND_STEP_REQUIRED", "CONFLICT"];
 /** The request may have worked although the reply says otherwise or never came. */
 const mayHaveWorked = ["LOST", "INTERNAL", "TIMEOUT"];
 

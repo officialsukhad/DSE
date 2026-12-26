@@ -46,7 +46,8 @@ class Refusal extends Error {
 }
 
 /**
- * Answers the sign-in requests as the S02 contract says, until S02.1 builds the real ones.
+ * Answers the sign-in requests as the S02 contract says, for what a real server cannot be told to do,
+ * such as losing a reply. The real one needs its own tests.
  * It checks every request and reply with the shared schemas. One server can serve several browsers.
  * It proves what the pages do. It proves nothing about the real server.
  */
@@ -161,7 +162,7 @@ export class IdentityServer {
         mustHaveKey();
         const { challengeId } = read(resendCodeRequestSchema);
         const old = this.challenges.get(challengeId);
-        if (!old) throw new Refusal("CODE_INVALID");
+        if (!old) throw new Refusal("NOT_FOUND");
         this.challenges.delete(challengeId);
         return this.challenge(old.account, old.destination);
       }
@@ -284,13 +285,19 @@ export class IdentityServer {
     const nextStep = this.stepOf(session);
     return {
       id: `test_${email}`,
-      displayName: nextStep ? null : [firstName, lastName].filter(Boolean).join(" "),
+      displayName: nextStep ? null : shownName(firstName!, lastName),
       profileComplete: firstName !== null && isPhoneVerified,
       nextStep,
       workspaces: nextStep ? [] : ["student"],
       permissions: [],
     };
   }
+}
+
+/** First name first. Chinese names have no space. */
+function shownName(firstName: string, lastName: string | null): string {
+  const isChinese = /^\p{Script=Han}+$/u.test(firstName + (lastName ?? ""));
+  return lastName === null ? firstName : [firstName, lastName].join(isChinese ? "" : " ");
 }
 
 function refusalReply(error: unknown): Reply {

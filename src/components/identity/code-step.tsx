@@ -21,10 +21,12 @@ type CodeStepProps = {
   confirmPath: `/${string}`;
   /** True where the page must not reveal whether an account exists. The email then says what to do. */
   mayHaveNoCode?: boolean;
+  /** Called when there is nothing left to send a code for. */
+  onGone?: () => void;
 };
 
 /** Sends a code and checks it. Nothing is sent until the person asks, so reloading the page costs no message. */
-export function CodeStep({ request, confirmPath, mayHaveNoCode = false }: CodeStepProps) {
+export function CodeStep({ request, confirmPath, mayHaveNoCode = false, onGone }: CodeStepProps) {
   const t = useTranslations();
   const sent = useStore(sentCode);
   const [code, setCode] = useState("");
@@ -38,6 +40,7 @@ export function CodeStep({ request, confirmPath, mayHaveNoCode = false }: CodeSt
   const sendCode = async () => {
     confirming.setFailure(null);
     const result = await sending.send({ method: "POST", ...request(sent), reply: codeChallengeSchema, isKeyed: true });
+    if (result && !result.ok && result.failure.code === "NOT_FOUND") onGone?.();
     if (!result?.ok) return;
     sentCode.set(sentNow(result.data));
     setCode("");

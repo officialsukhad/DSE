@@ -245,6 +245,7 @@ export const en = {
     termsChanged: "The terms have changed. Accept the new version to continue.",
     marketing: "Send me news and offers (optional)",
     registrationClosed: "New accounts can't be created at the moment. If you already have one, you can sign in.",
+    registrationEnded: "This registration has ended. Check your details and send them again.",
     secondStepClosed: "Staff sign-in needs an authenticator app, and that page isn't ready yet.",
     phoneCodesClosed: "We can't send codes by SMS at the moment. Sign out and try again later.",
     emailCodeTitle: "Check your email",

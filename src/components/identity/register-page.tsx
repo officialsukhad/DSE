@@ -37,6 +37,7 @@ export function RegisterPage() {
   const signInLink = (
     <Link href={withNext(linkedPagePath(locale, "signIn"), next)}>{t("identity.signInLink")}</Link>
   );
+  const [hasEnded, setHasEnded] = useState(false);
   const isOpen = availability.data?.registration;
   return (
     <IdentityFrame
@@ -58,13 +59,23 @@ export function RegisterPage() {
             })}
             confirmPath="/auth/register/confirm"
             mayHaveNoCode
+            onGone={() => {
+              setHasEnded(true);
+              sentCode.reset();
+            }}
           />
           <div>
-            <Button onPress={sentCode.reset}>{t("identity.changeEmail")}</Button>
+            <Button
+              onPress={() => {
+                setHasEnded(false);
+                sentCode.reset();
+              }}
+            >{t("identity.changeEmail")}</Button>
           </div>
         </>
       ) : isOpen ? (
         <>
+          <p role="alert">{hasEnded && t("identity.registrationEnded")}</p>
           <RegistrationForm locale={locale} currentTerms={availability.data!.currentTerms} />
           <p>{signInLink}</p>
         </>
