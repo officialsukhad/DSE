@@ -59,3 +59,48 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 
 - The Bunny player and the resumable upload follow the companies' documents. Neither was tried with the real company.
 - A player address that was already given can still work until it ends. That is a limit of the video company.
+- **Every page loaded all texts of the site**, through the last error page. It now loads only its own three sentences, from `src/i18n/messages/crash.ts`.
+
+## Size of the pages
+
+JavaScript of the first load, compressed, from two builds on the same computer.
+
+| Page | `staging` | This branch |
+| --- | --- | --- |
+| Courses | 369 kB | 335 kB |
+| Student home | 372 kB | 344 kB |
+| Course builder | 382 kB | 350 kB |
+
+The PDF reader, the player and the formulas are not in the first load of these pages.
+
+## Checks
+
+Run on 27 December 2026 on Eshan's computer, after the last slice.
+
+| Check | Result |
+| --- | --- |
+| Lint, types, `pnpm audit` | Passed |
+| Unit tests | 3,027 passed |
+| Integration tests, on a local Postgres 17 | 729 passed |
+| Build, `check:bundle` | Passed |
+| `test:built` | 11 passed |
+| Browser tests of the pages, against stand-ins | 279 passed |
+| Browser tests against the real server, of the earlier stages | 30 passed |
+| `db:rehearse` | Nothing new to apply. This branch has no migration. |
+
+Not run: anything of S05 to S07 against the real server, Bunny, a real file service, `build:cloudflare`, a real phone or a real screen reader.
+The browser tests check names, roles and contrast with axe, both languages, phone width and the keyboard. No test covers 200% zoom by itself; the pages were tested at 320 px, which is the same width.
+
+## Not built, and waiting
+
+- **Part B, staff help** (EB1 to EB3: marking, reports, doubts). It waits for the client's answer. No page offers it or promises that a tutor marks or answers.
+- **The real server.** `feat/s05-s07-server` is not on GitHub yet, so the two halves were never run together. `e2e/learning-real.spec.ts` is written when it is there.
+- **One small shared commit from Sukhad:** `canSubmit` in the reply to a saved draft. The pages work without it.
+- **A report to download** for a result, in row P15c, is not in the agreement for these stages.
+- **No pull request yet.** Eshan opens it.
+
+## What is next
+
+1. Fetch Sukhad's branch, join it with this one in a throwaway copy, and run every test.
+2. Write `e2e/learning-real.spec.ts` against the real server.
+3. Eshan looks at the pages and at the choices above, and then asks for the pull request into `staging`.
