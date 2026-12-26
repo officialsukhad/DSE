@@ -10,6 +10,7 @@ import { Button } from "../controls/button";
 import { Form } from "../controls/form";
 import { AcceptTerms } from "./accept-terms";
 import type { Failure } from "./api-client";
+import { DataNotice } from "./data-notice";
 import { useSignInDrafts, type PersonDraft } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
@@ -179,6 +180,7 @@ function DetailsStep() {
           value={draft}
           onChange={(part) => detailsDraft.set({ ...detailsDraft.get(), ...part })}
         />
+        <DataNotice required="requiredToContinue" />
         <div role="alert">
           {asked && (
             <>

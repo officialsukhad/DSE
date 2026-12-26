@@ -425,7 +425,7 @@ for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
     const { dataNotice, marketing, marketingUse } = messages.identity;
     const notice = page.getByRole("region", { name: dataNotice.title });
     await expect(notice.getByRole("listitem")).toHaveText([
-      dataNotice.required,
+      dataNotice.requiredToRegister,
       dataNotice.purpose,
       dataNotice.recipients,
       dataNotice.rights,
@@ -436,5 +436,25 @@ for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
     await expectAccessible(page);
     await expectFits(page);
     expect(server.requestsTo("/auth/register")).toHaveLength(0);
+  });
+
+  test(`${locale} a missing name or phone is asked for with how it is used`, async ({ page, server }) => {
+    server.addAccount({ email, firstName: null, lastName: null, phone: null });
+    const { dataNotice, detailsTitle } = messages.identity;
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto("/en/sign-in");
+    await signIn(page);
+    await expect(heading(page)).toHaveText(m.detailsTitle);
+    await page.goto(`/${locale}/complete-profile`);
+    await expect(heading(page)).toHaveText(detailsTitle);
+    const notice = page.getByRole("region", { name: dataNotice.title });
+    await expect(notice.getByRole("listitem")).toHaveText([
+      dataNotice.requiredToContinue,
+      dataNotice.purpose,
+      dataNotice.recipients,
+      dataNotice.rights,
+    ]);
+    await expectAccessible(page);
+    await expectFits(page);
   });
 }
