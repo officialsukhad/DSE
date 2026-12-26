@@ -36,9 +36,10 @@ function Checkout({ viewer }: { viewer: Viewer }) {
   const locale = useLocale();
   const path = withQuery("/cart", { locale });
   const { data: cart, failure: readFailure, reload, set } = useOwn(path, cartSchema);
-  const { send, isPending, failure, setFailure, waitSeconds } = useRequest();
+  const { send, failure, setFailure, waitSeconds } = useRequest();
   const [changes, setChanges] = useState<CartChange[]>([]);
   const [isStillPaying, setIsStillPaying] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
 
   /** Reads the cart again, and says what is not as the student last saw it. */
   const look = async (seen: Cart | null) => {
@@ -52,7 +53,12 @@ function Checkout({ viewer }: { viewer: Viewer }) {
   const { isLeaving, open } = usePaymentPage(() => void look(cart));
 
   const pay = async (seen: Cart) => {
-    if (isLeaving) return;
+    if (isLeaving || isPaying) return;
+    setIsPaying(true);
+    await order(seen);
+    setIsPaying(false);
+  };
+  const order = async (seen: Cart) => {
     setIsStillPaying(false);
     const result = await send({
       method: "POST",
@@ -86,7 +92,8 @@ function Checkout({ viewer }: { viewer: Viewer }) {
       onRetry={() => void reload()}
     >
       <Changes changes={changes} />
-      <FormProblem failure={failure} waitSeconds={waitSeconds} />
+      {/* What went wrong is known only once the cart is read again. */}
+      <FormProblem failure={isPaying ? null : failure} waitSeconds={waitSeconds} />
       {cart?.unpaidOrderId && (
         <div role={isStillPaying ? "alert" : undefined} className={`${styles.box} ${styles.warning}`}>
           <p>{t(isStillPaying ? "checkout.stillPaying" : "cart.unpaid")}</p>
@@ -140,7 +147,7 @@ function Checkout({ viewer }: { viewer: Viewer }) {
                 {t("checkout.refundTerms")}
               </Link>
             </p>
-            <Button variant="primary" isBusy={isPending || isLeaving} isDisabled={waitSeconds > 0} onPress={() => void pay(cart)}>
+            <Button variant="primary" isBusy={isPaying || isLeaving} isDisabled={waitSeconds > 0} onPress={() => void pay(cart)}>
               {t("checkout.pay", { price: shownCents(locale, cart.totalCents) })}
             </Button>
             <p role="status" className={styles.note}>
