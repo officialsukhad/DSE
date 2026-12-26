@@ -103,6 +103,12 @@ test.describe("refunds", () => {
     await expect(page.getByText(exampleManagedRefund.details!)).toBeVisible();
     await expect(page.getByText("Paid 4 Jan 2027")).toBeVisible();
     await expect(page.getByText(staffRefunds.rule)).toBeVisible();
+    // The rule is for a change of mind. It does not decide about a course that was not as described.
+    site.managedRefund = { ...exampleManagedRefund, reason: "notAsDescribed" };
+    await page.reload();
+    await expect(page.getByText(en.refund.reasons.notAsDescribed)).toBeVisible();
+    await expect(page.getByText(staffRefunds.ruleOurFault)).toBeVisible();
+    await expect(page.getByText(staffRefunds.rule)).toHaveCount(0);
     await button(page, staffRefunds.approve).click();
     const pay = page.getByRole("textbox", { name: amount });
     await expect(pay).toHaveValue("567");
