@@ -21,7 +21,7 @@ node --version
 
 It must print `v24.24.0`. Other windows keep your usual version.
 
-Install pnpm once with `npm install --global pnpm@12.31.0`. Then install the project's packages:
+Install pnpm once with `npm install --global pnpm@12.31.0`. If PowerShell says a script cannot be loaded, type `npm.cmd` and `pnpm.cmd` instead of `npm` and `pnpm`. Then install the project's packages:
 
 ```sh
 pnpm install --frozen-lockfile
