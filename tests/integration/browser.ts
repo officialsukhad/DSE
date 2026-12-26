@@ -32,6 +32,22 @@ const routes = {
   "PUT /account/details": () => import("../../src/app/api/v1/account/details/route"),
   "POST /account/phone-code": () => import("../../src/app/api/v1/account/phone-code/route"),
   "POST /account/phone-code/confirm": () => import("../../src/app/api/v1/account/phone-code/confirm/route"),
+  "POST /auth/second-step": () => import("../../src/app/api/v1/auth/second-step/route"),
+  "POST /auth/recovery": () => import("../../src/app/api/v1/auth/recovery/route"),
+  "POST /auth/recovery/confirm": () => import("../../src/app/api/v1/auth/recovery/confirm/route"),
+  "GET /account": () => import("../../src/app/api/v1/account/route"),
+  "PUT /account/marketing-consent": () => import("../../src/app/api/v1/account/marketing-consent/route"),
+  "PUT /account/parent-contact": () => import("../../src/app/api/v1/account/parent-contact/route"),
+  "DELETE /account/parent-contact": () => import("../../src/app/api/v1/account/parent-contact/route"),
+  "POST /account/confirm-password": () => import("../../src/app/api/v1/account/confirm-password/route"),
+  "PUT /account/password": () => import("../../src/app/api/v1/account/password/route"),
+  "POST /account/email": () => import("../../src/app/api/v1/account/email/route"),
+  "POST /account/email/confirm": () => import("../../src/app/api/v1/account/email/confirm/route"),
+  "POST /account/second-step": () => import("../../src/app/api/v1/account/second-step/route"),
+  "POST /account/second-step/confirm": () => import("../../src/app/api/v1/account/second-step/confirm/route"),
+  "GET /account/devices": () => import("../../src/app/api/v1/account/devices/route"),
+  "DELETE /account/devices/[id]": () => import("../../src/app/api/v1/account/devices/[id]/route"),
+  "POST /account/devices/sign-out-others": () => import("../../src/app/api/v1/account/devices/sign-out-others/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];
@@ -57,6 +73,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
     DATABASE_URL: database.runtime.href,
     AUTH_DATABASE_URL: database.signIn.href,
     AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
+    SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
     SIMULATED_MESSAGES_DIR: messages,
     ...settings,
   });
@@ -92,22 +109,34 @@ interface Options {
   /** Left out for a repeat of an earlier request. */
   readonly key?: string;
   readonly headers?: Record<string, string>;
+  /** Replaces the `[id]` in the address. */
+  readonly id?: string;
+  /** Such as `?limit=1`. */
+  readonly query?: string;
 }
 
 /** Keeps its cookies and sends them back, as a browser does. */
 export class Browser {
   readonly cookies = new Map<string, string>();
 
-  async send(address: Address, body?: unknown, { key = randomUUID(), headers = {} }: Options = {}): Promise<Response> {
+  /** `headers` go with every request, such as the browser's name or its network. */
+  constructor(private readonly headers: Record<string, string> = {}) {}
+
+  async send(
+    address: Address,
+    body?: unknown,
+    { key = randomUUID(), headers = {}, id = "made-up", query = "" }: Options = {},
+  ): Promise<Response> {
     const [method = "", path] = address.split(" ");
     const handlers = (await routes[address]()) as unknown as Record<string, Handler>;
     const response = await handlers[method]!(
-      new Request(`${origin}/api/v1${path}`, {
+      new Request(`${origin}/api/v1${path!.replace("[id]", id)}${query}`, {
         method,
         body: body === undefined ? undefined : JSON.stringify(body),
         headers: {
           Cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; "),
           ...(method === "GET" ? {} : { Origin: origin, "Content-Type": "application/json", "Idempotency-Key": key }),
+          ...this.headers,
           ...headers,
         },
       }),
@@ -161,9 +190,26 @@ export async function registerFully(server: TestServer, email: string, changes?:
   return browser;
 }
 
+/** Signs in and answers the steps that ask again for what is saved. */
+export async function signInAgain(email: string, headers?: Record<string, string>, typedPassword = password): Promise<Browser> {
+  const browser = new Browser(headers);
+  await browser.viewer("POST /auth/sign-in", { email, password: typedPassword });
+  const { firstName, lastName, phone } = registration(email);
+  await browser.send("PUT /account/details", { firstName, lastName, phone, confirmChanges: false });
+  return browser;
+}
+
+/** Every code sent to an email or phone, oldest first. */
+export const codesTo = (server: TestServer, to: string): string[] =>
+  readSimulatedMessages(server.messages, to).flatMap((message) => ("code" in message ? message.code : []));
+
+/** The kinds of message sent to an email, oldest first. */
+export const kindsTo = (server: TestServer, to: string) => readSimulatedMessages(server.messages, to).map(({ kind }) => kind);
+
+export const wrongFor = (code: string) => (code === "000000" ? "000001" : "000000");
+
 export async function verifyPhone(server: TestServer, browser: Browser, phone: string): Promise<Viewer | null> {
   const sent = await browser.send("POST /account/phone-code", { language: "en" });
   const { challengeId } = codeChallengeSchema.parse(await sent.json());
-  const code = readSimulatedMessages(server.messages, phone).flatMap((message) => ("code" in message ? message.code : []));
-  return browser.viewer("POST /account/phone-code/confirm", { challengeId, code: code.at(-1) });
+  return browser.viewer("POST /account/phone-code/confirm", { challengeId, code: codesTo(server, phone).at(-1) });
 }

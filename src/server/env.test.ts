@@ -8,6 +8,7 @@ const live = {
   DATABASE_URL: "postgres://dse_request.project:made-up@db.example:6543/postgres",
   AUTH_DATABASE_URL: "postgres://dse_auth.project:made-up@db.example:6543/postgres",
   AUTH_SECRET: "made-up-secret-made-up-secret-made-up",
+  SECOND_STEP_SECRET: "made-up-second-step-secret-made-up",
 };
 const localDatabase = "postgres://dse_request:made-up@localhost:5432/dse";
 
@@ -35,6 +36,12 @@ describe("server settings", () => {
     expect(readEnv(source)).toEqual(source);
   });
 
+  it("reads the daily SMS limit as a number, and refuses anything else", () => {
+    expect(readEnv({ ...local, SMS_DAILY_LIMIT: "0" })).toEqual({ ...local, SMS_DAILY_LIMIT: 0 });
+    expect(readEnv({ ...local, SMS_DAILY_LIMIT: "" })).toEqual(local);
+    for (const wrong of ["many", "-1", "1.5"]) expect(messageFor({ ...local, SMS_DAILY_LIMIT: wrong })).toContain("SMS_DAILY_LIMIT must be");
+  });
+
   it("treats a blank optional setting as unset", () => {
     expect(readEnv({ ...local, DATABASE_URL: "", OTEL_EXPORTER_OTLP_ENDPOINT: "", RELEASE_SHA: "" })).toEqual(local);
   });
@@ -44,7 +51,7 @@ describe("server settings", () => {
     ["production", false],
     ["preview", true],
   ])("in %s, starting without a database or a secret is allowed: %s", (APP_ENV, allowed) => {
-    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET"]) {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET"]) {
       const start = () => readEnv({ ...live, APP_ENV, [name]: undefined });
       if (allowed) expect(start).not.toThrow();
       else expect(start).toThrow(`- ${name} is missing`);

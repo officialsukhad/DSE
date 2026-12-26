@@ -3,6 +3,9 @@ import { setTimeout as wait } from "node:timers/promises";
 import { isAPIError } from "better-auth/api";
 import { signInDatabase } from "../database/access";
 import { ApiError } from "../http/api-error";
+import { limitGuesses } from "../limits/attempts";
+import { passwordAttempts } from "../limits/limits";
+import { networkOf } from "../limits/network";
 import { signInLibrary } from "./better-auth";
 import { hashPassword, usesCurrentSettings } from "./passwords";
 import { endSession, sessionCookies, startedSession, type Session } from "./session";
@@ -14,23 +17,10 @@ import { endSession, sessionCookies, startedSession, type Session } from "./sess
 export const shortestRefusal = 400;
 
 export async function signIn(headers: Headers, typedEmail: string, password: string): Promise<Session> {
-  const started = performance.now();
   const email = typedEmail.toLowerCase();
-  let reply: Headers;
-  let userId: string;
-  try {
-    const result = await signInLibrary().api.signInEmail({
-      body: { email, password },
-      headers: new Headers({ "User-Agent": headers.get("User-Agent") ?? "" }),
-      returnHeaders: true,
-    });
-    reply = result.headers;
-    userId = result.response.user.id;
-  } catch (error) {
-    if (!isAPIError(error) || error.status !== "UNAUTHORIZED") throw error;
-    await wait(Math.max(0, shortestRefusal - (performance.now() - started)));
-    throw new ApiError("SIGN_IN_FAILED");
-  }
+  const { reply, userId } = await limitGuesses(passwordAttempts(email, networkOf(headers)), () =>
+    checkPassword(headers, email, password),
+  );
   await upgradeHash(userId, password);
   await signInDatabase()
     .deleteFrom("identity.sessions")
@@ -40,6 +30,22 @@ export async function signIn(headers: Headers, typedEmail: string, password: str
   // The browser is about to forget the session it had, so nobody could end it later.
   await endSession(headers);
   return startedSession(sessionCookies(reply));
+}
+
+async function checkPassword(headers: Headers, email: string, password: string) {
+  const started = performance.now();
+  try {
+    const result = await signInLibrary().api.signInEmail({
+      body: { email, password },
+      headers: new Headers({ "User-Agent": headers.get("User-Agent") ?? "" }),
+      returnHeaders: true,
+    });
+    return { reply: result.headers, userId: result.response.user.id };
+  } catch (error) {
+    if (!isAPIError(error) || error.status !== "UNAUTHORIZED") throw error;
+    await wait(Math.max(0, shortestRefusal - (performance.now() - started)));
+    throw new ApiError("SIGN_IN_FAILED");
+  }
 }
 
 /** Hashes the password again if ours was made with weaker settings. This is the only moment we have it. */

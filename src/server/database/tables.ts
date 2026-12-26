@@ -20,6 +20,10 @@ export interface SignInTables {
     token: string;
     createdAt: AddedAt;
     expiresAt: ColumnType<Date, never, never>;
+    lastUsedAt: Generated<Date>;
+    userAgent: string | null;
+    passwordConfirmedAt: Generated<Date>;
+    secondStepConfirmedAt: Date | null;
     detailsConfirmedAt: Date | null;
     readyAt: Date | null;
   };
@@ -51,9 +55,20 @@ export interface SignInTables {
     expiresAt: Date;
     endedAt: Date | null;
   };
+  "identity.secondSteps": {
+    userId: string;
+    encryptedKey: string | null;
+    confirmedAt: Date | null;
+    /** The driver returns a `bigint` as text. */
+    lastTimeSlot: ColumnType<string, number | undefined, number>;
+    pendingKey: string | null;
+    pendingExpiresAt: Date | null;
+  };
+  "identity.backupCodes": { userId: string; codeHash: string; usedAt: Date | null };
+  "identity.attempts": { key: string; hits: number; windowEndsAt: Date };
 }
 
-export type CodePurpose = "registration" | "email" | "phone";
+export type CodePurpose = "registration" | "email" | "phone" | "secondStep" | "newEmail" | "recovery";
 
 export interface PersonTables {
   "app.profiles": {
@@ -78,5 +93,6 @@ export interface PersonTables {
     given: boolean;
     recordedAt: AddedAt;
   };
+  "app.parentContacts": { personId: string; name: string; phone: string; changedAt: Generated<Date> };
   "app.workspaceAccess": { personId: string; workspace: SignedInWorkspace; grantedAt: AddedAt };
 }

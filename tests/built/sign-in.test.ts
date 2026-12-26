@@ -44,6 +44,7 @@ async function start() {
       DATABASE_URL: database.runtime.href,
       AUTH_DATABASE_URL: database.signIn.href,
       AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
+      SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
       SIMULATED_MESSAGES_DIR: messages,
     },
     stdio: ["ignore", "pipe", "pipe"],

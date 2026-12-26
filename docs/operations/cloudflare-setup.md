@@ -56,6 +56,7 @@ Then **Sukhad** adds these in the Worker, under Settings, Variables and Secrets,
 | `DATABASE_URL` | The hosted database as the `dse_request` role |
 | `AUTH_DATABASE_URL` | The same database as the `dse_auth` role |
 | `AUTH_SECRET` | At least 32 random characters, used nowhere else |
+| `SECOND_STEP_SECRET` | Another 32 or more random characters. Keep a safe copy: without it, every member of staff must set up their authenticator app again. |
 
 Never use the administrator or `dse_migrator` login there. Last, a pull request changes `APP_ENV` to `staging`.
 

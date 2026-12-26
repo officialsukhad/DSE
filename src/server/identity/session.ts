@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { isAPIError } from "better-auth/api";
 import type { SignInStep, Viewer } from "../../contracts/viewer";
 import { asPerson, signInDatabase } from "../database/access";
@@ -7,13 +8,26 @@ import { sessionCookie, signInLibrary } from "./better-auth";
 import { displayName } from "./details";
 import { currentTerms } from "./terms";
 
+const minute = 60 * 1000;
+const hour = 60 * minute;
 /** However often it is used, a session ends this long after it started. */
-const longestSession = 30 * 24 * 60 * 60 * 1000;
+export const longestSession = 30 * 24 * hour;
+/** The limits NIST recommends for accounts with a second step, read on 26 December 2026 at https://pages.nist.gov/800-63-4/sp800-63b.html */
+export const staffSession = { longest: 24 * hour, idle: 1 * hour };
+/** How long a typed password or second step allows sensitive changes. */
+const proofLifetime = 10 * minute;
 
 export interface Session {
   readonly id: string;
   readonly personId: string;
   readonly viewer: Viewer;
+  readonly email: string;
+  /** Holds a staff workspace, so a second step is needed. */
+  readonly isStaff: boolean;
+  /** An authenticator app is set up. */
+  readonly hasSecondStep: boolean;
+  readonly passwordConfirmedAt: Date;
+  readonly secondStepConfirmedAt: Date | null;
   /** Cookies that the reply must set, when the session was started or renewed. */
   readonly cookies: readonly string[];
 }
@@ -33,11 +47,15 @@ export async function findSession(headers: Headers, { renew }: Options): Promise
   const found = await readSession(headers, renew);
   if (!found) return null;
   const { session, user, cookies } = found;
-  if (session.createdAt.getTime() + longestSession <= Date.now()) {
+  const account = await readAccount(user.id, session);
+  if (isOver(session, account.isStaff)) {
     await signInDatabase().deleteFrom("identity.sessions").where("id", "=", session.id).execute();
     return null;
   }
-  const viewer = await buildViewer(user, session);
+  if (Date.now() - session.lastUsedAt.getTime() > minute) {
+    await signInDatabase().updateTable("identity.sessions").set({ lastUsedAt: new Date() }).where("id", "=", session.id).execute();
+  }
+  const viewer = buildViewer(user, session, account);
   if (viewer.nextStep === null && !session.readyAt) {
     // From now on nothing is asked again in this session, even if the terms change.
     await signInDatabase()
@@ -46,7 +64,28 @@ export async function findSession(headers: Headers, { renew }: Options): Promise
       .where("id", "=", session.id)
       .execute();
   }
-  return { id: session.id, personId: user.id, viewer, cookies };
+  return {
+    id: session.id,
+    personId: user.id,
+    viewer,
+    email: user.email,
+    isStaff: account.isStaff,
+    hasSecondStep: account.hasSecondStep,
+    passwordConfirmedAt: session.passwordConfirmedAt,
+    secondStepConfirmedAt: session.secondStepConfirmedAt,
+    cookies,
+  };
+}
+
+/** Staff sessions are shorter, from the sign-in that asks for the second step. */
+function isOver({ createdAt, lastUsedAt, readyAt, secondStepConfirmedAt }: SessionState, isStaff: boolean): boolean {
+  const now = Date.now();
+  if (createdAt.getTime() + longestSession <= now) return true;
+  const isStaffSession = secondStepConfirmedAt !== null || (isStaff && !readyAt);
+  return (
+    isStaffSession &&
+    (createdAt.getTime() + staffSession.longest <= now || lastUsedAt.getTime() + staffSession.idle <= now)
+  );
 }
 
 async function readSession(headers: Headers, renew: boolean) {
@@ -56,7 +95,8 @@ async function readSession(headers: Headers, renew: boolean) {
       query: { disableRefresh: !renew },
       returnHeaders: true,
     });
-    return response && { ...response, cookies: sessionCookies(reply) };
+    // The library does not know that the database always fills these in.
+    return response && { user: response.user, session: response.session as SessionState, cookies: sessionCookies(reply) };
   } catch (error) {
     // It was ended by another request while this one was renewing it.
     if (isAPIError(error) && error.status === "UNAUTHORIZED") return null;
@@ -70,15 +110,17 @@ export function sessionCookies(reply: Headers): string[] {
 }
 
 interface SessionState {
-  readonly detailsConfirmedAt?: Date | null;
-  readonly readyAt?: Date | null;
+  readonly id: string;
+  readonly createdAt: Date;
+  readonly lastUsedAt: Date;
+  readonly passwordConfirmedAt: Date;
+  readonly secondStepConfirmedAt: Date | null;
+  readonly detailsConfirmedAt: Date | null;
+  readonly readyAt: Date | null;
 }
 
-async function buildViewer(
-  { id, emailVerified }: { readonly id: string; readonly emailVerified: boolean },
-  { detailsConfirmedAt, readyAt }: SessionState,
-): Promise<Viewer> {
-  const { profile, phone, access, accepted } = await asPerson(id, async (transaction) => ({
+async function readAccount(id: string, { readyAt }: SessionState) {
+  const account = await asPerson(id, async (transaction) => ({
     profile: await transaction.selectFrom("app.profiles").selectAll().executeTakeFirst(),
     phone: await transaction.selectFrom("app.phones").selectAll().executeTakeFirst(),
     access: await transaction.selectFrom("app.workspaceAccess").select("workspace").orderBy("workspace").execute(),
@@ -90,14 +132,32 @@ async function buildViewer(
           .where("kind", "in", ["terms", "privacy"])
           .execute(),
   }));
+  const isStaff = account.access.some(({ workspace }) => workspace !== "student");
+  const secondStep = isStaff
+    ? await signInDatabase()
+        .selectFrom("identity.secondSteps")
+        .select("confirmedAt")
+        .where("userId", "=", id)
+        .executeTakeFirst()
+    : undefined;
+  return { ...account, isStaff, hasSecondStep: Boolean(secondStep?.confirmedAt) };
+}
+
+function buildViewer(
+  { id, emailVerified }: { readonly id: string; readonly emailVerified: boolean },
+  { detailsConfirmedAt, readyAt, secondStepConfirmedAt }: SessionState,
+  { profile, phone, access, accepted, isStaff, hasSecondStep }: Awaited<ReturnType<typeof readAccount>>,
+): Viewer {
   const hasAccepted = (["terms", "privacy"] as const).every((kind) =>
     accepted.some((consent) => consent.kind === kind && consent.version === currentTerms[kind]),
   );
 
-  // The order of docs/contracts/s02-web-proposal.md. S02.3 adds the staff second step after the email.
+  // The order of docs/contracts/s02-web-proposal.md.
   function findStep(): SignInStep | null {
     if (readyAt) return null;
     if (!emailVerified) return "verifyEmail";
+    if (isStaff && !hasSecondStep) return "setUpSecondStep";
+    if (isStaff && !secondStepConfirmedAt) return "secondStep";
     if (!hasAccepted) return "acceptTerms";
     if (!profile || !detailsConfirmedAt) return "confirmDetails";
     if (!phone?.verifiedNumber || phone.pendingNumber) return "verifyPhone";
@@ -106,12 +166,14 @@ async function buildViewer(
 
   const nextStep = findStep();
   const isReady = nextStep === null;
+  // Someone given staff access while signed in uses it from their next sign-in, which asks for the second step.
+  const open = access.filter(({ workspace }) => workspace === "student" || secondStepConfirmedAt);
   return {
     id,
     displayName: isReady && profile ? displayName(profile, profile.nameOrder) : null,
     profileComplete: Boolean(profile && phone?.verifiedNumber),
     nextStep,
-    workspaces: isReady ? access.map(({ workspace }) => workspace) : [],
+    workspaces: isReady ? open.map(({ workspace }) => workspace) : [],
     // Students need none. S02.5 adds what staff may do.
     permissions: [],
   };
@@ -134,6 +196,17 @@ export async function requireReady(request: Request): Promise<Session> {
   return session;
 }
 
+/**
+ * Before a sensitive change: the password, and for staff the second step, typed in the last 10 minutes.
+ * `replacing` is for setting up a second step, when there may be none to ask for.
+ */
+export function requireProof(session: Session, { replacing = false } = {}): void {
+  const isRecent = (time: Date | null) => time !== null && Date.now() - time.getTime() < proofLifetime;
+  if (!isRecent(session.passwordConfirmedAt)) throw new ApiError("PASSWORD_REQUIRED");
+  const needsSecondStep = session.isStaff && (session.hasSecondStep || !replacing);
+  if (needsSecondStep && !isRecent(session.secondStepConfirmedAt)) throw new ApiError("SECOND_STEP_REQUIRED");
+}
+
 export async function requireSession(request: Request): Promise<Session> {
   const session = await findSession(request.headers, { renew: true });
   if (!session) throw new ApiError("UNAUTHENTICATED");
@@ -151,6 +224,21 @@ export async function refreshed(request: Request, { cookies }: Session): Promise
   // Another request signed the person out in between.
   if (!session) throw new ApiError("UNAUTHENTICATED");
   return { ...session, cookies };
+}
+
+/**
+ * The columns that give a session a new token. An old copy of the cookie then stops working.
+ * Save them with the change itself, then reply with `withNewToken`.
+ */
+export const newToken = () => ({ token: randomBytes(32).toString("base64url") });
+
+/** The session after its token changed, with the cookie that carries the new one. */
+export async function withNewToken(token: string): Promise<Session> {
+  const { headers } = await signInLibrary().api.sendCookie({ body: { token }, headers: new Headers(), returnHeaders: true });
+  const cookies = sessionCookies(headers);
+  // Another request signed the person out in between.
+  if (cookies.length === 0) throw new ApiError("UNAUTHENTICATED");
+  return startedSession(cookies);
 }
 
 /** The session behind cookies that a reply is about to set. */
