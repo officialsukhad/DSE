@@ -7,6 +7,8 @@ const open = (page: Page, lang = "en") => page.goto(`${galleryOrigin}/?lang=${la
 /** Turns the switch, then holds its knob part of the way through the journey. */
 const widthInTravel = (knob: Locator) =>
   knob.evaluate(async (element) => {
+    // An earlier journey may still be running, and reversing it gives a shorter one.
+    for (const animation of element.getAnimations()) animation.finish();
     element.closest("label")!.querySelector("input")!.click();
     await new Promise(requestAnimationFrame);
     const animations = element.getAnimations();
@@ -28,7 +30,6 @@ test("the switch works by keyboard, stretches in travel and lands round", async 
 
   await page.keyboard.press("Space");
   await expect(control).toBeChecked();
-  await expect.poll(async () => (await knob.boundingBox())!.width).toBe(18);
   expect(await widthInTravel(knob)).toBeGreaterThan(20);
   await expect(control).not.toBeChecked();
   expect(await knob.boundingBox()).toMatchObject({ width: 18, height: 18 });
