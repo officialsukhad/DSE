@@ -69,6 +69,7 @@ These are agreed when Eshan approves the pull request that adds them. No schema 
 | 6 | The order of the staff list was not given. | Newest first, with open invitations and staff together. |
 | 7 | The language of the invitation email was not given. | Both languages in one email, because we do not know the person's language yet. |
 | 8 | "Nothing is left" of an ended invitation did not mention records. | It gives no access, but its email stays as a record until the client sets how long to keep it (decision 15). No page shows it. |
+| 9 | Someone given staff access while signed in had no second step in that session, so they could not change their password or email. | Giving staff access to someone who has none signs them out everywhere. Adding a workspace for someone who is already staff does not. |
 
 ## Defaults
 
@@ -298,7 +299,7 @@ Safeguards against someone pretending to be a parent:
 Nobody becomes staff by registering. A Super admin gives access from the Super admin dashboard, on the Staff page, `/admin/staff`.
 
 - **Invite:** the Super admin enters an email and picks one or more staff workspaces. The person joins as described in "Invited and imported people". An invitation is used when they set their first password. An unused one ends after 7 days and can be withdrawn. Inviting the same email again replaces it. The email is in both languages.
-- **Give access:** the same form works for someone who already has an account with a verified email. Nothing is given at first. The page shows their name and asks the Super admin to confirm. They are then told by email, and use the access from their next sign-in, when the second step also starts. For someone who is already staff, it adds the chosen workspaces and never removes any.
+- **Give access:** the same form works for someone who already has an account with a verified email. Nothing is given at first. The page shows their name and asks the Super admin to confirm. They are then told by email and signed out everywhere, and use the access from their next sign-in, when the second step also starts. For someone who is already staff, it adds the chosen workspaces and never removes any.
 - **An unverified email never gets access.** If someone has only started registering with it, that registration and its password are discarded, and the person is invited as new. Otherwise anyone could register a future colleague's email and wait for the access.
 - **After an invitation ends or is withdrawn**, it gives no access. Recovery treats the email as unknown, and never gives the staff workspaces. The person can still register as a Student.
 - **If the person registers while an invitation is open**, they become a Student and the invitation ends. It also ends if an existing account changes its email to that address. The Super admin can then give access as above.
