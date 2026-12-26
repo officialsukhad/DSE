@@ -73,7 +73,7 @@ These are agreed when Eshan approves the pull request that adds them. No schema 
 
 ## Without SMS
 
-Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operations/decisions.md): email only. Agreed when Sukhad approves the pull request that adds it. **Where the rest of this document says otherwise, this section wins.** The code still sends simulated SMS codes until both sides below are built.
+Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operations/decisions.md): email only. Agreed when Sukhad approves the pull request that adds it. **Where the rest of this document says otherwise, this section wins.** Step 1 of the order of work is built in S02.8. The pages still have the phone step until step 2.
 
 | # | Now | Change |
 | --- | --- | --- |
