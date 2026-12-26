@@ -24,6 +24,10 @@ export function checkContact({ name, phone }: { readonly name: string; readonly 
 
 const canExist = (phone: string) => parsePhoneNumberFromString(phone)?.isPossible() === true;
 
+/** The person's phone. Nobody checks that it is theirs. The latest one they typed is in `pendingNumber`. */
+export const savedPhone = (phone: { readonly pendingNumber: string | null; readonly verifiedNumber: string | null }) =>
+  phone.pendingNumber ?? phone.verifiedNumber;
+
 /** Refuses a name that shows as nothing, and one that turns the text around it backwards. */
 function isReadableName(name: string): boolean {
   const visible = name.replace(/\p{Default_Ignorable_Code_Point}/gu, "");

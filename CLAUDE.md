@@ -60,7 +60,8 @@ pnpm run test:e2e
 - Record a sensitive change with `recordChange`, in the same transaction. Staff access changes only through the functions in the database.
 - `staff:first-admin <email>` makes the first Super admin. `staff:reset-second-step <email> <reason>` helps staff who lost their app and backup codes.
 - Before a sensitive change, also call `requireProof`. Tell the owner with `tellOwner`.
-- Limit guesses with `limitGuesses` and messages with `limitUses`. Every limit is in `src/server/limits/limits.ts`.
+- Limit guesses with `limitGuesses` and messages with `limitUses`. Those limits are in `src/server/limits/limits.ts`.
+- Send every email inside `countEmail` from `src/server/limits/emails.ts`, which keeps the whole site below the provider's daily limit.
 - Never use `X-Forwarded-For`, or store or log a visitor's address. Limits use `networkOf`.
 - Read a body with `readBody` and its schema. `apiRoute` refuses writes from other sites.
 - Locally, emails and SMS are written to `SIMULATED_MESSAGES_DIR`. Tests read codes with `tests/support/simulated-messages.ts`.

@@ -19,7 +19,6 @@ import {
   passTenMinutes,
   shownName,
   signInAsNewStaff,
-  verifyPhone,
 } from "./support/real-server";
 
 // The whole of staff access, in the browsers of a Super admin and of the person it is about.
@@ -74,7 +73,6 @@ test("a Super admin invites a person, who joins, then changes and removes their 
   await giveDetails(other, person);
   await choose(other, m.nameOrder, m.firstNameFirst);
   await button(other, m.continue).click();
-  await verifyPhone(other, person.phone);
   await expect(other).toHaveURL(/\/en\/tutor$/);
   await other.goto("/en/student");
   await expect(heading(other)).toHaveText(en.error.forbidden.title);

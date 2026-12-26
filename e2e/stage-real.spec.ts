@@ -10,7 +10,6 @@ import {
   forgetAttempts,
   hasRealServer,
   inNewBrowser,
-  international,
   messages,
   newEmail,
   newPhone,
@@ -46,9 +45,6 @@ test("in Chinese, a student registers, becomes staff, uses the new access and lo
   await page.getByText(z.acceptTerms).click();
   await button(page, z.registerAction).click();
   await field(page, z.code).fill(await waitForCode(messages, person.email));
-  await button(page, z.confirmCode).click();
-  await button(page, z.sendCode).click();
-  await field(page, z.code).fill(await waitForCode(messages, international(person.phone)));
   await button(page, z.confirmCode).click();
   await expect(page).toHaveURL(/\/zh-HK\/student$/);
   await expect(heading(page)).toHaveText(zhHK.workspace.student);

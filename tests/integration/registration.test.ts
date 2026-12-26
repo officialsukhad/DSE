@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { codeChallengeSchema } from "../../src/contracts/identity";
 import { readSimulatedMessages, waitForCode } from "../support/simulated-messages";
-import { Browser, errorOf, logLines, password, registerFully, registration, startServer, restartWith, verifyPhone, wrongFor, type TestServer } from "./browser";
+import { Browser, errorOf, logLines, password, registerFully, registration, startServer, restartWith, wrongFor, type TestServer } from "./browser";
 
 let server: TestServer;
 let browser: Browser;
@@ -34,16 +34,11 @@ describe("registering", () => {
 
     const code = await waitForCode(server.messages, email);
     const reply = await confirm(challenge.challengeId, code);
+    // One code is all it takes. Nobody sends an SMS.
     expect(await reply.json()).toMatchObject({
-      viewer: { nextStep: "verifyPhone", profileComplete: false, displayName: null, workspaces: [], permissions: [] },
+      viewer: { nextStep: null, profileComplete: true, displayName: "Tai Man Chan", workspaces: ["student"], permissions: [] },
     });
-    expect(await verifyPhone(server, browser, "+85200000000")).toMatchObject({
-      nextStep: null,
-      profileComplete: true,
-      displayName: "Tai Man Chan",
-      workspaces: ["student"],
-      permissions: [],
-    });
+    expect(readSimulatedMessages(server.messages, "+85200000000")).toEqual([]);
     expect(await server.sql("select kind, version, given from app.consents join identity.users u on u.id = person_id where email = $1 order by kind", [email])).toEqual([
       { kind: "marketing", version: null, given: true },
       { kind: "privacy", version: "draft-2026-12-26", given: true },
@@ -242,6 +237,6 @@ describe("a server that cannot send messages", () => {
     } finally {
       restartWith({ SIMULATED_MESSAGES_DIR: server.messages });
     }
-    expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: true, recovery: true, phoneCodes: true });
+    expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: true, recovery: true, phoneCodes: false });
   });
 });

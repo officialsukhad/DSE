@@ -23,6 +23,7 @@ const schema = z
     SECOND_STEP_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SIMULATED_MESSAGES_DIR: optional(z.string()),
     SMS_DAILY_LIMIT: optional(z.coerce.number({ error: "must be a number" }).int({ error: "must be a whole number" }).min(0, { error: "must be 0 or more" })),
+    EMAIL_DAILY_LIMIT: optional(z.coerce.number({ error: "must be a number" }).int({ error: "must be a whole number" }).min(0, { error: "must be 0 or more" })),
     OTEL_EXPORTER_OTLP_ENDPOINT: optional(
       z.string().refine(isTraceAddress, { error: "must be an https address, or http on this computer" }),
     ),

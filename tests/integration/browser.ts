@@ -190,7 +190,6 @@ export async function registerFully(server: TestServer, email: string, changes?:
   const details = registration(email, changes);
   const { challengeId } = codeChallengeSchema.parse(await (await browser.send("POST /auth/register", details)).json());
   await browser.viewer("POST /auth/register/confirm", { challengeId, code: await waitForCode(server.messages, email) });
-  await verifyPhone(server, browser, details.phone);
   return browser;
 }
 
@@ -211,9 +210,3 @@ export const codesTo = (server: TestServer, to: string): string[] =>
 export const kindsTo = (server: TestServer, to: string) => readSimulatedMessages(server.messages, to).map(({ kind }) => kind);
 
 export const wrongFor = (code: string) => (code === "000000" ? "000001" : "000000");
-
-export async function verifyPhone(server: TestServer, browser: Browser, phone: string): Promise<Viewer | null> {
-  const sent = await browser.send("POST /account/phone-code", { language: "en" });
-  const { challengeId } = codeChallengeSchema.parse(await sent.json());
-  return browser.viewer("POST /account/phone-code/confirm", { challengeId, code: codesTo(server, phone).at(-1) });
-}

@@ -2,7 +2,7 @@ import { hash } from "@node-rs/argon2";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { codeChallengeSchema } from "../../src/contracts/identity";
 import { readSimulatedMessages } from "../support/simulated-messages";
-import { allAddresses, Browser, errorOf, origin, password, registerFully, startServer, restartWith, verifyPhone, type Address, type TestServer } from "./browser";
+import { allAddresses, Browser, errorOf, origin, password, registerFully, startServer, restartWith, type Address, type TestServer } from "./browser";
 
 let server: TestServer;
 let browser: Browser;
@@ -180,6 +180,7 @@ describe("the steps", () => {
   it("run in order, and refuse direct requests for a later one", async () => {
     await server.sql("update identity.users set email_verified = false");
     await server.sql("update app.consents set version = 'older' where version is not null");
+    // They were waiting for a phone code when those ended.
     await server.sql("update app.phones set verified_number = null, verified_at = null, pending_number = $1", [phone]);
     const refused = async (...addresses: Address[]) => {
       for (const address of addresses) {
@@ -203,8 +204,7 @@ describe("the steps", () => {
     expect(await browser.viewer("POST /account/terms", bodyFor("POST /account/terms"))).toMatchObject({ nextStep: "confirmDetails" });
 
     await refused("POST /account/phone-code");
-    expect(await (await browser.send("PUT /account/details", details)).json()).toMatchObject({ phoneCodeRequired: true, viewer: { nextStep: "verifyPhone" } });
-    expect(await verifyPhone(server, browser, phone)).toMatchObject({ nextStep: null, workspaces: ["student"] });
+    expect(await (await browser.send("PUT /account/details", details)).json()).toMatchObject({ phoneCodeRequired: false, viewer: { nextStep: null, workspaces: ["student"] } });
     expect((await errorOf(await browser.send("POST /account/phone-code", { language: "en" }))).code).toBe("CONFLICT");
   });
 
@@ -225,13 +225,12 @@ describe("the steps", () => {
   });
 
   it("a code sent twice with one key sends one message, and a second key must wait", async () => {
-    await server.sql("update app.phones set verified_number = null, verified_at = null, pending_number = $1", [phone]);
+    await server.sql("update identity.users set email_verified = false");
     await signIn();
-    await browser.send("PUT /account/details", details);
-    const count = () => readSimulatedMessages(server.messages, phone).length;
+    const count = () => readSimulatedMessages(server.messages, email).length;
     const before = count();
     const key = crypto.randomUUID();
-    const send = (sendKey?: string) => browser.send("POST /account/phone-code", { language: "en" }, { key: sendKey });
+    const send = (sendKey?: string) => browser.send("POST /auth/email-code", { language: "en" }, { key: sendKey });
     const replies = await Promise.all([send(key), send(key), send(key)]);
     expect(new Set(await Promise.all(replies.map(async (reply) => (await reply.json()).challengeId))).size).toBe(1);
     expect(count()).toBe(before + 1);
@@ -257,29 +256,21 @@ describe("a name or phone that differs", () => {
     await expect.poll(messages).toBe(before + 1);
   });
 
-  it("keeps the old phone until the new one's code is entered, and tells the owner", async () => {
-    const phones = () => server.sql("select verified_number, pending_number from app.phones join identity.users u on u.id = person_id where email = $1", [email]);
-    const phoneCode = await send({ phone: "+85200000001", confirmChanges: true });
-    expect(phoneCode).toMatchObject({ phoneCodeRequired: true, viewer: { nextStep: "verifyPhone" } });
-    expect(await phones()).toEqual([{ verified_number: phone, pending_number: "+85200000001" }]);
+  it("saves a new phone once confirmed, records it, and tells the owner", async () => {
     const before = messages();
-    expect(await verifyPhone(server, browser, "+85200000001")).toMatchObject({ nextStep: null });
-    expect(await phones()).toEqual([{ verified_number: "+85200000001", pending_number: null }]);
+    const recorded = () => server.sql("select id from app.audit_events where action = 'account.phoneChanged'");
+    const records = (await recorded()).length;
+    expect(await send({ phone: "+85200000001", confirmChanges: true })).toMatchObject({
+      phoneCodeRequired: false,
+      viewer: { nextStep: null, workspaces: ["student"] },
+    });
+    expect(await (await browser.send("GET /account")).json()).toMatchObject({ phone: "+85200000001" });
+    expect(await recorded()).toHaveLength(records + 1);
     await expect.poll(messages).toBe(before + 1);
-  });
-
-  it("can be corrected at the phone step, and a code for the wrong number then fails", async () => {
-    await send({ phone: "+85200000001", confirmChanges: true });
-    const { challengeId } = await (await browser.send("POST /account/phone-code", { language: "en" })).json();
-    const message = readSimulatedMessages(server.messages, "+85200000001").at(-1)!;
-    const code = "code" in message ? message.code : "";
-    await send({ phone: "+85200000002", confirmChanges: true });
-    // The wait counts every number, so correcting it is no way to send more messages.
-    expect((await browser.send("POST /account/phone-code", { language: "en" })).status).toBe(429);
-    // Going back to the first number does not bring its code back.
-    await send({ phone: "+85200000001", confirmChanges: true });
-    expect((await browser.send("POST /account/phone-code/confirm", { challengeId, code })).status).toBe(422);
-    expect(await send({})).toMatchObject({ outcome: "saved", phoneCodeRequired: false, viewer: { nextStep: null } });
+    // The next sign-in compares with the new number, and no longer accepts the old one.
+    await signIn();
+    expect(await send({})).toEqual({ outcome: "needsConfirmation", differentFields: ["phone"] });
+    expect(await send({ phone: "+85200000001" })).toMatchObject({ outcome: "saved", viewer: { nextStep: null } });
   });
 
   it("can be sent again after sign-in without changing anything", async () => {

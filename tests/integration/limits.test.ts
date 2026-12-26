@@ -4,6 +4,7 @@ import {
   codesTo,
   errorOf,
   kindsTo,
+  logLines,
   password,
   registerFully,
   registration,
@@ -31,7 +32,7 @@ const signIn = (email: string, typed: string, address = "192.0.2.1") =>
   new Browser(from(address)).send("POST /auth/sign-in", { email, password: typed });
 const hits = async () => (await server.sql<{ hits: number }>("select hits from identity.attempts order by hits")).map((row) => row.hits);
 /** Gives a count as if this many had been used, without making the requests. */
-async function pretend(counts: "passwordAttempts" | "emailsSent" | "smsSent" | "repeatedRegistrations", which: number, used: number, ...who: string[]) {
+async function pretend(counts: "passwordAttempts" | "emailsSent" | "repeatedRegistrations", which: number, used: number, ...who: string[]) {
   const limits = (await import("../../src/server/limits/limits")) as unknown as Record<string, (...who: string[]) => { key: string }[]>;
   const { key } = limits[counts]!(...who)[which]!;
   await server.sql(
@@ -169,25 +170,83 @@ describe("sending codes", () => {
     expect(await hits()).toEqual([1, 1, 1]);
   });
 
-  it("stops every SMS at the daily total, and starts again the next day", async () => {
-    const email = "sms@example.invalid";
-    await registerFully(server, email, { phone: "+85200000009" });
-    await server.sql("delete from identity.codes");
-    await server.sql("update app.phones set pending_number = '+85200000008' where verified_number = '+85200000009'");
-    const browser = await signInAgain(email);
-    await browser.send("PUT /account/details", { firstName: "Tai Man", lastName: "Chan", phone: "+85200000008", confirmChanges: true });
-    restartWith({ SMS_DAILY_LIMIT: "3" });
-    try {
-      await pretend("smsSent", 3, 3, "", "", "");
-      const reply = await browser.send("POST /account/phone-code", { language: "en" });
-      expect((await errorOf(reply)).code).toBe("RATE_LIMITED");
-      expect(codesTo(server, "+85200000008")).toEqual([]);
-      await server.sql("update identity.attempts set window_ends_at = now()");
-      expect((await browser.send("POST /account/phone-code", { language: "en" })).status).toBe(202);
-      expect(codesTo(server, "+85200000008")).toHaveLength(1);
-    } finally {
-      restartWith({ SMS_DAILY_LIMIT: "" });
+});
+
+describe("the total of emails in a day", () => {
+  const emails = () => server.sql<{ sent_at: Date }>("select sent_at from identity.sent_emails order by sent_at");
+  /** As if this many had been sent, this long ago. */
+  const sent = (many: number, ago = "1 hour") =>
+    server.sql("insert into identity.sent_emails (sent_at) select now() - $2::interval from generate_series(1, $1)", [many, ago]);
+  const register = (email: string) => new Browser().send("POST /auth/register", registration(email));
+  const recover = (email: string) => new Browser().send("POST /auth/recovery", { email, language: "en" });
+  const isRegistrationOpen = async () =>
+    (await (await new Browser().send("GET /auth/availability")).json()) as { registration: boolean; recovery: boolean };
+
+  beforeEach(async () => {
+    await server.sql("delete from identity.sent_emails");
+    restartWith({ EMAIL_DAILY_LIMIT: "8" });
+  });
+  afterAll(() => restartWith({ EMAIL_DAILY_LIMIT: "" }));
+
+  it("stops registrations at three quarters, and says so before anyone fills in the form", async () => {
+    await sent(5);
+    expect(await isRegistrationOpen()).toMatchObject({ registration: true });
+    expect((await register("last@example.invalid")).status).toBe(202);
+    expect(await isRegistrationOpen()).toMatchObject({ registration: false, recovery: true });
+    const { code, retryAfterSeconds } = await errorOf(await register("late@example.invalid"));
+    expect(code).toBe("RATE_LIMITED");
+    expect(retryAfterSeconds).toBeGreaterThan(22 * 3600);
+    expect(retryAfterSeconds).toBeLessThanOrEqual(23 * 3600);
+    expect(codesTo(server, "late@example.invalid")).toEqual([]);
+    // Someone with an account can still get in.
+    expect((await recover(known)).status).toBe(202);
+  });
+
+  it("counts any 24 hours, not a calendar day", async () => {
+    await sent(8, "23 hours 59 minutes");
+    expect((await recover(known)).status).toBe(429);
+    await server.sql("update identity.sent_emails set sent_at = sent_at - interval '1 minute'");
+    expect((await recover(known)).status).toBe(202);
+    // The old ones are gone, so the table stays small.
+    expect(await emails()).toHaveLength(1);
+  });
+
+  it("answers and counts the same for an email with an account and one without", async () => {
+    for (const email of [known, "nobody@example.invalid"]) {
+      await server.sql("delete from identity.sent_emails");
+      expect((await recover(email)).status).toBe(202);
+      expect(await emails()).toHaveLength(1);
+      await sent(7);
+      expect((await errorOf(await recover(email))).code).toBe("RATE_LIMITED");
     }
+  });
+
+  it("gives the last one to only one of many requests at once", async () => {
+    await sent(7);
+    const replies = await Promise.all(Array.from({ length: 6 }, (_, i) => recover(`person-${i}@example.invalid`)));
+    expect(replies.map(({ status }) => status).sort()).toEqual([202, 429, 429, 429, 429, 429]);
+    expect(await emails()).toHaveLength(8);
+  });
+
+  it("counts a repeated request once, and gives back what was refused", async () => {
+    const browser = new Browser();
+    const key = crypto.randomUUID();
+    const send = () => browser.send("POST /auth/recovery", { email: known, language: "en" }, { key });
+    await Promise.all([send(), send(), send()]);
+    // A second code within a minute is refused.
+    expect((await recover(known)).status).toBe(429);
+    expect(await emails()).toHaveLength(1);
+  });
+
+  it("still saves a change when no email about it can be sent, and logs that", async () => {
+    const browser = await signInAgain(known);
+    await sent(8);
+    const notices = kindsTo(server, known).length;
+    const details = { firstName: "Tai Man", lastName: "Chan", phone: "+85200000077", confirmChanges: true };
+    expect((await browser.send("PUT /account/details", details)).status).toBe(200);
+    expect(await (await browser.send("GET /account")).json()).toMatchObject({ phone: "+85200000077" });
+    await expect.poll(() => logLines.filter((line) => line.includes("identity.messageFailed"))).toHaveLength(1);
+    expect(kindsTo(server, known)).toHaveLength(notices);
   });
 });
 

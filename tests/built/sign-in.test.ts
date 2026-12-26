@@ -93,10 +93,7 @@ describe("the built site", () => {
     expect(confirmed.headers.get("Cache-Control")).toBe("private, no-store");
     const cookie = cookieFrom(confirmed);
 
-    const sent = await (await send("POST", "/api/v1/account/phone-code", { language: "zh-HK" }, cookie)).json();
-    const code = await waitForCode(messages, phone);
-    const ready = await send("POST", "/api/v1/account/phone-code/confirm", { challengeId: sent.challengeId, code }, cookie);
-    expect(await ready.json()).toMatchObject({ viewer: { displayName: "Unmistakable", nextStep: null } });
+    expect(await confirmed.json()).toMatchObject({ viewer: { displayName: "Unmistakable", nextStep: null } });
 
     await stop();
     await start();

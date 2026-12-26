@@ -56,6 +56,8 @@ To register or sign in locally, open the newest file in `.simulated-messages` to
 pnpm run staff:first-admin someone@example.com
 ```
 
+**If registration closes on your own computer**, the site has counted 210 emails in 24 hours. Set `EMAIL_DAILY_LIMIT` in `.env.local` to a higher number. Nothing is really sent there.
+
 Run `db:migrate` again whenever `staging` brings a new migration. http://localhost:3000/api/v1/health says `ok` when the app can reach the database.
 
 ## Check a change

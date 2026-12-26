@@ -16,6 +16,7 @@ import { asPerson } from "../database/access";
 import { ApiError } from "../http/api-error";
 import { requestId } from "../http/request-id";
 import { limitUses } from "../limits/attempts";
+import { countEmail } from "../limits/emails";
 import { emailsTo, staffInvitations } from "../limits/limits";
 import { log } from "../log";
 import { canSendMessages, sendMessage } from "../messages/messages";
@@ -129,7 +130,12 @@ export async function inviteStaff(
     return saved!;
   };
   const invited = await limitUses(staffInvitations(personId), () =>
-    limitUses(emailsTo(email), save, ({ notified }) => notified !== null),
+    limitUses(
+      emailsTo(email),
+      // The email about access that is given at once is counted when it is sent.
+      () => countEmail("other", save, ({ outcome, notified }) => outcome === "invited" && notified !== null),
+      ({ notified }) => notified !== null,
+    ),
   );
   switch (invited.outcome) {
     case "own":

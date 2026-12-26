@@ -23,7 +23,6 @@ import {
   shownName,
   signInTo,
   signOut,
-  verifyPhone,
 } from "./support/real-server";
 
 // These run against the real server and database. CI runs them in its database job.
@@ -153,9 +152,6 @@ test("a new phone, a new email and the news choice are saved", async ({ page }) 
   await button(page, a.changePerson).click();
   await field(page, m.phone).fill(phone);
   await button(page, en.action.save).click();
-  await expect(page.getByText(a.phoneCode)).toBeVisible();
-  await passAMinute(international(person.phone));
-  await verifyPhone(page, phone);
   await expect(section(page, a.person)).toContainText(international(phone));
 
   const email = newEmail();
@@ -248,7 +244,6 @@ test("an invited member of staff sets a password and an authenticator app, and u
   await giveDetails(page, person);
   await choose(page, m.nameOrder, m.firstNameFirst);
   await button(page, m.continue).click();
-  await verifyPhone(page, person.phone);
   await expect(button(page, shownName)).toBeVisible();
 
   // A backup code works once.

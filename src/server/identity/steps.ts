@@ -6,12 +6,13 @@ import type { Locale } from "../../i18n/locales";
 import { asPerson, signInDatabase } from "../database/access";
 import { ApiError } from "../http/api-error";
 import { limitUses } from "../limits/attempts";
+import { countEmail } from "../limits/emails";
 import { differentDetails, emailsSent, smsSent } from "../limits/limits";
 import { networkOf } from "../limits/network";
 import { sendMessage } from "../messages/messages";
 import { recordChange } from "./audit";
 import { createCode, findRepeat, fingerprint, requestKey, toChallenge, consumeCode } from "./codes";
-import { checkDetails, partlyHidden } from "./details";
+import { checkDetails, partlyHidden, savedPhone } from "./details";
 import { tellOwner } from "./owner";
 import { refreshed, requireProof, requireSession, requireStep, type Session } from "./session";
 import { currentTerms } from "./terms";
@@ -23,12 +24,6 @@ async function emailPurpose(request: Request, { viewer, isStaff }: Session): Pro
   return "email";
 }
 
-/** For the phone step, and for a new phone saved after sign-in. Without a new number, sending refuses. */
-async function requirePhoneStep(request: Request): Promise<Session> {
-  const session = await requireSession(request);
-  return session.viewer.nextStep === null ? session : requireStep(request, "verifyPhone");
-}
-
 /** Sends a code to the person's email, or to the phone that still needs one. */
 export async function sendCode(
   request: Request,
@@ -36,7 +31,7 @@ export async function sendCode(
   language: Locale,
   idempotencyKey: string,
 ): Promise<{ challenge: CodeChallenge; session: Session }> {
-  const session = channel === "email" ? await requireSession(request) : await requirePhoneStep(request);
+  const session = channel === "email" ? await requireSession(request) : await requireStep(request, "verifyPhone");
   const purpose = channel === "email" ? await emailPurpose(request, session) : "phone";
   const { personId, email } = session;
   const codeRequest = { key: requestKey(purpose, personId, idempotencyKey), fingerprint: fingerprint(language) };
@@ -75,7 +70,11 @@ export async function sendCode(
     }
     return made;
   };
-  const { repeat, code } = await limitUses(counts, send, ({ repeat }) => !repeat);
+  const { repeat, code } = await limitUses(
+    counts,
+    () => (channel === "email" ? countEmail("other", send, ({ repeat }) => !repeat) : send()),
+    ({ repeat }) => !repeat,
+  );
   return repeat ? reply(repeat, repeat.destination) : reply(code, destination);
 }
 
@@ -110,7 +109,7 @@ export async function confirmEmail(request: Request, challengeId: string, typed:
 }
 
 export async function confirmPhone(request: Request, challengeId: string, typed: string): Promise<Session> {
-  const session = await requirePhoneStep(request);
+  const session = await requireStep(request, "verifyPhone");
   const { personId } = session;
   const before = await signInDatabase()
     .transaction()
@@ -187,10 +186,7 @@ type DifferentField = Extract<DetailsResponse, { outcome: "needsConfirmation" }>
 export async function saveDetails(request: Request, details: Details): Promise<{ body: DetailsResponse; session: Session }> {
   const session = await requireSession(request);
   const { nextStep } = session.viewer;
-  // At the phone step the person may still correct what they typed.
-  if (nextStep !== "confirmDetails" && nextStep !== "verifyPhone" && nextStep !== null) {
-    await requireStep(request, "confirmDetails", "verifyPhone");
-  }
+  if (nextStep !== null) await requireStep(request, "confirmDetails");
   const fields = checkDetails(details);
   if (fields.length > 0) throw new ApiError("VALIDATION_FAILED", { fields });
 
@@ -207,7 +203,7 @@ export async function saveDetails(request: Request, details: Details): Promise<{
       const different: DifferentField[] = [];
       if (profile && profile.firstName !== firstName) different.push("firstName");
       if (profile && profile.lastName !== lastName) different.push("lastName");
-      if (phone && ![phone.verifiedNumber, phone.pendingNumber].includes(details.phone)) different.push("phone");
+      if (phone && savedPhone(phone) !== details.phone) different.push("phone");
       const changesOrder = profile !== undefined && profile.nameOrder !== nameOrder;
       // At sign-in, the password was typed a moment ago.
       if (nextStep === null && (different.length > 0 || changesOrder)) requireProof(session);
@@ -216,25 +212,22 @@ export async function saveDetails(request: Request, details: Details): Promise<{
       const updatedAt = new Date();
       if (!profile) await transaction.insertInto("app.profiles").values({ personId, firstName, lastName, nameOrder }).execute();
       else if (different.length > 0 || changesOrder) {
-        // A new phone is recorded once its code is entered.
         const changesName = changesOrder || different.some((field) => field !== "phone");
         await transaction.updateTable("app.profiles").set({ firstName, lastName, nameOrder, updatedAt }).execute();
         if (changesName) await recordChange(transaction, personId, "account.nameChanged");
       }
-      // Typing the verified number again drops a new one that was never confirmed.
-      const pendingNumber = details.phone === phone?.verifiedNumber ? null : details.phone;
-      if (!phone) await transaction.insertInto("app.phones").values({ personId, pendingNumber }).execute();
-      else if (phone.pendingNumber !== pendingNumber) {
-        await transaction.updateTable("app.phones").set({ pendingNumber, updatedAt }).execute();
+      if (!phone) await transaction.insertInto("app.phones").values({ personId, pendingNumber: details.phone }).execute();
+      else if (different.includes("phone")) {
+        await transaction.updateTable("app.phones").set({ pendingNumber: details.phone, updatedAt }).execute();
+        await recordChange(transaction, personId, "account.phoneChanged");
       }
-      return { different, saved: { pendingNumber } };
+      return { different, isSaved: true };
     });
   // The reply says what differs, so someone with a stolen password could guess the saved phone.
-  const { different, saved } = await limitUses(differentDetails(personId), save, ({ different }) => different.length > 0);
-  if (!saved) return { body: { outcome: "needsConfirmation", differentFields: different }, session };
+  const { different, isSaved } = await limitUses(differentDetails(personId), save, ({ different }) => different.length > 0);
+  if (!isSaved) return { body: { outcome: "needsConfirmation", differentFields: different }, session };
 
-  if (different.some((field) => field !== "phone")) tellOwner(personId, "detailsChanged");
-  await endOtherPhoneCodes(personId, saved.pendingNumber);
+  if (different.length > 0) tellOwner(personId, "detailsChanged");
   if (nextStep !== null) {
     await signInDatabase()
       .updateTable("identity.sessions")
@@ -244,19 +237,7 @@ export async function saveDetails(request: Request, details: Details): Promise<{
   }
   const next = await refreshed(request, session);
   return {
-    body: { outcome: "saved", viewer: next.viewer, phoneCodeRequired: saved.pendingNumber !== null },
+    body: { outcome: "saved", viewer: next.viewer, phoneCodeRequired: false },
     session: next,
   };
-}
-
-/** Ends codes sent to any number but this one. The wait before the next code still counts them. */
-async function endOtherPhoneCodes(personId: string, number: string | null): Promise<void> {
-  await signInDatabase()
-    .updateTable("identity.codes")
-    .set({ endedAt: new Date() })
-    .where("userId", "=", personId)
-    .where("purpose", "=", "phone")
-    .where("endedAt", "is", null)
-    .$if(number !== null, (query) => query.where("destination", "!=", number!))
-    .execute();
 }
