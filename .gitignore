@@ -1,0 +1,22 @@
+# Dependencies and builds
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Settings and secrets. Only the blank example is tracked.
+.env*
+!.env.example
+*.pem
+
+# Local tools
+.claude/settings.local.json
+.vercel/
+.DS_Store
+*.log

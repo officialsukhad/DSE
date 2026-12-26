@@ -1,11 +1,13 @@
 # Ownership
 
-Status: proposed. Both developers confirm it by approving this pull request.
+Status: confirmed by Sukhad Sahay on 26 December 2026. Proposed by Eshan Jain.
+
+The tables below call Sukhad "Partner".
 
 | Area | Owner | Backup and reviewer |
 | --- | --- | --- |
-| Web and product | Eshan Jain | Partner |
-| Platform and data | Partner (assumed to be Sukhad Sahay, to be confirmed) | Eshan Jain |
+| Web and product | Eshan Jain | Sukhad Sahay |
+| Platform and data | Sukhad Sahay | Eshan Jain |
 
 Eshan leads web and product, and the partner leads platform and data, as DSC-01 proposes. Each is the other's reviewer and backup, and nobody merges their own work unreviewed.
 

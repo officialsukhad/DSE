@@ -120,7 +120,7 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | None | Unstarted |
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | None | Unstarted |
 | E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
-| E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | None | Unstarted |
+| E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | In progress |
 | E16 | Role-based access | No server | S02 | Partner | S01 | Ten-role allow and deny matrix | None | Unstarted |
 | E17 | SQL injection prevention | No server | S01 | Partner | S00 | Bound queries; hostile input tests | None | Unstarted |
 | E18 | Rate limits | No server | S02 | Partner | S01; Upstash | Shared counters across instances | None | Unstarted |

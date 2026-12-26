@@ -1,6 +1,6 @@
 # 0010 Release and rollback
 
-Status: Proposed
+Status: Accepted, 26 December 2026, by Sukhad Sahay. Proposed by Eshan Jain.
 
 ## Context
 
