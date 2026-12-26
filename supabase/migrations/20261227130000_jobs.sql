@@ -227,6 +227,13 @@ create function app.plan_wake(p_least interval) returns integer
       returning ceil(extract(epoch from wake_at - clock_timestamp()))::integer;
   end;
 
+-- The queue refused, so nobody will wake the server then. At worst, another run already asked, and it is woken once more.
+create function app.forget_wake() returns void
+  language sql security definer set search_path = ''
+  begin atomic
+    update app.job_clock set wake_at = null;
+  end;
+
 -- ---- What staff see of the jobs that were set aside ----
 
 -- For Super admins, who hold `integration.manage`. No name and no email.
@@ -296,4 +303,4 @@ create function app.read_notifications(p_ids uuid[]) returns void
 
 grant execute on function app.read_notifications, app.retry_job to dse_request;
 grant select on app.my_receipts, app.managed_receipts, app.my_notifications, app.managed_jobs to dse_request;
-grant execute on function app.take_job, app.finish_job, app.fail_job, app.postpone_job, app.expire_orders, app.plan_wake to dse_jobs;
+grant execute on function app.take_job, app.finish_job, app.fail_job, app.postpone_job, app.expire_orders, app.plan_wake, app.forget_wake to dse_jobs;

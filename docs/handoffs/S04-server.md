@@ -113,6 +113,7 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come w
 - **Only the email needs a job.** `app.outbox` keeps it until it is sent. A try takes the row for two minutes, sends the email outside any transaction, then marks it as done.
 - **A failed email** is tried again after 1, 5, 30 and 120 minutes. After the fifth failure it is set aside, with an error in the log. Super admins see those at `GET /failed-emails`, without whom they are for, and `POST /failed-emails/{id}/retry` sends one again, with a note, proof and an audit record.
 - **The queue** (record 0006) only wakes the server. Its messages hold nothing about anyone. `POST /api/v1/jobs` checks the signature, the address, the time and the body before anything else. **No Upstash account exists, so this has never met the real service.** Its rules come from their documentation and their own published code.
+- **When the queue refuses a message**, the server does the work itself right away. If it refuses the wake-up for a later try, the saved time is forgotten and `/jobs` answers with an error, so the queue's own repeat asks again.
 - **Without the queue**, the server sends right after the change, and tries a failed email again at the next order.
 - **`dse_jobs`** is a new login that can call six functions and read no table.
 - **Nothing asks the database on a timer.** When nothing waits, nobody is woken.
@@ -140,7 +141,7 @@ These are for slice 4 on `staging` at `3676ec1`, with the pages. Run on 26 Decem
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
 | Unit tests | 1,980 passed |
 | `db:rehearse` on a new database | All 15 migrations worked and were undone |
-| Database tests, as the restricted logins | 624 passed, run in two parts on two separate Postgres servers |
+| Database tests, as the restricted logins | 626 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
 | Browser tests | 229 passed. Two throwaway tests that buy a course on the real server passed too. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |

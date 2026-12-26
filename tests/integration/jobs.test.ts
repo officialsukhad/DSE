@@ -265,7 +265,7 @@ describe("the job", () => {
     const granted = await server.sql<{ name: string }>(
       "select proname as name from pg_proc join pg_namespace on pg_namespace.oid = pronamespace where nspname in ('app', 'identity') and has_function_privilege('dse_jobs', pg_proc.oid, 'execute') order by 1",
     );
-    expect(granted.map(({ name }) => name)).toEqual(["expire_orders", "fail_job", "finish_job", "plan_wake", "postpone_job", "take_job"]);
+    expect(granted.map(({ name }) => name)).toEqual(["expire_orders", "fail_job", "finish_job", "forget_wake", "plan_wake", "postpone_job", "take_job"]);
     expect(await server.sql("select table_name from information_schema.role_table_grants where grantee = 'dse_jobs'")).toEqual([]);
     for (const call of ["select app.take_job('1 minute', 5)", "select * from app.outbox", "select * from app.receipt_details", "select app.expire_orders(5)"]) {
       await expect(as(person, call)).rejects.toMatchObject({ code: "42501" });
@@ -274,12 +274,12 @@ describe("the job", () => {
 });
 
 describe("the queue", () => {
-  const withQueue = () => {
+  const withQueue = (refusals = 0) => {
     const wakes: string[] = [];
     vi.stubGlobal("fetch", (address: string, { headers }: { headers: Record<string, string> }) => {
       expect(address).toBe(`https://qstash.upstash.io/v2/publish/${origin}/api/v1/jobs`);
       wakes.push(headers["Upstash-Delay"]!);
-      return Promise.resolve(new Response(null, { status: 201 }));
+      return Promise.resolve(new Response(null, { status: wakes.length > refusals ? 201 : 503 }));
     });
     for (const [name, value] of Object.entries({ QSTASH_TOKEN: "made-up-token", QSTASH_CURRENT_SIGNING_KEY: signingKey, QSTASH_NEXT_SIGNING_KEY: "made-up-signing-key-2" })) vi.stubEnv(name, value);
     return wakes;
@@ -319,6 +319,41 @@ describe("the queue", () => {
       await run();
       await run();
       expect(wakes).toEqual(["0s", expect.stringMatching(/^6[01]s$/)]);
+    } finally {
+      withoutQueue();
+    }
+  });
+
+  it("is not needed for an email when it refuses the first wake-up", async () => {
+    const { id } = await buy();
+    const wakes = withQueue(1);
+    try {
+      const { wakeJobs } = await import("../../src/server/jobs/run");
+      await wakeJobs();
+      expect(wakes).toEqual(["0s"]);
+      expect(about(id)).toHaveLength(1);
+    } finally {
+      withoutQueue();
+    }
+  });
+
+  it("is asked again by its own repeat after it refused, so that the email does not wait for the next order", async () => {
+    const { id } = await buy();
+    provider.fails = "before";
+    const wakes = withQueue(1);
+    const signature = signedByQueue(signingKey, `${origin}/api/v1/jobs`, "{}");
+    try {
+      expect((await knock({ "Upstash-Signature": signature })).status).toBe(500);
+      expect(await server.sql("select wake_at from app.job_clock")).toEqual([{ wake_at: null }]);
+      expect((await knock({ "Upstash-Signature": signature })).status).toBe(204);
+      const minute = expect.stringMatching(/^(5\d|6[01])s$/) as string;
+      expect(wakes).toEqual([minute, minute]);
+
+      provider.fails = null;
+      await server.sql("update app.outbox set due_at = now()");
+      expect((await knock({ "Upstash-Signature": signature })).status).toBe(204);
+      expect(about(id)).toHaveLength(1);
+      expect(wakes).toHaveLength(2);
     } finally {
       withoutQueue();
     }

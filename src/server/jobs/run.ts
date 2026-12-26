@@ -38,8 +38,14 @@ interface Job {
 export async function wakeJobs(): Promise<void> {
   if (!readEnv(process.env).JOBS_DATABASE_URL) return;
   const found = queue();
-  if (found) await found.wake(0);
-  else await runJobs();
+  if (!found) return runJobs();
+  try {
+    await found.wake(0);
+  } catch (error) {
+    // Nobody else would do it before the next order, so this server does the work itself.
+    log("warn", "jobs.wakeFailed", {}, error);
+    await runJobs();
+  }
 }
 
 /** The entrance for the queue. A copied message does no harm, because the work is the same however often it is asked for. */
@@ -66,7 +72,14 @@ export async function runJobs(): Promise<void> {
   if (!waiting) return;
   const { rows } = await sql<{ seconds: number | null }>`select app.plan_wake('1 minute') as seconds`.execute(database);
   const seconds = rows[0]?.seconds ?? null;
-  if (seconds !== null) await waiting.wake(seconds);
+  if (seconds === null) return;
+  try {
+    await waiting.wake(seconds);
+  } catch (error) {
+    // Otherwise the queue's own repeat would find a wake-up that nobody asked for, and leave it at that.
+    await sql`select app.forget_wake()`.execute(database);
+    throw error;
+  }
 }
 
 /**
