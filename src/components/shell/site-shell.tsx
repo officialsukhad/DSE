@@ -19,7 +19,7 @@ const languageNames = { en: "en", "zh-HK": "zhHK" } as const;
 /** The header, menu and footer around every public page. */
 export async function SiteShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   const messages = await getMessages({ locale });
-  const { a11y, action, brand, identity, navGroup } = messages;
+  const { a11y, account, action, brand, identity, navGroup } = messages;
   const home = destinationPath(locale, "public", "home");
   const groups = menuEntries(locale, messages, "public", builtDestinations.public ?? []);
   const other = locales.find((candidate) => candidate !== locale)!;
@@ -53,8 +53,12 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
           <AccountMenu
             home={home}
             signIn={linkedPagePath(locale, "signIn")}
+            account={linkedPagePath(locale, "account")}
+            security={linkedPagePath(locale, "accountSecurity")}
             labels={{
               account: navGroup.account,
+              myAccount: account.title,
+              security: account.securityTitle,
               signIn: action.signIn,
               signOut: action.signOut,
               signOutFailed: identity.signOutFailed,

@@ -7,8 +7,8 @@ import { createStore, useStore } from "./store";
 
 type Loaded<T> = { data: T | null; failure: Failure | null };
 
-/** Something read from the server once and shared by the header and the page. */
-function createResource<T>(path: `/${string}`, reply: z.ZodType<T>) {
+/** Something read from the server once and shared by everything that shows it. */
+export function createResource<T>(path: `/${string}`, reply: z.ZodType<T>) {
   const store = createStore<Loaded<T>>({ data: null, failure: null });
   let latest = 0;
   let isLoading = false;
@@ -45,7 +45,9 @@ export const availabilityResource = createResource("/auth/availability", availab
 
 export const setViewer = (viewer: Viewer | null) => viewerResource.set({ viewer });
 
-export function useResource<T>(resource: ReturnType<typeof createResource<T>>): Loaded<T> {
+export type Resource<T> = ReturnType<typeof createResource<T>>;
+
+export function useResource<T>(resource: Resource<T>): Loaded<T> {
   useEffect(() => resource.loadOnce(), [resource]);
   return useStore(resource.store);
 }

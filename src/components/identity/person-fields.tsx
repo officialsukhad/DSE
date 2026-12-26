@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { Checkbox } from "../controls/checkbox";
 import { Select } from "../controls/select";
 import { TextField } from "../controls/text-field";
-import type { PersonDraft } from "./drafts";
+import type { PersonDraft, PhoneDraft } from "./drafts";
 import { phoneRegions } from "./phone";
 
 type PersonFieldsProps = {
@@ -19,8 +19,6 @@ type PersonFieldsProps = {
 export function PersonFields({ value, onChange, asksNameOrder }: PersonFieldsProps) {
   const t = useTranslations("identity");
   const select = useTranslations("action")("select");
-  const locale = useLocale();
-  const regions = useMemo(() => phoneRegions(locale), [locale]);
   return (
     <>
       <TextField
@@ -60,6 +58,27 @@ export function PersonFields({ value, onChange, asksNameOrder }: PersonFieldsPro
           onChange={(nameOrder) => onChange({ nameOrder: nameOrder as PersonDraft["nameOrder"] })}
         />
       )}
+      <PhoneFields value={value} onChange={onChange} autoComplete="tel-national" help={t("phoneHelp")} />
+    </>
+  );
+}
+
+type PhoneFieldsProps = {
+  value: PhoneDraft;
+  onChange: (change: Partial<PhoneDraft>) => void;
+  /** Off for a phone that is not the person's own. */
+  autoComplete: "tel-national" | "off";
+  help?: string;
+};
+
+/** A country and a number. */
+export function PhoneFields({ value, onChange, autoComplete, help }: PhoneFieldsProps) {
+  const t = useTranslations("identity");
+  const select = useTranslations("action")("select");
+  const locale = useLocale();
+  const regions = useMemo(() => phoneRegions(locale), [locale]);
+  return (
+    <>
       <Select
         label={t("phoneRegion")}
         placeholder={select}
@@ -71,9 +90,9 @@ export function PersonFields({ value, onChange, asksNameOrder }: PersonFieldsPro
       <TextField
         name="phone"
         label={t("phone")}
-        help={t("phoneHelp")}
+        {...(help && { help })}
         type="tel"
-        autoComplete="tel-national"
+        autoComplete={autoComplete}
         isRequired
         value={value.phoneNumber}
         onChange={(phoneNumber) => onChange({ phoneNumber })}

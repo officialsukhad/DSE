@@ -297,14 +297,14 @@ test("new terms published while the form is open must be accepted again", async 
   await expect(heading(page)).toHaveText(m.emailCodeTitle);
 });
 
-test("an unverified email is checked first, and staff wait for their second step", async ({ page, server }) => {
+test("an unverified email is checked first, and staff then set up their second step", async ({ page, server }) => {
   server.addAccount({ email, isEmailVerified: false, isStaff: true });
   await page.goto("/en/sign-in");
   await signIn(page);
   await expect(heading(page)).toHaveText(m.emailCodeTitle);
   await button(page, m.sendCode).click();
   await enterCode(page);
-  await expect(page.getByText(m.secondStepClosed)).toBeVisible();
+  await expect(heading(page)).toHaveText(m.setUpSecondStepTitle);
   await page.getByRole("main").getByRole("button", { name: en.action.signOut }).click();
   await expect(field(page, m.email)).toHaveValue("");
 });

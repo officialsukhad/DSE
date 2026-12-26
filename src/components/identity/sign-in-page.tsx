@@ -10,14 +10,15 @@ import { Button } from "../controls/button";
 import { Form } from "../controls/form";
 import { PasswordField } from "../controls/password-field";
 import { TextField } from "../controls/text-field";
-import { StateMessage } from "../states/state-message";
 import { CodeStep } from "./code-step";
-import { signInEmail } from "./drafts";
+import { secondStepSetup, signInEmail } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
 import { IdentityFrame } from "./identity-frame";
 import { withNext } from "./place";
 import { setViewer, viewerResource } from "./resource";
+import { SecondStepForm } from "./second-step-form";
+import { SecondStepSetup } from "./second-step-setup";
 import { SignOutButton } from "./sign-out-button";
 import { useStore } from "./store";
 import { usePlace } from "./use-place";
@@ -26,12 +27,28 @@ import { useRequest } from "./use-request";
 /** Steps 1 to 3 of signing in. */
 export function SignInPage() {
   const t = useTranslations();
-  const { locale, next, viewer, failure, isLoading } = usePlace("signIn");
-  const isVerifyingEmail = viewer?.nextStep === "verifyEmail";
+  const setup = useStore(secondStepSetup);
+  const hasBackupCodes = setup !== null && "backupCodes" in setup;
+  const { locale, next, viewer, failure, isLoading } = usePlace("signIn", hasBackupCodes);
+  const step = viewer?.nextStep;
+  const isVerifyingEmail = step === "verifyEmail";
+  const isSettingUp = step === "setUpSecondStep" || hasBackupCodes;
   return (
     <IdentityFrame
-      title={t(isVerifyingEmail ? "identity.emailCodeTitle" : "identity.signInTitle")}
+      title={t(
+        isVerifyingEmail
+          ? "identity.emailCodeTitle"
+          : hasBackupCodes
+            ? "identity.backupCodesTitle"
+            : isSettingUp
+              ? "identity.setUpSecondStepTitle"
+              : step === "secondStep"
+                ? "identity.secondStepTitle"
+                : "identity.signInTitle",
+      )}
       {...(isVerifyingEmail && { intro: t("identity.emailCodeIntro") })}
+      {...(isSettingUp && !hasBackupCodes && { intro: t("identity.setUpSecondStepIntro") })}
+      {...(step === "secondStep" && { intro: t("identity.secondStepIntro") })}
       {...(!viewer && { intro: t("identity.signInIntro") })}
       isLoading={isLoading}
       failure={failure}
@@ -41,6 +58,9 @@ export function SignInPage() {
         <>
           <PasswordStep />
           <p>
+            <Link href={withNext(linkedPagePath(locale, "recover"), next)}>{t("identity.recoverLink")}</Link>
+          </p>
+          <p>
             <Link href={withNext(linkedPagePath(locale, "register"), next)}>{t("identity.registerLink")}</Link>
           </p>
         </>
@@ -49,17 +69,13 @@ export function SignInPage() {
         <CodeStep
           request={() => ({ path: "/auth/email-code", body: { language: locale } })}
           confirmPath="/auth/email-code/confirm"
+          reply={viewerResponseSchema}
+          onConfirmed={({ viewer }) => setViewer(viewer)}
         />
       )}
-      {viewer && !isVerifyingEmail && (
-        // S02.4 builds the staff second step.
-        <StateMessage
-          kind="unavailable"
-          title={t("state.unavailableTitle")}
-          message={t("identity.secondStepClosed")}
-        />
-      )}
-      {viewer && <SignOutButton>{t("action.signOut")}</SignOutButton>}
+      {isSettingUp && <SecondStepSetup onDone={setViewer} />}
+      {step === "secondStep" && !isSettingUp && <SecondStepForm />}
+      {viewer && !hasBackupCodes && <SignOutButton>{t("action.signOut")}</SignOutButton>}
     </IdentityFrame>
   );
 }

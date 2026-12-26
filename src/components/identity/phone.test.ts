@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { phoneSchema } from "../../contracts/identity";
-import { internationalPhone, isPlausiblePhone, phoneRegions } from "./phone";
+import { internationalPhone, isPlausiblePhone, phoneRegions, splitPhone } from "./phone";
 
 it.each([
   ["HK", "0000 0000", "+85200000000"],
@@ -42,5 +42,15 @@ it.each(["en", "zh-HK"] as const)("lists every place once in %s, with Hong Kong 
     expect(label).toMatch(/\(\+[1-9]\d{0,3}\)$/);
     // The browser knows the name, so the list never shows a bare code.
     expect(label.startsWith(`${id} `), id).toBe(false);
+  }
+});
+
+it("shows a saved number so that saving it again changes nothing", () => {
+  expect(splitPhone("+85200000000")).toEqual({ phoneRegion: "HK", phoneNumber: "00000000" });
+  expect(splitPhone("+18760000000")).toEqual({ phoneRegion: "JM", phoneNumber: "0000000" });
+  for (const { id } of phoneRegions("en")) {
+    const saved = internationalPhone(id, "2000000");
+    const { phoneRegion, phoneNumber } = splitPhone(saved);
+    expect(internationalPhone(phoneRegion, phoneNumber)).toBe(saved);
   }
 });

@@ -55,3 +55,63 @@
 .problem:not(:has(strong)) {
   display: contents;
 }
+
+.start:focus {
+  outline: none;
+}
+
+.steps {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.secret {
+  display: block;
+  margin-block: 0.5rem;
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  list-style: none;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border-control);
+  overflow-wrap: anywhere;
+}
+
+.section h2 {
+  font: var(--weight-strong) var(--text-lg) / var(--leading-heading) var(--font-body);
+}
+
+/* Focus arrives here when a device is gone from the list, not from a control. */
+.section h2:focus {
+  outline: none;
+}
+
+.devices {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.devices li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}

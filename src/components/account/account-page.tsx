@@ -1,0 +1,127 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
+import { accountResponseSchema, type Account } from "../../contracts/account";
+import { linkedPagePath } from "../../contracts/routes";
+import type { Viewer } from "../../contracts/viewer";
+import { Switch } from "../controls/switch";
+import { CodeStep } from "../identity/code-step";
+import { newEmailDraft, sentCode } from "../identity/drafts";
+import { EmailForm } from "../identity/email-form";
+import { FocusStart } from "../identity/focus-start";
+import { FormProblem } from "../identity/form-problem";
+import { IdentityFrame } from "../identity/identity-frame";
+import { viewerResource } from "../identity/resource";
+import { useStore } from "../identity/store";
+import { usePlace } from "../identity/use-place";
+import { useRequest } from "../identity/use-request";
+import { shownDate } from "./dates";
+import { Editor } from "./editor";
+import { ParentContact } from "./parent-contact";
+import { PersonEditor } from "./person-editor";
+import { Section } from "./section";
+import { useOwn } from "./use-own";
+
+/** P30a. Shows only what the signed-in person's own `GET /account` returns. */
+export function AccountPage() {
+  const t = useTranslations("account");
+  const { viewer, failure, isLoading } = usePlace("signedIn");
+  if (viewer && !isLoading) return <OwnAccount key={viewer.id} viewer={viewer} />;
+  return (
+    <IdentityFrame
+      title={t("title")}
+      isLoading={isLoading}
+      failure={failure}
+      onRetry={() => void viewerResource.load()}
+    >
+      {null}
+    </IdentityFrame>
+  );
+}
+
+function OwnAccount({ viewer }: { viewer: Viewer }) {
+  const t = useTranslations("account");
+  const locale = useLocale();
+  const { data: account, failure, reload } = useOwn("/account", accountResponseSchema);
+  return (
+    <IdentityFrame
+      title={t("title")}
+      intro={t("intro")}
+      isLoading={!account && !failure}
+      failure={failure}
+      onRetry={() => void reload()}
+    >
+      {account && (
+        <>
+          <PersonEditor account={account} shownName={viewer.displayName ?? ""} onChanged={reload} />
+          <EmailEditor email={account.email} onChanged={reload} />
+          {viewer.workspaces.includes("student") && (
+            <ParentContact contact={account.parentContact} onChanged={reload} />
+          )}
+          <Consents account={account} />
+          <p>
+            <Link href={linkedPagePath(locale, "accountSecurity")}>{t("securityTitle")}</Link>
+          </p>
+        </>
+      )}
+    </IdentityFrame>
+  );
+}
+
+function EmailEditor({ email, onChanged }: { email: string; onChanged: () => Promise<void> }) {
+  const t = useTranslations("account");
+  const newEmail = useStore(newEmailDraft);
+  const isWaitingForCode = useStore(sentCode) !== null;
+  const request = { path: "/account/email", body: { email: newEmail.trim() } } as const;
+  return (
+    <Editor
+      id="email"
+      title={t("email")}
+      editLabel={t("changeEmail")}
+      onOpen={newEmailDraft.reset}
+      onClosed={onChanged}
+      view={<p>{email}</p>}
+    >
+      {(close) =>
+        isWaitingForCode ? (
+          <FocusStart at="text">
+            <CodeStep
+              request={() => request}
+              confirmPath="/account/email/confirm"
+              onConfirmed={() => close(t("saved"))}
+              mayHaveNoCode
+              lostHelp={<p>{t("mayBeSaved")}</p>}
+            />
+          </FocusStart>
+        ) : (
+          <EmailForm draft={newEmailDraft} request={request} label={t("newEmail")} />
+        )
+      }
+    </Editor>
+  );
+}
+
+function Consents({ account }: { account: Account }) {
+  const t = useTranslations("account");
+  const locale = useLocale();
+  const { acceptedAt, terms, privacy } = account.acceptedTerms;
+  const [wantsNews, setWantsNews] = useState(account.marketingConsent);
+  const { send, isPending, failure, waitSeconds } = useRequest();
+
+  const change = async (marketingConsent: boolean) => {
+    setWantsNews(marketingConsent);
+    const result = await send({ method: "PUT", path: "/account/marketing-consent", body: { marketingConsent } });
+    if (!result?.ok) setWantsNews(!marketingConsent);
+  };
+  return (
+    <Section title={t("consents")}>
+      <p>{t("acceptedTerms", { terms, privacy, date: shownDate(locale, acceptedAt) })}</p>
+      <FormProblem failure={failure} waitSeconds={waitSeconds} />
+      <Switch isSelected={wantsNews} isReadOnly={isPending} onChange={(isOn) => void change(isOn)}>
+        {t("marketing")}
+      </Switch>
+    </Section>
+  );
+}
