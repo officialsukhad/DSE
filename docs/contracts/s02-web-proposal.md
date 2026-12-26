@@ -242,10 +242,19 @@ A student can save one parent's name and phone, so that staff can recognise a pa
 
 - **Where:** a section on `/account`, for people with the Student workspace. The student dashboard shows it too, once S05 builds that page.
 - **Fields:** one name field, and a phone in the same format as the student's own. The page says what the contact is for and who sees it.
-- **Assumed until the client decides:** it is optional, it is not asked for at registration or sign-in, and its phone is not checked by a code. It may be the same as the student's own phone.
+- **Rules agreed with Eshan:** it is optional, it is not asked for at registration or sign-in, and its phone is not checked by a code. It may be the same as the student's own phone.
 - **Changing it** needs the password, and the student is told by email. Otherwise someone using an unlocked device could name themselves as the parent.
 - **The server keeps when it last changed**, so that staff notice a contact changed just before a call.
-- **Staff view:** built with support tickets in S04, not in S02. Support sees it only within an assigned case, and each view is recorded in the audit log. A matching name and number is weak proof, so staff call back the saved number.
+- **Staff view:** built with support tickets in S04, not in S02. Support sees it only within an assigned case, and each view is recorded in the audit log. A matching name and number is weak proof, so the safeguards below apply.
+
+Safeguards against someone pretending to be a parent:
+
+- **Staff call back the saved number.** They never rely on the number that called, or on a new one the caller gives.
+- **A new or changed contact cannot be used for 7 days.** Until then the student must contact support from their own account. The email about the change says how to report it.
+- **A parent's call changes nothing on the account.** Only the signed-in student can change the email, phone, password or parent contact, or ask for a refund.
+- **Refunds go back to the original payment method only**, never to an account a caller names.
+- **The student is told by email** each time staff discuss their account with the parent contact.
+- **Staff never ask for a password or a code**, and the page says so.
 
 ## Staff access
 
