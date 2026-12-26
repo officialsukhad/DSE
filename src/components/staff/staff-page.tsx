@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { staffResponseSchema, type StaffInvitation, type StaffMember, type StaffWorkspace } from "../../contracts/staff";
 import { shownDate } from "../account/dates";
 import { Editor } from "../account/editor";
@@ -10,6 +10,7 @@ import { useOwnPages } from "../account/use-own-pages";
 import { Button } from "../controls/button";
 import { accessDraft, invitationDraft } from "../identity/drafts";
 import { FormProblem } from "../identity/form-problem";
+import styles from "../identity/identity.module.css";
 import { IdentityFrame } from "../identity/identity-frame";
 import { useRequest } from "../identity/use-request";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
@@ -35,10 +36,19 @@ export function StaffPage() {
   return <StaffList viewerId={viewer.id} />;
 }
 
+/** What happened to one member or invitation. */
+type Said = { id: string; message: string };
+
 function StaffList({ viewerId }: { viewerId: string }) {
   const t = useTranslations("staff");
   const { items, isLoaded, failure, reload, hasMore, showMore, moreFailure } = useOwnPages("/admin/staff", staffResponseSchema);
-  const [message, setMessage] = useState("");
+  const [said, setSaid] = useState<Said | null>(null);
+  const notice = useRef<HTMLParagraphElement>(null);
+  // A card says for itself what happened, and takes that and the focus with it when it leaves the list.
+  const message = said && isLoaded && !items.some(({ id }) => id === said.id) ? said.message : "";
+  useEffect(() => {
+    if (message) notice.current?.focus();
+  }, [message]);
   return (
     <IdentityFrame
       title={t("title")}
@@ -52,7 +62,7 @@ function StaffList({ viewerId }: { viewerId: string }) {
         title={t("giveAccess")}
         editLabel={t("invite")}
         onOpen={() => {
-          setMessage("");
+          setSaid(null);
           invitationDraft.reset();
         }}
         onClosed={reload}
@@ -60,17 +70,19 @@ function StaffList({ viewerId }: { viewerId: string }) {
       >
         {(close) => <InvitationForm onDone={close} />}
       </Editor>
-      <p role="status">{message}</p>
+      <p ref={notice} role="status" tabIndex={-1} className={styles.start}>
+        {message}
+      </p>
       {items.map((item) =>
         item.kind === "member" ? (
-          <Member key={item.id} member={item} isSelf={item.id === viewerId} onChanged={reload} />
+          <Member key={item.id} member={item} isSelf={item.id === viewerId} onChanged={reload} onSaid={setSaid} />
         ) : (
           <Invitation
             key={item.id}
             invitation={item}
-            onGone={async (said) => {
+            onGone={async (message) => {
               await reload();
-              setMessage(said);
+              setSaid({ id: item.id, message });
             }}
           />
         ),
@@ -94,9 +106,9 @@ function useWorkspaceNames() {
     new Intl.ListFormat(locale, { type: "unit" }).format(workspaces.map((workspace) => t(workspace)));
 }
 
-type MemberProps = { member: StaffMember; isSelf: boolean; onChanged: () => Promise<void> };
+type MemberProps = { member: StaffMember; isSelf: boolean; onChanged: () => Promise<void>; onSaid: (said: Said | null) => void };
 
-function Member({ member, isSelf, onChanged }: MemberProps) {
+function Member({ member, isSelf, onChanged, onSaid }: MemberProps) {
   const t = useTranslations("staff");
   const names = useWorkspaceNames();
   const title = member.displayName ?? member.email;
@@ -120,11 +132,22 @@ function Member({ member, isSelf, onChanged }: MemberProps) {
       id={`member-${member.id}`}
       title={title}
       editLabel={t("change", { name: title })}
-      onOpen={() => accessDraft.set({ workspaces: member.workspaces, reason: "" })}
+      onOpen={() => {
+        onSaid(null);
+        accessDraft.set({ workspaces: member.workspaces, reason: "" });
+      }}
       onClosed={onChanged}
       view={view}
     >
-      {(close) => <AccessForm member={member} onDone={close} />}
+      {(close) => (
+        <AccessForm
+          member={member}
+          onDone={(message) => {
+            onSaid({ id: member.id, message });
+            close(message);
+          }}
+        />
+      )}
     </Editor>
   );
 }

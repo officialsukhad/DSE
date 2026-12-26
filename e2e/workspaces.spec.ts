@@ -144,7 +144,7 @@ test("a Super admin invites, changes and removes staff", async ({ page, server }
   await expect(invitation).toContainText("January 2, 2027");
   await button(page, "Withdraw the invitation to new@example.invalid").click();
   await expect(invitation).toHaveCount(0);
-  await expect(page.getByText("The invitation to new@example.invalid is withdrawn.")).toBeVisible();
+  await expect(page.getByText("The invitation to new@example.invalid is withdrawn.")).toBeFocused();
 
   // An existing account gets nothing until the Super admin has seen whose it is.
   const known = server.addAccount({ email: "known@example.invalid", firstName: "Siu Ming" });
@@ -181,7 +181,18 @@ test("a Super admin invites, changes and removes staff", async ({ page, server }
   await field(page, s.reason).fill("Left");
   await button(page, s.removeAll).click();
   await expect(member).toHaveCount(0);
+  await expect(page.getByText(s.removed)).toBeFocused();
   expect(known.workspaces).toEqual(["student"]);
+
+  // Someone else removes a person first.
+  server.setAccess(known, ["tutor"]);
+  await page.reload();
+  await button(page, "Change access for Siu Ming Chan").click();
+  server.setAccess(known, []);
+  await field(page, s.reason).fill("Left");
+  await button(page, s.removeAll).click();
+  await expect(member).toHaveCount(0);
+  await expect(page.getByText(s.changedMeanwhile)).toBeFocused();
 });
 
 test("a session that ends while typing asks for sign-in on top, then saves with the same key", async ({ page, server, context }) => {
