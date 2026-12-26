@@ -8,7 +8,7 @@ import type { Destination, Workspace } from "../../contracts/routes";
 export const builtDestinations: Readonly<Partial<Record<Workspace, readonly Destination[]>>> = {
   public: ["home", "courses", "digitalNotes", "mockTests", "ourTutors", "insights", "about", "contact", "cart"],
   student: ["home", "courses", "myCourses", "purchases", "notifications", "helpCentre"],
-  tutor: ["home", "courseBuilder"],
+  tutor: ["home", "courseBuilder", "videoLibrary", "digitalNotes"],
   admin: [
     "home",
     "staff",

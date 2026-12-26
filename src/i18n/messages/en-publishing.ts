@@ -181,6 +181,7 @@ export const publishing = {
       modules: "Syllabus",
       lessons: "Lessons",
       minutes: "Minutes",
+      materials: "Materials",
       faqs: "Questions",
       question: "Question",
       answer: "Answer",

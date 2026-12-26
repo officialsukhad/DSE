@@ -1,6 +1,7 @@
 import type { Destination } from "../../components/icons/destination-paths";
 import { catalogue } from "./en-catalogue";
 import { commerce } from "./en-commerce";
+import { learning } from "./en-learning";
 import { publishing } from "./en-publishing";
 
 /** Labels that replace a destination's usual name in some workspaces. */
@@ -12,6 +13,7 @@ type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<
 export const en = {
   ...catalogue,
   ...commerce,
+  ...learning,
   ...publishing,
   brand: {
     name: "DSE Celestial",

@@ -1,0 +1,76 @@
+.frame {
+  overflow: auto;
+}
+
+.page {
+  position: relative;
+  min-height: 12rem;
+  border: 1px solid var(--color-border);
+  background: #fff;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.note {
+  padding-top: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The library places each piece of text over its drawing. These rules are what it expects. */
+.text {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: clip;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  letter-spacing: normal;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+  word-spacing: normal;
+}
+
+.text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+  white-space: pre;
+}
+
+.text > :not(:global(.markedContent)),
+.text :global(.markedContent) span:not(:global(.markedContent)) {
+  z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.text :global(.markedContent) {
+  display: contents;
+}
+
+.text ::selection {
+  background: rgb(153 53 83 / 0.3);
+}
+
+/* What a search found. The text stays see-through, so the drawing shows. */
+.text mark {
+  background: rgb(244 190 60 / 0.5);
+  color: transparent;
+}
+
+.text mark[data-current] {
+  outline: 2px solid var(--color-primary);
+}

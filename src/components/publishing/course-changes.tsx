@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { CourseDraft } from "../../contracts/publishing";
 import { locales } from "../../i18n/locales";
 import { shownList, shownPrice } from "../catalogue/format";
+import { materialName } from "../learning/material-review";
 import { textOf } from "./block-text";
 import type { Both } from "./form-values";
 import styles from "./publishing.module.css";
@@ -13,6 +14,7 @@ const both = (text: Both) => locales.map((locale) => text[locale] || "—").join
 /** What visitors see now beside what they would see, for each field that differs. */
 export function CourseChanges({ before, after }: { before: CourseDraft; after: CourseDraft }) {
   const t = useTranslations("courseEditor");
+  const all = useTranslations();
   const c = useTranslations("course");
   const p = useTranslations("publishing");
   const locale = useLocale();
@@ -50,7 +52,8 @@ export function CourseChanges({ before, after }: { before: CourseDraft; after: C
               `${t("module", { number: index + 1 })}\n${both(title)}`,
               ...lessons.map((lesson, position) => {
                 const minutes = lesson.minutes === null ? "" : ` (${c("minutes", { count: lesson.minutes })})`;
-                return `${t("lesson", { number: position + 1 })}${minutes}\n${both(lesson.title)}`;
+                const materials = (lesson.materials ?? []).map((material) => `\n– ${materialName(all, material)}`).join("");
+                return `${t("lesson", { number: position + 1 })}${minutes}\n${both(lesson.title)}${materials}`;
               }),
             ].join("\n"),
           )

@@ -99,7 +99,7 @@ const siteContent = [
 const money = ["payment.view", "refund.approve"] as const satisfies Permission[];
 const tickets = ["ticket.view", "ticket.reply"] as const satisfies Permission[];
 const permissionsOf: Partial<Record<SignedInWorkspace, readonly Permission[]>> = {
-  tutor: ["course.create", "course.edit", "course.submit"],
+  tutor: ["course.create", "course.edit", "course.submit", "video.manage", "bankQuestion.edit", "bankQuestion.import"],
   admin: ["role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", "coupon.manage", ...siteContent, ...money, ...tickets],
   content: siteContent,
   finance: money,

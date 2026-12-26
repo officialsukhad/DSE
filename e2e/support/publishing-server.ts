@@ -96,7 +96,7 @@ export class PublishingServer extends SiteServer {
     this.addSiteContent();
   }
 
-  private now() {
+  protected now() {
     return new Date().toISOString();
   }
 
@@ -134,14 +134,14 @@ export class PublishingServer extends SiteServer {
     return item;
   }
 
-  private staff(context: BrowserContext, ...anyOf: Permission[]) {
+  protected staff(context: BrowserContext, ...anyOf: Permission[]) {
     const viewer = this.identity.readyViewer(context);
     if (!viewer) throw new Refusal("UNAUTHENTICATED");
     if (!anyOf.some((permission) => viewer.permissions.includes(permission))) throw new Refusal("ACTION_FORBIDDEN");
     return { ...viewer, may: (permission: Permission) => viewer.permissions.includes(permission) };
   }
 
-  private body = (request: Request) => request.postDataJSON() as unknown;
+  protected body = (request: Request) => request.postDataJSON() as unknown;
 
   // ---- Courses ----
 
@@ -270,7 +270,7 @@ export class PublishingServer extends SiteServer {
         modules: content.modules.map((module) => ({
           id: module.id,
           title: module.title[locale],
-          lessons: module.lessons.map((lesson) => ({ ...lesson, title: lesson.title[locale] })),
+          lessons: module.lessons.map(({ id: lessonId, title, minutes: length }) => ({ id: lessonId, title: title[locale], minutes: length })),
         })),
         batches: [],
       };

@@ -48,6 +48,8 @@ type Reading = { t: Translate; describe: Describe; blocks: readonly string[] };
 function fieldPath(path: readonly string[], blocks: readonly string[]): string[] {
   const inside = path[0] === "content" ? path.slice(1) : path;
   if (blocks.includes(inside[0] ?? "")) return inside.slice(0, 2);
+  // What a lesson holds is chosen in one field.
+  if (inside.includes("materials")) return inside.slice(0, inside.indexOf("materials") + 1);
   // An address of several pieces has one field.
   return inside[0] === "price" ? ["price"] : [...inside];
 }
@@ -89,7 +91,9 @@ export function refusedProblems(fields: readonly FieldError[], { t, describe, bl
           ? t("publishing.addressUsed")
           : code === "ALREADY_USED" && path[0] === "modules"
             ? t("courseEditor.identifierUsed")
-            : t(fieldWordingKeys[code], limits);
+            : path.at(-1) === "materials"
+              ? t("materials.refused")
+              : t(fieldWordingKeys[code], limits);
       return { name: path.join("."), label: describe(t, path), message };
     }),
   );

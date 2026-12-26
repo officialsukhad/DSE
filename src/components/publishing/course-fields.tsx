@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { flushSync } from "react-dom";
 import { courseIncludes, courseLanguages, coursesResponseSchema, forms } from "../../contracts/catalogue";
 import { contentListSchema, managedSubjectsResponseSchema } from "../../contracts/publishing";
+import { availableMaterialsSchema } from "../../contracts/materials";
 import { useOwn } from "../account/use-own";
 import { offeredIncludes, offeredTypes } from "../catalogue/offered";
 import { withQuery } from "../catalogue/public-read";
@@ -11,6 +12,7 @@ import { Button } from "../controls/button";
 import { CheckboxGroup } from "../controls/checkbox-group";
 import { Select } from "../controls/select";
 import { TextField } from "../controls/text-field";
+import { LessonMaterials, materialFor, withMaterial } from "../learning/lesson-materials";
 import type { CourseForm } from "./course-draft";
 import { ArtworkField, BothField, choicesOf, PickSeveral, SlugField } from "./fields";
 import { shownIn, type ModuleForm } from "./form-values";
@@ -242,12 +244,13 @@ export function TextPart({ form, change }: PartProps) {
 }
 
 type OutlinePartProps = PartProps & {
+  courseId: string;
   /** The chapter whose lessons are on the page. Only one is, because a course can have thousands of fields. */
   openModule: string | null;
   onOpenModule: (id: string | null) => void;
 };
 
-export function OutlinePart({ form, change, openModule, onOpenModule }: OutlinePartProps) {
+export function OutlinePart({ courseId, form, change, openModule, onOpenModule }: OutlinePartProps) {
   const t = useTranslations("courseEditor");
   const c = useTranslations("course");
   const locale = useLocale();
@@ -285,7 +288,16 @@ export function OutlinePart({ form, change, openModule, onOpenModule }: OutlineP
                   </Button>
                   <span className={styles.note}>{c("lessons", { count: module.lessons.length })}</span>
                 </div>
-                {isOpen && <Lessons place={`modules.${index}`} module={module} onChange={(changed) => set(index, changed)} />}
+                {isOpen && (
+                  <Lessons
+                    courseId={courseId}
+                    place={`modules.${index}`}
+                    module={module}
+                    modules={modules}
+                    onChange={(changed) => set(index, changed)}
+                    onChangeAll={(changed) => change({ modules: changed })}
+                  />
+                )}
               </>
             ),
           };
@@ -307,10 +319,19 @@ export function OutlinePart({ form, change, openModule, onOpenModule }: OutlineP
   );
 }
 
-type LessonsProps = { place: string; module: ModuleForm; onChange: (module: ModuleForm) => void };
+type LessonsProps = {
+  courseId: string;
+  place: string;
+  module: ModuleForm;
+  /** All of the course, because an item has the same version in every lesson. */
+  modules: readonly ModuleForm[];
+  onChange: (module: ModuleForm) => void;
+  onChangeAll: (modules: ModuleForm[]) => void;
+};
 
-function Lessons({ place, module, onChange }: LessonsProps) {
+function Lessons({ courseId, place, module, modules, onChange, onChangeAll }: LessonsProps) {
   const t = useTranslations("courseEditor");
+  const available = useOwn(`/managed-courses/${encodeURIComponent(courseId)}/materials`, availableMaterialsSchema);
   const { lessons } = module;
   return (
     <>
@@ -339,6 +360,20 @@ function Lessons({ place, module, onChange }: LessonsProps) {
                   help={t("minutesHelp")}
                   value={lesson.minutes}
                   onChange={(minutes) => set({ minutes })}
+                />
+                <LessonMaterials
+                  name={`${place}.lessons.${index}.materials`}
+                  lesson={name}
+                  materials={lesson.materials ?? []}
+                  available={available.data?.items ?? null}
+                  hasFailed={available.failure !== null}
+                  onRetry={() => void available.reload()}
+                  onAdd={(item) => {
+                    const added = materialFor(modules, item);
+                    if (added) set({ materials: [...(lesson.materials ?? []), added] });
+                  }}
+                  onRemove={(id) => set({ materials: (lesson.materials ?? []).filter((material) => material.id !== id) })}
+                  onChange={(material) => onChangeAll(withMaterial(modules, material))}
                 />
               </>
             ),
