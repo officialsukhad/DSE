@@ -18,7 +18,7 @@ import { FormProblem } from "../identity/form-problem";
 import { viewerResource } from "../identity/resource";
 import { sessionHasEnded } from "../identity/session-return";
 import { useRequest } from "../identity/use-request";
-import { cartItemPath } from "./cart-page";
+import { cartItemPath, chosenBatches } from "./cart-page";
 import styles from "./commerce.module.css";
 
 type AddToCartProps = { course: CourseDetail; placesLeft: ReadonlyMap<string, number> };
@@ -61,7 +61,7 @@ export function AddToCart({ course, placesLeft }: AddToCartProps) {
       return null;
     }
     const item = [...cart.data.items, ...cart.data.later].find(({ courseId }) => courseId === course.id);
-    return (item?.parts ?? []).flatMap(({ courseId, chosenBatchId }) => (chosenBatchId ? [{ courseId, batchId: chosenBatchId }] : []));
+    return item ? chosenBatches(item) : [];
   };
 
   const add = async () => {

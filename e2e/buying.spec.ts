@@ -4,6 +4,7 @@ import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { exampleIds } from "../tests/support/catalogue-examples";
 import {
   commerceIds,
+  exampleCartItem,
   exampleEnrolment,
   exampleNotification,
   exampleOwnedCourse,
@@ -138,6 +139,16 @@ test.describe("the cart", () => {
     await choose(page, "Class for", "3 places left");
     await expect(page.getByRole("link", { name: cart.checkout })).toBeVisible();
     await expect(page.getByText(cart.problem.batchNeeded)).toHaveCount(0);
+  });
+
+  test("still saves a course for later when its chosen class was withdrawn", async ({ page, site, signedInAs }) => {
+    signedInAs("student");
+    fillCart(site);
+    site.courseChange = { parts: [{ ...exampleCartItem("en").parts[0]!, batches: [] }] };
+    await page.goto("/en/cart");
+    await page.getByRole("button", { name: /^Save for later: / }).click();
+    await expect(page.getByRole("region", { name: cart.later }).getByRole("listitem")).toHaveCount(1);
+    expect(site.inCart).toEqual([{ courseId: exampleIds.algebra, list: "later", batchId: null }]);
   });
 
   test("keeps the cart as it was when a change does not arrive", async ({ page, site, signedInAs }) => {
