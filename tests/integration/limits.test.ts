@@ -31,7 +31,7 @@ const signIn = (email: string, typed: string, address = "192.0.2.1") =>
   new Browser(from(address)).send("POST /auth/sign-in", { email, password: typed });
 const hits = async () => (await server.sql<{ hits: number }>("select hits from identity.attempts order by hits")).map((row) => row.hits);
 /** Gives a count as if this many had been used, without making the requests. */
-async function pretend(counts: "passwordAttempts" | "emailsSent" | "smsSent", which: number, used: number, ...who: string[]) {
+async function pretend(counts: "passwordAttempts" | "emailsSent" | "smsSent" | "repeatedRegistrations", which: number, used: number, ...who: string[]) {
   const limits = (await import("../../src/server/limits/limits")) as unknown as Record<string, (...who: string[]) => { key: string }[]>;
   const { key } = limits[counts]!(...who)[which]!;
   await server.sql(
@@ -140,6 +140,24 @@ describe("sending codes", () => {
     expect((await errorOf(reply)).code).toBe("RATE_LIMITED");
     const recovery = await new Browser(from("203.0.113.2")).send("POST /auth/recovery", { email: "busy@example.invalid", language: "en" });
     expect(recovery.status).toBe(429);
+  });
+
+  it("hashes no password for a registration that must wait, or for one repeated too often", async () => {
+    const passwords = await import("../../src/server/identity/passwords");
+    const [hash, verify] = [vi.spyOn(passwords, "hashPassword"), vi.spyOn(passwords, "verifyPassword")];
+    const browser = new Browser(from("203.0.113.5"));
+    const key = crypto.randomUUID();
+    const repeat = () => browser.send("POST /auth/register", registration("again@example.invalid"), { key });
+    expect((await repeat()).status).toBe(202);
+    expect((await repeat()).status).toBe(202);
+    expect([hash.mock.calls.length, verify.mock.calls.length]).toEqual([1, 1]);
+    await pretend("repeatedRegistrations", 0, 300, "203.0.113.5");
+    await pretend("emailsSent", 0, 5, "waiting@example.invalid", "");
+    expect((await repeat()).status).toBe(429);
+    expect((await browser.send("POST /auth/register", registration("waiting@example.invalid"))).status).toBe(429);
+    expect([hash.mock.calls.length, verify.mock.calls.length]).toEqual([1, 1]);
+    hash.mockRestore();
+    verify.mockRestore();
   });
 
   it("counts a repeated request once", async () => {

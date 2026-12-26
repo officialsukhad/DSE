@@ -6,7 +6,7 @@ import { signInDatabase } from "../database/access";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { limitUses } from "../limits/attempts";
-import { emailsSent } from "../limits/limits";
+import { emailsSent, repeatedRegistrations } from "../limits/limits";
 import { sendMessage } from "../messages/messages";
 import { signInLibrary } from "./better-auth";
 import { codeLifetime, createCode, findRepeat, fingerprint, isUuid, requestKey, toChallenge, consumeCode } from "./codes";
@@ -53,14 +53,14 @@ export async function register(
       details.language,
     ),
   };
-  const repeat = () => repeatedRegistration(request, password, registration.email);
+  const repeat = () => repeatedRegistration(request, password, registration.email, network);
   const earlier = await repeat();
   if (earlier) return earlier;
 
-  const passwordHash = await hashPassword(password);
-  const database = signInDatabase();
-  const save = () =>
-    database.transaction().execute(async (transaction) => {
+  const save = async () => {
+    // Slow, so only once the limits allow it, and before a transaction holds a connection.
+    const passwordHash = await hashPassword(password);
+    return signInDatabase().transaction().execute(async (transaction) => {
       await transaction.deleteFrom("identity.registrations").where("expiresAt", "<", new Date()).execute();
       const { id } = await transaction
         .insertInto("identity.registrations")
@@ -81,6 +81,7 @@ export async function register(
         .executeTakeFirstOrThrow();
       return createCode(transaction, { purpose: "registration", registrationId: id }, email, request);
     });
+  };
   try {
     const code = await limitUses(emailsSent(email, network), save);
     afterReply("registration.messageFailed", () => sendRegistrationCode({ ...details, email }, code.code));
@@ -97,6 +98,7 @@ async function repeatedRegistration(
   request: Parameters<typeof findRepeat>[1],
   password: string,
   destination: string,
+  network: string,
 ): Promise<CodeChallenge | null> {
   const database = signInDatabase();
   const code = await findRepeat(database, request);
@@ -106,7 +108,9 @@ async function repeatedRegistration(
     .select("passwordHash")
     .where("id", "=", code.registrationId)
     .executeTakeFirstOrThrow();
-  if (!(await verifyPassword(passwordHash, password))) throw new ApiError("CONFLICT");
+  // Checking a password is slow, and nothing else limits a repeated request.
+  const isSame = await limitUses(repeatedRegistrations(network), () => verifyPassword(passwordHash, password));
+  if (!isSame) throw new ApiError("CONFLICT");
   return toChallenge(code, destination);
 }
 

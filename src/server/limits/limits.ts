@@ -24,6 +24,7 @@ const limits = {
   // Families share phones.
   smsByPhone: { most: 10, seconds: day },
   smsByNetwork: { most: 50, seconds: hour },
+  repeatedRegistrations: { most: 300, seconds: 15 * minute },
   differentDetails: { most: 10, seconds: hour },
 } as const;
 
@@ -63,6 +64,9 @@ export const smsSent = (personId: string, phone: string, network: string): Attem
   count("smsByNetwork", network),
   { key: keyed("attempts", "smsTotal"), most: readEnv(process.env).SMS_DAILY_LIMIT ?? 200, endsAt: nextHongKongMidnight() },
 ];
+
+/** The same registration sent again, because its password is compared each time. */
+export const repeatedRegistrations = (network: string): AttemptCount[] => [count("repeatedRegistrations", network)];
 
 /** Names and phones that differ from the saved ones, because the reply says which part differs. */
 export const differentDetails = (personId: string): AttemptCount[] => [count("differentDetails", personId)];

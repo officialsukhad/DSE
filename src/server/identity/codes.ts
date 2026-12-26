@@ -146,19 +146,18 @@ export function toChallenge(code: { id: string; createdAt: Date; expiresAt: Date
   };
 }
 
+type ExpectedOwner =
+  | { readonly purpose: "registration" | "recovery" }
+  | { readonly purpose: PersonalPurpose; readonly userId: string };
+
 /**
- * Checks a typed code and ends it if it is right. Returns null for a wrong, used, replaced or expired one.
- * Commit the transaction either way, or a wrong try would not count.
+ * Counts a try and checks the typed code, without ending it. Returns null for a wrong, used, replaced or expired one.
+ * For work that must come between the check and `endCode`. Anything else uses `consumeCode`.
  */
-export async function consumeCode(
-  transaction: SignInTransaction,
-  challengeId: string,
-  typed: string,
-  owner: { readonly purpose: "registration" | "recovery" } | { readonly purpose: PersonalPurpose; readonly userId: string },
-) {
+export async function checkCode(database: Kysely<Tables>, challengeId: string, typed: string, owner: ExpectedOwner) {
   if (!isUuid(challengeId)) return null;
-  // This also locks the row, so a second request with the same code waits, then finds it ended.
-  const code = await transaction
+  // In a transaction this also locks the row, so a second request with the same code waits, then finds it ended.
+  const code = await database
     .updateTable("identity.codes")
     .set((column) => ({ tries: column("tries", "+", 1) }))
     .where("id", "=", challengeId)
@@ -171,7 +170,37 @@ export async function consumeCode(
     .executeTakeFirst();
   if (!code) return null;
   const isRight = timingSafeEqual(Buffer.from(code.codeHash, "hex"), Buffer.from(keyed("code", code.id, typed), "hex"));
-  if (!isRight) return null;
-  await transaction.updateTable("identity.codes").set({ endedAt: new Date() }).where("id", "=", code.id).execute();
-  return code;
+  return isRight ? code : null;
+}
+
+/** Takes back the try that `checkCode` counted for a right code. */
+export async function giveTryBack(database: Kysely<Tables>, id: string): Promise<void> {
+  await database
+    .updateTable("identity.codes")
+    .set((column) => ({ tries: column("tries", "-", 1) }))
+    .where("id", "=", id)
+    .where("tries", ">", 0)
+    .execute();
+}
+
+/** Uses up a code that `checkCode` accepted. False if another request did so first, or it expired. */
+export async function endCode(transaction: SignInTransaction, id: string): Promise<boolean> {
+  const now = new Date();
+  const { numUpdatedRows } = await transaction
+    .updateTable("identity.codes")
+    .set({ endedAt: now })
+    .where("id", "=", id)
+    .where("endedAt", "is", null)
+    .where("expiresAt", ">", now)
+    .executeTakeFirst();
+  return numUpdatedRows > 0n;
+}
+
+/**
+ * Checks a typed code and ends it if it is right. Returns null for a wrong, used, replaced or expired one.
+ * Commit the transaction either way, or a wrong try would not count.
+ */
+export async function consumeCode(transaction: SignInTransaction, challengeId: string, typed: string, owner: ExpectedOwner) {
+  const code = await checkCode(transaction, challengeId, typed, owner);
+  return code && (await endCode(transaction, code.id)) ? code : null;
 }

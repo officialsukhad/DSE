@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { codeChallengeSchema } from "../../src/contracts/identity";
 import { waitForCode } from "../support/simulated-messages";
 import {
@@ -111,11 +111,36 @@ describe("a recovery code", () => {
     expect(await signInStatus(password)).toBe(200);
   });
 
+  it("still works on the fifth try", async () => {
+    const { challengeId, code } = await ask();
+    const typed = await code();
+    for (let i = 0; i < 4; i++) await confirm(challengeId, wrongFor(typed));
+    expect((await confirm(challengeId, typed)).status).toBe(204);
+  });
+
+  it("costs the server no password hash unless it is right", async () => {
+    const hash = vi.spyOn(await import("../../src/server/identity/passwords"), "hashPassword");
+    const { challengeId, code } = await ask();
+    const typed = await code();
+    await Promise.all(Array.from({ length: 12 }, () => confirm(challengeId, wrongFor(typed))));
+    // Right, but used up.
+    expect((await confirm(challengeId, typed)).status).toBe(422);
+    await passAMinute();
+    const next = await ask();
+    const nextCode = await next.code();
+    await server.sql("update identity.codes set expires_at = now() where id = $1", [next.challengeId]);
+    expect((await confirm(next.challengeId, nextCode)).status).toBe(422);
+    expect(hash).not.toHaveBeenCalled();
+    hash.mockRestore();
+  });
+
   it("is not used up by a password that is too common", async () => {
     const { challengeId, code } = await ask();
     const typed = await code();
-    const reply = await confirm(challengeId, typed, "passwordpassword");
-    expect((await errorOf(reply)).fields).toEqual([{ path: "newPassword", code: "TOO_COMMON" }]);
+    for (let i = 0; i < 6; i++) {
+      const reply = await confirm(challengeId, typed, "passwordpassword");
+      expect((await errorOf(reply)).fields).toEqual([{ path: "newPassword", code: "TOO_COMMON" }]);
+    }
     expect((await confirm(challengeId, typed)).status).toBe(204);
   });
 

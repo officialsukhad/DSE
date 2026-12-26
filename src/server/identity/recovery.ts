@@ -10,7 +10,7 @@ import { ApiError } from "../http/api-error";
 import { clearAttempts, limitUses } from "../limits/attempts";
 import { emailsSent, passwordAttemptsOfOwner } from "../limits/limits";
 import { sendMessage } from "../messages/messages";
-import { consumeCode, createCode, endCodes, findRepeat, fingerprint, isUuid, requestKey, toChallenge } from "./codes";
+import { checkCode, createCode, endCode, endCodes, findRepeat, fingerprint, giveTryBack, requestKey, toChallenge } from "./codes";
 import { tellOwner } from "./owner";
 import { hashPassword, isTooCommon } from "./passwords";
 import { isRecoveryOpen } from "./terms";
@@ -57,26 +57,19 @@ export async function confirmRecovery(
   network: string,
 ): Promise<void> {
   const database = signInDatabase();
-  const waiting = isUuid(challengeId)
-    ? await database
-        .selectFrom("identity.codes")
-        .select("destination")
-        .where("id", "=", challengeId)
-        .where("purpose", "=", "recovery")
-        .where("endedAt", "is", null)
-        .executeTakeFirst()
-    : undefined;
-  if (!waiting) throw new ApiError("CODE_INVALID");
-  // Before the code, so that choosing a better password does not need a new one.
-  const email = waiting.destination;
+  // Before the slow hash, or anyone could keep the server busy with wrong codes.
+  const code = await checkCode(database, challengeId, typed, { purpose: "recovery" });
+  if (!code) throw new ApiError("CODE_INVALID");
+  const email = code.destination;
   if (await isTooCommon(newPassword, email)) {
+    // The code was right, so choosing a better password must not use up a try.
+    await giveTryBack(database, code.id);
     throw new ApiError("VALIDATION_FAILED", { fields: [{ path: "newPassword", code: "TOO_COMMON" }] });
   }
   const password = await hashPassword(newPassword);
 
   const userId = await database.transaction().execute(async (transaction) => {
-    const code = await consumeCode(transaction, challengeId, typed, { purpose: "recovery" });
-    if (!code) return null;
+    if (!(await endCode(transaction, code.id))) return null;
     const user = await transaction
       .updateTable("identity.users")
       // The code reached this address, so it is verified too.
