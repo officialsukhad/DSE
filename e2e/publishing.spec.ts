@@ -9,6 +9,8 @@ import { expectAccessible, expectFits, test } from "./support/site-test";
 
 const w = en.publishing;
 const c = en.courseEditor;
+/** Not the lines that say that everything, or nothing, is saved. */
+const savedNow = (page: Page) => page.getByRole("status").filter({ hasText: /^Saved\.$/ });
 const language = (label: string, name: "en" | "zh-HK") =>
   w.inLanguage.replace("{field}", label).replace("{language}", w.language[name]);
 const inEnglish = (page: Page, label: string) => field(page, language(label, "en"));
@@ -90,7 +92,7 @@ test("a tutor writes a course, sees what is missing, and sends it for approval",
 
   await expect(button(page, w.action.submit)).toBeDisabled();
   await button(page, w.save).click();
-  await expect(said(page, w.saved)).toBeVisible();
+  await expect(savedNow(page)).toBeVisible();
   const { content } = site.managed[0]!.working!;
   expect(content.price).toEqual({ amountCents: 48_050, currency: "HKD" });
   expect(content.modules.map(({ title }) => title.en)).toEqual(["Second", "First"]);
@@ -135,7 +137,7 @@ test("typed text survives someone else's change, another page and an ended sessi
   await page.keyboard.press("Enter");
   await giveDetails(dialog);
   await page.keyboard.press("Enter");
-  await expect(said(page, w.saved)).toBeVisible();
+  await expect(savedNow(page)).toBeVisible();
   expect(course.working!.content.title.en).toBe("My title");
 
   // Dropping the text shows the newest version.
@@ -240,7 +242,7 @@ test("an article is written, previewed, published and brought back to an earlier
   for (const name of [t.field.summary, t.field.byline]) await inEnglish(page, name).fill("Made-up words");
   for (const name of [t.field.title, t.field.summary, t.field.byline, t.field.body]) await inChinese(page, name).fill("虛構文字");
   await button(page, w.save).click();
-  await expect(said(page, w.saved)).toBeVisible();
+  await expect(savedNow(page)).toBeVisible();
   await button(page, "Preview in Chinese").click();
   await expect(page.getByRole("article").getByRole("heading", { name: "虛構文字" })).toBeVisible();
   await button(page, w.action.publish).click();

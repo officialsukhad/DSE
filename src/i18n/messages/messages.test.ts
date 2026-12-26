@@ -13,7 +13,8 @@ const placeholders = (text: string) => [...text.matchAll(/\{(\w+)[,}]/g)].map((m
 
 const english = new Map(flatten(en));
 const chinese = new Map(flatten(zhHK));
-const sameInBothLanguages = ["brand.name", "locale.en", "locale.zhHK"];
+/** Names, and a pattern that holds only placeholders. */
+const sameInBothLanguages = ["brand.name", "locale.en", "locale.zhHK", "publishing.inLanguage"];
 
 describe("wording", () => {
   it("has the same keys in both languages", () => {

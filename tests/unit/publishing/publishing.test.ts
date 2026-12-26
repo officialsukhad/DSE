@@ -1,14 +1,14 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { courseDraftSchema } from "../../contracts/publishing";
-import { en } from "../../i18n/messages/en";
-import { algebraDraft, contentDrafts, emptyDraft } from "../../../tests/support/catalogue-examples";
-import type { Translate } from "../identity/failure-wording";
-import { blocksOf, textOf } from "./block-text";
-import { checkContent, missingFromContent } from "./content-draft";
-import { checkCourse, missingFromCourse, refusedCourse, tabOfField } from "./course-draft";
-import { formOf, momentOf, momentText } from "./form-values";
-import { moved } from "./ordered-list";
+import { courseDraftSchema } from "../../../src/contracts/publishing";
+import { en } from "../../../src/i18n/messages/en";
+import { algebraDraft, contentDrafts, emptyDraft } from "../../support/catalogue-examples";
+import type { Translate } from "../../../src/components/identity/failure-wording";
+import { blocksOf, textOf } from "../../../src/components/publishing/block-text";
+import { checkContent, missingFromContent } from "../../../src/components/publishing/content-draft";
+import { checkCourse, missingFromCourse, refusedCourse, tabOfField } from "../../../src/components/publishing/course-draft";
+import { formOf, momentOf, momentText } from "../../../src/components/publishing/form-values";
+import { moved } from "../../../src/components/publishing/ordered-list";
 
 const t = createTranslator({ locale: "en", messages: en }) as unknown as Translate;
 const algebraForm = formOf(algebraDraft);
