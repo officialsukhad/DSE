@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { fileSchema } from "../../contracts/materials";
+import { fileSchema, type FilePurpose } from "../../contracts/materials";
 import { useOwn } from "../account/use-own";
 import commerce from "../commerce/commerce.module.css";
 import { Button } from "../controls/button";
@@ -12,11 +12,11 @@ import styles from "./learning.module.css";
 const mostFiles = 5;
 
 /** The photos and PDFs that a student added to an answer or a task. */
-export function AttachedFiles({ ids, onRemove }: { ids: readonly string[]; onRemove?: (id: string) => void }) {
+export function AttachedFiles({ title, ids, onRemove }: { title?: string; ids: readonly string[]; onRemove?: (id: string) => void }) {
   const t = useTranslations("attached");
   if (ids.length === 0) return null;
   return (
-    <ul aria-label={t("title")} className={styles.lines}>
+    <ul aria-label={title ?? t("title")} className={styles.lines}>
       {ids.map((id) => (
         <AttachedFile key={id} id={id} {...(onRemove && { onRemove: () => onRemove(id) })} />
       ))}
@@ -47,21 +47,21 @@ function AttachedFile({ id, onRemove }: { id: string; onRemove?: () => void }) {
   );
 }
 
-type AddFilesProps = { uploadId: string; ids: readonly string[]; onChange: (ids: string[]) => void };
+type AddFilesProps = { uploadId: string; purpose?: FilePurpose; label?: string; ids: readonly string[]; onChange: (ids: string[]) => void };
 
 /** The files, and a button for one more. */
-export function AddFiles({ uploadId, ids, onChange }: AddFilesProps) {
+export function AddFiles({ uploadId, purpose = "studentWork", label, ids, onChange }: AddFilesProps) {
   const t = useTranslations();
   const options = useLearningOptions();
   return (
     <div className={commerce.stack}>
-      <AttachedFiles ids={ids} onRemove={(id) => onChange(ids.filter((other) => other !== id))} />
+      <AttachedFiles {...(label && { title: label })} ids={ids} onRemove={(id) => onChange(ids.filter((other) => other !== id))} />
       {options && !options.canUploadFiles ? (
         <p className={commerce.note}>{t("files.off")}</p>
       ) : ids.length >= mostFiles ? (
         <p className={commerce.note}>{t("attached.most", { count: mostFiles })}</p>
       ) : (
-        <FileUpload id={uploadId} purpose="studentWork" label={t("attached.add")} isDisabled={!options} onReady={({ id }) => onChange([...ids, id])} />
+        <FileUpload id={uploadId} purpose={purpose} label={t("attached.add")} isDisabled={!options} onReady={({ id }) => onChange([...ids, id])} />
       )}
     </div>
   );

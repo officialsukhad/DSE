@@ -61,7 +61,7 @@ export const newQuestion = (locale: Locale): QuestionForm => ({
   parts: [newPart()],
 });
 
-const both = (text: Record<Locale, QuestionBlock[] | null>): BothBlocks => ({ en: text.en ?? [], "zh-HK": text["zh-HK"] ?? [] });
+export const both = (text: Record<Locale, QuestionBlock[] | null>): BothBlocks => ({ en: text.en ?? [], "zh-HK": text["zh-HK"] ?? [] });
 
 export function questionFormOf(content: QuestionContent): QuestionForm {
   const languages = languagesOf(content);
@@ -92,7 +92,7 @@ export function questionFormOf(content: QuestionContent): QuestionForm {
 }
 
 /** Drops what is empty. A picture without a description stays, so that someone is asked for it. */
-const kept = (blocks: readonly QuestionBlock[]): QuestionBlock[] =>
+export const kept = (blocks: readonly QuestionBlock[]): QuestionBlock[] =>
   blocks.flatMap((block): QuestionBlock[] => {
     if (block.kind === "picture") return [{ ...block, alt: cleanWords(block.alt).replaceAll("\n", " ") }];
     const text = cleanWords(block.text);
@@ -101,7 +101,7 @@ const kept = (blocks: readonly QuestionBlock[]): QuestionBlock[] =>
 
 /** "1,200" and "１２" are numbers too. */
 const plainNumber = (text: string) => text.normalize("NFKC").replaceAll(/[\s,]/g, "").replace("−", "-");
-const line = (text: string) => cleanWords(text).replaceAll(/\s*\n\s*/g, " ");
+export const line = (text: string) => cleanWords(text).replaceAll(/\s*\n\s*/g, " ");
 
 /** What to check with the schema of a question. */
 export function questionInput(form: QuestionForm): unknown {
@@ -155,7 +155,7 @@ export function questionFieldName(t: Translate, name: string): string {
   return names.join(", ");
 }
 
-const firstOfEach = (problems: Problem[]) => problems.filter(({ name }, index) => problems.findIndex((other) => other.name === name) === index);
+export const firstOfEach = (problems: Problem[]) => problems.filter(({ name }, index) => problems.findIndex((other) => other.name === name) === index);
 
 /** The question to send, or what keeps it from being saved. */
 export function checkQuestion(form: QuestionForm, t: Translate): { content: QuestionContent } | { problems: Problem[] } {

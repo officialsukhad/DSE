@@ -15,6 +15,7 @@ import styles from "../publishing/publishing.module.css";
 import { DocumentView } from "./document-view";
 import { usePdf } from "./pdf";
 import { QuestionWithAnswers } from "./question-view";
+import { TaskWithAnswers } from "./task-view";
 import { shownTime } from "./time";
 import { Preview } from "./video-page";
 
@@ -175,8 +176,15 @@ function MaterialContent({ review }: { review: MaterialReview }) {
         </div>
       );
     }
-    default:
-      return null;
+    case "task": {
+      const { task } = review;
+      return (
+        <div className={styles.stack}>
+          <BothTitles title={task.title} />
+          <TaskWithAnswers content={task.content} />
+        </div>
+      );
+    }
   }
 }
 

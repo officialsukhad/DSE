@@ -14,6 +14,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 | E5 | Question Bank with formulas and pictures, the preview as a student sees it, repairing a wrong answer, CSV import with its report, the test builder, and tests with answers for the approver. |
 | E6 | Mock Tests and Practice for students, the exam page with its clock, flags and saving, handing in, and results with explanations and self-marking. |
 | E7 | Mistake Book with reasons and trying again, revision tasks, and flashcards that are written by hand or made from a note or a mistake. |
+| E8 | The task editor for tutors (essay or assignment, points, marking scheme, example answer, files, due days), its view for the approver, Assignments and the Writing Studio (plan, timer, count, saving by itself, files, versions, own check, two versions beside each other), and a student's own text after the access ended. |
 
 ## Choices to review
 
@@ -44,6 +45,15 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **"Try these again"** takes the chosen mistakes, or the first 50 that are shown when none is chosen.
 - **A card for "Not at all"** comes back at the end of the same round.
 - **After a `CONFLICT`** on a mistake, a revision task or a card, the page looks for the newest version in its list, because there is no request for a single one.
+- **A paragraph ends at an empty line.** It keeps its identifier while it is edited, so two versions are compared paragraph by paragraph. Inside a changed paragraph, the changed words are not marked. Spaces at the start of a paragraph are not kept, because the agreement trims them.
+- **The count** is words for an English text, and characters with and without punctuation for a Chinese one.
+- **A draft is sent 1.5 seconds after the typing stops.** The page then reads the task again, because the reply to a save does not say whether the work can be handed in. It can stop doing that once `savedWorkSchema` has `canSubmit`.
+- **The first handing in asks once more**, because the marking scheme shows after it. Later versions go at once.
+- **The timer** is only for practice, lives in the open tab and stops nothing.
+- **A new task** starts with one point, "Content", worth 10 marks, because the agreement wants at least one.
+- **A task can be finished** on the page once the prompt and the marking scheme are there in every chosen language. Sukhad: the agreement does not say what `finish` needs for a task, so please check that the server asks for the same.
+- **Home links every due task to its page under Assignments**, also an essay, because the reply does not have its kind. The page is the same.
+- **What was typed when the access ended** and could not be saved stays on the page to copy, until the tab closes.
 
 ## Known limits
 
