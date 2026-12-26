@@ -11,6 +11,7 @@
 Everything is in English and Traditional Chinese.
 
 - **For students:** Add to cart on the course page, cart, checkout, the page that waits for the payment, purchases, refund requests, receipts, My Courses, notifications and support tickets.
+- **For everyone:** the seller's name and address in the footer, on the course page and at the checkout, once they are set. The order links to the refund policy it was made under.
 - **For Finance and Super admins:** orders, payments and refunds, with a decision on a payment that gave no access.
 - **For Marketing and Super admins:** coupons.
 - **For Support and Super admins:** tickets, with private notes and the parent contact.
@@ -27,7 +28,8 @@ Everything is in English and Traditional Chinese.
 
 ## Limits of this work
 
-- Buying a course is tested with the real server and the made-up payment company, in `e2e/buying-real.spec.ts`. Receipts, notifications, refunds, coupons and tickets are tested only against a stand-in that follows the contract, until server slices 4 to 6 are merged.
+- Buying a course is tested with the real server and the made-up payment company, in `e2e/buying-real.spec.ts`. So are its receipt, its notification and its refund policy. Refund requests, the coupon page and tickets are tested only against a stand-in that follows the contract, until server slices 5 and 6 are merged.
+- `GET /seller` does not exist on the server yet. Until then the seller is left out.
 - Moving a batch does not say how many students are affected.
 - My Courses lists the courses. Lessons come in a later stage.
 - Gifts, group places and school licences need their own agreement.

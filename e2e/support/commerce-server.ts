@@ -16,6 +16,7 @@ import {
   paymentPageSchema,
   readNotificationsRequestSchema,
   receiptSchema,
+  sellerResponseSchema,
   type Cart,
   type CartItem,
   type CourseEnrolment,
@@ -23,6 +24,7 @@ import {
   type Order,
   type OwnedCourse,
   type Receipt,
+  type Seller,
 } from "../../src/contracts/commerce";
 import {
   couponSchema,
@@ -45,6 +47,7 @@ import {
   type ManagedOrder,
   type ManagedRefund,
 } from "../../src/contracts/commerce-staff";
+import { publicPageSchema, type PublicPage } from "../../src/contracts/site-content";
 import type { Permission } from "../../src/contracts/permissions";
 import {
   managedTicketSchema,
@@ -63,7 +66,7 @@ import {
   type Ticket,
 } from "../../src/contracts/tickets";
 import type { Locale } from "../../src/i18n/locales";
-import { exampleIds } from "../../tests/support/catalogue-examples";
+import * as siteExamples from "../../tests/support/catalogue-examples";
 import * as examples from "../../tests/support/commerce-examples";
 import { Refusal, type IdentityServer } from "./identity-server";
 import { PublishingServer } from "./publishing-server";
@@ -74,6 +77,7 @@ type InLanguage<T> = (locale: Locale) => T;
 
 const now = "2027-01-06T02:00:00.000Z";
 const { commerceIds } = examples;
+const { exampleIds } = siteExamples;
 const nextId = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
 /**
@@ -93,6 +97,9 @@ export class CommerceServer extends PublishingServer {
   owned: InLanguage<OwnedCourse[]> = () => [];
   notifications: Notification[] = [];
   receipt: Receipt | null = null;
+  seller: Seller | null = examples.exampleSeller;
+  /** The refund policy that the order was made under. */
+  refundTerms: InLanguage<PublicPage> = (locale) => ({ ...siteExamples.examplePage(locale), key: "refunds" });
   ticket: Ticket | null = null;
 
   managedOrder: ManagedOrder = examples.exampleManagedOrder;
@@ -171,6 +178,7 @@ export class CommerceServer extends PublishingServer {
   }
 
   private addCart() {
+    this.on("GET /seller", () => ok(sellerResponseSchema, { seller: this.seller }));
     this.on("GET /courses/*/enrolment", () => {
       if (!this.enrolment) throw new Refusal("NOT_FOUND");
       return ok(courseEnrolmentSchema, this.enrolment);
@@ -241,6 +249,11 @@ export class CommerceServer extends PublishingServer {
     this.on("GET /orders/*", ({ context, query, parts: [id] }) => {
       this.student(context);
       return order(query, id);
+    });
+    this.on("GET /orders/*/refund-terms", ({ context, query, parts: [id] }) => {
+      this.student(context);
+      if (this.order?.("en").id !== id) throw new Refusal("NOT_FOUND");
+      return ok(publicPageSchema, this.refundTerms(read(localeQuerySchema, query).locale));
     });
     this.on("POST /orders/*/pay", ({ context }) => {
       this.student(context);

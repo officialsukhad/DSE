@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
-import { exampleIds } from "../tests/support/catalogue-examples";
+import type { Locale } from "../src/i18n/locales";
+import { exampleIds, examplePage } from "../tests/support/catalogue-examples";
 import {
   commerceIds,
   exampleCartItem,
@@ -10,6 +11,7 @@ import {
   exampleOwnedCourse,
   examplePaymentUrl,
   exampleReceipt,
+  exampleSeller,
   exampleTicket,
   paidOrder,
   unpaidOrder,
@@ -377,7 +379,7 @@ test.describe("purchases", () => {
     await page.goto("/en/student/purchases");
     await page.getByRole("link", { name: /^Order DSE-/ }).click();
     await page.getByText(refund.ask, { exact: true }).click();
-    await expect(page.getByRole("main").getByRole("link", { name: en.coursePage.refunds })).toHaveAttribute("href", "/en/policies/refunds");
+    await expect(page.getByRole("main").getByRole("link", { name: orders.refundTerms }).first()).toHaveAttribute("href", `/en/student/purchases/${commerceIds.order}/refund-terms`);
     await button(page, refund.send).click();
     await expect(page.getByText(refund.chooseCourse)).toBeVisible();
     await page.getByRole("group", { name: refund.courses }).getByText("Algebra").click();
@@ -474,6 +476,63 @@ test("what is typed stays when the language changes, and the page follows it", a
   await expect(field(page, zh.tickets.reply)).toHaveValue("Not sent yet");
 });
 
+test.describe("the seller", () => {
+  const { name, address } = exampleSeller;
+
+  test("is named beside every price, in the page's language", async ({ page, site, signedInAs }) => {
+    signedInAs("student");
+    fillCart(site);
+    const footer = page.getByRole("contentinfo");
+    await page.goto(algebra);
+    for (const place of [footer, page.getByRole("complementary", { name: en.coursePage.price })]) {
+      await expect(place.getByText(name.en)).toContainText(address.en);
+    }
+    await page.goto("/zh-HK/checkout");
+    for (const place of [footer, page.getByRole("region", { name: zh.cart.summary })]) {
+      await expect(place.getByText(name["zh-HK"])).toContainText(address["zh-HK"]);
+    }
+  });
+
+  test("is left out until its details are set", async ({ page, site }) => {
+    site.seller = null;
+    const answered = page.waitForResponse("**/api/v1/seller");
+    await page.goto(algebra);
+    await answered;
+    await expect(heading(page)).toBeVisible();
+    await expect(page.getByText(buying.seller)).toHaveCount(0);
+  });
+});
+
+test.describe("the refund policy of an order", () => {
+  const address = `${purchase}/refund-terms`;
+
+  test("is the one it was made under, and says when there is a newer one", async ({ page, site, signedInAs }) => {
+    signedInAs("student");
+    site.order = paidOrder;
+    const policy = (version: number) => (locale: Locale) => ({ ...examplePage(locale), key: "refunds" as const, version, summary: `Rule ${version}` });
+    site.refundTerms = policy(1);
+    site.pages = (locale) => [policy(1)(locale)];
+    await page.goto(purchase);
+    await page.getByRole("link", { name: orders.refundTerms }).last().click();
+    await expect(page.getByText("Rule 1", { exact: true })).toBeVisible();
+    await expect(page.getByText(/version 1, published/)).toBeVisible();
+    await expect(page.getByText(orders.newerTerms)).toHaveCount(0);
+
+    site.pages = (locale) => [policy(2)(locale)];
+    await page.reload();
+    await expect(page.getByText(orders.newerTerms)).toBeVisible();
+    await expect(page.getByText("Rule 1", { exact: true })).toBeVisible();
+    await expect(page.getByText("Rule 2")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: orders.readNewerTerms })).toHaveAttribute("href", "/en/policies/refunds");
+  });
+
+  test("of someone else is not found", async ({ page, signedInAs }) => {
+    signedInAs("student");
+    await page.goto(address);
+    await expect(page.getByRole("main")).toContainText(en.error.notFound.title);
+  });
+});
+
 test.describe("on a small phone, in both languages", () => {
   test.use({ viewport: { width: 320, height: 640 } });
   for (const locale of ["en", "zh-HK"] as const) {
@@ -494,6 +553,7 @@ test.describe("on a small phone, in both languages", () => {
         [`/checkout/${commerceIds.order}`, texts.payment.paidTitle],
         ["/student/purchases", texts.orders.state.paid],
         [`/student/purchases/${commerceIds.order}`, texts.refund.ask],
+        [`/student/purchases/${commerceIds.order}/refund-terms`, texts.orders.backToOrder],
         [`/receipts/${commerceIds.receipt}`, texts.receipt.print],
         ["/student/my-courses", texts.myCourses.state.active],
         ["/student/notifications", texts.notifications.unread],

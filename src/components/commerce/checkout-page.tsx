@@ -13,6 +13,7 @@ import { Button } from "../controls/button";
 import { callApi } from "../identity/api-client";
 import { FormProblem } from "../identity/form-problem";
 import { mayHaveWorked, useRequest } from "../identity/use-request";
+import { SellerDetails } from "../site/seller";
 import { StateMessage } from "../states/state-message";
 import { SignedInOnly } from "./buying-frame";
 import { cartChanges, type CartChange } from "./cart-changes";
@@ -136,6 +137,7 @@ function Checkout({ viewer }: { viewer: Viewer }) {
               </p>
             )}
             <Totals {...cart} />
+            <SellerDetails label={t("buying.seller")} className={styles.note} />
             {cart.checkout.methods.length > 0 && (
               <div>
                 <p className={styles.note}>{t("checkout.waysToPay")}</p>

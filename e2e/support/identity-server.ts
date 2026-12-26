@@ -28,6 +28,7 @@ import {
   signInRequestSchema,
 } from "../../src/contracts/auth";
 import { errorDefinitions, isRetryable, type ErrorCode } from "../../src/contracts/errors";
+import { sellerResponseSchema } from "../../src/contracts/commerce";
 import { codeChallengeSchema, confirmCodeRequestSchema } from "../../src/contracts/identity";
 import type { Permission } from "../../src/contracts/permissions";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
@@ -270,6 +271,9 @@ export class IdentityServer {
       // The header and footer of every page ask for this. `SiteServer` has the pages.
       case "GET /pages":
         return { status: 200, json: publicPagesResponseSchema.parse({ items: [] }) };
+      // Null, as in production until the company's details are set. `CommerceServer` has them.
+      case "GET /seller":
+        return { status: 200, json: sellerResponseSchema.parse({ seller: null }) };
       case "GET /viewer":
         return {
           status: 200,

@@ -4,7 +4,7 @@ import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { algebraDraft, contentDrafts } from "../tests/support/catalogue-examples";
 import { messageAbout, readPaymentPage, sendPaymentMessage, type SimulatedState } from "../tests/support/simulated-payments";
-import { button } from "./support/identity-pages";
+import { button, heading } from "./support/identity-pages";
 import { asAdministrator, forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStudent } from "./support/real-server";
 
 // Buying a course against the real server. The payment company is made up, and no money moves.
@@ -142,6 +142,18 @@ test("the last place goes to the student who pays, in both languages", async ({ 
   await page.getByRole("link", { name: /DSE-/ }).click();
   await expect(page.getByRole("main")).toContainText(title["zh-HK"]);
   await expect(page.getByRole("main")).toContainText(zh.orders.state.paid);
+  // The order leads to the policy it was made under, and to its one receipt.
+  await page.getByRole("link", { name: zh.orders.refundTerms }).last().click();
+  await expect(heading(page)).toHaveText("虛構退款條款");
+  await expect(page.getByText(zh.orders.newerTerms)).toHaveCount(0);
+  await page.getByRole("link", { name: zh.orders.backToOrder }).click();
+  const receipt = page.getByRole("link", { name: /^收據 R-/ });
+  await expect(receipt).toHaveCount(1);
+  await receipt.click();
+  await expect(page.getByRole("main")).toContainText(title.en);
+  await expect(page.getByRole("main")).toContainText("HK$630");
+  await page.goto("/en/student/notifications");
+  await expect(page.getByText(/Your payment for order DSE-\S+ is confirmed\./)).toHaveCount(1);
   await page.goto("/en/cart");
   await expect(page.getByText(title.en)).toHaveCount(0);
 

@@ -21,7 +21,7 @@ const languageNames = { en: "en", "zh-HK": "zhHK" } as const;
 /** The header, menu and footer around every public page. */
 export async function SiteShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   const messages = await getMessages({ locale });
-  const { a11y, account, action, brand, identity, nav, navGroup, site, wishlist } = messages;
+  const { a11y, account, action, brand, buying, identity, nav, navGroup, site, wishlist } = messages;
   const t = await getTranslations({ locale });
   const home = destinationPath(locale, "public", "home");
   const groups = menuEntries(locale, messages, "public", builtDestinations.public ?? []);
@@ -94,6 +94,7 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
       <SiteFooter
         name={brand.name}
         tagline={brand.tagline}
+        seller={buying.seller}
         columns={[
           { title: site.footerCourses, links: [entry("courses"), entry("digitalNotes"), entry("mockTests")] },
           {

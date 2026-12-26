@@ -79,6 +79,9 @@ function Purchase({ orderId }: { orderId: string }) {
           )}
           <Refunds order={order} path={path} set={set} reload={reload} said={said} setSaid={setSaid} />
           <p>
+            <Link href={linkedPagePath(locale, "refundTerms", { orderId: order.id })}>{t("orders.refundTerms")}</Link>
+          </p>
+          <p>
             <Link href={`${linkedPagePath(locale, "tickets")}?order=${encodeURIComponent(order.id)}`}>{t("orders.help")}</Link>
           </p>
         </>
@@ -249,8 +252,8 @@ function AskRefund({ order, path, reload, onSent }: { order: Order; path: `/${st
       <p>{t("refund.askIntro")}</p>
       <p>
         {t("refund.askRule")}{" "}
-        <Link href={linkedPagePath(locale, "policy", { policy: "refunds" })} target="_blank">
-          {t("coursePage.refunds")}
+        <Link href={linkedPagePath(locale, "refundTerms", { orderId: order.id })} target="_blank">
+          {t("orders.refundTerms")}
         </Link>
       </p>
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
