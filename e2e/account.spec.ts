@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { currentMarketingWording } from "../src/contracts/marketing-wording";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
 import {
@@ -461,5 +462,24 @@ for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
     await button(page, words.addParent).click();
     await expect(page.getByText(words.parentTell)).toBeVisible();
     await expectAccessible(page);
+  });
+}
+
+for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
+  test(`${locale} account names the text about news that it showed, on and off`, async ({ page, server }) => {
+    server.addAccount({ email });
+    await openSignedIn(page, "/en/account");
+    await page.goto(`/${locale}/account`);
+    const { marketing } = messages.account;
+    const news = page.getByRole("switch", { name: marketing });
+    const sent = () => server.requestsTo("/account/marketing-consent").map(({ body }) => body);
+    const marketingShown = { wording: currentMarketingWording.account, language: locale };
+    await page.getByText(marketing).click();
+    await expect.poll(sent).toEqual([{ marketingConsent: true, marketingShown }]);
+    await expect(news).toBeChecked();
+    await expect(news).not.toHaveAttribute("aria-readonly", "true");
+    await page.getByText(marketing).click();
+    await expect.poll(sent).toEqual([{ marketingConsent: true, marketingShown }, { marketingConsent: false, marketingShown }]);
+    await expect(news).not.toBeChecked();
   });
 }

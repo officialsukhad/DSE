@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
+import { currentMarketingWording } from "../src/contracts/marketing-wording";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
 import {
@@ -436,5 +437,27 @@ for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
     await expectAccessible(page);
     await expectFits(page);
     expect(server.requestsTo("/auth/register")).toHaveLength(0);
+  });
+}
+
+for (const [first, last, link] of [["en", "zh-HK", "繁體中文"], ["zh-HK", "en", "English"]] as const) {
+  test(`a registration sent in ${last} names the text about news in that language`, async ({ page, server }) => {
+    const words = { en, "zh-HK": zhHK }[last].identity;
+    await page.goto(`/${first}/register`);
+    await page.getByRole("link", { name: link }).click();
+    await expect(page).toHaveURL(new RegExp(`/${last}/register$`));
+    await field(page, words.firstName).fill("Suharto");
+    await page.getByText(words.oneName).click();
+    await field(page, words.phone).fill("0000 0001");
+    await field(page, words.email).fill(email);
+    await page.getByLabel(words.password, { exact: true }).fill(password);
+    await page.getByText(words.acceptTerms).click();
+    await page.getByText(words.marketing).click();
+    await button(page, words.registerAction).click();
+    await expect(heading(page)).toHaveText(words.emailCodeTitle);
+    expect(server.requestsTo("/auth/register")[0]!.body).toMatchObject({
+      marketingConsent: true,
+      marketingShown: { wording: currentMarketingWording.registration, language: last },
+    });
   });
 }

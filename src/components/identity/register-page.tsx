@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { registerRequestSchema, type availabilityResponseSchema } from "../../contracts/auth";
 import { codeChallengeSchema } from "../../contracts/identity";
+import { currentMarketingWording } from "../../contracts/marketing-wording";
 import { linkedPagePath } from "../../contracts/routes";
 import { viewerResponseSchema } from "../../contracts/viewer";
 import type { Locale } from "../../i18n/locales";
@@ -119,6 +120,7 @@ function RegistrationForm({ locale, currentTerms }: RegistrationFormProps) {
       password,
       acceptedTerms: hasAccepted ? currentTerms : undefined,
       marketingConsent: draft.marketingConsent,
+      marketingShown: { wording: currentMarketingWording.registration, language: locale },
       language: locale,
     };
     const parsed = registerRequestSchema.safeParse(input);

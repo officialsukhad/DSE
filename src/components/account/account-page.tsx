@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { accountResponseSchema, type Account } from "../../contracts/account";
+import { currentMarketingWording } from "../../contracts/marketing-wording";
 import { linkedPagePath } from "../../contracts/routes";
 import type { Viewer } from "../../contracts/viewer";
 import { Switch } from "../controls/switch";
@@ -121,7 +122,11 @@ function Consents({ account, onChanged }: { account: Account; onChanged: () => P
 
   const change = async (marketingConsent: boolean) => {
     setChosen(marketingConsent);
-    const result = await send({ method: "PUT", path: "/account/marketing-consent", body: { marketingConsent } });
+    const result = await send({
+      method: "PUT",
+      path: "/account/marketing-consent",
+      body: { marketingConsent, marketingShown: { wording: currentMarketingWording.account, language: locale } },
+    });
     await onChanged();
     // A lost reply may hide a choice that was saved, so show what the server has. A newer choice stays.
     if (!result?.ok) setChosen((newest) => (newest === marketingConsent ? null : newest));

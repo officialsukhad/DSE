@@ -167,7 +167,7 @@ test("a new phone, a new email and the news choice are saved", async ({ page }) 
 
   const saved = page.waitForResponse("**/account/marketing-consent");
   await page.getByText(a.marketing).click();
-  await saved;
+  expect((await saved).status()).toBe(204);
   await page.reload();
   await expect(page.getByRole("switch", { name: a.marketing })).toBeChecked();
 });
