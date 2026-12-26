@@ -12,9 +12,17 @@ export function checkDetails({ firstName, lastName, phone }: Names & { readonly 
   const wrong: string[] = [];
   if (!isReadableName(firstName)) wrong.push("firstName");
   if (lastName !== null && !isReadableName(lastName)) wrong.push("lastName");
-  if (!parsePhoneNumberFromString(phone)?.isPossible()) wrong.push("phone");
+  if (!canExist(phone)) wrong.push("phone");
   return wrong.map((path) => ({ path, code: "INVALID_FORMAT" }));
 }
+
+/** The same checks for a parent's contact. */
+export function checkContact({ name, phone }: { readonly name: string; readonly phone: string }): FieldError[] {
+  const wrong = [...(isReadableName(name) ? [] : ["name"]), ...(canExist(phone) ? [] : ["phone"])];
+  return wrong.map((path) => ({ path, code: "INVALID_FORMAT" }));
+}
+
+const canExist = (phone: string) => parsePhoneNumberFromString(phone)?.isPossible() === true;
 
 /** Refuses a name that shows as nothing, and one that turns the text around it backwards. */
 function isReadableName(name: string): boolean {

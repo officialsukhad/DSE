@@ -20,7 +20,9 @@ const schema = z
     DATABASE_URL: databaseUrl("dse_request"),
     AUTH_DATABASE_URL: databaseUrl("dse_auth"),
     AUTH_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
+    SECOND_STEP_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SIMULATED_MESSAGES_DIR: optional(z.string()),
+    SMS_DAILY_LIMIT: optional(z.coerce.number({ error: "must be a number" }).int({ error: "must be a whole number" }).min(0, { error: "must be 0 or more" })),
     OTEL_EXPORTER_OTLP_ENDPOINT: optional(
       z.string().refine(isTraceAddress, { error: "must be an https address, or http on this computer" }),
     ),
@@ -51,7 +53,7 @@ const schema = z
       }
     }
     const isLive = APP_ENV === "staging" || APP_ENV === "production";
-    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET"] as const) {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET"] as const) {
       if (isLive && !env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
     }
     // Anyone who can read that folder could finish another person's sign-in.

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { codeChallengeSchema } from "../../src/contracts/identity";
 import { readSimulatedMessages, waitForCode } from "../support/simulated-messages";
-import { Browser, errorOf, logLines, password, registerFully, registration, startServer, restartWith, verifyPhone, type TestServer } from "./browser";
+import { Browser, errorOf, logLines, password, registerFully, registration, startServer, restartWith, verifyPhone, wrongFor, type TestServer } from "./browser";
 
 let server: TestServer;
 let browser: Browser;
@@ -22,7 +22,6 @@ const register = async (details = registration(email), key?: string) =>
   codeChallengeSchema.parse(await (await browser.send("POST /auth/register", details, { key })).json());
 const confirm = (challengeId: string, code: string, by = browser) =>
   by.send("POST /auth/register/confirm", { challengeId, code });
-const wrongFor = (code: string) => (code === "000000" ? "000001" : "000000");
 const accounts = (address = email) => server.sql("select id from identity.users where email = $1", [address]);
 /** Lets another code be sent without waiting a minute. */
 const passAMinute = () => server.sql("update identity.codes set created_at = created_at - interval '61 seconds'");
@@ -243,6 +242,6 @@ describe("a server that cannot send messages", () => {
     } finally {
       restartWith({ SIMULATED_MESSAGES_DIR: server.messages });
     }
-    expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: true, phoneCodes: true });
+    expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: true, recovery: true, phoneCodes: true });
   });
 });

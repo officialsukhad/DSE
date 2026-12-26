@@ -158,9 +158,19 @@ describe("the steps", () => {
   const bodies: Partial<Record<Address, unknown>> = {
     "PUT /account/details": details,
     "POST /account/terms": { terms: "draft-2026-12-26", privacy: "draft-2026-12-26" },
+    "PUT /account/marketing-consent": { marketingConsent: true },
+    "PUT /account/parent-contact": { name: "Made Up", phone },
+    "POST /account/confirm-password": { password },
+    "PUT /account/password": { newPassword: password },
+    "POST /account/email": { email: "new@example.invalid", language: "en" },
+    "POST /account/second-step": { challengeId: crypto.randomUUID(), code: "123456" },
+    "POST /account/second-step/confirm": { code: "123456" },
   };
+  const withoutBody = /^(GET|DELETE)|sign-out-others/;
   const bodyFor = (address: Address) =>
-    bodies[address] ?? (address.endsWith("confirm") ? { challengeId: crypto.randomUUID(), code: "123456" } : { language: "en" });
+    withoutBody.test(address)
+      ? undefined
+      : (bodies[address] ?? (address.endsWith("confirm") ? { challengeId: crypto.randomUUID(), code: "123456" } : { language: "en" }));
 
   it.each(stepOnly)("%s needs a session", async (address) => {
     const reply = await browser.send(address, bodyFor(address));
@@ -272,10 +282,9 @@ describe("a name or phone that differs", () => {
     expect(await send({})).toMatchObject({ outcome: "saved", phoneCodeRequired: false, viewer: { nextStep: null } });
   });
 
-  it("must wait for S02.3 after sign-in, but repeating the same details is fine", async () => {
+  it("can be sent again after sign-in without changing anything", async () => {
     await send({});
     expect(await send({})).toMatchObject({ outcome: "saved", viewer: { nextStep: null } });
-    expect(await send({ firstName: "Siu Ming", confirmChanges: true })).toMatchObject({ error: { code: "FEATURE_UNAVAILABLE" } });
   });
 
   it("needs a name order the first time only", async () => {

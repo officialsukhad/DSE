@@ -3,14 +3,15 @@ import type { z } from "zod";
 import type { registerRequestSchema } from "../../contracts/auth";
 import type { CodeChallenge } from "../../contracts/identity";
 import { signInDatabase } from "../database/access";
-import { isLocalEnvironment, readEnv } from "../env";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
+import { limitUses } from "../limits/attempts";
+import { emailsSent, repeatedRegistrations } from "../limits/limits";
 import { sendMessage } from "../messages/messages";
 import { signInLibrary } from "./better-auth";
-import { codeLifetime, createCode, findRepeat, fingerprint, requestKey, toChallenge, consumeCode } from "./codes";
+import { codeLifetime, createCode, findRepeat, fingerprint, isUuid, requestKey, toChallenge, consumeCode } from "./codes";
 import { checkDetails } from "./details";
-import { hashPassword, hasLeaked, isPredictable, verifyPassword } from "./passwords";
+import { hashPassword, isTooCommon, verifyPassword } from "./passwords";
 import { endSession, sessionCookies, startedSession, type Session } from "./session";
 import { currentTerms, isRegistrationOpen } from "./terms";
 
@@ -23,13 +24,15 @@ const waitingTime = 60 * 60 * 1000;
  * Keeps a registration until its emailed code is entered. No account exists before that.
  * Everything here happens the same way for an email that has an account. Only its owner's message differs.
  */
-export async function register(registration: Registration, idempotencyKey: string): Promise<CodeChallenge> {
+export async function register(
+  registration: Registration,
+  idempotencyKey: string,
+  network: string,
+): Promise<CodeChallenge> {
   if (!isRegistrationOpen()) throw new ApiError("FEATURE_UNAVAILABLE");
   const { password, acceptedTerms, ...details } = registration;
   const fields = checkDetails(registration);
-  if (isPredictable(password, details.email) || (await isLeaked(password))) {
-    fields.push({ path: "password", code: "TOO_COMMON" });
-  }
+  if (await isTooCommon(password, details.email)) fields.push({ path: "password", code: "TOO_COMMON" });
   if (fields.length > 0) throw new ApiError("VALIDATION_FAILED", { fields });
   if (acceptedTerms.terms !== currentTerms.terms || acceptedTerms.privacy !== currentTerms.privacy) {
     throw new ApiError("CONFLICT");
@@ -50,14 +53,14 @@ export async function register(registration: Registration, idempotencyKey: strin
       details.language,
     ),
   };
-  const repeat = () => repeatedRegistration(request, password, registration.email);
+  const repeat = () => repeatedRegistration(request, password, registration.email, network);
   const earlier = await repeat();
   if (earlier) return earlier;
 
-  const passwordHash = await hashPassword(password);
-  const database = signInDatabase();
-  try {
-    const code = await database.transaction().execute(async (transaction) => {
+  const save = async () => {
+    // Slow, so only once the limits allow it, and before a transaction holds a connection.
+    const passwordHash = await hashPassword(password);
+    return signInDatabase().transaction().execute(async (transaction) => {
       await transaction.deleteFrom("identity.registrations").where("expiresAt", "<", new Date()).execute();
       const { id } = await transaction
         .insertInto("identity.registrations")
@@ -78,6 +81,9 @@ export async function register(registration: Registration, idempotencyKey: strin
         .executeTakeFirstOrThrow();
       return createCode(transaction, { purpose: "registration", registrationId: id }, email, request);
     });
+  };
+  try {
+    const code = await limitUses(emailsSent(email, network), save);
     afterReply("registration.messageFailed", () => sendRegistrationCode({ ...details, email }, code.code));
     return toChallenge(code, registration.email);
   } catch (error) {
@@ -88,15 +94,11 @@ export async function register(registration: Registration, idempotencyKey: strin
   }
 }
 
-/** Tests and development never call an outside service. */
-async function isLeaked(password: string): Promise<boolean> {
-  return !isLocalEnvironment(readEnv(process.env).APP_ENV) && (await hasLeaked(password));
-}
-
 async function repeatedRegistration(
   request: Parameters<typeof findRepeat>[1],
   password: string,
   destination: string,
+  network: string,
 ): Promise<CodeChallenge | null> {
   const database = signInDatabase();
   const code = await findRepeat(database, request);
@@ -106,7 +108,9 @@ async function repeatedRegistration(
     .select("passwordHash")
     .where("id", "=", code.registrationId)
     .executeTakeFirstOrThrow();
-  if (!(await verifyPassword(passwordHash, password))) throw new ApiError("CONFLICT");
+  // Checking a password is slow, and nothing else limits a repeated request.
+  const isSame = await limitUses(repeatedRegistrations(network), () => verifyPassword(passwordHash, password));
+  if (!isSame) throw new ApiError("CONFLICT");
   return toChallenge(code, destination);
 }
 
@@ -123,7 +127,11 @@ async function sendRegistrationCode({ email, language }: Waiting, code: string):
 }
 
 /** Sends a new code for a registration that is still waiting. The old code stops working. */
-export async function resendRegistrationCode(challengeId: string, idempotencyKey: string): Promise<CodeChallenge> {
+export async function resendRegistrationCode(
+  challengeId: string,
+  idempotencyKey: string,
+  network: string,
+): Promise<CodeChallenge> {
   const database = signInDatabase();
   const request = {
     key: requestKey("resend", null, idempotencyKey),
@@ -132,8 +140,15 @@ export async function resendRegistrationCode(challengeId: string, idempotencyKey
   const earlier = await findRepeat(database, request);
   if (earlier) return toChallenge(earlier, earlier.destination);
   if (!isUuid(challengeId)) throw new ApiError("NOT_FOUND");
-  try {
-    const { code, registration } = await database.transaction().execute(async (transaction) => {
+  const waiting = await database
+    .selectFrom("identity.codes")
+    .select("destination")
+    .where("id", "=", challengeId)
+    .where("purpose", "=", "registration")
+    .executeTakeFirst();
+  if (!waiting) throw new ApiError("NOT_FOUND");
+  const resend = () =>
+    database.transaction().execute(async (transaction) => {
       const registration = await transaction
         .selectFrom("identity.registrations")
         .select(["id", "email", "language", "expiresAt"])
@@ -155,6 +170,8 @@ export async function resendRegistrationCode(challengeId: string, idempotencyKey
         .execute();
       return { code, registration };
     });
+  try {
+    const { code, registration } = await limitUses(emailsSent(waiting.destination, network), resend);
     afterReply("registration.messageFailed", () => sendRegistrationCode(registration, code.code));
     return toChallenge(code, registration.email);
   } catch (error) {
@@ -230,8 +247,4 @@ export async function confirmRegistration(headers: Headers, challengeId: string,
 
 export function isDuplicate(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === "23505";
-}
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 }

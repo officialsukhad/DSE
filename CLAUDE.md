@@ -56,6 +56,9 @@ pnpm run test:e2e
 - New tables go in the `app` schema. Each migration grants `dse_request` only what the web app needs, and turns on row security.
 - Password hashes, sessions and codes are in the `identity` schema. Only `src/server/identity/` uses it, as `dse_auth`.
 - Start a request that needs a signed-in person with `requireReady`, and read their data inside `asPerson`. A page uses `currentViewer`.
+- Before a sensitive change, also call `requireProof`. Tell the owner with `tellOwner`.
+- Limit guesses with `limitGuesses` and messages with `limitUses`. Every limit is in `src/server/limits/limits.ts`.
+- Never use `X-Forwarded-For`, or store or log a visitor's address. Limits use `networkOf`.
 - Read a body with `readBody` and its schema. `apiRoute` refuses writes from other sites.
 - Locally, emails and SMS are written to `SIMULATED_MESSAGES_DIR`. Tests read codes with `tests/support/simulated-messages.ts`.
 - Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.
