@@ -66,14 +66,14 @@ The web app's login reads views only. A student sees their own orders, payments 
 
 ## Checks
 
-These are for slice 2, which holds slice 1. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 2 on the newest `staging`. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,478 passed |
-| `db:rehearse` on a new database | All 12 migrations worked and were undone |
-| Database tests, as the restricted logins | 540 passed, run in two parts. 40 are for slice 1 and 33 for slice 2. |
+| Unit tests | 1,494 passed |
+| `db:rehearse` on a new database | All 13 migrations worked and were undone |
+| Database tests, as the restricted logins | 565 passed, run in two parts on two separate Postgres servers. 40 are for slice 1 and 33 for slice 2. |
 | Built site against a database | 10 passed |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
@@ -89,7 +89,6 @@ These are for slice 2, which holds slice 1. Run on 26 December 2026 on Linux, wi
 
 ## Next action
 
-1. Eshan reviews slice 1 alone. Please look hardest at `check_order`, `check_payment_step` and `check_ledger_entry`.
+1. Eshan reviews slice 2. Please look hardest at `cart_of`, `place_order` and `places_taken`.
 2. After it merges, run `pnpm run db:migrate`.
-3. Slice 2 is next for review. Please look hardest at `cart_of`, `place_order` and `places_taken`.
-4. Slice 3 follows: the payment company's interface, the checkout, and giving access.
+3. Slice 3 is reviewed alone after that: checkout, payment messages and giving access. It is built, on `feat/s04-3-payments`.
