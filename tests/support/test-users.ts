@@ -4,7 +4,7 @@ import type { SignInStep, Viewer } from "../../src/contracts/viewer";
 
 /**
  * Who holds each permission, as in docs/contracts/permissions.md.
- * For tests only. Nothing enforces it until S02.5 stores real grants.
+ * Written out again here, so that a change to the server's own list fails a test until both agree.
  */
 const holders: Record<Permission, SignedInWorkspace[]> = {
   "course.create": ["tutor"],

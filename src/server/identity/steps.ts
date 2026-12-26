@@ -9,6 +9,7 @@ import { limitUses } from "../limits/attempts";
 import { differentDetails, emailsSent, smsSent } from "../limits/limits";
 import { networkOf } from "../limits/network";
 import { sendMessage } from "../messages/messages";
+import { recordChange } from "./audit";
 import { createCode, findRepeat, fingerprint, requestKey, toChallenge, consumeCode } from "./codes";
 import { checkDetails, partlyHidden } from "./details";
 import { tellOwner } from "./owner";
@@ -130,7 +131,9 @@ export async function confirmPhone(request: Request, challengeId: string, typed:
         // The person may have corrected the number after this code was sent.
         .where("pendingNumber", "=", code.destination)
         .executeTakeFirst();
-      return numUpdatedRows > 0 ? phone : null;
+      if (numUpdatedRows === 0n) return null;
+      if (phone.verifiedNumber) await recordChange(transaction, personId, "account.phoneChanged");
+      return phone;
     });
   if (!before) throw new ApiError("CODE_INVALID");
   if (before.verifiedNumber) tellOwner(personId, "detailsChanged");
@@ -213,7 +216,10 @@ export async function saveDetails(request: Request, details: Details): Promise<{
       const updatedAt = new Date();
       if (!profile) await transaction.insertInto("app.profiles").values({ personId, firstName, lastName, nameOrder }).execute();
       else if (different.length > 0 || changesOrder) {
+        // A new phone is recorded once its code is entered.
+        const changesName = changesOrder || different.some((field) => field !== "phone");
         await transaction.updateTable("app.profiles").set({ firstName, lastName, nameOrder, updatedAt }).execute();
+        if (changesName) await recordChange(transaction, personId, "account.nameChanged");
       }
       // Typing the verified number again drops a new one that was never confirmed.
       const pendingNumber = details.phone === phone?.verifiedNumber ? null : details.phone;

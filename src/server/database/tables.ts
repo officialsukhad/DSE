@@ -70,6 +70,12 @@ export interface SignInTables {
 
 export type CodePurpose = "registration" | "email" | "phone" | "secondStep" | "newEmail" | "recovery";
 
+/** What a person changed about their own account. The database adds the staff changes itself. */
+export type AccountChange =
+  | `account.${"nameChanged" | "parentContactSaved" | "parentContactRemoved"}`
+  // These need the sign-in login.
+  | `account.${"phoneChanged" | "emailChanged" | "passwordChanged" | "recovered" | "secondStepSet"}`;
+
 export interface PersonTables {
   "app.profiles": {
     personId: string;
@@ -94,5 +100,18 @@ export interface PersonTables {
     recordedAt: AddedAt;
   };
   "app.parentContacts": { personId: string; name: string; phone: string; changedAt: Generated<Date> };
+  /** The server can only add a record. */
+  "app.auditEvents": {
+    actorId: ColumnType<never, string, never>;
+    action: ColumnType<never, AccountChange, never>;
+    subjectId: ColumnType<never, string, never>;
+    requestId: ColumnType<never, string | null, never>;
+  };
+  /** What an earlier invitation request answered. The staff functions of the database write it. */
+  "app.staffRequests": {
+    key: ColumnType<string, never, never>;
+    fingerprint: ColumnType<string, never, never>;
+    outcome: ColumnType<"invited" | "granted", never, never>;
+  };
   "app.workspaceAccess": { personId: string; workspace: SignedInWorkspace; grantedAt: AddedAt };
 }

@@ -22,6 +22,8 @@
     "db:bootstrap": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts bootstrap",
     "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts migrate",
     "db:rehearse": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts rehearse",
+    "staff:first-admin": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/staff.ts first-admin",
+    "staff:reset-second-step": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/staff.ts reset-second-step",
     "latency": "node scripts/latency.ts",
     "timing:sign-in": "node scripts/sign-in-timing.ts",
     "check:bundle": "node scripts/check-bundle.mjs",

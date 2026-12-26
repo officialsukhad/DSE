@@ -2,7 +2,7 @@
  * Names of the actions staff can be granted, as `thing.action`.
  * The server checks the permission, never the workspace name, and also checks the record itself.
  * Learners act on their own records and need none of these.
- * The holders are in docs/contracts/permissions.md. S02.5 stores and enforces them.
+ * The holders are in docs/contracts/permissions.md. The server's list is src/server/identity/permissions.ts.
  */
 export const permissions = [
   "course.create",

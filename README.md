@@ -50,6 +50,12 @@ To register or sign in locally, open the newest file in `.simulated-messages` to
 
 **If you set this up before S02.3**, add `SECOND_STEP_SECRET` to `.env.local`, with the local value in `.env.example`. Then run `pnpm install --frozen-lockfile` and `pnpm run db:migrate`.
 
+**If you set this up before S02.5**, run `pnpm run db:migrate`. To make the first Super admin, register an account in the site, then run this with its email:
+
+```sh
+pnpm run staff:first-admin someone@example.com
+```
+
 Run `db:migrate` again whenever `staging` brings a new migration. http://localhost:3000/api/v1/health says `ok` when the app can reach the database.
 
 ## Check a change

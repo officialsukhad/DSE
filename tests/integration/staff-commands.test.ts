@@ -1,0 +1,93 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Browser, errorOf, password, registerFully, startServer, type TestServer } from "./browser";
+import { idOf, recover, staffMember } from "./staff-people";
+
+let server: TestServer;
+
+beforeAll(async () => {
+  server = await startServer();
+});
+afterAll(() => server?.stop());
+
+/** Runs the real command, as `pnpm run staff:...` does. */
+async function run(args: string[], url = server.database.migration.href) {
+  try {
+    const env = { ...process.env, MIGRATION_DATABASE_URL: url };
+    const { stdout } = await promisify(execFile)(process.execPath, ["scripts/staff.ts", ...args], { env });
+    return { worked: true, output: stdout };
+  } catch (error) {
+    return { worked: false, output: (error as { stderr: string }).stderr };
+  }
+}
+const admins = () =>
+  server.sql("select email from app.workspace_access join identity.users on id = person_id where workspace = 'admin'");
+const lastAudit = async () => (await server.sql("select * from app.audit_events order by id desc limit 1"))[0];
+
+describe("staff:first-admin", () => {
+  it("invites a new person, and a corrected email replaces a mistyped one", async () => {
+    expect(await run(["first-admin", "Mistyped@example.invalid"])).toMatchObject({ worked: true });
+    const { output } = await run(["first-admin", "First@example.invalid"]);
+    expect(output).toContain("/recover");
+    expect(await server.sql("select email from app.staff_invitations where ended_at is null")).toEqual([
+      { email: "first@example.invalid" },
+    ]);
+    expect((await recover(server, "first@example.invalid")).status).toBe(204);
+    expect(await admins()).toEqual([{ email: "first@example.invalid" }]);
+    const viewer = await new Browser().viewer("POST /auth/sign-in", { email: "first@example.invalid", password });
+    expect(viewer).toMatchObject({ nextStep: "setUpSecondStep" });
+  });
+
+  it("refuses once there is a Super admin", async () => {
+    await registerFully(server, "second@example.invalid");
+    const refused = await run(["first-admin", "second@example.invalid"]);
+    expect(refused).toMatchObject({ worked: false });
+    expect(refused.output).toContain("already a Super admin");
+    expect(await admins()).toHaveLength(1);
+  });
+
+  it("gives access to an existing account, whatever other access it has", async () => {
+    await server.sql("delete from app.workspace_access where workspace = 'admin'");
+    expect(await run(["first-admin", "second@example.invalid"])).toMatchObject({ worked: true });
+    expect(await admins()).toEqual([{ email: "second@example.invalid" }]);
+    expect(await lastAudit()).toMatchObject({ actor_id: null, action: "staff.granted", workspaces_after: ["admin"] });
+  });
+});
+
+describe("staff:reset-second-step", () => {
+  const email = "locked-out@example.invalid";
+
+  it("needs a reason and an account that has a second step", async () => {
+    await server.sql("delete from identity.attempts");
+    const { browser } = await staffMember(server, email, "tutor");
+    expect((await run(["reset-second-step", email])).output).toContain("reason");
+    expect((await run(["reset-second-step", "nobody@example.invalid", "x"])).output).toContain("No account");
+    expect(await browser.viewer()).not.toBeNull();
+  });
+
+  it("signs them out, and they set up a new one after their password", async () => {
+    expect(await run(["reset-second-step", email, "Lost", "phone"])).toMatchObject({ worked: true });
+    expect(await lastAudit()).toMatchObject({
+      actor_id: null,
+      action: "staff.secondStepReset",
+      subject_id: await idOf(server, email),
+      reason: "Lost phone",
+    });
+    const browser = new Browser();
+    expect(await browser.viewer("POST /auth/sign-in", { email, password })).toMatchObject({ nextStep: "setUpSecondStep" });
+    // The password alone still opens nothing.
+    expect((await errorOf(await browser.send("GET /account"))).code).toBe("SECOND_STEP_REQUIRED");
+    expect(await server.sql("select from identity.backup_codes")).toEqual([]);
+  });
+});
+
+it("both refuse a database on another computer, and never print a password", async () => {
+  const url = "postgres://dse_migrator:made-up-password@database.invalid:5432/dse";
+  for (const args of [["first-admin", "a@example.invalid"], ["reset-second-step", "a@example.invalid", "x"]]) {
+    const { worked, output } = await run(args, url);
+    expect(worked).toBe(false);
+    expect(output).toContain("not on this computer");
+    expect(output).not.toContain("made-up-password");
+  }
+});

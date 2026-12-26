@@ -1,6 +1,6 @@
 # Permissions
 
-Status: names agreed in S01.2. Holders checked in S02.0b, and agreed when Eshan Jain approves that pull request. **Nothing enforces them until S02.5.**
+Status: names agreed in S01.2. Holders checked in S02.0b, and agreed. The server has worked them out since S02.5, and a request enforces its own when it is built.
 
 - Names are `thing.action`. The typed list is `src/contracts/permissions.ts`.
 - The server checks the permission, never the workspace name.
@@ -68,4 +68,4 @@ The holders follow DSC-02 section C and the menus in the web proposal. S02.0b ch
 - A student holds nothing from this list.
 - Someone with several workspaces holds the permissions of each.
 
-`tests/support/test-users.ts` uses the same list, so change both together.
+The server's copy is `src/server/identity/permissions.ts`, and `tests/support/test-users.ts` holds the one that tests compare it with. Change all three together.
