@@ -199,7 +199,7 @@ A waitlist sends nothing yet. The page says that we will be in touch when enrolm
 - **`actions` and `canEdit`** in a reply are worked out by the server for the person asking. They only decide which buttons show.
 - **A tutor picks from tutor profiles** in the course form. `GET /site-content/tutors` therefore also allows `course.edit`. Someone with only that sees the published profiles, with their published names, no `working` version and no actions. They cannot open one.
 - **The page warns** before a draft reaches the limit below.
-- **Bodies** of the two `draft` requests, and of `POST /site-content/{kind}`, may be up to 256 KB. Every other body keeps the usual limit.
+- **Bodies** of the two `draft` requests, and of `POST /site-content/{kind}`, may be up to 256 KB. The body of `PUT /site-content/{kind}/order` may be up to 64 KB, enough for its two full lists. Every other body keeps the usual limit.
 - **A preview** is private. It shows the working version, or the live one if there is none.
 
 ## Pages built on the server

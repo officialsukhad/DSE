@@ -58,7 +58,14 @@ The sign-in and account requests are explained in the [S02 web contract](s02-web
 
 ## Requests for courses and site content
 
-The S03 requests are listed in the [S03 contract](s03-publishing.md), with who may send them, their schemas and their errors. None is built yet. The slice that builds one adds its row to the table above, with its test.
+The S03 requests are listed in the [S03 contract](s03-publishing.md), with who may send them, their schemas and their errors. All of them are built, so they are not repeated in the table above. An action that is sent again with the same `Idempotency-Key` returns the record as it is now.
+
+| Requests | Tests |
+| --- | --- |
+| `/managed-courses` and `/admin/subjects` | `tests/integration/courses.test.ts` |
+| `/site-content`, `/pages`, `/articles`, `/faqs`, `/tutors` and `/reviews` | `tests/integration/site-content.test.ts` |
+| `/courses`, `/catalogue/options`, `/batches`, `/search`, `/saved-courses`, `/wishlist` and `/waitlist` | `tests/integration/catalogue.test.ts` |
+| The cache, the limit on searches, and what pages read on the server | `tests/integration/cache.test.ts` |
 
 ## Better Auth's own endpoints
 

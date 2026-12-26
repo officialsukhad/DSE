@@ -12,7 +12,7 @@ Source: DSC-02 section C. The stage is when the screens finish; access rules sta
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R01 | Public website | Working | S03 | Partner rules, Eshan screens | S02 | No learning file, answer or private post is reachable | None | Unstarted |
+| R01 | Public website | Working | S03 | Partner rules, Eshan screens | S02 | No learning file, answer or private post is reachable | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | R02 | Student | Working | S12 | Partner rules, Eshan screens | S05, S09 | Cannot read another learner's records | None | Unstarted |
 | R03 | Tutor | Partial | S12 | Partner rules, Eshan screens | S05, S09 | Sees assigned courses only; cannot approve own course | None | Unstarted |
 | R04 | Super admin | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Sensitive actions ask for login again, a reason and an audit entry | None | Unstarted |
@@ -32,13 +32,13 @@ Source: DSC-02 sections D to H.
 | P01 | Preserve the design: logo, palette, type, restrained layout | Working | S01 | Eshan | S00 | Visual comparison and contrast check | `docs/handoffs/S01.3c.md` | In progress |
 | P02 | Navigation and accessibility: icons, real URLs, history, focus, breadcrumbs, WCAG 2.2 AA | Partial | S01, then every stage | Eshan | S00 | Keyboard, screen reader and 200% zoom | `docs/handoffs/S01.3c.md` | In progress |
 | P03 | English and zh-HK everywhere, including mail, PDFs and captions | Partial | S01, then every stage | Eshan | S00 | Missing-key check; drafts survive a language switch | `docs/handoffs/S01.3c.md` | In progress |
-| P04a | Home, subjects, tutors, FAQs, About, Contact, policies | Working | S03 | Eshan | S02 | Both languages publish and withdraw | None | Unstarted |
-| P04b | Upcoming batches, reviews carousel | Working | S03 | Eshan | S02 | Nearest three batches; keyboard, swipe and pause | None | Unstarted |
-| P04c | DSE Insights articles | Partial | S03 | Eshan | S02 | Schedule, publish and withdraw | None | Unstarted |
-| P05 | Taxonomy: 12 subjects, forms, result scales, 12 course types | Working | S03 | Partner | S02; academic review | Academic review of configurable scales | None | Unstarted |
-| P06a | Search, filters, sorting, paging | Partial | S03 | Partner | S02 | Stable order; Chinese input works | None | Unstarted |
-| P06b | Course page, wishlist, compare, recommendations, waitlist | Partial | S03 | Eshan | S02 | Right action for each ownership state | None | Unstarted |
-| P06c | No free learning content by any route | Partial | S03 to S05 | Partner | S02 | Search, direct link and zero-price attempts fail | None | Unstarted |
+| P04a | Home, subjects, tutors, FAQs, About, Contact, policies | Working | S03 | Eshan | S02 | Both languages publish and withdraw | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
+| P04b | Upcoming batches, reviews carousel | Working | S03 | Eshan | S02 | Nearest three batches; keyboard, swipe and pause | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
+| P04c | DSE Insights articles | Partial | S03 | Eshan | S02 | Schedule, publish and withdraw | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
+| P05 | Taxonomy: 12 subjects, forms, result scales, 12 course types | Working | S03 | Partner | S02; academic review | Academic review of configurable scales | `docs/handoffs/S03-server.md`, server; academic review missing; pages in pull request 39 | In progress |
+| P06a | Search, filters, sorting, paging | Partial | S03 | Partner | S02 | Stable order; Chinese input works | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
+| P06b | Course page, wishlist, compare, recommendations, waitlist | Partial | S03 | Eshan | S02 | Right action for each ownership state | `docs/handoffs/S03-server.md`, server; pages in pull request 39; buying is S04 | In progress |
+| P06c | No free learning content by any route | Partial | S03 to S05 | Partner | S02 | Search, direct link and zero-price attempts fail | `docs/handoffs/S03-server.md`, public replies hold titles only; orders and files come in S04 and S05 | In progress |
 | P07a | Cart, coupons, save for later, repricing | Simulated | S04 | Partner | S03 | Stale cart asks for confirmation | None | Unstarted |
 | P07b | Gifts, group seats, school licences | Simulated | S04 | Partner | S03 | Payer and learner stay separate | None | Unstarted |
 | P07c | Seat reservation and expiry | Missing | S04 | Partner | S03 | Last-seat race has one winner | None | Unstarted |
@@ -51,8 +51,8 @@ Source: DSC-02 sections D to H.
 | P10 | Shopify: dry run, mapping, exceptions, resume, reversal, late changes | Simulated | S14 | Partner | S04, S05; Shopify export or read access | Rerun adds nothing; totals balance | None | Unstarted |
 | P11a | Student dashboard: countdown, continue, assignments, next class | Working | S05 | Eshan | S04 | Clear action in every course state | None | Unstarted |
 | P11b | Certificates and achievements | Simulated | S08 | Partner | S05, S06 | A certificate can be verified and revoked | None | Unstarted |
-| P12a | Drafts, revisions, review, approval, scheduled publishing | Partial | S03 | Partner | S02 | Approved version stays live during review | None | Unstarted |
-| P12b | Modules, reordering, pricing proposals, capacity, bundles | Partial | S03 | Eshan | S02 | Reorder without dragging | None | Unstarted |
+| P12a | Drafts, revisions, review, approval, scheduled publishing | Partial | S03 | Partner | S02 | Approved version stays live during review | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
+| P12b | Modules, reordering, pricing proposals, capacity, bundles | Partial | S03 | Eshan | S02 | Reorder without dragging | `docs/handoffs/S03-server.md`, server; pages in pull request 39; places are held in S04 | In progress |
 | P12c | Tutor and assistant workspaces | Partial | S07 | Eshan | S05 | Assigned learners only | None | Unstarted |
 | P12d | Tutor earnings and analytical reports | Simulated | S13 | Partner | S04, S09 | Matches approved compensation rules | None | Unstarted |
 | P13a | Video upload, processing states, captions, replacement | Simulated | S05 | Partner | S04; Bunny test library | Failed and withdrawn media stay hidden | None | Unstarted |
@@ -83,7 +83,7 @@ Source: DSC-02 sections D to H.
 | P27 | Guardian invitation, scopes, purchases, revocation | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
 | P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | `docs/handoffs/S02.5.md`, server, and `docs/handoffs/S02.6.md`, page | In progress |
 | P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
-| P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | None | Unstarted |
+| P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | `docs/handoffs/S03-server.md`, server; pages in pull request 39; media comes later | In progress |
 | P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
 | P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | `docs/handoffs/S02.3.md` and `docs/handoffs/S02.4.md` | In progress |
 | P30b | Notifications: basic in S04, preferences and quiet hours later | Partial | S04, finished in S13 | Partner | S03 | One message per event and channel | None | Unstarted |
@@ -107,15 +107,15 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| E01 | Redis cache for public data | No server | S03 | Partner | S02; Upstash | Edit, expiry, revocation and outage | None | Unstarted |
-| E02 | Debounced search | No server | S03 | Eshan | S02 | Old results never replace new ones | None | Unstarted |
+| E01 | Redis cache for public data | No server | S03 | Partner | S02; Upstash | Edit, expiry, revocation and outage | `docs/handoffs/S03-server.md`, tested with a stand-in, never with Upstash | In progress |
+| E02 | Debounced search | No server | S03 | Eshan | S02 | Old results never replace new ones | Pull request 39 | In progress |
 | E03 | Lazy-loaded images | No server | S01 | Eshan | S00 | Network trace; hero not delayed | None | Unstarted |
 | E04 | WebP photos | No server | S03 | Eshan | S02 | Size and quality comparison | None | Unstarted |
-| E05 | Cursor paging | No server | S03 | Partner | S02 | Insert between pages | None | Unstarted |
-| E06 | No N+1 queries | No server | S03 | Partner | S02 | Query count at 1, 20 and 50 items | None | Unstarted |
+| E05 | Cursor paging | No server | S03 | Partner | S02 | Insert between pages | `docs/handoffs/S03-server.md`, new courses added between pages | Implemented |
+| E06 | No N+1 queries | No server | S03 | Partner | S02 | Query count at 1, 20 and 50 items | `docs/handoffs/S03-server.md`, the course list at 1, 20 and 50 | Implemented |
 | E07 | Brotli | No server | S01 | Partner | S00; Cloudflare preview | Response with and without the header | `docs/handoffs/S01.5.md` | Blocked |
 | E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | `docs/handoffs/S01.3b.md` | In progress |
-| E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | None | Unstarted |
+| E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | Pull request 39, wishlist | In progress |
 | E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | `docs/handoffs/S01.3c.md` | In progress |
 | E11 | Responsive layouts | No server | S01 | Eshan | S00 | Nine widths, touch and zoom | `docs/handoffs/S01.3c.md` | In progress |
 | E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | `docs/handoffs/S01.3b.md` | In progress |
@@ -153,9 +153,9 @@ Source: DSC-02 section J, from "For Better UI" in Appendix O.
 | U05 | Skeleton handoff: course and dashboard loading | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
 | U06 | Button to progress: uploads | Not assessed | S05 | Eshan | S04 | Keyboard, reduced motion, visual test | None | Unstarted |
 | U07 | Origin-aware menu: header and row menus | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
-| U08 | Search expand: header search | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U08 | Search expand: header search | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | Pull request 39 | In progress |
 | U09 | Velocity tilt: planner tasks | Not assessed | S08 | Eshan | S05, S06 | Keyboard, reduced motion, visual test | None | Unstarted |
-| U10 | Liquid heart: wishlist | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U10 | Liquid heart: wishlist | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | Pull request 39 | In progress |
 
 ## Acceptance journeys
 

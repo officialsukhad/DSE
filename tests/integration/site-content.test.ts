@@ -274,6 +274,12 @@ describe("pages", () => {
 });
 
 describe("the order", () => {
+  it("accepts the longest lists that its schema allows", async () => {
+    const ids = Array.from({ length: 500 }, () => randomUUID());
+    // Read in full, then refused only because no such items exist.
+    expect(await refusal(editor!.browser.send("PUT /site-content/[kind]/order", { from: ids, to: ids.toReversed() }, { parts: { kind: "faqs" } }))).toBe("CONFLICT");
+  });
+
   it.each(orderedKinds)("%s: is the one staff chose, for visitors too", async (kind) => {
     await server.sql("update app.content_items set archived = true where kind = $1", [kind]);
     const items = [];
