@@ -1,0 +1,67 @@
+# Putting the site on Cloudflare
+
+These steps start after pull requests 21 and 23 are merged into `staging`. They were checked against Cloudflare's documentation on 26 December 2026. Nobody has tried them on the real account yet.
+
+Each step has one owner. Do a step only if it is yours, so nothing is set up twice.
+
+**Never paste a password, key, token or database address into chat, an issue, a pull request or a file.** Type them only into Cloudflare's own page. The address of the site is not a secret.
+
+## Part 1: a private preview, on the free plan
+
+This shows the pages in both languages. Nobody can register or sign in on it yet.
+
+1. **Eshan: invite Sukhad** to the Cloudflare account, under Manage Account, then Members. Give the role Workers Platform Admin. The repository is on Sukhad's personal GitHub account, and Cloudflare [only lists repositories of your own GitHub account and your organisations](https://developers.cloudflare.com/changelog/post/2026-11-10-user-scoped-github-repositories/). So connecting Eshan's GitHub is not enough.
+2. **Eshan: lock every Worker before anything goes online.** In Workers & Pages, find [Protect all Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) and select Enable Access. Choose All traffic and the policy Cloudflare account, then Apply Access. If Cloudflare asks, finish the Zero Trust setup first. Only members of the account can then open the site.
+3. **Eshan: find the account's address.** Workers & Pages shows it as "Your subdomain", such as `example.workers.dev`. Send it to Eshan's Claude.
+4. **Eshan's Claude: open a small pull request** that changes `wrangler.jsonc`: `APP_ENV` is `preview`, `APP_ORIGIN` is `https://dse-staging.<your subdomain>.workers.dev`, and `workers_dev` is `true`. Do not merge it before step 6.
+5. **Sukhad: connect the repository.** Sign in to Cloudflare with the invitation. In Workers & Pages, select Create application, then GitHub. Install Cloudflare's GitHub app on `officialsukhad`, for the `DSE` repository only. Pick `DSE` and use these settings:
+
+   | Setting | Value |
+   | --- | --- |
+   | Name | `dse-staging`, exactly |
+   | Build command | `pnpm run build:cloudflare` |
+   | Deploy command | `pnpm exec opennextjs-cloudflare deploy` |
+   | Root directory | Leave as it is |
+
+   The first build uses `main`, which has no app, so it is expected to fail.
+6. **Sukhad: choose the branch.** In the Worker, open Settings, Build, Branch control. Set the branch to `staging` and turn off Enable Preview Builds.
+7. **Eshan or Sukhad: merge the pull request from step 4.** That starts the first real build.
+
+### Check that it worked
+
+- In a private window, the address asks you to sign in to Cloudflare and shows nothing of the site.
+- After signing in, `/en` and `/zh-HK` open, and `/en/nothing-here` shows our "not found" page.
+- `/api/v1/health` answers `PROVIDER_UNAVAILABLE`. That is right while there is no database.
+- The build in Cloudflare shows the newest commit of `staging`.
+
+Then check requirements E07 (Brotli) and E23 (load balancing), and record the results in the requirement matrix.
+
+## Part 2: sign-in
+
+Do not start this until all four are ready:
+
+| Needed | Owner | Why |
+| --- | --- | --- |
+| Workers Paid, from $5 a month | Client or Eshan | One password check needs about 150 ms. The free plan allows 10 ms. |
+| An email and SMS provider (decision 7) | Client | Registration is off online until codes can be sent. |
+| A way to prepare a hosted database | Sukhad | `db:bootstrap` and `db:migrate` refuse any database that is not on your own computer. |
+| A tested encrypted connection from a Worker, with or without Hyperdrive | Sukhad | Only local connections were tested. If Hyperdrive is used, turn its caching off. |
+
+The Postgres on each PC cannot be used, because Cloudflare cannot reach it. Create a separate staging database, such as Supabase in a region near Hong Kong, with made-up data only.
+
+Then **Sukhad** adds these in the Worker, under Settings, Variables and Secrets, each with the type Secret:
+
+| Name | What it is |
+| --- | --- |
+| `DATABASE_URL` | The hosted database as the `dse_request` role |
+| `AUTH_DATABASE_URL` | The same database as the `dse_auth` role |
+| `AUTH_SECRET` | At least 32 random characters, used nowhere else |
+| `SECOND_STEP_SECRET` | Another 32 or more random characters. Keep a safe copy: without it, every member of staff must set up their authenticator app again. |
+
+Never use the administrator or `dse_migrator` login there. Last, a pull request changes `APP_ENV` to `staging`.
+
+It works when `/api/v1/health` answers `ok`, and a made-up person can register, sign in and sign out.
+
+## Not part of this
+
+The live site gets its own Worker, database and secrets later, with no automatic deployment. See record 0012.

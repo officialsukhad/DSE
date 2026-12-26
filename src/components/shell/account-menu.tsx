@@ -1,0 +1,75 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Button } from "../controls/button";
+import { Menu } from "../controls/menu";
+import { callApi } from "../identity/api-client";
+import { clearDrafts } from "../identity/drafts";
+import { useResource, viewerResource } from "../identity/resource";
+import styles from "./site-shell.module.css";
+
+type AccountMenuProps = {
+  home: string;
+  signIn: string;
+  labels: Record<"account" | "signIn" | "signOut" | "signOutFailed" | "continueSignIn", string>;
+};
+
+/** The person's own menu, or the way to sign in. It only decides what to show: the server checks every request. */
+export function AccountMenu({ home, signIn, labels }: AccountMenuProps) {
+  const { data, failure } = useResource(viewerResource);
+  const [hasFailed, setHasFailed] = useState(false);
+  const viewer = data?.viewer;
+
+  // Another tab may have signed in or out, and the back button can show an old copy of the page.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible") void viewerResource.load();
+    };
+    const checkRestored = (event: PageTransitionEvent) => {
+      if (event.persisted) check();
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", checkRestored);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", checkRestored);
+    };
+  }, []);
+
+  const signOut = async () => {
+    setHasFailed(false);
+    const result = await callApi({ method: "POST", path: "/auth/sign-out" });
+    if (!result.ok) return setHasFailed(true);
+    clearDrafts();
+    // A full load, so that nothing of this person stays in memory.
+    location.assign(home);
+  };
+
+  return (
+    <div className={styles.account}>
+      {viewer && (
+        <Menu
+          trigger={
+            <Button variant="outline">
+              <span className={styles.person}>{viewer.displayName ?? labels.account}</span>
+            </Button>
+          }
+          items={[
+            // The sign-in page sends each person on to the step they are at.
+            ...(viewer.nextStep ? [{ id: "continue", label: labels.continueSignIn, href: signIn }] : []),
+            { id: "signOut", label: labels.signOut, onAction: () => void signOut() },
+          ]}
+        />
+      )}
+      {(viewer === null || failure) && (
+        <Link href={signIn} className={styles.signIn}>
+          {labels.signIn}
+        </Link>
+      )}
+      <span role="alert" className={styles.signOutFailed}>
+        {hasFailed && labels.signOutFailed}
+      </span>
+    </div>
+  );
+}

@@ -19,8 +19,8 @@ test("a rejected form moves to its first error, explains each one and keeps what
   await expect(notes).toHaveValue("第一課 notes");
 
   await page.keyboard.type("Ka Yan");
-  await page.keyboard.press("Tab");
   await expect(page.getByText(required)).toHaveCount(2);
+  await expect(name).toHaveValue("Ka Yan");
 
   await submit(page).click();
   await expect(page.getByRole("button", { name: /Courses/ })).toBeFocused();

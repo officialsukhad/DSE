@@ -2,8 +2,9 @@ import { getMessages } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { destinationPath } from "../../contracts/routes";
+import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { locales, type Locale } from "../../i18n/locales";
+import { AccountMenu } from "./account-menu";
 import { builtDestinations } from "./built-destinations";
 import { FocusOnNavigation } from "./focus-on-navigation";
 import { LanguageSwitch } from "./language-switch";
@@ -18,7 +19,8 @@ const languageNames = { en: "en", "zh-HK": "zhHK" } as const;
 /** The header, menu and footer around every public page. */
 export async function SiteShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   const messages = await getMessages({ locale });
-  const { a11y, brand } = messages;
+  const { a11y, action, brand, identity, navGroup } = messages;
+  const home = destinationPath(locale, "public", "home");
   const groups = menuEntries(locale, messages, "public", builtDestinations.public ?? []);
   const other = locales.find((candidate) => candidate !== locale)!;
 
@@ -42,12 +44,23 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
               labels={{ title: a11y.mainNavigation, open: a11y.openMenu, close: a11y.closeMenu }}
             />
           </div>
-          <Link href={destinationPath(locale, "public", "home")} className={styles.brand}>
+          <Link href={home} className={styles.brand}>
             <Image src="/logo.png" alt={brand.name} width={132} height={77} loading="eager" />
           </Link>
           <nav aria-label={a11y.mainNavigation} className={styles.navigation}>
             <MenuList groups={groups} layout="row" />
           </nav>
+          <AccountMenu
+            home={home}
+            signIn={linkedPagePath(locale, "signIn")}
+            labels={{
+              account: navGroup.account,
+              signIn: action.signIn,
+              signOut: action.signOut,
+              signOutFailed: identity.signOutFailed,
+              continueSignIn: identity.continueSignIn,
+            }}
+          />
         </div>
       </header>
       <main id={mainId} tabIndex={-1} className={styles.main}>

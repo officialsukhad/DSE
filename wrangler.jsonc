@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // For previews and staging only. Production gets its own Worker. See docs/architecture/decisions/0012-cloudflare.md.
+  "name": "dse-staging",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // No public address until Cloudflare Access asks visitors to sign in.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    // Cloudflare's own request logs hold full addresses, which can contain personal data. Keep only our log lines.
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  }
+}

@@ -48,6 +48,27 @@ jobs:
       - name: Check that no tracked file changed
         run: git diff --exit-code
 
+  cloudflare:
+    name: Cloudflare build
+    runs-on: ubuntu-latest # The Cloudflare tools do not fully support Windows.
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:cloudflare
+      - name: Check that Cloudflare would accept it, without sending anything
+        run: pnpm exec wrangler deploy --dry-run
+
   database:
     name: Database tests
     runs-on: ubuntu-latest # Windows runners cannot run the Postgres container.

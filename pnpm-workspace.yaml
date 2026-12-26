@@ -10,3 +10,6 @@ overrides:
 allowBuilds:
   "@parcel/watcher": false
   "@swc/core": false
+  # The Cloudflare tools work without these.
+  esbuild: false
+  workerd: false
