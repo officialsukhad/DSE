@@ -21,7 +21,7 @@ describe("menus", () => {
     expect(Object.keys(en.workspace).sort()).toEqual([...workspaces].sort());
   });
 
-  it("has as many entries in each menu as the reference demo", () => {
+  it("has as many entries in each menu as the reference demo, which also had a parent menu", () => {
     const counts = Object.fromEntries(workspaces.map((name) => [name, destinationsIn(name).length]));
     expect(counts).toEqual({
       public: 10,
@@ -31,7 +31,6 @@ describe("menus", () => {
       finance: 8,
       marketing: 6,
       support: 5,
-      parent: 10,
       content: 10,
       teachingAssistant: 9,
     });
@@ -48,7 +47,6 @@ describe("addresses", () => {
     // One catalogue for everyone. Admin has its own management page.
     ["public", "courses", "/en/courses"],
     ["student", "courses", "/en/courses"],
-    ["parent", "courses", "/en/courses"],
     ["admin", "courses", "/en/admin/courses"],
     ["student", "helpCentre", "/en/help"],
     ["support", "helpCentre", "/en/support-desk/help"],

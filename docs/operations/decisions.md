@@ -16,11 +16,26 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 10 | How does the daily game grant access? | A separate paid game entitlement, so a single-subject learner never receives another subject's premium questions. | Client and academic lead | S10 | Open |
 | 11 | Launch scope and first cohort | One paid course with a tutor, protected lesson, marking, refund path and support | Client and academic lead | S16 | Open |
 | 12 | Access length, refund terms, taxes, receipt fields | No live sales until written terms exist | Client and finance | S04 | Open |
-| 13 | Who receives essay reports? | The student only. A linked guardian needs explicit permission. | Academic and privacy leads | S07 | Open |
+| 13 | Who receives essay reports? **The student only, following decision 18.** | No copy goes to anyone else. | Client | S07 | Decided |
 | 14 | Questions per day | Five, with six available to an authorised editor. Reset at Hong Kong midnight. | Academic lead | S10 | Open |
 | 15 | Retention of recordings, chats, essays and audit records | Collect nothing beyond the stated purpose until periods are set | Client and privacy lead | S05 | Open |
 | 16 | Peak learners, recovery objectives, support hours, budget | Use the starting targets in DSC-02 section I1 | Client and operators | S15 | Open |
 | 17 | AI provider and data use | AI features stay disabled; human support works | Client and privacy lead | S12 | Open |
+| 18 | Does the product have a parent side? **Decided by the client, reported by Eshan on 26 December 2026: no.** | Remove the parent role, accounts, dashboard, links, reports and monitoring from every stage. See "Client decision: no parent side" below. | Client | S02 | Decided |
+| 19 | How do people get an account? **Decided by the client, reported by Eshan on 26 December 2026.** | Everyone who registers becomes a Student, with full name, phone and email on their account. Staff get in only by an invitation or a grant from the Super admin dashboard. | Client | S02 | Decided |
+| 20 | How do learners under 18 agree to the terms, with no parent account? | Registration stays closed in production until the client has qualified Hong Kong advice | Client | S02 | Open |
+| 21 | May someone else, such as a parent, pay for a learner's course? | Only the learner's own account buys, and only the learner gets the receipt. Gifts (P07b) stay switched off. | Client and finance | S04 | Open |
+
+## Client decision: no parent side
+
+The briefs and the demo are not edited, so this decision overrides them wherever they mention a parent or guardian:
+
+- **DSC-02:** R08, P27, guardian links and family permissions in sections B2 and B3, stage S08 and the parent attendance step of W10.
+- **DSC-01:** the family-link test in S02, the family grants and parent views in S08, and the guardian copy of essay reports.
+- **Demo:** the Parent workspace and its ten menu entries. Feedback and Sharing were used only there, so 72 of the 74 menu destinations remain.
+- **Architecture record 0007** names parent responses as private. That rule now has nothing to apply to.
+
+The ten experiences in the briefs become nine, and the ten-role access test becomes a nine-role test. Teaching staff still record a learner's attendance, and learners still see their own performance.
 
 ## Conflicts with the briefs
 

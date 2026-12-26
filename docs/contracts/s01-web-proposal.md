@@ -1,6 +1,6 @@
 # S01 web proposal
 
-Status: agreed. Proposed by Eshan Jain, and answered by Sukhad Sahay on 26 December 2026. The typed version is in `src/contracts/`.
+Status: agreed. Proposed by Eshan Jain, and answered by Sukhad Sahay on 26 December 2026. Later that day the client removed the parent side, so its workspace and menu entries are gone. The typed version is in `src/contracts/`.
 
 This is the web side of the S01 contract: page addresses, wording keys, and what each page shows while loading, when empty and when something fails. It contains no code.
 
@@ -14,9 +14,9 @@ Accepted on 26 December 2026.
 | --- | --- | --- |
 | 1 | Does the server send wording or codes? | Codes only. The web app translates them, so an error can never appear in the wrong language. |
 | 2 | Is a denied record 403 or 404? | 404 when the signed-in person may not know the record exists, such as another learner's essay. 403 when a whole workspace is refused, and when staff can see a record but may not do that action, such as support viewing an order they cannot refund. The last case has its own code, `ACTION_FORBIDDEN`. |
-| 3 | One catalogue or one per role? | One, at `/courses`, the same for everyone so that it can be cached. Student and Parent menus link to it. Ownership badges load separately and never enter a shared cache. |
+| 3 | One catalogue or one per role? | One, at `/courses`, the same for everyone so that it can be cached. The Student menu links to it. Ownership badges load separately and never enter a shared cache. |
 | 4 | Are the error codes below the right set? | Yes, with `PAYLOAD_TOO_LARGE` added. Later stages can add their own. |
-| 5 | Which permission names and test users? | Permissions are named `thing.action`, and the server checks the permission, never the workspace name. There are 13 fictional test users: one per signed-in workspace, a second student, one with two workspaces, one with none and one with an unfinished profile. |
+| 5 | Which permission names and test users? | Permissions are named `thing.action`, and the server checks the permission, never the workspace name. There are 12 fictional test users: one per signed-in workspace, a second student, one with two workspaces, one with none and one with an unfinished profile. |
 
 ## Addresses
 
@@ -37,7 +37,6 @@ Every page is `/{locale}/{workspace}/{page}`. Public pages have no workspace par
 | `finance` | `finance` | Finance |
 | `marketing` | `marketing` | Marketing |
 | `support` | `support-desk` | Customer support |
-| `parent` | `parent` | Parent |
 | `content` | `content` | Content manager |
 | `teachingAssistant` | `teaching-assistant` | Teaching assistant |
 
@@ -45,12 +44,12 @@ Every page is `/{locale}/{workspace}/{page}`. Public pages have no workspace par
 
 ### Menu destinations
 
-The 74 destinations in the demo menus. The key names the destination everywhere: its icon, its wording (`nav.<key>`) and its route. For example, `refunds` in Finance is `/en/finance/refunds`.
+The 72 destinations left from the demo's 74. The key names the destination everywhere: its icon, its wording (`nav.<key>`) and its route. For example, `refunds` in Finance is `/en/finance/refunds`.
 
 | Key | English | Traditional Chinese | Page | Workspaces |
 | --- | --- | --- | --- | --- |
 | `home` | Home | 首頁 | (workspace root) | All |
-| `courses` | Courses | 課程 | `courses` | Public, Student, Admin, Parent |
+| `courses` | Courses | 課程 | `courses` | Public, Student, Admin |
 | `digitalNotes` | Digital Notes | 電子筆記 | `notes` | Public, Student, Tutor, Content |
 | `mockTests` | Mock Tests | 模擬考試 | `mock-tests` | Public, Student, Tutor |
 | `ourTutors` | Our Tutors | 導師團隊 | `tutors` | Public |
@@ -58,21 +57,21 @@ The 74 destinations in the demo menus. The key names the destination everywhere:
 | `about` | About Us | 關於我們 | `about` | Public |
 | `contact` | Contact | 聯絡我們 | `contact` | Public |
 | `cart` | Cart | 購物車 | `cart` | Public |
-| `myCourses` | My Courses | 我的課程 | `my-courses` | Student, Tutor, Parent, Teaching assistant |
+| `myCourses` | My Courses | 我的課程 | `my-courses` | Student, Tutor, Teaching assistant |
 | `liveClasses` | Live Classes | 直播課堂 | `live-classes` | Student, Tutor |
 | `studyPlanner` | Study Planner | 溫習計劃 | `planner` | Student |
 | `practice` | Practice | 練習 | `practice` | Student |
-| `assignments` | Assignments | 功課 | `assignments` | Student, Tutor, Parent, Teaching assistant |
+| `assignments` | Assignments | 功課 | `assignments` | Student, Tutor, Teaching assistant |
 | `notebook` | My Notebook | 我的筆記 | `notebook` | Student |
 | `mistakeBook` | Mistake Book | 錯題簿 | `mistakes` | Student |
 | `doubtSolving` | Doubt Solving | 學習答疑 | `questions` | Student, Tutor, Teaching assistant |
 | `aiTutor` | AI Tutor | AI 導師 | `ai-tutor` | Student |
-| `performance` | Performance | 學習表現 | `performance` | Student, Tutor, Parent, Teaching assistant |
-| `examCalendar` | Exam Calendar | 考試日曆 | `exam-calendar` | Student, Parent |
+| `performance` | Performance | 學習表現 | `performance` | Student, Tutor, Teaching assistant |
+| `examCalendar` | Exam Calendar | 考試日曆 | `exam-calendar` | Student |
 | `jupasPlanner` | JUPAS Planner | 大學聯招規劃 | `jupas` | Student |
 | `savedResources` | Saved Resources | 已儲存資源 | `saved` | Student |
 | `community` | Community | 學習社群 | `community` | Student |
-| `purchases` | Purchases | 購買記錄 | `purchases` | Student, Parent |
+| `purchases` | Purchases | 購買記錄 | `purchases` | Student |
 | `notifications` | Notifications | 通知 | `notifications` | Student, Admin |
 | `helpCentre` | Help Centre | 幫助中心 | `help` | Student, Support |
 | `settings` | Settings | 設定 | `settings` | Student, Tutor |
@@ -106,10 +105,8 @@ The 74 destinations in the demo menus. The key names the destination everywhere:
 | `auditLogs` | Audit Logs | 操作記錄 | `audit-logs` | Admin |
 | `integrations` | Integrations | 整合 | `integrations` | Admin |
 | `systemSettings` | System Settings | 系統設定 | `system-settings` | Admin |
-| `attendance` | Attendance | 出席記錄 | `attendance` | Parent, Teaching assistant |
+| `attendance` | Attendance | 出席記錄 | `attendance` | Teaching assistant |
 | `reports` | Reports | 報告 | `reports` | Finance |
-| `feedback` | Feedback | 評語 | `feedback` | Parent |
-| `sharing` | Sharing | 分享設定 | `sharing` | Parent |
 | `resources` | Resources | 教材 | `resources` | Teaching assistant |
 | `calendar` | Calendar | 日曆 | `calendar` | Tutor |
 | `flashcards` | Flashcards | 溫習卡 | `flashcards` | Student |
@@ -127,7 +124,7 @@ The 74 destinations in the demo menus. The key names the destination everywhere:
 Exceptions to the table:
 
 - `home` reads "Overview" (概覽) in every workspace except Public and Student.
-- `courses` reads "Explore Courses" (探索課程) for students. For Student and Parent it links to `/courses`. In Admin it is the management page `/admin/courses`.
+- `courses` reads "Explore Courses" (探索課程) for students. For them it links to `/courses`. In Admin it is the management page `/admin/courses`.
 - `helpCentre` links to the public page `/help` for students. In Support it is the editing page `/support-desk/help`.
 - `studentDashboard` appears in the public menu and opens `/student`.
 - A menu shows a destination only once its page exists. There are no dead links in the meantime.
@@ -176,8 +173,8 @@ Identifiers are opaque and never sequential. Later stages add their own detail p
 | --- | --- |
 | `brand` | Product name and tagline |
 | `locale` | Language names and the switch label |
-| `workspace` | The ten workspace names |
-| `nav` | The 74 destinations and their exceptions |
+| `workspace` | The nine workspace names |
+| `nav` | The 72 destinations and their exceptions |
 | `navGroup` | Sidebar section headings |
 | `action` | Buttons and links |
 | `status` | Order, publishing, support and learning states |

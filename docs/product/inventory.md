@@ -43,7 +43,7 @@ A further set of screens opens from links: lesson, course details, checkout, exa
 | Live classes | Simulated | Local room with hand, poll and chat | Zoom, roles, attendance events, replay |
 | AI Tutor and assistant | Simulated | Preset text | Live model with access filter and limits |
 | Support chat and tickets | Partial | Six preset topics; tickets with internal notes | Real handoff, permissions, response times |
-| Parent area | Simulated | Shows the selected student's data with two hide switches | Verified, scoped family links |
+| Parent area | Simulated | Shows the selected student's data with two hide switches | Not built, by the client's decision of 26 December 2026 |
 | Course builder and approvals | Partial | Draft, submit, approve, duplicate | Rejection comments, revisions, no self-approval |
 | Campaigns and banners | Working | Placement, dates, audience, limit, clicks | Preview by audience, real attribution |
 | Finance, analytics | Partial | Totals from local orders; some fixed figures | Measured data and defined metrics |

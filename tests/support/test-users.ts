@@ -86,10 +86,9 @@ export const testUsers = {
   finance: testUser("finance", "Test Finance", "finance"),
   marketing: testUser("marketing", "Test Marketing", "marketing"),
   support: testUser("support", "Test Support", "support"),
-  parent: testUser("parent", "Test Parent", "parent"),
   content: testUser("content", "Test Content", "content"),
   teachingAssistant: testUser("teaching-assistant", "Test Assistant", "teachingAssistant"),
-  tutorAndParent: testUser("tutor-and-parent", "Test Tutor Parent", "tutor", "parent"),
+  tutorAndContent: testUser("tutor-and-content", "Test Tutor Editor", "tutor", "content"),
   noWorkspace: testUser("no-workspace", "Test Nobody"),
   unfinishedProfile: testUser("unfinished-profile", null, "student"),
 } satisfies Record<string, TestUser>;

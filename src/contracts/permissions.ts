@@ -1,7 +1,7 @@
 /**
  * Names of the actions staff can be granted, as `thing.action`.
  * The server checks the permission, never the workspace name, and also checks the record itself.
- * Learners and guardians act on their own or linked records and need none of these.
+ * Learners act on their own records and need none of these.
  * Proposed holders are in docs/contracts/permissions.md. S02 decides and enforces them.
  */
 export const permissions = [

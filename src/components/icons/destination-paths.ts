@@ -62,8 +62,6 @@ export const destinationPaths = {
   systemSettings: "M10 2h4l1 3 3 1 3 4-2 2 2 3-3 4-3-1-1 4h-4l-1-4-3 1-3-4 2-3-2-2 3-4 3-1zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   attendance: "M2 4h20v16H2zM6 9l1 1 2-2m3 1h6M6 15l1 1 2-2m3 1h6",
   reports: "M5 3h14v18H5zM9 16v-3m3 3V8m3 8v-6",
-  feedback: "M12 3l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z",
-  sharing: "M9 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0m12-7a3 3 0 1 1-6 0 3 3 0 1 1 6 0m0 14a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 11l6-4m-6 6 6 4",
   resources: "M3 5h7l2 3h9v12H3zM12 10v7m-3-3 3 3 3-3",
   calendar: "M3 5h18v16H3zM3 10h18M7 3v4m10-4v4",
   flashcards: "M3 9h15v12H3zM6 6h15v12M9 3h12m-10 9v6m-3-3h6",

@@ -144,23 +144,6 @@ export const menus: Readonly<Record<Workspace, readonly MenuSection[]>> = {
   support: [
     { group: "support", items: ["home", "supportTickets", "students", "helpCentre", "analytics"] },
   ],
-  parent: [
-    {
-      group: "family",
-      items: [
-        "home",
-        "myCourses",
-        "attendance",
-        "performance",
-        "assignments",
-        "examCalendar",
-        "feedback",
-        "purchases",
-        "courses",
-        "sharing",
-      ],
-    },
-  ],
   content: [
     {
       group: "publishing",
