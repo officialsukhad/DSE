@@ -17,7 +17,9 @@ import {
 } from "../../contracts/publishing";
 import type { Locale } from "../../i18n/locales";
 import { buildCourseDetail } from "../catalogue/course-detail";
+import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
+import { wakeJobs } from "../jobs/run";
 import { pageCursors } from "../http/page-cursor";
 import { requestId } from "../http/request-id";
 import { hasProof, type Session } from "../identity/session";
@@ -175,11 +177,11 @@ export function saveCourseDraft(
 
 const needsReady: readonly CourseAction[] = ["submit", "approve", "publish"];
 
-export function actOnCourse(session: Session, id: string, request: CourseActionRequest, key: string): Promise<ManagedCourse> {
+export async function actOnCourse(session: Session, id: string, request: CourseActionRequest, key: string): Promise<ManagedCourse> {
   const { action, version } = request;
   const publishAt = "publishAt" in request ? request.publishAt : null;
   const note = "note" in request ? request.note : null;
-  return asStaff(session, async (transaction) => {
+  const course = await asStaff(session, async (transaction) => {
     await once(transaction, { personId: session.personId, kind: "courses.act", key, body: [id, request] }, async () => {
       if (needsReady.includes(action)) await requireReadyCourse(transaction, id, action, version);
       await sql`
@@ -189,6 +191,9 @@ export function actOnCourse(session: Session, id: string, request: CourseActionR
     });
     return findManaged(transaction, id);
   });
+  // People may wait for a course that was hidden for a while.
+  if (action === "publish") afterReply("jobs.failed", wakeJobs);
+  return course;
 }
 
 /**

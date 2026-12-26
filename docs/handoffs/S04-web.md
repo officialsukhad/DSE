@@ -28,7 +28,7 @@ Everything is in English and Traditional Chinese.
 
 ## Limits of this work
 
-- Buying a course is tested with the real server and the made-up payment company, in `e2e/buying-real.spec.ts`. So are its receipt, its notification and its refund policy. Refund requests, the coupon page and tickets are tested only against a stand-in that follows the contract, until server slices 5 and 6 are merged.
+- Buying a course is tested with the real server and the made-up payment company, in `e2e/buying-real.spec.ts`. So are its receipt, its notification, its refund policy and a refund with two approvals. The coupon page and tickets are tested only against a stand-in that follows the contract, until server slice 6 is merged.
 - Moving a batch does not say how many students are affected.
 - My Courses lists the courses. Lessons come in a later stage.
 - Gifts, group places and school licences need their own agreement.
@@ -40,5 +40,5 @@ None from the pages.
 
 ## Next action
 
-1. Add the refund test (W09) to `e2e/buying-real.spec.ts` after server slice 5, and finish W01 after slice 6, because its coupon needs the coupon requests.
+1. Finish W01 after server slice 6, because its coupon needs the coupon requests.
 2. Sukhad reviews. Eshan approves the server's changes to payments, refunds and course access.

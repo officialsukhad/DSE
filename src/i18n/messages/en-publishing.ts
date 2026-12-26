@@ -190,7 +190,7 @@ export const publishing = {
     examYearHelp: "Leave empty if it suits any year.",
     tutorsHelp: "Published tutor profiles. They give nobody access to the course.",
     priceHelp: "Approving the course approves this price.",
-    accessHelp: "365 unless this course needs something else. Counted from the payment, or from the first day of the class.",
+    accessHelp: "365 unless this course needs something else. Counted from the payment.",
     bundleHelp: "At least two published courses. If one is withdrawn later, visitors no longer see the bundle.",
     bundleOnly: "A bundle can have a syllabus of its own, but does not need one.",
     objective: "Goal {number}",

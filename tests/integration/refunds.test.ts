@@ -370,6 +370,9 @@ describe("the second yes", () => {
     for (const action of ["approve", "refuse"] as const) expect(await refusal(act(both, refund, action))).toBe("ACTION_FORBIDDEN");
     expect(await refusal(both.send("POST /managed-refunds", { orderId: own.id, lines: [{ lineId: own.lineIds[0], amountCents: 100 }], ...words }))).toBe("ACTION_FORBIDDEN");
     await done(finance, refund, "approve");
+    // What a colleague wrote about it is not for them either.
+    expect((await refundOf(refund, both)).history).toMatchObject([{ action: "request", note: null }, { action: "approve", note: null }]);
+    expect((await refundOf(refund)).history.at(-1)).toMatchObject({ action: "approve", note: words.note });
   });
 });
 

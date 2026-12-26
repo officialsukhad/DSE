@@ -103,6 +103,7 @@ test.describe("refunds", () => {
     await expect(page.getByText(exampleManagedRefund.details!)).toBeVisible();
     await expect(page.getByText("Paid 4 Jan 2027")).toBeVisible();
     await expect(page.getByText(staffRefunds.rule)).toBeVisible();
+    await expect(page.getByText("Paid HK$567, and HK$567 can still be paid back")).toBeVisible();
     // The rule is for a change of mind. It does not decide about a course that was not as described.
     site.managedRefund = { ...exampleManagedRefund, reason: "notAsDescribed" };
     await page.reload();
@@ -122,6 +123,8 @@ test.describe("refunds", () => {
     await prove(page);
     await expect(said(page, staffRefunds.done.approve)).toBeFocused();
     await expect(page.getByText("HK$200.50").first()).toBeVisible();
+    // It is decided, so what is left without it would only confuse.
+    await expect(page.getByText("Paid HK$567", { exact: true })).toBeVisible();
     const sent = site.requestsTo(`POST /managed-refunds/${commerceIds.refund}/actions`).at(-1)!;
     expect(sent.body).toMatchObject({ lines: [{ lineId: commerceIds.line, amountCents: 20_050 }], message: null });
   });

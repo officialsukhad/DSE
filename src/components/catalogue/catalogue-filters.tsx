@@ -3,11 +3,12 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { I18nProvider } from "react-aria-components";
-import { catalogueOptionsSchema, courseLanguages, courseSorts, courseTypes, forms } from "../../contracts/catalogue";
+import { catalogueOptionsSchema, courseLanguages, courseSorts, forms } from "../../contracts/catalogue";
 import { Select } from "../controls/select";
 import { TextField } from "../controls/text-field";
 import styles from "./catalogue.module.css";
 import { centsOf, dollarsOf, type CourseFilters, type FilterKey } from "./course-filters";
+import { offeredTypes } from "./offered";
 import { usePublicRead, withQuery } from "./public-read";
 import { useAddressText } from "./use-address-text";
 import { maximumSearchLength } from "./use-typed-search";
@@ -51,7 +52,7 @@ export function CatalogueFilters({ filters, hasType, onChange }: CatalogueFilter
         <div className={styles.row}>
           <TextField {...search.fieldProps} type="search" label={t("searchCourses")} maxLength={maximumSearchLength} />
           {pick("subject", t("subject"), options?.subjects.map(({ key, name }) => ({ id: key, label: name })) ?? [])}
-          {hasType && pick("type", t("type"), courseTypes.map((id) => ({ id, label: c(`type.${id}`) })))}
+          {hasType && pick("type", t("type"), offeredTypes().map((id) => ({ id, label: c(`type.${id}`) })))}
           <Select
             label={t("sort")}
             placeholder={t("newest")}
