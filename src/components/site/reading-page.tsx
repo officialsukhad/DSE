@@ -84,23 +84,29 @@ export function InformationContent({ page }: { page: Pick<PublicPage, "title" | 
 }
 
 export function ArticlePage({ slug, initial }: { slug: string; initial: Article | null }) {
-  const t = useTranslations("site");
   const locale = useLocale();
   return (
     <Reading path={withQuery(`/articles/${encodeURIComponent(slug)}`, { locale })} reply={articleSchema} initial={initial}>
-      {(article) => (
-        <article className={styles.page}>
-          <Artwork name={article.artwork} className={styles.articleHead!} />
-          <div className={styles.heading}>
-            <h1>{article.title}</h1>
-            <p>{article.summary}</p>
-            <p className={styles.note}>
-              {t("by", { name: article.byline })} · {shownDay(locale, article.publishedAt)}
-            </p>
-          </div>
-          <TextBlocks blocks={article.body} level={2} />
-        </article>
-      )}
+      {(article) => <ArticleContent article={article} />}
     </Reading>
+  );
+}
+
+/** Staff see the same in a preview. */
+export function ArticleContent({ article }: { article: Omit<Article, "slug" | "updatedAt"> }) {
+  const t = useTranslations("site");
+  const locale = useLocale();
+  return (
+    <article className={styles.page}>
+      <Artwork name={article.artwork} className={styles.articleHead!} />
+      <div className={styles.heading}>
+        <h1>{article.title}</h1>
+        <p>{article.summary}</p>
+        <p className={styles.note}>
+          {t("by", { name: article.byline })} · {shownDay(locale, article.publishedAt)}
+        </p>
+      </div>
+      <TextBlocks blocks={article.body} level={2} />
+    </article>
   );
 }

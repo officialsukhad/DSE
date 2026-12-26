@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { CourseType } from "../../contracts/catalogue";
 import type { CodeChallenge } from "../../contracts/identity";
 import type { StaffWorkspace } from "../../contracts/staff";
 import type { Viewer } from "../../contracts/viewer";
@@ -63,6 +64,15 @@ export const parentDraft = createStore({ name: "", phoneRegion: "HK", phoneNumbe
 export const invitationDraft = createStore({ email: "", workspaces: [] as StaffWorkspace[], reason: "" });
 /** The new access of the member of staff whose form is open. */
 export const accessDraft = createStore({ workspaces: [] as StaffWorkspace[], reason: "" });
+export const newCourseDraft = createStore({ title: { en: "", "zh-HK": "" }, type: "fullSyllabus" as CourseType, subject: "" });
+export const subjectDraft = createStore({
+  name: { en: "", "zh-HK": "" },
+  levels: "",
+  levelsReviewed: false,
+  hidden: false,
+});
+/** What someone is deciding about a course or an item: publishing it at a time, or giving a reason. */
+export const decisionDraft = createStore({ on: "", action: "", note: "", isLater: false, time: "" });
 /** Which part of the account or staff pages is being changed. */
 export const openEditor = createStore<string | null>(null);
 
@@ -74,10 +84,25 @@ const drafts = [
   parentDraft,
   invitationDraft,
   accessDraft,
+  newCourseDraft,
+  subjectDraft,
+  decisionDraft,
   openEditor,
 ];
 
-/** Called when the page changes and at sign-out, so nothing typed reaches the next page or person. */
-export function clearDrafts() {
+/**
+ * Courses and site content that someone is writing, by person and item. Long work stays while they look at other pages,
+ * until it is saved, dropped, or they sign out.
+ */
+export const keptWork = createStore<Readonly<Record<string, { version: number; form: unknown }>>>({});
+
+/** Called when the page changes, so nothing typed reaches the next page. */
+export function clearPageDrafts() {
   for (const store of drafts) store.reset();
+}
+
+/** Called at sign-out, so nothing typed reaches the next person. */
+export function clearDrafts() {
+  clearPageDrafts();
+  keptWork.reset();
 }

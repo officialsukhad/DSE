@@ -1,0 +1,180 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 56rem;
+}
+
+.heading {
+  display: grid;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Focus arrives here from a list, not from a control. */
+.heading h1:focus,
+.list:focus,
+.said:focus {
+  outline: none;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border-control);
+  overflow-wrap: anywhere;
+}
+
+.section h2,
+.box h2 {
+  font: var(--weight-strong) var(--text-lg) / var(--leading-heading) var(--font-body);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-panel);
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  border-left: 4px solid var(--color-warning);
+}
+
+.wrong {
+  border-left: 4px solid var(--color-danger);
+}
+
+.wrong ul {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.itemText {
+  display: grid;
+  flex: 1 1 14rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.itemButtons {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.state {
+  justify-self: start;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-control);
+  background: var(--color-sand);
+  color: var(--color-heading);
+  font-size: var(--text-sm);
+}
+
+.state[data-look="live"] {
+  background: var(--color-sage);
+}
+
+.state[data-look="wait"] {
+  background: var(--color-peach);
+}
+
+.preview {
+  padding: 1rem;
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-panel);
+}
+
+/* The menu is beside it, so the page inside has less room than the screen suggests. */
+.preview aside {
+  position: static;
+}
+
+.changes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  padding-block: 0.75rem;
+  white-space: pre-line;
+}
+
+.changes h4 {
+  font: var(--weight-strong) var(--text-sm) / var(--leading-heading) var(--font-body);
+}
+
+.fold > summary {
+  padding-block: 0.625rem;
+  cursor: pointer;
+}
+
+.kind {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  color: var(--color-chocolate);
+  text-decoration: none;
+}
+
+.kind[aria-current="page"] {
+  border-color: var(--color-primary);
+  background: var(--color-blush);
+  color: var(--color-heading);
+  font-weight: var(--weight-strong);
+}
+
+.art {
+  height: 6rem;
+  border-radius: var(--radius-panel);
+}

@@ -29,6 +29,7 @@ import {
 } from "../../src/contracts/auth";
 import { errorDefinitions, isRetryable, type ErrorCode } from "../../src/contracts/errors";
 import { codeChallengeSchema, confirmCodeRequestSchema } from "../../src/contracts/identity";
+import type { Permission } from "../../src/contracts/permissions";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
 import { publicPagesResponseSchema } from "../../src/contracts/site-content";
 import {
@@ -84,6 +85,22 @@ type Session = {
 };
 export type Reply = { status: number; json?: unknown };
 type Received = { path: string; key: string | undefined; body: unknown };
+
+/** What the pages so far ask about. The real list is in src/server/identity/permissions.ts. */
+const siteContent = [
+  "page.edit",
+  "page.publish",
+  "article.edit",
+  "article.publish",
+  "faq.edit",
+  "batch.manage",
+  "review.moderate",
+] as const satisfies Permission[];
+const permissionsOf: Partial<Record<SignedInWorkspace, readonly Permission[]>> = {
+  tutor: ["course.create", "course.edit", "course.submit"],
+  admin: ["role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", ...siteContent],
+  content: siteContent,
+};
 
 export class Refusal extends Error {
   readonly code: ErrorCode;
@@ -159,6 +176,13 @@ export class IdentityServer {
   readyViewer(context: BrowserContext): Viewer | null {
     const session = this.sessions.get(context);
     return session && !this.stepOf(session) ? this.viewerOf(session) : null;
+  }
+
+  /** What the server asks for before a sensitive change, or null when it was given a moment ago. */
+  missingProof(context: BrowserContext): "PASSWORD_REQUIRED" | "SECOND_STEP_REQUIRED" | null {
+    const session = this.sessions.get(context);
+    if (!session?.hasConfirmedPassword) return "PASSWORD_REQUIRED";
+    return session.account.hasSecondStep && !session.hasDoneSecondStep ? "SECOND_STEP_REQUIRED" : null;
   }
 
   /** Starts with every step done, for tests that are not about signing in. */
@@ -578,7 +602,7 @@ export class IdentityServer {
       profileComplete: session.account.isEmailVerified && firstName !== null,
       nextStep,
       workspaces: nextStep ? [] : workspacesOf(session.account),
-      permissions: !nextStep && workspacesOf(session.account).includes("admin") ? ["role.grant"] : [],
+      permissions: nextStep ? [] : [...new Set(workspacesOf(session.account).flatMap((workspace) => permissionsOf[workspace] ?? []))],
     };
   }
 }

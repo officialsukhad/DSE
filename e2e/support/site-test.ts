@@ -3,13 +3,13 @@ import { expect, test as base, type Page } from "@playwright/test";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
 import { defaultEmail } from "./identity-pages";
 import { IdentityServer } from "./identity-server";
-import { SiteServer } from "./site-server";
+import { PublishingServer } from "./publishing-server";
 
-export const test = base.extend<{ site: SiteServer; signedInAs: (...workspaces: SignedInWorkspace[]) => void }>({
+export const test = base.extend<{ site: PublishingServer; signedInAs: (...workspaces: SignedInWorkspace[]) => void }>({
   /** Also for a test that never asks for it, so that no test reaches the real server by accident. */
   site: [
     async ({ context }, provide) => {
-      const site = new SiteServer(new IdentityServer());
+      const site = new PublishingServer(new IdentityServer());
       await site.attach(context);
       await provide(site);
     },

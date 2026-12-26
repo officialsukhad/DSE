@@ -26,11 +26,15 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
   const messages = await getMessages({ locale });
   const { a11y, account, action, course, coursePage, error, form, identity, staff, state, wishlist } = messages;
   const { workspace: names, workspacePage } = messages;
+  // Only these have pages where staff write and publish.
+  const isPublishing = workspace === "tutor" || workspace === "admin" || workspace === "content";
+  const { batch, content, courseEditor, publishing, reviews, site, subjects } = messages;
   return (
     <NextIntlClientProvider
       locale={locale}
       messages={{
         ...{ a11y, account, action, course, coursePage, error, form, identity, staff, state, wishlist },
+        ...(isPublishing && { batch, content, courseEditor, publishing, reviews, site, subjects }),
         workspace: names,
         workspacePage,
       }}
