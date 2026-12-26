@@ -9,21 +9,21 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 3 | Which licence covers the repository? **Chosen by Eshan, 26 December 2026: all rights reserved, replacing MIT.** | `LICENSE` keeps Sukhad Sahay as copyright holder, as before. Sukhad accepted this on 26 December 2026. Whether the client or both developers should hold the rights is still open, and needs a written agreement. | Sukhad, as copyright holder, and the client | S01 | Licence decided; holder open |
 | 4 | Which GitHub plan? Branch protection and rulesets are unavailable for this private repository on its current plan. | Upgrade the owning account. Until then, use recorded human review and accept that direct pushes cannot be blocked. | Repository owner | Before first production release | Open |
 | 5 | Where is the site hosted, and on which plan? **Chosen by Eshan, 26 December 2026: Cloudflare Workers, replacing Vercel, on the free plan until sign-in goes online, then paid.** | A client-owned Cloudflare account with both developers as members. The free plan is for a private preview, because it cannot run sign-in. See "Free plan" in record 0012. The client still has to confirm the host, because their brief names Vercel. | Client | First preview in S01 | Host chosen; client confirmation and account open |
-| 6 | Must returning users retype first name, last name and phone at every login? **Yes, answered by Eshan on 26 December 2026.** | All three are entered at every sign-in, as the brief says. Ordinary session refresh never asks. | Client | S02 | Decided |
-| 7 | Which SMS and mail providers? **Decided by Eshan, 26 December 2026: no SMS at all, and Brevo for email, replacing Resend.** | A phone number is still required and typed at every sign-in, but no code checks it. The email is what we verify. See "No SMS" below, and record 0013 for what Brevo needs. | Eshan | S02 | Decided |
+| 6 | Must returning users retype first name, last name and phone at every login? **No, decided by the client, reported by Eshan on 26 December 2026. This replaces the earlier yes.** | A returning person gives only their email and password, and staff also their authenticator app. Name and phone are asked once, at registration. Changing them later needs the password again, and for staff the app. See "Simpler sign-in" in the S02 web contract. | Client | S02 | Decided; server and pages not changed yet |
+| 7 | Which SMS and mail providers? **Decided by Eshan, 26 December 2026: no SMS at all, and Brevo for email, replacing Resend.** The client confirmed the same day that the phone is only a field for now. | A phone number is required once, at registration, and no code checks it. The email is what we verify. Checking the phone may come at a later stage, as its own decision. See "No SMS" below, and record 0013 for what Brevo needs. | Eshan | S02 | Decided |
 | 8 | Which payment provider, and which of the nine methods? | Request merchant terms now. No provider's coverage of FPS, PayMe and AlipayHK has been verified. | Client and finance | S04 | Open |
 | 9 | Who sees the global thread? | Signed-in eligible members only. The public reads approved DSE Insights articles. | Content and moderation leads | S09 | Open |
 | 10 | How does the daily game grant access? | A separate paid game entitlement, so a single-subject learner never receives another subject's premium questions. | Client and academic lead | S10 | Open |
 | 11 | Launch scope and first cohort | One paid course with a tutor, protected lesson, marking, refund path and support | Client and academic lead | S16 | Open |
-| 12 | Access length, refund terms, taxes, receipt fields | No live sales until written terms exist | Client and finance | S04 | Open |
+| 12 | Access length, refund terms, taxes, receipt fields. **Taxes and receipt fields settled on 26 December 2026.** | Hong Kong has no sales tax or VAT, so prices and receipts have no tax line. The receipt fields in the S04 contract stay. Access length and refund terms are the client's to choose, and no live sales until they are written. See "Hong Kong requirements" below for what we suggest. | Client and finance | First real sale | Access length and refund terms open |
 | 13 | Who receives essay reports? **The student only, following decision 18.** | No copy goes to anyone else. | Client | S07 | Decided |
 | 14 | Questions per day | Five, with six available to an authorised editor. Reset at Hong Kong midnight. | Academic lead | S10 | Open |
-| 15 | Retention of recordings, chats, essays and audit records | Collect nothing beyond the stated purpose until periods are set | Client and privacy lead | S05 | Open |
+| 15 | Retention of recordings, chats, essays and audit records. **Records of money settled on 26 December 2026: at least 7 years, as the law says.** | For the rest, the law gives no number of years, only "no longer than is necessary". Collect nothing beyond the stated purpose until periods are set. Suggested periods are in "Hong Kong requirements" below. | Client and privacy lead | S05 | Periods for the rest open |
 | 16 | Peak learners, recovery objectives, support hours, budget | Use the starting targets in DSC-02 section I1 | Client and operators | S15 | Open |
 | 17 | AI provider and data use | AI features stay disabled; human support works | Client and privacy lead | S12 | Open |
-| 18 | Does the product have a parent side? **Decided by the client, reported by Eshan on 26 December 2026: no.** | Remove the parent role, accounts, dashboard, links, reports and monitoring from every stage. See "Client decision: no parent side" below. | Client | S02 | Decided |
+| 18 | Does the product have a parent side? **Decided by the client, reported by Eshan on 26 December 2026: not for now.** The client may add a parent dashboard at a later stage, with verification. | Remove the parent role, accounts, dashboard, links, reports and monitoring from every stage. A later parent dashboard is a new decision and a new contract. See "Client decision: no parent side" below. | Client | S02 | Decided |
 | 19 | How do people get an account? **Decided by the client, reported by Eshan on 26 December 2026.** | Everyone who registers becomes a Student, with full name, phone and email on their account. Staff get in only by an invitation or a grant from the Super admin dashboard. | Client | S02 | Decided |
-| 20 | How do learners under 18 agree to the terms, with no parent account? **Decided by Eshan on 26 December 2026: they may register themselves, because this is an education platform.** | Build it that way. This is Eshan's decision, not legal advice, and nobody here has seen any. See the risk about minors in [risks.md](risks.md). | Eshan | S16 | Decided |
+| 20 | How do learners under 18 agree to the terms, with no parent account? **Decided by Eshan on 26 December 2026, and confirmed by the client the same day: they may register themselves, because this is an education platform. Nobody is asked their age.** | Build it that way. This is the client's decision, not legal advice, and nobody here has seen any. See the risk about minors in [risks.md](risks.md). | Client | S16 | Decided |
 | 21 | May a parent pay for a learner's course? **Yes, answered by Eshan on 26 December 2026.** | The learner's own account buys, and a parent's payment app can be the way to pay. The parent needs no account. Checkout must not require the payer's name to match the learner's. | Client | S04 | Decided |
 | 22 | Whose name goes on the receipt when a parent pays? **The student's, answered by Eshan on 26 December 2026.** | Receipts always carry the student's name and details, whoever pays. | Client | S04 | Decided |
 | 23 | How do staff recognise a parent who contacts support? **Answered by Eshan on 26 December 2026: the student's dashboard holds a parent's name and phone.** | Staff compare the caller with that saved contact. It is a detail on the student's account, not a parent account or link. The contract is in `docs/contracts/s02-web-proposal.md`. | Client | S02 to save it, S04 for support | Decided |
@@ -34,6 +34,8 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 28 | When does a refund need a second person, and what happens to the access? | A second person above HK$1,000 for one order. A full refund ends the access from that order, and a part refund keeps it. Built as settings, with the other defaults in the S04 contract. | Client and finance | First real sale | Open |
 | 29 | How does a student who lost their email get their account back? | Nobody gives an account back until the rules are agreed, because the phone and the parent contact were never proven. | Client | S16 | Open |
 | 30 | Should a small correction to the terms or the privacy policy ask everyone to accept again? Is asking at the next sign-in soon enough? Must people get notice before new terms start, and which language wins if the two differ? | Yes to the first two, which is how it is built. The third needs legal advice: a version can be scheduled, but no notice is sent. | Client | Before launch | Open |
+| 31 | Will the client also teach in person, or run a registered tutorial school? | Build for online teaching only, as now. If the answer is yes, ask the Education Bureau before the first sale, because its rules on fees do not fit our one-off prices. See "Hong Kong requirements" below. | Client | First real sale | Open |
+| 32 | May students turn on an authenticator app too? | Not yet. Only staff can, and they must. Offer it to students as a choice once decision 29 says how someone who lost their app gets back in. | Client | S16 | Open |
 
 ## Client decision: no parent side
 
@@ -50,7 +52,7 @@ The ten experiences in the briefs become nine, and the ten-role access test beco
 
 Eshan decided on 26 December 2026 that the site sends email only. This overrides the briefs wherever they ask for a verified phone or an SMS code, mainly D01 and section B2 of DSC-02.
 
-What stays the same: names and phone are required and typed at every sign-in, recovery is by email, and staff use an authenticator app. None of these ever used SMS.
+What stays the same: a name and phone are required, recovery is by email, and staff use an authenticator app. None of these ever used SMS.
 
 What is lost:
 
@@ -63,10 +65,38 @@ What is lost:
 
 The parent's number was never checked by a code, so calling it back proves only that someone signed in to the account typed it. The 7-day wait, the email to the student and the limits on what staff may discuss now matter more. They are in "Parent contact" in the S02 web contract.
 
+## Hong Kong requirements
+
+On 26 December 2026 the client asked that the remaining questions follow the Hong Kong government's requirements. This is what we found that day. It is a developer's reading of public pages, not legal advice. The Privacy Commissioner's own guidance and the text of the laws could not be opened from here, so the privacy rows rely on the summaries linked below.
+
+| Subject | What the source says | What we do |
+| --- | --- | --- |
+| Records of money | Business records, receipts included, are kept in English or Chinese for [at least 7 years](https://www.ird.gov.hk/eng/tax/bus_rke.htm). | Orders, payments, refunds, receipts and credit notes are never deleted before that. If someone's account is deleted, these stay. |
+| Tax on a sale | [No sales tax or VAT](https://www.legalhub.gov.hk/details.php?a=5&v=our-tax-system). | No tax line. |
+| Telling people about their data | When collecting it, say [the purpose, who may receive it, what is optional, what happens without it, and the right to see and correct it](https://www.clic.org.hk/en/topics/personalDataPrivacy/6_data_protection_principles). | The privacy policy and the registration page must cover each of these. The client still has to approve the texts. |
+| Keeping data | [No longer than is necessary](https://www.clic.org.hk/en/topics/personalDataPrivacy/6_data_protection_principles). No number of years is given. | See the suggested periods below. |
+| Seeing one's own data | A request is answered [within 40 days](https://www.clic.org.hk/en/topics/personalDataPrivacy/6_data_protection_principles). | The client names who answers. Support needs a way to export one person's data before launch. |
+| Honest selling | Hiding important information, prices above all, or taking money for something that cannot be supplied, is an offence, with [up to HK$500,000 and five years in prison](https://www.customs.gov.hk/hcms/filemanager/en/content_201/TDO_Booklet_EN_Full.pdf). | The full price, access length and refund terms are shown before payment. Sales stop when a batch is full. |
+| Cooling-off period | We found none in force for online courses. The government's [2026 proposal](https://www.cedb.gov.hk/assets/resources/cedb/consultations-and-publications/Summary_of_proposals-Trade_Descriptions_Ordinance_2026_en.pdf) covers beauty and fitness. | Refund terms are the client's choice. Check the proposal again before launch. |
+| Registering as a school | Tutoring by internet or telephone [need not register](https://www.info.gov.hk/gia/general/200601/18/P200601170146_print.htm). That reply is from 2006, and we found nothing newer. Teaching [20 or more people in a day, or 8 or more at one time](https://www.edb.gov.hk/attachment/en/edu-system/other-edu-training/non-formal-curriculum/pamphlet.pdf), can make a place a school, and those schools collect fees in equal monthly parts, not all at once. | Online only. Decision 31 asks the client, who should also confirm it with the Education Bureau. |
+| Buyers under 18 | A contract with someone under 18 for something that is not a "necessary" [may not hold](https://www.clic.org.hk/en/topics/consumer_complaints/consumer_contracts/q2), so the seller may be unable to insist on payment. | They may buy, as decided. Finance should expect to refund such an order if it is challenged. |
+| AI | The Privacy Commissioner's framework asks for [a risk assessment, care with the data used, and security](https://www.digitalpolicy.gov.hk/en/our_work/digital_government/business_facilitation/business_facilitation_advisory_committee/business_facilitation_advisory_committee/doc/58BFAC_Paper_8_25_PCPD.pdf). | AI stays off until decision 17 names a provider and someone has done that assessment. |
+
+**Suggested for the client to accept or change:**
+
+- **Access length** (12): 12 months from the purchase or the start of the batch.
+- **Refund terms** (12): the whole price if we cancel before the start, and the unused part if we stop midway, within a month. The Education Bureau asks this of [the schools it registers](https://www.edb.gov.hk/attachment/en/edu-system/other-edu-training/non-formal-curriculum/circular_exor(e)-r1.pdf), so it is a fair floor for us. For a change of mind, 7 days if little of the course was used.
+- **Retention** (15): recordings, essays and chats until 12 months after the access ends. Audit records for 7 years, like the money they explain.
+
+**Not answered by any rule we found**, so the recommendation in each row still applies: 3, 4, 5, 8, 9, 10, 11, 14, 16, 28, 29 and 30. On which language wins (30), the government's own [iAM Smart](https://www.iamsmart.gov.hk/en/privacy_and_terms.html) terms say that English does. That is an example, not a rule.
+
+The client has not approved the wording of the terms or the privacy policy. Registration stays closed in production until they do.
+
 ## Conflicts with the briefs
 
 | Conflict | Proposed resolution |
 | --- | --- |
+| The briefs ask for name and phone at every login. | Decision 6: they are asked once, at registration. |
 | The briefs require a verified phone. | Decision 7: the phone is required but not verified. The email is. |
 | The briefs name Supabase and Resend. | Decisions 7 and 25: use Neon and Brevo. Record 0013 says why. |
 | The briefs host the site on Vercel. | Decision 5: use Cloudflare. Record 0012 says how to read each mention. |
