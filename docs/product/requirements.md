@@ -113,7 +113,7 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E04 | WebP photos | No server | S03 | Eshan | S02 | Size and quality comparison | None | Unstarted |
 | E05 | Cursor paging | No server | S03 | Partner | S02 | Insert between pages | None | Unstarted |
 | E06 | No N+1 queries | No server | S03 | Partner | S02 | Query count at 1, 20 and 50 items | None | Unstarted |
-| E07 | Brotli | No server | S01 | Partner | S00; Vercel preview | Response with and without the header | `docs/handoffs/S01.5.md` | Blocked |
+| E07 | Brotli | No server | S01 | Partner | S00; Cloudflare preview | Response with and without the header | `docs/handoffs/S01.5.md` | Blocked |
 | E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | `docs/handoffs/S01.3b.md` | In progress |
 | E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | None | Unstarted |
 | E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | `docs/handoffs/S01.3c.md` | In progress |
@@ -129,7 +129,7 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E20 | Horizontal scaling | No server | S04 | Partner | S03 | Multi-instance load in S15 | None | Unstarted |
 | E21 | Job queue | No server | S04 | Partner | S03; Upstash | Interrupt and replay | None | Unstarted |
 | E22 | Stateless servers | No server | S01, sessions in S02 | Partner | S00 | Restart between requests | `docs/handoffs/S01.5.md` | In progress |
-| E23 | Load balancing | No server | S01, Vercel managed | Partner | S00; Vercel preview | Parallel load without sticky sessions | `docs/handoffs/S01.5.md` | Blocked |
+| E23 | Load balancing | No server | S01, Cloudflare managed | Partner | S00; Cloudflare preview | Parallel load without sticky sessions | `docs/handoffs/S01.5.md` | Blocked |
 | E24 | Circuit breakers | No server | S04 | Partner | S03 | Controlled provider outage | None | Unstarted |
 | E25 | Idempotency keys | No server | S04 | Partner | S03 | Concurrent retries count once | None | Unstarted |
 | E26 | Backups of database and files | No server | S05 | Partner | S04 | Restore drill in S15 | None | Unstarted |
