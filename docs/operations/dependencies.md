@@ -16,9 +16,9 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Validation | zod 4.6.7 | Installed. Source of the contract types |
 | Cache and jobs | @upstash/redis 1.41.1, @upstash/ratelimit 2.2.4, @upstash/qstash 2.13.0 |  |
 | Translation | next-intl 4.17.5 | English and zh-HK, with missing-key checks |
-| Accessible controls | react-aria-components 1.23.0 | Menus, tabs, dialogs and keyboard drag |
+| Accessible controls | react-aria-components 1.23.0 | Installed. Menus, tabs, dialogs and keyboard drag |
 | Tests | vitest 5.1.2, @playwright/test 1.66.1 | Installed |
-| Accessibility tests | @axe-core/playwright 4.14.1 |  |
+| Accessibility tests | @axe-core/playwright 4.14.1, vite 8.4.6 | Installed. Vite serves `e2e/gallery/` to the browser tests, and Vitest already used this version. |
 | Tracing | @vercel/otel 2.3.0 |  |
 | Added later | pdfjs-dist 6.5.438 in S05, @zoom/meetingsdk 6.10.5 in S11 | Not installed before they are needed |
 

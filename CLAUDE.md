@@ -39,7 +39,8 @@ pnpm run test:e2e
 - `dev` and `start` need `APP_ENV` and `APP_ORIGIN`. Copy `.env.example` to `.env.local` and fill it in. A server with bad settings answers every request with an error.
 - `test:e2e` tests the last build, so run `build` first. It needs `pnpm exec playwright install chromium` once.
 - `check:bundle` searches the build for server settings. Run it after a build, with a made-up `APP_ORIGIN` set for both.
-- `test:integration` and `test:a11y` have no tests yet and say so. A pass from either proves nothing.
+- `test:a11y` runs the accessibility part of `test:e2e`. It covers the shared controls in `e2e/gallery/`, not whole pages yet.
+- `test:integration` has no tests yet and says so. A pass proves nothing.
 - There are no migration commands until S01.4.
 - Start every file in `src/server/` with `import "server-only";`.
 

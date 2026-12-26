@@ -1,0 +1,80 @@
+/* Tabs scroll sideways when they do not fit, so the page never does. */
+.scroller {
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.strip {
+  position: relative;
+  width: max-content;
+}
+
+.list {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.375rem;
+}
+
+.tab {
+  box-sizing: border-box;
+  z-index: 1; /* Above the pill. Flex items accept this without a position. */
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-control);
+  color: var(--color-chocolate);
+  font: var(--weight-strong) var(--text-sm) / var(--leading-heading) var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab[data-selected] {
+  color: var(--color-primary);
+}
+
+.tab[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The leading edge moves first. Its position is set in tabs.tsx. */
+.pill {
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  left: var(--pill-left);
+  right: var(--pill-right);
+  border-radius: var(--radius-control);
+  background: var(--color-blush);
+}
+
+.pill[data-moving="right"] {
+  transition: left var(--duration-slow) ease-out, right var(--duration-fast) ease-out;
+}
+
+.pill[data-moving="left"] {
+  transition: left var(--duration-fast) ease-out, right var(--duration-slow) ease-out;
+}
+
+.pill[hidden] {
+  display: none;
+}
+
+/* Before scripts run there is no pill, so the tab shows its own background. */
+.pill[hidden] + .list .tab[data-selected] {
+  background: var(--color-blush);
+}
+
+.panel {
+  padding: 1rem 0.375rem;
+  border-radius: var(--radius-control);
+}
+
+@media (forced-colors: active) {
+  .tab[data-selected] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+  }
+}
