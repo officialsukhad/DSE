@@ -58,6 +58,10 @@ Every address starts with `/api/v1`. Add a row here, and its schema in `src/cont
 
 The sign-in and account requests are explained in the [S02 web contract](s02-web-proposal.md). Its order of sign-in, limits and rules about never revealing an account apply to every row above.
 
+## Requests for courses and site content
+
+The S03 requests are listed in the [S03 contract](s03-publishing.md), with who may send them, their schemas and their errors. None is built yet. The slice that builds one adds its row to the table above, with its test.
+
 ## Better Auth's own endpoints
 
 Better Auth can serve its own addresses, which would skip our error format, limits and sign-in steps. They stay closed:

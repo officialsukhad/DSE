@@ -44,9 +44,9 @@ Status: names agreed in S01.2. Holders checked in S02.0b, and agreed. The server
 | `ticket.escalate` | Escalate tickets | Support, Admin |
 | `page.edit` | Change public pages | Content, Admin |
 | `page.publish` | Publish public pages | Content, Admin |
-| `article.edit` | Write articles | Content |
-| `article.publish` | Publish articles | Content |
-| `faq.edit` | Change FAQs | Content |
+| `article.edit` | Write articles | Content, Admin |
+| `article.publish` | Publish articles | Content, Admin |
+| `faq.edit` | Write and publish FAQs | Content, Admin |
 | `media.manage` | Manage media files | Content |
 | `note.publish` | Publish digital notes | Content |
 | `batch.manage` | Manage upcoming batches | Content, Admin |
@@ -57,11 +57,12 @@ Status: names agreed in S01.2. Holders checked in S02.0b, and agreed. The server
 | `role.grant` | Give or remove staff roles | Admin |
 | `audit.view` | View audit logs | Admin |
 | `analytics.view` | View analytics | Admin, Marketing, Support (each sees their own area) |
+| `category.manage` | Change subjects, their order and result levels | Admin |
 | `setting.edit` | Change system settings | Admin |
 | `integration.manage` | Manage integrations | Admin |
 | `migration.run` | Run the Shopify migration | Admin |
 
-The holders follow DSC-02 section C and the menus in the web proposal. S02.0b checked each row against both and changed none:
+The holders follow DSC-02 section C and the menus in the web proposal. S02.0b checked each row against both and changed none. S03.0 added `category.manage`, and gave Admin articles and FAQs, because DSC-02 (P04) names both roles:
 
 - Only the Super admin workspace, called Admin here, holds `role.grant`, `access.grant` and `access.revoke`.
 - Support holds neither `refund.approve` nor `grade.release`. A teaching assistant marks, and only a tutor releases grades.
