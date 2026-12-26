@@ -605,7 +605,8 @@ describe("audit records", () => {
       "account.emailChanged",
     ]);
     for (const record of records) expect(record).toMatchObject({ actor_id: id, request_id: expect.stringMatching(/^req_/) });
-    expect(JSON.stringify(records)).not.toMatch(/Made|Up|852|example\.invalid/);
+    // Not `852` alone, which a random identifier or a time can hold.
+    expect(JSON.stringify(records)).not.toMatch(/Made|Up|\+852|9000000|example\.invalid/);
   });
 
   it("cover setting up a second step", async () => {
