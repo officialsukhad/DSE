@@ -238,12 +238,6 @@ export async function confirmRegistration(headers: Headers, challengeId: string,
     returnHeaders: true,
   });
   await endSession(headers);
-  // They typed their name and phone a moment ago.
-  await signInDatabase()
-    .updateTable("identity.sessions")
-    .set({ detailsConfirmedAt: new Date() })
-    .where("userId", "=", userId)
-    .execute();
   return startedSession(sessionCookies(reply));
 }
 

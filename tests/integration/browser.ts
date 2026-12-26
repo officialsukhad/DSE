@@ -233,12 +233,10 @@ export async function registerFully(server: TestServer, email: string, changes?:
   return browser;
 }
 
-/** Signs in and answers the steps that ask again for what is saved. */
+/** Signs in someone whose details are saved, so nothing more is asked of a student. */
 export async function signInAgain(email: string, headers?: Record<string, string>, typedPassword = password): Promise<Browser> {
   const browser = new Browser(headers);
   await browser.viewer("POST /auth/sign-in", { email, password: typedPassword });
-  const { firstName, lastName, phone } = registration(email);
-  await browser.send("PUT /account/details", { firstName, lastName, phone, confirmChanges: false });
   return browser;
 }
 

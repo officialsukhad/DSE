@@ -305,6 +305,8 @@ describe("devices", () => {
 });
 
 it("an unfinished sign-in opens none of this", async () => {
+  // Someone imported without a phone has that step left.
+  await server.sql("delete from app.phones where person_id = (select id from identity.users where email = $1)", [email]);
   const half = new Browser();
   await half.viewer("POST /auth/sign-in", { email, password });
   for (const address of ["GET /account", "GET /account/devices", "DELETE /account/parent-contact", "POST /account/devices/sign-out-others"] as const) {

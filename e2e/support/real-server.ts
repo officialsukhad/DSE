@@ -5,7 +5,7 @@ import { Client } from "pg";
 import type { StaffWorkspace } from "../../src/contracts/staff";
 import { en } from "../../src/i18n/messages/en";
 import { readSimulatedMessages, waitForCode } from "../../tests/support/simulated-messages";
-import { button, enterCode, field, giveDetails, heading, m, register, signIn, type Details } from "./identity-pages";
+import { button, enterCode, field, heading, m, register, signIn, type Details } from "./identity-pages";
 import { password } from "./identity-server";
 
 const { ADMIN_DATABASE_URL, AUTH_DATABASE_URL, SIMULATED_MESSAGES_DIR = "" } = process.env;
@@ -100,8 +100,6 @@ export async function newStudent(page: Page): Promise<Person> {
 export async function signInTo(page: Page, address: string, person: Person, typed = password) {
   await page.goto(address);
   await signIn(page, { email: person.email, password: typed });
-  await giveDetails(page, person);
-  await button(page, m.continue).click();
   await expect(page).toHaveURL(new RegExp(`${address}$`));
 }
 
@@ -122,7 +120,7 @@ export async function giveOnly({ email }: Person, workspaces: readonly StaffWork
   );
 }
 
-/** Signs in someone who has just become staff, up to their name and phone. Returns the key of their app. */
+/** Signs in someone who has just become staff, up to the end of setting up their app. Returns the key of their app. */
 export async function signInAsNewStaff(page: Page, address: string, { email }: { email: string }) {
   await page.goto(address);
   await signIn(page, { email });
@@ -140,8 +138,6 @@ export async function newStaff(page: Page, workspace: StaffWorkspace, address: s
   const person = await newStudent(page);
   await giveOnly(person, [workspace]);
   const key = await signInAsNewStaff(page, address, person);
-  await giveDetails(page, person);
-  await button(page, m.continue).click();
   await expect(heading(page)).toHaveText(title);
   return { ...person, key };
 }
