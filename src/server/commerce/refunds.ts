@@ -55,6 +55,7 @@ type RefundRow = SummaryRow &
     readonly paymentId: string;
     readonly paymentReference: string | null;
     readonly paymentCents: number;
+    readonly paymentPaidAt: Date;
     readonly history: readonly (Omit<ManagedRefund["history"][number], "byName"> & { readonly by: StudentRow | null })[];
   };
 
@@ -124,7 +125,7 @@ async function findRefund(transaction: Transaction<PersonTables>, id: string): P
   return {
     ...toSummary(row),
     version: row.version,
-    payment: { id: row.paymentId, reference: row.paymentReference, amountCents: row.paymentCents },
+    payment: { id: row.paymentId, reference: row.paymentReference, amountCents: row.paymentCents, paidAt: row.paymentPaidAt.toISOString() },
     isDisputed: row.isDisputed,
     reason: row.reason,
     details: row.details,

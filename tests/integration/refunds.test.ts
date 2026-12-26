@@ -147,7 +147,9 @@ describe("a refund that the student asks for", () => {
     expect((await orderOf(id)).lines[0]).toMatchObject({ canAskRefund: true, refundedCents: 0 });
     const refund = await ask(id, lineIds);
     expect(await orderOf(id)).toMatchObject({ lines: [{ canAskRefund: false }], refunds: [{ id: refund, state: "requested", lineIds, reason: "timetable", amountCents: null, message: null, endedAt: null }] });
+    const [payment] = await server.sql<{ paidAt: Date }>('select paid_at as "paidAt" from app.payments where order_id = $1', [id]);
     expect(await refundOf(refund)).toMatchObject({
+      payment: { amountCents: 56_700, paidAt: payment!.paidAt.toISOString() },
       state: "requested", version: 1, studentName: "Made Up", amountCents: null, isDisputed: false, secondApprovalAboveCents: 100_000,
       lines: [{ lineId: lineIds[0], paidCents: 56_700, leftCents: 56_700, amountCents: null }], history: [{ action: "request" }], actions: ["approve", "refuse"],
     });

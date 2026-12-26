@@ -8,7 +8,7 @@
 | Slice 2 | `feat/s04-2-cart`, from slice 1 |
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
 | Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
-| Slice 5 | `feat/s04-5-refunds`, from slice 4. **Reviewed alone.** |
+| Slice 5 | `feat/s04-5-refunds-review`, from slice 4. **Reviewed alone.** |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -149,6 +149,10 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. For a refund, use `pn
 - **What is left and the HK$1,000** are worked out under a lock, over everything promised on the order. The limit is one line in `rules.ts`.
 - **Locks** follow the same order as the checkout, with the refunds last.
 - **The comparison** runs once a day at most, and only after a sale or while a refund is on its way. It applies what we missed. What does not fit changes nothing: it is stored in `provider_events` once and logged as an error (`payment.missing`, `.unknown`, `.contradicts`). The made-up company has no list, so that part is tested with a stand-in only.
+
+### The client's refund rule
+
+The server follows "The client's refund rule" in the agreement and assumes no answer to its three open questions. Nothing is paid back by itself, whatever the date: staff approve every refund. `payment.paidAt` and `requestedAt` on the refund let them see how many days have passed.
 
 ### Choices to review
 

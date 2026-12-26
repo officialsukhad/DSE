@@ -2,10 +2,6 @@
 -- `dse_request` asks, decides and reads. `dse_payments` records what the company said, and only that moves money or ends
 -- access. Locks as in the cart, then the refunds: the student, batches, the coupon, the order, its payments, its refunds.
 
--- A note of staff can be this long, and it is the reason in the audit log.
-alter table app.audit_events drop constraint audit_events_reason_check;
-alter table app.audit_events add constraint audit_events_reason_check check (char_length(reason) between 1 and 1000);
-
 -- ---- Refunds ----
 
 create table app.refunds (
@@ -902,7 +898,7 @@ create or replace view app.managed_order_lines with (security_barrier) as
 create view app.managed_refunds with (security_barrier) as
   select refunds.id, refunds.state, refunds.version, refunds.order_id, orders.number as order_number,
     orders.first_name, orders.last_name, orders.name_order, orders.email, payments.received_currency as currency, refunds.amount_cents,
-    refunds.requested_at, refunds.payment_id, payments.reference as payment_reference, payments.received_cents as payment_cents,
+    refunds.requested_at, refunds.payment_id, payments.reference as payment_reference, payments.received_cents as payment_cents, payments.paid_at as payment_paid_at,
     exists (select from app.disputes where payment_id = refunds.payment_id and outcome is distinct from 'won') as is_disputed, refunds.reason, refunds.details, refunds.message,
     app.refund_actions(refunds.id) as actions,
     refunds.state in ('requested', 'awaitingSecond', 'failed') as is_waiting

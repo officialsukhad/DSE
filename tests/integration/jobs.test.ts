@@ -339,7 +339,8 @@ describe("the queue", () => {
     try {
       const { wakeJobs } = await import("../../src/server/jobs/run");
       await wakeJobs();
-      expect(wakes).toEqual(["0s"]);
+      // The second is for the daily comparison.
+      expect(wakes).toEqual(["0s", expect.stringMatching(/^8640[01]s$/)]);
       expect(about(id)).toHaveLength(1);
     } finally {
       withoutQueue();
