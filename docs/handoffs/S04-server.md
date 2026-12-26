@@ -106,19 +106,20 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come w
 
 ## Checks
 
-These are for slice 3, which holds slices 1 and 2. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 3 on the newest `staging`, with Eshan's pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,484 passed. One failed in the first full run, because of a comment in `simulated.ts`. After the fix, that test and all server tests were run again. |
-| `db:rehearse` on a new database | All 13 migrations worked and were undone |
-| Database tests, as the restricted logins | 574 passed, run in two parts on two separate Postgres servers. 40 are for slice 1, 33 for slice 2 and 30 for slice 3. |
+| Unit tests | 1,966 passed |
+| `db:rehearse` on a new database | All 14 migrations worked and were undone |
+| Database tests, as the restricted logins | 599 passed, run in two parts on two separate Postgres servers. 40 are for slice 1, 33 for slice 2 and 30 for slice 3. |
 | Built site against a database | 11 passed |
+| Browser tests | 226 passed. Two more, in a copy that was thrown away, bought a course with a coupon on the pages and this server, and tried a changed price, a failed payment and cancelling. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
-**Not run:** Windows, the browser tests, the secret scan, and anything on Neon, Cloudflare or a payment company.
+**Not run:** Windows, the secret scan, and anything on Neon, Cloudflare or a payment company.
 
 ## Data, migration, queue and environment impact
 
