@@ -55,6 +55,22 @@ These are agreed when Eshan approves the pull request that adds them. The first 
 | 2 | At step 3 the page cannot read the email, so the authenticator app could not show which account a code is for. | The setup reply has `accountLabel`, a partly hidden email. |
 | 3 | Nothing said whether a student can turn on a second step. | Only staff can. Anyone else gets `ACTION_FORBIDDEN`. A student who lost their phone would need support to get back in, and support does not exist until S04. |
 
+## Changes made for S02.5
+
+These are agreed when Eshan approves the pull request that adds them. No schema changes.
+
+| # | Gap | Change |
+| --- | --- | --- |
+| 1 | Nothing said what happens when a Super admin enters their own email in the invitation form. | `ACTION_FORBIDDEN`, because they cannot change their own access. |
+| 2 | Nothing said what happens when the email already has an open invitation. | The new invitation replaces the old one, with a new 7 days and a new email. |
+| 3 | Nothing said what the form does for someone who is already staff. | It adds the chosen workspaces and never removes any. |
+| 4 | If the reply to a staff change was lost, sending it again would return `CONFLICT`. | If the person already has exactly the workspaces sent, the reply is a success, whatever the version. Nothing is recorded or emailed again. |
+| 5 | Someone could change their account's email to an address with an open invitation. | The invitation ends, as it does when they register. |
+| 6 | The order of the staff list was not given. | Newest first, with open invitations and staff together. |
+| 7 | The language of the invitation email was not given. | Both languages in one email, because we do not know the person's language yet. |
+| 8 | "Nothing is left" of an ended invitation did not mention records. | It gives no access, but its email stays as a record until the client sets how long to keep it (decision 15). No page shows it. |
+| 9 | Someone given staff access while signed in had no second step in that session, so they could not change their password or email. | Giving staff access to someone who has none signs them out everywhere. Adding a workspace for someone who is already staff does not. |
+
 ## Defaults
 
 These apply until the client decides otherwise. Typing name and phone at every sign-in is already decided.
@@ -195,8 +211,8 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `GET /account/devices` | Signed in | Usual list query | List of devices | None |
 | `DELETE /account/devices/{id}` | Signed in | None | 204, even if repeated | `NOT_FOUND` for another person's device |
 | `POST /account/devices/sign-out-others` | Signed in | None | 204 | None |
-| `GET /admin/staff` | `role.grant` | Usual list query | List of staff and open invitations | None |
-| `POST /admin/staff/invitations` | `role.grant`, confirmed | Email, staff workspaces, reason, whether access for an existing account is confirmed | `outcome`: `invited`, `needsConfirmation` with the person's name, or `granted` | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `PROVIDER_UNAVAILABLE` |
+| `GET /admin/staff` | `role.grant` | Usual list query | List of staff and open invitations, newest first | None |
+| `POST /admin/staff/invitations` | `role.grant`, confirmed | Email, staff workspaces, reason, whether access for an existing account is confirmed | `outcome`: `invited`, `needsConfirmation` with the person's name, or `granted` | `ACTION_FORBIDDEN` for one's own email, `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `PROVIDER_UNAVAILABLE` |
 | `DELETE /admin/staff/invitations/{id}` | `role.grant` | None | 204, even if repeated | `NOT_FOUND`, `CONFLICT` if already used |
 | `PUT /admin/staff/{id}/workspaces` | `role.grant`, confirmed | Full list of staff workspaces, which may be empty, the version last read, and a reason | The updated person | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` for oneself or the last Super admin, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
 
@@ -282,11 +298,11 @@ Safeguards against someone pretending to be a parent:
 
 Nobody becomes staff by registering. A Super admin gives access from the Super admin dashboard, on the Staff page, `/admin/staff`.
 
-- **Invite:** the Super admin enters an email and picks one or more staff workspaces. The person joins as described in "Invited and imported people". An invitation is used when they set their first password. An unused one ends after 7 days and can be withdrawn.
-- **Give access:** the same form works for someone who already has an account with a verified email. Nothing is given at first. The page shows their name and asks the Super admin to confirm. They are then told by email, and use the access from their next sign-in, when the second step also starts.
+- **Invite:** the Super admin enters an email and picks one or more staff workspaces. The person joins as described in "Invited and imported people". An invitation is used when they set their first password. An unused one ends after 7 days and can be withdrawn. Inviting the same email again replaces it. The email is in both languages.
+- **Give access:** the same form works for someone who already has an account with a verified email. Nothing is given at first. The page shows their name and asks the Super admin to confirm. They are then told by email and signed out everywhere, and use the access from their next sign-in, when the second step also starts. For someone who is already staff, it adds the chosen workspaces and never removes any.
 - **An unverified email never gets access.** If someone has only started registering with it, that registration and its password are discarded, and the person is invited as new. Otherwise anyone could register a future colleague's email and wait for the access.
-- **After an invitation ends or is withdrawn**, nothing is left of it. Recovery treats the email as unknown, and never gives the staff workspaces. The person can still register as a Student.
-- **If the person registers while an invitation is open**, they become a Student and the invitation ends. The Super admin can then give access as above.
+- **After an invitation ends or is withdrawn**, it gives no access. Recovery treats the email as unknown, and never gives the staff workspaces. The person can still register as a Student.
+- **If the person registers while an invitation is open**, they become a Student and the invitation ends. It also ends if an existing account changes its email to that address. The Super admin can then give access as above.
 - **Change or remove:** covers staff workspaces only, so it never touches a Student workspace. It takes effect on the person's next request, in every session.
 - An invited person gets only the staff workspaces chosen, not the Student workspace. Someone who was already a student keeps their Student workspace.
 - Every change needs `role.grant`, the password and second step, and a reason. Withdrawing an invitation is the exception: it needs only `role.grant`, so that a mistake can be undone quickly. All of them are recorded in the audit log.
