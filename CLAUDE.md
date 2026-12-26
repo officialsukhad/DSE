@@ -70,6 +70,9 @@ pnpm run test:e2e
 - Files go through `src/server/files/`. The bytes are in private storage, never in the database, and locally in `LOCAL_FILES_DIR`. Never call storage or a provider inside a database transaction.
 - A function that saves a record with files calls `app.use_files`. A file that nothing uses is removed after 7 days.
 - A new way to read a file is a line in `app.file_access`, never a check in a handler.
+- Lessons, tests and tasks: find what a student may open with `app.open_tests()`, `app.open_tasks()` or `app.has_lesson`, never with your own check.
+- What a student sees of a question before submitting comes only from `app.paper_part`. Add a field there by name, and never remove fields from the full question.
+- No timer ends a test. Call `endAttempts` before a request that shows attempts, in its own transaction.
 - Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.
 - Log only through `src/server/log.ts`. It writes listed fields only and never an error's message.
 - Wrap a query, or a call to a provider, in `traced("area.step", ...)` from `src/server/tracing.ts`. The name is fixed text, never a person's data.

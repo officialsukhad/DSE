@@ -4,7 +4,7 @@
 | --- | --- |
 | Stage and owner | S05 Lessons, S06 Tests, S07 Written work, server side, Sukhad Sahay |
 | Contract | `docs/contracts/s05-s07-learning.md`, with the shared commit `aa6c8c4` |
-| Branch | `feat/s05-s07-server`, local only. It starts at `f5ea09c` with `staging` at `ec4af64`. |
+| Branch | `feat/s05-s07-server`, local only. It starts at `f5ea09c` and holds `staging` at `f9e573c`. |
 | Pull requests | None yet. One for each stage, when Sukhad says so. |
 
 ## S1: files
@@ -174,3 +174,59 @@ Tasks, drafts, submitted versions, the self-check and the student's own writing 
 | Tasks are listed by date, then those without one, the newest first | The agreement names no order |
 | The first page leaves out a late task that can no longer be submitted | There is nothing left to do |
 | A date follows the access that ends last, if a student bought a course twice | It is the access that counts for everything else |
+
+## Backups of files (E26)
+
+The database's history does not cover files. A finished file never changes and its place is never used again, so the steps
+are short:
+
+1. **Copy `kept/` to a second private bucket every day**, after the database's backup. Only add. Never copy a removal.
+2. **Remove a file from the copy** once it has been gone from the first bucket for longer than the database's history goes
+   back. `incoming/` needs no copy.
+3. **To restore:** put the database back to a moment, then copy back every file that is missing. Files that came later do no harm.
+4. **Check:** every row of `app.files` with the state `ready` has a file `kept/<place>` with exactly `bytes` bytes.
+
+Tried on this computer with the local folder: a database with three files was copied, the folder deleted, both restored under
+another name, sizes compared, and a file read again through the site. The real drill waits for the accounts. A file that a
+person asks to have deleted stays in the copy until step 2, which belongs to item F3 of the Hong Kong checklist.
+
+## Checks
+
+Run on 27 December 2026, Hong Kong time, on this branch.
+
+| Check | Result |
+| --- | --- |
+| `lint`, `typecheck` | Clean |
+| `test:unit` | 2,109 passed |
+| `test:integration` | 909 passed, on Postgres 16. GitHub's checks use 17. |
+| `db:rehearse` | All nine new migrations work and can be undone |
+| `build`, `check:bundle`, `test:built` | Work. No server setting in the browser's files. 11 passed. |
+| `test:e2e` | 250 passed, 30 of them against the real server and database |
+| `build:cloudflare` | Works |
+| `pnpm audit` | No known vulnerabilities |
+| A test with 150 questions and 450 parts | Start, submit and result take less than 0.5 seconds each here |
+
+**Not run:** anything on Bunny Stream, Cloudflare R2, a harmful-file checker or a hosted site. The stand-ins prove nothing about
+those. The pages for these stages were not joined, because no copy of them has arrived. Nothing here ran on GitHub.
+
+## What comes next
+
+1. Sukhad reads the choices above.
+2. Eshan's side fetches the bundle, joins the pages and tests both together. Each computer then needs `LOCAL_FILES_DIR` in
+   `.env.local`, `pnpm run db:bootstrap` and `pnpm run db:migrate`. If the pages' browser tests on GitHub send files,
+   `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR` too.
+3. When Sukhad says so, one pull request for each stage, in order: the commits that start with "S05", then "S06", then "S07". The
+   shared commit `aa6c8c4` and Eshan's start `f5ea09c` go first.
+4. Staff help (SB1 to SB3) waits for the client's answer. While `STAFF_HELP` is off, no test or task with staff as its marker can
+   be finished.
+
+## Questions
+
+| For | Question |
+| --- | --- |
+| Eshan | Should `GET /managed-documents/{id}` return the draft's `pages`? |
+| Eshan | An empty paragraph makes a whole draft `VALIDATION_FAILED`. Does the page leave empty ones out, or should the format allow them? |
+| Client | Do staff answer questions and mark work? |
+| Sukhad | Accounts for Bunny Stream, R2 and a harmful-file checker. Which checker? |
+| Sukhad | Pictures keep hidden details such as the place where they were taken. Remove them before students send pictures online? |
+| Chinese reader | "練習：數學", "再做錯題" |

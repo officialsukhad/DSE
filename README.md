@@ -46,6 +46,8 @@ pnpm run db:migrate
 
 To register or sign in locally, open the newest file in `.simulated-messages` to see the code that would have been sent.
 
+**If you set this up before S05**, add `LOCAL_FILES_DIR=.local-files` to `.env.local`, then run `pnpm run db:bootstrap` and `pnpm run db:migrate` again. Without it, nobody can send files or videos.
+
 **If you set this up before S02.1**, add `AUTH_DATABASE_URL`, `AUTH_SECRET` and `SIMULATED_MESSAGES_DIR` to `.env.local`, with the local values in `.env.example`. Then run `pnpm install --frozen-lockfile`, `pnpm run db:bootstrap` and `pnpm run db:migrate` again. Your data stays.
 
 **If you set this up before S02.3**, add `SECOND_STEP_SECRET` to `.env.local`, with the local value in `.env.example`. Then run `pnpm install --frozen-lockfile` and `pnpm run db:migrate`.
