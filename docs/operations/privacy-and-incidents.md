@@ -4,7 +4,7 @@ How staff handle these by hand until there is a page for it. A developer wrote t
 
 | Role | Who |
 | --- | --- |
-| Answers privacy requests. Their job title, address and email go in the privacy policy. | Not named yet |
+| Answers privacy requests. Their job title, address and email go in the privacy policy. | The client gave an email and an address on 27 December 2026. The person's job title is missing. |
 | Leads when data leaks | Not named yet |
 
 ## A request about someone's data

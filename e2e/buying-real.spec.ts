@@ -12,7 +12,7 @@ const { ADMIN_DATABASE_URL, AUTH_SECRET, PAYMENTS_DATABASE_URL } = process.env;
 test.skip(!hasRealServer || !ADMIN_DATABASE_URL || !AUTH_SECRET || !PAYMENTS_DATABASE_URL, "needs the local database, its administrator and the payments login");
 test.beforeAll(forgetAttempts);
 
-const { buying, cart, payment, myCourses, notifications, refund, staffOrders, staffRefunds } = en;
+const { buying, cart, coupons, payment, myCourses, notifications, orders, refund, staffOrders, staffRefunds, staffTickets, tickets } = en;
 
 /** Sends what the page of a signed-in person would send. */
 async function call<Reply>(page: Page, method: string, path: string, body?: object): Promise<Reply> {
@@ -30,6 +30,8 @@ async function call<Reply>(page: Page, method: string, path: string, body?: obje
   expect(status, `${method} ${path} ${JSON.stringify(reply)}`).toBeLessThan(300);
   return reply;
 }
+
+const said = (page: Page, text: string) => page.getByRole("main").getByRole("status").filter({ hasText: text });
 
 type Versioned = { id: string; version: number };
 
@@ -287,4 +289,78 @@ test("a refund takes two people in Finance, and ends the access only when the mo
   // The place is free again.
   await page.goto(`/en/courses/${slug}`);
   await expect(button(page, buying.addToCart)).toBeVisible();
+});
+
+test("a coupon made by Marketing is used once, and support answers about the order", async ({ page, browser, baseURL }) => {
+  test.setTimeout(150_000);
+  const [tutor, admin, marketing, support] = await Promise.all([1, 2, 3, 4].map(() => inNewBrowser(browser, baseURL!))) as [Page, Page, Page, Page];
+  await Promise.all([
+    newStaff(tutor, "tutor", "/en/tutor/course-builder", en.courseEditor.listTitle),
+    newStaff(admin, "admin", "/en/admin/course-approvals", en.courseEditor.approvalsTitle),
+    newStaff(marketing, "marketing", "/en/marketing/coupons", coupons.title),
+    newStaff(support, "support", "/en/support-desk/tickets", staffTickets.title),
+    newStudent(page),
+  ]);
+  const { title, slug } = await publishCourse(tutor, admin, 2);
+  const code = `TEN-${randomUUID().slice(0, 8).toUpperCase()}`;
+  await button(marketing, coupons.new).click();
+  await field(marketing, coupons.code).fill(code.toLowerCase());
+  await field(marketing, coupons.name).fill("Made-up offer");
+  await marketing.getByLabel("Percentage, from 1 to").fill("10");
+  await marketing.getByLabel(coupons.starts).fill("2026-01-01T00:00");
+  await marketing.getByLabel(coupons.ends).fill("2036-01-01T00:00");
+  await button(marketing, coupons.save).click();
+  await expect(said(marketing, coupons.saved)).toBeVisible();
+
+  const company = await playPaymentCompany(page, baseURL!);
+  await page.goto(`/en/courses/${slug}`);
+  await button(page, buying.addToCart).click();
+  await expect(page.getByText(buying.added)).toBeVisible();
+  await page.goto("/en/cart");
+  await field(page, cart.coupon).fill(code);
+  await button(page, cart.useCoupon).click();
+  await expect(said(page, `Coupon ${code} is used.`)).toBeVisible();
+  await page.getByRole("link", { name: cart.checkout }).click();
+  await button(page, "Pay HK$567").click();
+  expect(await company.arrive()).toMatchObject({ amountCents: 56_700 });
+  await company.say("paid");
+  await company.comeBack();
+  await expect(page.getByText(payment.paidTitle)).toBeVisible();
+  await marketing.reload();
+  await expect(marketing.getByRole("listitem").filter({ hasText: code }).getByText("Used 1 time")).toBeVisible();
+
+  await page.goto("/en/student/purchases");
+  await page.getByRole("link", { name: /DSE-/ }).click();
+  await page.getByRole("link", { name: orders.help }).click();
+  const subject = `Where is it ${code}?`;
+  await choose(page, tickets.topic, tickets.topics.access);
+  await field(page, tickets.subject).fill(subject);
+  await field(page, tickets.message).fill("I cannot find my course.");
+  await button(page, tickets.send).click();
+  await expect(heading(page)).toHaveText(subject);
+
+  await support.reload();
+  await support.getByRole("link", { name: subject }).click();
+  await button(support, staffTickets.take).click();
+  await expect(said(support, staffTickets.done.take)).toBeVisible();
+  await support.getByRole("tab", { name: staffTickets.writeNote }).click();
+  await field(support, staffTickets.writeNote).fill("Only for staff.");
+  await button(support, staffTickets.saveNote).click();
+  await expect(said(support, staffTickets.savedNote)).toBeVisible();
+  await support.getByRole("tab", { name: staffTickets.replyTo }).click();
+  await field(support, staffTickets.replyTo).fill("It is in My Courses.");
+  await button(support, staffTickets.sendReply).click();
+  await expect(said(support, staffTickets.sentReply)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("It is in My Courses.")).toBeVisible();
+  await expect(page.getByText("Only for staff.")).toHaveCount(0);
+  const ticket = page.url();
+  await page.goto("/en/student/notifications");
+  await expect(page.getByText(/Support answered ticket/)).toHaveCount(1);
+  await page.goto(ticket);
+  await button(page, tickets.close).click();
+  await expect(said(page, tickets.closed)).toBeVisible();
+  await page.goto("/zh-HK/student/my-courses");
+  await expect(page.getByText(title["zh-HK"])).toBeVisible();
 });
