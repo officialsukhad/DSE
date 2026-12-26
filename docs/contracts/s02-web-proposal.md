@@ -104,6 +104,36 @@ Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operat
 
 Connecting Brevo is separate and can happen at any time.
 
+## Simpler sign-in
+
+Status: proposed by Eshan Jain on 26 December 2026, after the client's answer in [decision 6](../operations/decisions.md). Nobody builds it until Sukhad agrees. Until the order of work below is done, the rest of this document describes the older rule.
+
+A returning person gives their email and password, and staff also a code from their authenticator app. Then they are in.
+
+| # | Now | Change |
+| --- | --- | --- |
+| 1 | `confirmDetails` is asked at every sign-in. | It is asked only when the account has no name or no phone saved: staff at their first sign-in, and imported people. Once both are saved, it never comes back. |
+| 2 | `profileComplete` can be true while `nextStep` is `confirmDetails`. | It cannot. At that step it is always false, so the page always asks for the name order. |
+| 3 | Someone already waiting at that step must type their details. | If their details are saved, their next request finds no step left. |
+| 4 | Each sign-in compares the typed details with the saved ones. | The comparison stays for changes on the account page, and for an imported person who has only a name or only a phone saved. |
+
+**Unchanged:**
+
+- Every request and schema. Only when the server returns `confirmDetails` changes.
+- The order of the other steps. Changed terms are still asked for at the next sign-in.
+- Registration, which asks for name and phone once, both required.
+- **Changing a name or phone** needs the password typed in the last 10 minutes, and for staff the second step too. The owner is told by email, and the change is recorded. Signing in counts as typing the password.
+- An account with no name or phone opens nothing else, by page or by direct request.
+- The limit on wrong details.
+
+**Order of work:**
+
+1. **Sukhad, server:** the rule in row 1, in `src/server/identity/session.ts`, with its integration tests. Today's pages keep working. The browser tests against the real server expect the details page, so this pull request may also change `e2e/account-real`, `identity-real`, `staff-real`, `workspaces-real` and `e2e/support/real-server.ts`, only for that. Eshan reviews those changes.
+2. **Eshan, pages:** the wording on the sign-in and details pages in both languages, the simulated server and its tests, and the rest of this document.
+3. **Sukhad, clean-up:** `details_confirmed_at` is then unused. A later migration can remove it, once the version that reads it no longer runs.
+
+**Tests for step 1:** a returning student and a returning member of staff are asked for nothing more. Someone with no name, no phone or neither is asked once, then not at the next sign-in. Direct requests are refused until then. A change of name or phone without a recent password is refused. A session that was waiting at the step moves on.
+
 ## Defaults
 
 These apply until the client decides otherwise. Typing name and phone at every sign-in is already decided.
