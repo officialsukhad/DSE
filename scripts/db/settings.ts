@@ -2,6 +2,8 @@
 export const migratorRole = "dse_migrator";
 /** The web app's role. It owns nothing and cannot skip row rules. Migrations name it in their grants. */
 export const requestRole = "dse_request";
+/** Signs people in. The only role that can read password hashes, sessions and codes. */
+export const signInRole = "dse_auth";
 
 const localHosts = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -31,16 +33,21 @@ export interface LocalDatabase {
   readonly admin: URL;
   readonly migration: URL;
   readonly runtime: URL;
+  readonly signIn: URL;
 }
 
 export function readLocalDatabase(source: Source): LocalDatabase {
   const admin = readLocalUrl(source, "ADMIN_DATABASE_URL");
   const migration = readLocalUrl(source, "MIGRATION_DATABASE_URL", migratorRole);
   const runtime = readLocalUrl(source, "DATABASE_URL", requestRole);
-  if (runtime.host !== migration.host || runtime.pathname !== migration.pathname || admin.host !== migration.host) {
-    throw new Error("The three database settings must point to the same server, and the last two to the same database");
+  const signIn = readLocalUrl(source, "AUTH_DATABASE_URL", signInRole);
+  const usesOneDatabase = [runtime, signIn].every(
+    ({ host, pathname }) => host === migration.host && pathname === migration.pathname,
+  );
+  if (!usesOneDatabase || admin.host !== migration.host) {
+    throw new Error("The database settings must point to the same server, and all but the administrator's to the same database");
   }
-  return { admin, migration, runtime };
+  return { admin, migration, runtime, signIn };
 }
 
 /** Where a command will act, without the password. */
