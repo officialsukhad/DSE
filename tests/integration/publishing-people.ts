@@ -1,7 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
 import type { z } from "zod";
-import { managedCourseSchema, type CourseAction, type CourseDraft, type ManagedCourse } from "../../src/contracts/publishing";
+import {
+  contentItemSchema,
+  managedCourseSchema,
+  type contentActions,
+  type ContentDraft,
+  type ContentItem,
+  type ContentKind,
+  type CourseAction,
+  type CourseDraft,
+  type ManagedCourse,
+} from "../../src/contracts/publishing";
 import { algebraDraft } from "../support/catalogue-examples";
 import { errorOf, type Address, type Browser, type TestServer } from "./browser";
 import type { staffMember } from "./staff-people";
@@ -82,6 +92,54 @@ export async function publishCourse(owner: Staff, admin: Staff, content: CourseD
   const submitted = await act(owner, await draft(owner, content), "submit");
   return act(admin, await act(admin, submitted, "approve"), "publish", changes);
 }
+
+/** TypeScript cannot see these in the type of an item of any kind. */
+type Versioned = { id: string; version: number };
+
+export const readItem = async <Kind extends ContentKind>({ browser }: Staff, kind: Kind, id: string) =>
+  (await read(contentItemSchema(kind), browser, "GET /site-content/[kind]/[id]", undefined, { parts: { kind, id } })) as ContentItem<Kind> & Versioned;
+
+export const addItem = async <Kind extends ContentKind>({ browser }: Staff, kind: Kind, content: ContentDraft<Kind>) =>
+  (await read(contentItemSchema(kind), browser, "POST /site-content/[kind]", { content }, { parts: { kind } })) as ContentItem<Kind> & Versioned;
+
+export const saveItem = async <Kind extends ContentKind>(
+  { browser }: Staff,
+  kind: Kind,
+  { id, version }: { id: string; version: number },
+  content: ContentDraft<Kind>,
+) =>
+  (await read(contentItemSchema(kind), browser, "PUT /site-content/[kind]/[id]/draft", { version, content }, { parts: { kind, id } })) as ContentItem<Kind> & Versioned;
+
+type ContentAction = (typeof contentActions)[number];
+
+export const sendItemAction = (
+  { browser }: Staff,
+  kind: string,
+  { id, version }: { id: string; version: number },
+  action: ContentAction,
+  changes: object = {},
+  options: Options = {},
+) =>
+  browser.send(
+    "POST /site-content/[kind]/[id]/actions",
+    { action, version, ...(action in extras ? extras[action as keyof typeof extras] : {}), ...changes },
+    { parts: { kind, id }, ...options },
+  );
+
+export async function actOnItem<Kind extends ContentKind>(
+  person: Staff,
+  kind: Kind,
+  item: { id: string; version: number },
+  action: ContentAction,
+  changes: object = {},
+): Promise<ContentItem<Kind> & Versioned> {
+  const response = await sendItemAction(person, kind, item, action, changes);
+  if (!response.ok) throw new Error(`${action} answered ${response.status}: ${await response.text()}`);
+  return contentItemSchema(kind).parse(await response.json()) as ContentItem<Kind> & Versioned;
+}
+
+export const publishItem = async <Kind extends ContentKind>(person: Staff, kind: Kind, content: ContentDraft<Kind>, changes: object = {}) =>
+  actOnItem(person, kind, await addItem(person, kind, content), "publish", changes);
 
 /** The password and second step of these people were just typed, however long the tests take. */
 export async function refreshProof(server: TestServer): Promise<void> {
