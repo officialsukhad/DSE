@@ -30,9 +30,9 @@ Use one Worker, `dse-staging`, for previews and staging. Production gets a secon
 
 - `pnpm run dev`, `build` and `start` still run on Node, on both PCs. `build:cloudflare` and `preview:cloudflare` make and run the Cloudflare version. OpenNext does not promise full Windows support, so CI makes that build on Linux.
 - The adapter calls support for `src/proxy.ts`, which adds the language to an address, experimental. Test it at every upgrade of Next.js or the adapter.
-- One request cannot use another's database connection, so on Cloudflare each request opens its own. Before staging has real traffic, put Hyperdrive or the database's own pooler in between. Hyperdrive caches reads for a minute by default. Turn that off, or one learner could be shown another's rows.
-- Native Node modules do not run on Workers. `@node-rs/argon2` is one, so S02.1 must prove Argon2id with another package on Workers.
-- The free plan allows 10 ms of processing per request, which password hashing will exceed. Expect to need the paid plan.
+- One request cannot use another's database connection, so on Cloudflare each request opens its own, through `keptWhileSafe` in `src/server/cloudflare.ts`. Before staging has real traffic, put Hyperdrive or the database's own pooler in between. Hyperdrive caches reads for a minute by default. Turn that off, or one learner could be shown another's rows.
+- Native Node modules do not run on Workers, so `@noble/hashes` replaces `@node-rs/argon2` for passwords. The settings and the stored format are the same, and hashes from the native package still work. It is written in JavaScript and is slower.
+- The free plan allows 10 ms of processing per request. One password check took about 150 ms on the test machine, so sign-in needs the paid plan.
 - Pages built in advance are served from the site's files. The first page that refreshes itself needs a different cache in `open-next.config.ts`.
 - Cloudflare's own request logs are off, because they hold full addresses. Our log lines are kept.
 - Never deploy from a PC. The build copies `.env.local` into the Worker.

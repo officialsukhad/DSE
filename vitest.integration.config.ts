@@ -10,6 +10,11 @@ export default defineConfig({
   resolve: unit.resolve,
   test: {
     include: ["tests/integration/**/*.test.ts"],
+    globalSetup: "tests/integration/clean-up.ts",
+    setupFiles: "tests/integration/next-server.ts",
     fileParallelism: false, // The roles belong to the whole server, so two files cannot set them at once.
+    // Creating a database takes seconds on a small computer that is also building the site.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
   },
 });

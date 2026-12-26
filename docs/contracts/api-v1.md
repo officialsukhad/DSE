@@ -12,6 +12,8 @@ Every address starts with `/api/v1`. Add a row here, and its schema in `src/cont
 
 - **Usual errors** are not repeated in the table: `UNAUTHENTICATED`, `FORBIDDEN`, `VALIDATION_FAILED` for a body or query, `PAYLOAD_TOO_LARGE`, `INTERNAL` and `TIMEOUT`. A request with an `Idempotency-Key` can also return `CONFLICT`.
 - **A session with a sign-in step left** gets `PROFILE_INCOMPLETE`, or `SECOND_STEP_REQUIRED` at the staff second step, from every request that is not part of that step. It can always read `GET /viewer` and sign out.
+- **A step that is already done**, perhaps in another tab, returns `CONFLICT`. Read `GET /viewer` again. Accepting the same terms or giving the same details twice is not an error.
+- **Writes from another site**, or without an `Origin` header, return `ACTION_FORBIDDEN`. Browsers add that header by themselves. Tests must send it.
 
 "Key" under Repeatable means that the `Idempotency-Key` header is required.
 
@@ -20,20 +22,20 @@ Every address starts with `/api/v1`. Add a row here, and its schema in `src/cont
 | Request | Actor | Input | Success | Errors | Repeatable | Side effects | Tests | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET /health` | Anyone | None | 200, `healthResponseSchema` | `PROVIDER_UNAVAILABLE` | Read only | None | `tests/integration/health.test.ts` | Built in S01.4 |
-| `GET /viewer` | Anyone | None | 200, `currentViewerResponseSchema` | None | Read only | None | None yet | Not built, S02.1 |
-| `GET /auth/availability` | Anyone | None | 200, `availabilityResponseSchema` | None | Read only | None | None yet | Not built, S02.1 |
-| `POST /auth/register` | Signed out | `registerRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `CONFLICT` for old terms | Key | Starts an account that nothing can use yet. Emails a code, or tells the owner of an existing account. | None yet | Not built, S02.1 |
-| `POST /auth/register/confirm` | Signed out | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the email and starts a session | None yet | Not built, S02.1 |
-| `POST /auth/register/resend` | Signed out | `resendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED` | Key | Emails a new code. The old one stops working. | None yet | Not built, S02.1 |
-| `POST /auth/sign-in` | Signed out | `signInRequestSchema` | 200, `viewerResponseSchema` | `SIGN_IN_FAILED`, `RATE_LIMITED` | No | Starts a session | None yet | Not built, S02.1 |
-| `POST /auth/email-code` | At step 2, or before setting up a second step | `sendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Emails a code | None yet | Not built, S02.1 |
-| `POST /auth/email-code/confirm` | At step 2 | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the email | None yet | Not built, S02.1 |
+| `GET /viewer` | Anyone | None | 200, `currentViewerResponseSchema` | None | Read only | None | `tests/integration/sign-in.test.ts` | Built in S02.1 |
+| `GET /auth/availability` | Anyone | None | 200, `availabilityResponseSchema` | None | Read only | None | `tests/integration/registration.test.ts` | Built in S02.1 |
+| `POST /auth/register` | Signed out | `registerRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `CONFLICT` for old terms | Key | Starts an account that nothing can use yet. Emails a code, or tells the owner of an existing account. | `tests/integration/registration.test.ts` | Built in S02.1 |
+| `POST /auth/register/confirm` | Signed out | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the email and starts a session | `tests/integration/registration.test.ts` | Built in S02.1 |
+| `POST /auth/register/resend` | Signed out | `resendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `NOT_FOUND` if the registration is over | Key | Emails a new code. The old one stops working. | `tests/integration/registration.test.ts` | Built in S02.1 |
+| `POST /auth/sign-in` | Signed out | `signInRequestSchema` | 200, `viewerResponseSchema` | `SIGN_IN_FAILED`, `RATE_LIMITED` | No | Starts a session | `tests/integration/sign-in.test.ts` | Built in S02.1 |
+| `POST /auth/email-code` | At step 2, or before setting up a second step | `sendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Emails a code | `tests/integration/sign-in.test.ts` | At step 2: built in S02.1. For a second step: not built, S02.3 |
+| `POST /auth/email-code/confirm` | At step 2 | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the email | `tests/integration/sign-in.test.ts` | Built in S02.1 |
 | `POST /auth/second-step` | At step 3, or before a sensitive change | `secondStepRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Counts as confirmed for 10 minutes | None yet | Not built, S02.3 |
-| `POST /auth/sign-out` | Anyone | None | 204 | None | Yes | Ends this session | None yet | Not built, S02.1 |
-| `POST /account/terms` | At step 4 | `acceptTermsRequestSchema` | 200, `viewerResponseSchema` | `CONFLICT` for old terms | Yes | Records what was accepted, and when | None yet | Not built, S02.1 |
-| `PUT /account/details` | At step 5, or signed in | `detailsRequestSchema` | 200, `detailsResponseSchema` | `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` | Yes | May change names. A new phone waits for its code. The owner is told by email. | None yet | Not built, S02.1 |
-| `POST /account/phone-code` | At step 6, or changing phone | `sendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Sends an SMS code | None yet | Not built, S02.1 |
-| `POST /account/phone-code/confirm` | At step 6, or changing phone | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the phone, which replaces the old one | None yet | Not built, S02.1 |
+| `POST /auth/sign-out` | Anyone | None | 204 | None | Yes | Ends this session | `tests/integration/sign-in.test.ts` | Built in S02.1 |
+| `POST /account/terms` | At step 4 | `acceptTermsRequestSchema` | 200, `viewerResponseSchema` | `CONFLICT` for old terms | Yes | Records what was accepted, and when | `tests/integration/sign-in.test.ts` | Built in S02.1 |
+| `PUT /account/details` | At step 5, or signed in | `detailsRequestSchema` | 200, `detailsResponseSchema` | `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` | Yes | May change names. A new phone waits for its code. The owner is told by email. | `tests/integration/sign-in.test.ts` | At sign-in: built in S02.1. Later changes: not built, S02.3 |
+| `POST /account/phone-code` | At step 6, or changing phone | `sendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Sends an SMS code | `tests/integration/sign-in.test.ts` | At step 6: built in S02.1. Later changes: not built, S02.3 |
+| `POST /account/phone-code/confirm` | At step 6, or changing phone | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the phone, which replaces the old one | `tests/integration/sign-in.test.ts` | At step 6: built in S02.1. Later changes: not built, S02.3 |
 | `POST /auth/recovery` | Signed out | `recoveryRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `FEATURE_UNAVAILABLE` | Key | Emails a code if the account exists | None yet | Not built, S02.3 |
 | `POST /auth/recovery/confirm` | Signed out | `confirmRecoveryRequestSchema` | 204 | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Sets the password and ends every session | None yet | Not built, S02.3 |
 | `GET /account` | Signed in | None | 200, `accountResponseSchema` | None | Read only | None | None yet | Not built, S02.3 |
@@ -58,9 +60,9 @@ The sign-in and account requests are explained in the [S02 web contract](s02-web
 
 ## Better Auth's own endpoints
 
-Better Auth can serve its own addresses, which would skip our error format, limits and sign-in steps. S02.1 keeps them closed:
+Better Auth can serve its own addresses, which would skip our error format, limits and sign-in steps. They stay closed:
 
-- **No route serves them.** Nothing passes a request to Better Auth's handler. Our own handlers in `src/app/api/v1/` call its functions on the server.
-- **We add the attempt limits.** Better Auth's [own limits](https://better-auth.com/docs/concepts/rate-limit) do not cover calls made on the server.
+- **No route serves them.** Nothing passes a request to Better Auth's handler. Our own handlers in `src/app/api/v1/` call its functions on the server. Its own registration is switched off, because it creates an account before the email is proven.
+- **We add the attempt limits**, in S02.3. Better Auth's [own limits](https://better-auth.com/docs/concepts/rate-limit) do not cover calls made on the server.
 - **One function decides who is signed in.** Every handler and server-rendered page uses the same one in `src/server/`, which applies the sign-in steps.
-- **Tests prove it.** S02.1 adds a test that Better Auth's usual addresses, such as `/api/auth/sign-in/email`, answer 404.
+- **Tests prove it.** `tests/built/sign-in.test.ts` checks that its usual addresses, such as `/api/auth/sign-in/email`, answer 404.

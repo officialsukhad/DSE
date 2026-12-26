@@ -10,8 +10,9 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Package manager | pnpm 12.31.0 | Installed. One lockfile, one owner per change |
 | Framework | next 16.5.3, react 19.3.1, server-only 0.0.1 | Installed |
 | Language | typescript 6.0.3 | Installed. Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
-| Identity | better-auth 1.7.32, @node-rs/argon2 2.2.2 | Accepts custom hash and verify functions. @node-rs/argon2 does not run on Cloudflare Workers, so S02.1 needs another Argon2id package. |
-| Database | pg 8.23.1, kysely 0.29.10 | pg is installed, with its types. Kysely, for typed SQL, joins with the first table in S02. Migrations stay as plain SQL files. |
+| Identity | better-auth 1.7.32, @noble/hashes 2.5.1 | Installed. Never go below better-auth 1.7.16, which fixed twelve security problems. @noble/hashes makes the Argon2id hashes, because native packages do not run on Cloudflare. The tests compare it with the native @node-rs/argon2 2.2.2. |
+| Phone numbers | libphonenumber-js 1.13.19 | Installed. Checks that an international number can exist. |
+| Database | pg 8.23.1, kysely 0.29.10 | Installed. Kysely writes typed SQL. Migrations stay as plain SQL files. |
 | Local database | Postgres 17.12 | The major version Supabase offers. `compose.yaml` and CI pin the same image. |
 | Lint | eslint 10.17.0, eslint-config-next 16.5.3 | Installed. ESLint 9 reached end of life in August 2026. Three plugins do not declare ESLint 10 yet, so `pnpm-workspace.yaml` allows them by name. |
 | Validation | zod 4.6.7 | Installed. Source of the contract types |

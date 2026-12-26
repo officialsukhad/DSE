@@ -17,18 +17,17 @@ const schema = z
       error: "must be an origin such as https://example.com",
       abort: true, // The check below needs a readable address.
     }),
-    DATABASE_URL: optional(
-      z.string().refine(isRequestRoleUrl, {
-        error: "must look like postgres://dse_request:password@host:5432/database, with nothing after the name",
-        abort: true,
-      }),
-    ),
+    DATABASE_URL: databaseUrl("dse_request"),
+    AUTH_DATABASE_URL: databaseUrl("dse_auth"),
+    AUTH_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
+    SIMULATED_MESSAGES_DIR: optional(z.string()),
     OTEL_EXPORTER_OTLP_ENDPOINT: optional(
       z.string().refine(isTraceAddress, { error: "must be an https address, or http on this computer" }),
     ),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })
-  .superRefine(({ APP_ENV, APP_ORIGIN, DATABASE_URL }, context) => {
+  .superRefine((env, context) => {
+    const { APP_ENV, APP_ORIGIN } = env;
     const { hostname, protocol } = new URL(APP_ORIGIN);
     const isLocalhost = hostname === "localhost";
     const expected = isLocalEnvironment(APP_ENV)
@@ -41,15 +40,27 @@ const schema = z
         message: "does not suit APP_ENV: use localhost for development and test, https elsewhere",
       });
     }
-    if (DATABASE_URL && localHosts.includes(new URL(DATABASE_URL).hostname) !== isLocalEnvironment(APP_ENV)) {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL"] as const) {
+      const value = env[name];
+      if (value && localHosts.includes(new URL(value).hostname) !== isLocalEnvironment(APP_ENV)) {
+        context.addIssue({
+          code: "custom",
+          path: [name],
+          message: "does not suit APP_ENV: use a database on this computer for development and test only",
+        });
+      }
+    }
+    const isLive = APP_ENV === "staging" || APP_ENV === "production";
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET"] as const) {
+      if (isLive && !env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
+    }
+    // Anyone who can read that folder could finish another person's sign-in.
+    if (env.SIMULATED_MESSAGES_DIR && !isLocalEnvironment(APP_ENV)) {
       context.addIssue({
         code: "custom",
-        path: ["DATABASE_URL"],
-        message: "does not suit APP_ENV: use a database on this computer for development and test only",
+        path: ["SIMULATED_MESSAGES_DIR"],
+        message: "does not suit APP_ENV: simulated messages are for development and test only",
       });
-    }
-    if (!DATABASE_URL && (APP_ENV === "staging" || APP_ENV === "production")) {
-      context.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "is missing" });
     }
   });
 
@@ -60,12 +71,21 @@ export function isLocalEnvironment(environment: Environment): boolean {
 }
 
 /** The web app must never hold the migration or administrator login. A pooler adds `.project` to the role. */
-function isRequestRoleUrl(value: string): boolean {
+function databaseUrl(role: "dse_request" | "dse_auth") {
+  return optional(
+    z.string().refine((value) => isUrlForRole(value, role), {
+      error: `must look like postgres://${role}:password@host:5432/database, with nothing after the name`,
+      abort: true, // The checks below need a readable address.
+    }),
+  );
+}
+
+function isUrlForRole(value: string, role: string): boolean {
   const url = URL.parse(value);
   return (
     url !== null &&
     /^postgres(ql)?:$/.test(url.protocol) &&
-    /^dse_request(\.\w+)?$/.test(url.username) &&
+    (url.username === role || url.username.startsWith(`${role}.`)) &&
     url.password !== "" &&
     /^\/\w+$/.test(url.pathname) &&
     // Options here could switch off the encryption check.

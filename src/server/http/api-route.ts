@@ -3,12 +3,15 @@ import { randomUUID } from "node:crypto";
 import { trace } from "@opentelemetry/api";
 import { errorResponseSchema } from "../../contracts/api";
 import { errorDefinitions, isRetryable } from "../../contracts/errors";
+import { isDatabaseDown } from "../database/access";
+import { readEnv } from "../env";
 import { log } from "../log";
 import { ApiError } from "./api-error";
 
 /**
  * Wraps every `/api/v1` handler. It adds the request ID, writes one log line per request,
  * and turns anything thrown into the agreed error response with no internal detail.
+ * It refuses a write from any page but our own.
  */
 export function apiRoute(route: string, handle: (request: Request) => Promise<Response>) {
   return async (request: Request): Promise<Response> => {
@@ -18,9 +21,10 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
     let response: Response;
     let failure: ApiError | undefined;
     try {
+      refuseOtherSites(request);
       response = await handle(request);
     } catch (error) {
-      failure = error instanceof ApiError ? error : new ApiError("INTERNAL", { cause: error });
+      failure = toApiError(error);
       response = toResponse(failure, requestId);
     }
     // Some replies, such as redirects, have headers that cannot be changed. The copy's can.
@@ -37,6 +41,17 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
     else log("info", "request.finished", fields);
     return response;
   };
+}
+
+/** Browsers add `Origin` to every write and pages cannot change it. A request without one did not come from our pages. */
+function refuseOtherSites({ method, headers }: Request): void {
+  if (method === "GET" || method === "HEAD") return;
+  if (headers.get("Origin") !== readEnv(process.env).APP_ORIGIN) throw new ApiError("ACTION_FORBIDDEN");
+}
+
+function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  return new ApiError(isDatabaseDown(error) ? "PROVIDER_UNAVAILABLE" : "INTERNAL", { cause: error });
 }
 
 function toResponse({ code, fields, retryAfterSeconds }: ApiError, requestId: string): Response {

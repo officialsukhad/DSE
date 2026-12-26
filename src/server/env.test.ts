@@ -6,6 +6,8 @@ const live = {
   APP_ENV: "production",
   APP_ORIGIN: "https://dse.example",
   DATABASE_URL: "postgres://dse_request.project:made-up@db.example:6543/postgres",
+  AUTH_DATABASE_URL: "postgres://dse_auth.project:made-up@db.example:6543/postgres",
+  AUTH_SECRET: "made-up-secret-made-up-secret-made-up",
 };
 const localDatabase = "postgres://dse_request:made-up@localhost:5432/dse";
 
@@ -41,10 +43,25 @@ describe("server settings", () => {
     ["staging", false],
     ["production", false],
     ["preview", true],
-  ])("in %s, starting without a database is allowed: %s", (APP_ENV, allowed) => {
-    const start = () => readEnv({ ...live, APP_ENV, DATABASE_URL: undefined });
+  ])("in %s, starting without a database or a secret is allowed: %s", (APP_ENV, allowed) => {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET"]) {
+      const start = () => readEnv({ ...live, APP_ENV, [name]: undefined });
+      if (allowed) expect(start).not.toThrow();
+      else expect(start).toThrow(`- ${name} is missing`);
+    }
+  });
+
+  it.each([
+    ["development", true],
+    ["test", true],
+    ["preview", false],
+    ["staging", false],
+    ["production", false],
+  ])("in %s, simulated messages are allowed: %s", (APP_ENV, allowed) => {
+    const base = allowed ? local : live;
+    const start = () => readEnv({ ...base, APP_ENV, SIMULATED_MESSAGES_DIR: "messages" });
     if (allowed) expect(start).not.toThrow();
-    else expect(start).toThrow("DATABASE_URL is missing");
+    else expect(start).toThrow("simulated messages are for development and test only");
   });
 
   it("returns only the settings it knows", () => {
@@ -73,11 +90,14 @@ describe("server settings", () => {
     ["an option that weakens encryption", { ...live, DATABASE_URL: `${live.DATABASE_URL}?sslmode=secret-value` }],
     ["a remote database in development", { ...local, DATABASE_URL: "postgres://dse_request:x@secret-value.example/dse" }],
     ["a local database in production", { ...live, DATABASE_URL: "postgres://dse_request:secret-value@localhost/dse" }],
+    ["the web app's login for signing in", { ...live, AUTH_DATABASE_URL: "postgres://dse_request:secret-value@db.example/dse" }],
+    ["a login that only starts like ours", { ...live, AUTH_DATABASE_URL: "postgres://dse_authx:secret-value@db.example/dse" }],
+    ["a short secret", { ...live, AUTH_SECRET: "secret-value" }],
     ["traces sent without encryption", { ...live, OTEL_EXPORTER_OTLP_ENDPOINT: "http://secret-value.example" }],
     ["a release that is not a commit", { ...live, RELEASE_SHA: "secret-value" }],
   ])("refuses %s without printing the value", (_, source) => {
     const message = messageFor(source);
-    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|OTEL_EXPORTER_OTLP_ENDPOINT|RELEASE_SHA) /);
+    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|AUTH_DATABASE_URL|AUTH_SECRET|OTEL_EXPORTER_OTLP_ENDPOINT|RELEASE_SHA) /);
     expect(message).not.toContain("secret-value");
   });
 });

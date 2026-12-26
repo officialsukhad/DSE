@@ -17,6 +17,9 @@ test-results/
 !.env.database.example
 *.pem
 
+# Emails and SMS that a local server wrote instead of sending
+.simulated-messages/
+
 # Local tools
 .claude/settings.local.json
 .wrangler/

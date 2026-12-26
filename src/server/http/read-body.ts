@@ -1,0 +1,51 @@
+import "server-only";
+import type { z } from "zod";
+import { idempotencyHeader, idempotencyKeySchema, type FieldError } from "../../contracts/api";
+import { ApiError } from "./api-error";
+
+const maximumBytes = 16 * 1024;
+
+/** Reads a JSON body and checks it against its contract. Throws the agreed error for anything else. */
+export async function readBody<Schema extends z.ZodType>(request: Request, schema: Schema): Promise<z.infer<Schema>> {
+  let body: unknown;
+  try {
+    // Another site can send a form without asking the browser first, but not JSON.
+    if (!/^application\/json\b/i.test(request.headers.get("Content-Type") ?? "")) throw new SyntaxError();
+    body = JSON.parse(await readText(request));
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new ApiError("VALIDATION_FAILED", { fields: [{ path: "body", code: "INVALID_FORMAT" }] });
+  }
+  const result = schema.safeParse(body);
+  if (result.success) return result.data;
+  throw new ApiError("VALIDATION_FAILED", { fields: result.error.issues.map((issue) => toFieldError(issue, body)) });
+}
+
+/** The key that lets a person try again without anything happening twice. */
+export function readIdempotencyKey(request: Request): string {
+  const result = idempotencyKeySchema.safeParse(request.headers.get(idempotencyHeader));
+  if (result.success) return result.data.toLowerCase();
+  throw new ApiError("VALIDATION_FAILED", { fields: [{ path: idempotencyHeader, code: "REQUIRED" }] });
+}
+
+async function readText(request: Request): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  // Counts what arrives, because the length a sender claims can be wrong.
+  for await (const chunk of request.body ?? []) {
+    bytes += chunk.byteLength;
+    if (bytes > maximumBytes) throw new ApiError("PAYLOAD_TOO_LARGE");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function toFieldError(issue: z.core.$ZodIssue, body: unknown): FieldError {
+  // An unknown field's name comes from the sender, so it is not repeated back.
+  const path = issue.path.join(".") || "body";
+  const value = issue.path.reduce<unknown>((part, key) => (part as Record<PropertyKey, unknown> | null)?.[key], body);
+  if (value === undefined || (typeof value === "string" && value.trim() === "")) return { path, code: "REQUIRED" };
+  if (issue.code === "too_small" && issue.origin === "string") return { path, code: "TOO_SHORT", min: Number(issue.minimum) };
+  if (issue.code === "too_big" && issue.origin === "string") return { path, code: "TOO_LONG", max: Number(issue.maximum) };
+  return { path, code: "INVALID_FORMAT" };
+}
