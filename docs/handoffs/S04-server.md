@@ -4,7 +4,7 @@
 | --- | --- |
 | Stage and owner | S04 Commerce, server side, Sukhad Sahay. GitHub issue 37. |
 | Contract | `docs/contracts/s04-commerce.md`, unchanged |
-| Slice 1 | `feat/s04-1-orders`, from `staging` at `d6dd87f`. **Reviewed alone.** |
+| Slice 1 | `feat/s04-1-orders`, with `staging` at `08134be`. **Reviewed alone.** |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -48,9 +48,9 @@ Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 1
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,476 passed |
-| `db:rehearse` on a new database | All 11 migrations worked and were undone |
-| Database tests, as the restricted logins | 503 passed, of which 40 are new |
+| Unit tests | 1,491 passed |
+| `db:rehearse` on a new database | All 12 migrations worked and were undone |
+| Database tests, as the restricted logins | 526 passed, run in two parts on two separate Postgres servers. 40 are new. |
 | Built site against a database | 10 passed |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
