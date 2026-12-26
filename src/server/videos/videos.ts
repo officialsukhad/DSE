@@ -34,7 +34,7 @@ const mostCaptions = 20;
 
 export const canUploadVideos = (): boolean => videoCompany() !== null;
 
-function requireCompany(): VideoCompany {
+export function requireCompany(): VideoCompany {
   const company = videoCompany();
   if (!company) throw new ApiError("FEATURE_UNAVAILABLE");
   return company;
@@ -207,7 +207,7 @@ export function saveCaptions(session: Session, id: string, language: VideoLangua
   });
 }
 
-type Captions = Partial<Record<VideoLanguage, Cue[]>>;
+export type Captions = Partial<Record<VideoLanguage, Cue[]>>;
 
 export const toTranscripts = (captions: Captions): VideoPreview["transcripts"] =>
   (["en", "zh-HK"] as const).flatMap((language) => (captions[language] ? [{ language, cues: captions[language] }] : []));

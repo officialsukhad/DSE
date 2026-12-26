@@ -36,6 +36,8 @@ const limits = {
   filesSent: { most: 300, seconds: hour },
   // Each asks the video company for a new video.
   videosSent: { most: 60, seconds: hour },
+  // Each gives a new address of a player.
+  playbacksStarted: { most: 120, seconds: hour },
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
@@ -105,6 +107,9 @@ export const filesSent = (personId: string): AttemptCount[] => [count("filesSent
 
 /** Uploads of a video, by one tutor. */
 export const videosSent = (personId: string): AttemptCount[] => [count("videosSent", personId)];
+
+/** Presses of play, by one student. */
+export const playbacksStarted = (personId: string): AttemptCount[] => [count("playbacksStarted", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

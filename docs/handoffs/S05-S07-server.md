@@ -55,3 +55,23 @@ The requests under "Videos", "Documents", "Materials in a course" and "Approval"
 
 - A Bunny Stream library with token authentication on, its four settings, and its webhook set to `/api/v1/video-messages`.
 - Never tried with the real company. First test there: can a signed upload address replace a video that is already ready? The server logs `video.changedAfterReady` if so.
+
+## S3: lessons and progress
+
+The outline, a lesson, playing, reading, the first page and the usage for refunds work as agreed.
+
+- **One question for access:** each function asks `app.has_course_access`, and then whether the course version that the student sees names the item.
+- **Watched parts** are kept for each playback and joined for each video. The refund page counts only the playbacks since that purchase.
+- **Double speed:** a playback can report at most twice the time since it started. The rest is cut off.
+- **An older version of a document** opens, with its file, for a student who opened it before, while the course still has the document.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| "Continue" goes to the lesson opened last, or to the next one after it that is not done | The agreement leaves it open |
+| A video that was watched to its end starts from the beginning again | Otherwise it would open at its last second |
+| A lesson that the student marked as not done stays so, also at 90% | The student's own word counts more |
+| A report for a playback that was replaced changes nothing and still succeeds | The last report of the old player often comes late |
+| 120 presses of play an hour for each student | Each gives a new address |
+| Downloading an older version of a document follows the setting of the newest | The tutor's latest decision |
