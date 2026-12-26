@@ -1,42 +1,22 @@
-import { randomInt, randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
-import { Client } from "pg";
+import { expect, test } from "@playwright/test";
 import { readErrorResponse } from "../src/contracts/api";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
 import { readSimulatedMessages, waitForCode } from "../tests/support/simulated-messages";
-import { button, enterCode, field, giveDetails, heading, m, register, signIn, type Details } from "./support/identity-pages";
-
-const { AUTH_DATABASE_URL, SIMULATED_MESSAGES_DIR: messages = "" } = process.env;
+import { button, enterCode, field, giveDetails, heading, m, register, signIn } from "./support/identity-pages";
+import {
+  hasRealServer,
+  messages,
+  newEmail,
+  newPhone,
+  passAMinute,
+  registerUntilPhone,
+  signOut,
+  verifyPhone,
+} from "./support/real-server";
 
 // These run against the real server and database. CI runs them in its database job.
-test.skip(!AUTH_DATABASE_URL || !messages, "needs the local database and SIMULATED_MESSAGES_DIR");
-
-const newEmail = () => `${randomUUID()}@example.invalid`;
-/** Nobody has a number like this. Tests run at once, so people rarely share one unless a test is about sharing. */
-const newPhone = () => String(randomInt(10_000)).padStart(8, "0");
-const international = (phone: string) => `+852${phone}`;
-
-/** Registers and stops at the phone step. */
-async function registerUntilPhone(page: Page, details: Details & { email: string }) {
-  await page.goto("/en/register");
-  await register(page, details);
-  await enterCode(page, await waitForCode(messages, details.email));
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
-}
-
-async function verifyPhone(page: Page, phone: string) {
-  const after = readSimulatedMessages(messages, international(phone)).length;
-  await button(page, m.sendCode).click();
-  await expect(field(page, m.code)).toBeVisible();
-  await enterCode(page, await waitForCode(messages, international(phone), { after }));
-}
-
-async function signOut(page: Page, shownName: string) {
-  await button(page, shownName).click();
-  await page.getByRole("menuitem", { name: en.action.signOut }).click();
-  await expect(page.getByRole("link", { name: en.action.signIn })).toBeVisible();
-}
+test.skip(!hasRealServer, "needs the local database and SIMULATED_MESSAGES_DIR");
 
 for (const [who, details, shownName] of [
   ["a student", {}, "Tai Man Chan"],
@@ -133,10 +113,7 @@ test("a new registration code replaces the old one", async ({ page }) => {
   await register(page, { email, phone: newPhone() });
   const old = await waitForCode(messages, email);
   // The server allows a new code after a minute. This moves the first one into the past instead of waiting.
-  const client = new Client({ connectionString: AUTH_DATABASE_URL! });
-  await client.connect();
-  await client.query("update identity.codes set created_at = created_at - interval '61 seconds' where destination = $1", [email]);
-  await client.end();
+  await passAMinute(email);
   await page.clock.runFor(61_000);
   await button(page, m.sendNewCode).click();
   const fresh = await waitForCode(messages, email, { after: 1 });
