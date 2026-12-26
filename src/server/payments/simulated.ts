@@ -10,18 +10,30 @@ import type { PaymentCompany } from "./company";
 /** Messages older than this are refused, so that a copied one cannot be used later. */
 const oldestMs = 5 * 60 * 1000;
 
-const messageSchema = z.strictObject({
-  id: z.string().min(1).max(100),
-  happenedAt: z.iso.datetime(),
-  payment: z.strictObject({
-    id: z.uuid(),
-    reference: z.string().min(1).max(100),
-    state: z.enum(paymentStates),
-    currency: z.string().regex(/^[A-Z]{3}$/),
-    amountCents: z.int().min(1).max(2_000_000_000),
-    method: z.enum(paymentMethods).nullable(),
+const reference = z.string().min(1).max(100);
+const money = { currency: z.string().regex(/^[A-Z]{3}$/), amountCents: z.int().min(1).max(2_000_000_000) };
+const base = { id: z.string().min(1).max(100), happenedAt: z.iso.datetime() };
+/** Each is about one thing. */
+const messageSchema = z.union([
+  z.strictObject({
+    ...base,
+    payment: z.strictObject({ id: z.uuid(), reference, state: z.enum(paymentStates), ...money, method: z.enum(paymentMethods).nullable() }),
   }),
-});
+  z.strictObject({
+    ...base,
+    refund: z.strictObject({
+      refundId: z.uuid(),
+      try: z.int().positive(),
+      reference,
+      state: z.enum(["processing", "succeeded", "failed"]),
+      ...money,
+    }),
+  }),
+  z.strictObject({
+    ...base,
+    dispute: z.strictObject({ reference, paymentId: z.uuid(), paymentReference: reference, state: z.enum(["open", "won", "lost"]) }),
+  }),
+]);
 
 /**
  * A made-up payment company, for every site but the real one. No money moves and it proves nothing about a real company.
@@ -41,15 +53,22 @@ export function simulatedCompany(): PaymentCompany {
     // It has nothing to add to the messages it sent.
     findPayment: () => Promise.resolve(null),
     closePage: () => Promise.resolve(),
+    createRefund: ({ refundId, try: number, currency, amountCents }) =>
+      Promise.resolve({ refundId, try: number, reference: `simulated-${refundId}-${number}`, state: "processing", currency, amountCents }),
+    findRefund: () => Promise.resolve(null),
+    listRecords: () => Promise.resolve(null),
     readMessage(headers, body) {
       const time = headers.get("X-Timestamp") ?? "";
       const signature = Buffer.from(headers.get("X-Signature") ?? "", "hex");
       const expected = createHmac("sha256", keyed("simulatedPayments")).update(time).update(body).digest();
       if (signature.length !== expected.length || !timingSafeEqual(signature, expected)) throw new ApiError("ACTION_FORBIDDEN");
       if (!(Math.abs(Date.now() - Number(time)) <= oldestMs)) throw new ApiError("ACTION_FORBIDDEN");
-      const { id, happenedAt, payment } = messageSchema.parse(JSON.parse(body.toString("utf8")));
-      const { id: paymentId, ...report } = payment;
-      return { key: id, happenedAt: new Date(happenedAt), report: { paymentId, ...report } };
+      const message = messageSchema.parse(JSON.parse(body.toString("utf8")));
+      const about = { key: message.id, happenedAt: new Date(message.happenedAt) };
+      if ("refund" in message) return { ...about, kind: "refund", report: message.refund };
+      if ("dispute" in message) return { ...about, kind: "dispute", report: message.dispute };
+      const { id: paymentId, ...report } = message.payment;
+      return { ...about, kind: "payment", report: { paymentId, ...report } };
     },
   };
 }

@@ -10,7 +10,7 @@ interface Row {
   readonly id: string;
   readonly createdAt: Date;
   readonly readAt: Date | null;
-  readonly kind: "orderPaid" | "orderUnderReview" | "orderExpired";
+  readonly kind: "orderPaid" | "orderUnderReview" | "orderExpired" | "refundPaid" | "refundRefused";
   readonly orderId: string;
   readonly orderNumber: string;
 }

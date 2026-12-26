@@ -7,7 +7,7 @@ import { displayName } from "../identity/details";
 import type { Session } from "../identity/session";
 import { knownMethod } from "./orders";
 
-type Row = Omit<Receipt, "issuedAt" | "paidAt" | "student" | "receiptNumber" | "method"> & {
+type Row = Omit<Receipt, "issuedAt" | "paidAt" | "student" | "method"> & {
   readonly issuedAt: Date;
   readonly paidAt: Date;
   readonly method: string | null;
@@ -26,14 +26,14 @@ export function readReceipt(session: Session, receiptId: string): Promise<Receip
       limit 1
     `.execute(transaction);
     if (!rows[0]) throw new ApiError("NOT_FOUND");
-    const { id, number, kind, issuedAt, orderNumber, issuer, lines, currency, subtotalCents, discountCents, totalCents, reference, ...row } = rows[0];
+    const { id, number, kind, issuedAt, orderNumber, receiptNumber, issuer, lines, currency, subtotalCents, discountCents, totalCents, reference, ...row } = rows[0];
     return {
       id,
       number,
       kind,
       issuedAt: issuedAt.toISOString(),
       orderNumber,
-      receiptNumber: null,
+      receiptNumber,
       issuer,
       student: { name: displayName(row, row.nameOrder), email: row.email },
       lines,

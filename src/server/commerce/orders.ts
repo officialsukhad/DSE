@@ -17,6 +17,7 @@ import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
 import type { Session } from "../identity/session";
 import { askAbout } from "../payments/records";
+import { settleRefunds } from "../payments/refunds";
 import { leastMinutesToPay } from "./rules";
 
 /** The company is asked about one payment at most this often, however many pages are waiting. */
@@ -24,7 +25,7 @@ const checkEverySeconds = 10;
 
 type Dates<Keys extends string> = { readonly [Key in Keys]: Date };
 
-type SummaryRow = Pick<Order, "id" | "number" | "state" | "currency" | "subtotalCents" | "discountCents" | "totalCents"> &
+type SummaryRow = Pick<Order, "id" | "number" | "state" | "currency" | "subtotalCents" | "discountCents" | "totalCents" | "refundedCents"> &
   Dates<"createdAt"> & { readonly paidAt: Date | null };
 
 type OrderRow = SummaryRow &
@@ -35,16 +36,20 @@ type OrderRow = SummaryRow &
     readonly hasPage: boolean;
     readonly hasTime: boolean;
     readonly receipts: Order["receipts"];
-    readonly lines: readonly (Omit<Order["lines"][number], "refundedCents" | "canAskRefund">)[];
+    readonly lines: Order["lines"];
+    readonly refunds: Order["refunds"];
   };
+
+/** A time inside JSON of the database, as the replies write it. */
+export const toIso = (time: string): string => new Date(time).toISOString();
 
 /** A title or timetable in the language of the reader, from a pair of columns. */
 const inLocale = (locale: Locale, name: string): RawBuilder<string> => sql.ref(`${name}_${locale === "en" ? "en" : "zh"}`);
 
 const summaryColumns = sql`orders.id, orders.number, orders.state, orders.currency, orders.subtotal_cents, orders.discount_cents,
-  orders.total_cents, orders.created_at, orders.paid_at`;
+  orders.total_cents, orders.refunded_cents, orders.created_at, orders.paid_at`;
 
-const toSummary = ({ id, number, state, currency, subtotalCents, discountCents, totalCents, createdAt, paidAt }: SummaryRow) => ({
+const toSummary = ({ id, number, state, currency, subtotalCents, discountCents, totalCents, refundedCents, createdAt, paidAt }: SummaryRow) => ({
   id,
   number,
   state,
@@ -54,8 +59,7 @@ const toSummary = ({ id, number, state, currency, subtotalCents, discountCents, 
   subtotalCents,
   discountCents,
   totalCents,
-  // Refunds come in a later slice.
-  refundedCents: 0,
+  refundedCents,
 });
 
 /** The student's own orders, newest first. */
@@ -80,17 +84,19 @@ export function listOrders(
 }
 
 /**
- * One of the student's own orders. If its payment is not finished, our server asks the payment company first, so a lost
+ * One of the student's own orders. If its payment or a refund is not finished, our server asks the payment company first, so a lost
  * message delays nobody. What the student's browser says about it never counts.
  */
 export async function readOrder(session: Session, orderId: string, locale: Locale): Promise<Order> {
   const due = await asSignedIn(session, async (transaction) => {
-    const { rows } = await sql<{ payment: { paymentId: string; reference: string | null } | null }>`
-      select app.payment_to_check(${orderId}, ${`${checkEverySeconds} seconds`}::interval) as payment
+    const { rows } = await sql<{ payment: { paymentId: string; reference: string | null } | null; hasRefund: boolean }>`
+      select app.payment_to_check(${orderId}, ${`${checkEverySeconds} seconds`}::interval) as payment,
+        exists (select from app.my_refunds where order_id = ${orderId} and state = 'processing') as has_refund
     `.execute(transaction);
-    return rows[0]?.payment ?? null;
+    return rows[0]!;
   });
-  if (due) await askAbout(due);
+  if (due.payment) await askAbout(due.payment);
+  if (due.hasRefund) await settleRefunds(orderId);
   return asSignedIn(session, async (transaction) => {
     const { rows } = await sql<OrderRow>`
       select ${summaryColumns}, orders.coupon_code, orders.pay_before,
@@ -120,10 +126,19 @@ export async function readOrder(session: Session, orderId: string, locale: Local
               from app.my_order_courses given where given.line_id = lines.id and given.batch_id is not null
             ), '[]'),
             'priceCents', lines.price_cents,
-            'discountCents', lines.discount_cents
+            'discountCents', lines.discount_cents,
+            'refundedCents', lines.refunded_cents,
+            'canAskRefund', lines.can_ask_refund
           ) order by lines.position)
           from app.my_order_lines lines where lines.order_id = orders.id
-        ) as lines
+        ) as lines,
+        coalesce((
+          select jsonb_agg(jsonb_build_object(
+            'id', id, 'state', state, 'lineIds', line_ids, 'reason', reason, 'amountCents', amount_cents, 'message', message,
+            'requestedAt', requested_at, 'endedAt', ended_at
+          ) order by requested_at, id)
+          from app.my_refunds refunds where refunds.order_id = orders.id
+        ), '[]') as refunds
       from app.my_orders orders
       left join lateral (
         select * from app.my_payments payments where payments.order_id = orders.id order by payments.created_at desc, payments.id desc limit 1
@@ -158,17 +173,19 @@ function toOrder(row: OrderRow): Order {
     ...toSummary(row),
     lines: row.lines.map((line) => ({
       ...line,
-      batches: line.batches.map((batch) => ({ ...batch, startsAt: new Date(batch.startsAt).toISOString() })),
-      refundedCents: 0,
-      canAskRefund: false,
+      batches: line.batches.map((batch) => ({ ...batch, startsAt: toIso(batch.startsAt) })),
     })),
     couponCode: row.couponCode,
     payBefore: isWaiting ? row.payBefore.toISOString() : null,
     payment: row.payment && { state: row.payment.state, method: knownMethod(row.payment.method) },
     canPay: isWaiting && !row.isProcessing && (row.hasPage || row.hasTime),
     canCancel: isWaiting && !row.isProcessing,
-    receipts: row.receipts.map((receipt) => ({ ...receipt, issuedAt: new Date(receipt.issuedAt).toISOString() })),
-    refunds: [],
+    receipts: row.receipts.map((receipt) => ({ ...receipt, issuedAt: toIso(receipt.issuedAt) })),
+    refunds: row.refunds.map((refund) => ({
+      ...refund,
+      requestedAt: toIso(refund.requestedAt),
+      endedAt: refund.endedAt && toIso(refund.endedAt),
+    })),
   };
 }
 

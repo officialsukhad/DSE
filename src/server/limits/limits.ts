@@ -27,7 +27,10 @@ const limits = {
   enrolmentReads: { most: 600, seconds: minute },
   // Each asks the payment company for a page.
   paymentPages: { most: 30, seconds: hour },
+  refundsAsked: { most: 20, seconds: hour },
   coupons: { most: 20, seconds: hour },
+  // Each search reads every order, and a name can be looked up in no other way.
+  staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
 } as const;
 
@@ -79,6 +82,12 @@ export const couponsTried = (personId: string): AttemptCount[] => [count("coupon
 
 /** Checkouts and new tries at paying, by one student. */
 export const paymentPages = (personId: string): AttemptCount[] => [count("paymentPages", personId)];
+
+/** Searches for a student by one member of staff. */
+export const staffSearches = (personId: string): AttemptCount[] => [count("staffSearches", personId)];
+
+/** Requests for a refund, by one student. */
+export const refundsAsked = (personId: string): AttemptCount[] => [count("refundsAsked", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

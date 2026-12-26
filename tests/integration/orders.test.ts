@@ -52,8 +52,10 @@ const canOpen = async (person: string, course: string) =>
   (await as<{ open: boolean }>(person, "select app.has_course_access($1) as open", [course]))[0]!.open;
 
 const mine = ["my_orders", "my_order_lines", "my_order_courses", "my_payments", "my_access"];
-const managed = ["managed_orders", "managed_order_lines", "managed_order_courses", "managed_payments", "managed_ledger", "managed_access"];
-const tables = ["orders", "order_lines", "order_courses", "payments", "provider_events", "ledger_entries", "course_access"];
+const managed = ["managed_orders", "managed_order_lines", "managed_order_courses", "managed_payments", "managed_ledger", "managed_access",
+  "managed_refunds", "managed_refund_lines", "managed_refund_history", "managed_reviews"];
+const tables = ["orders", "order_lines", "order_courses", "payments", "provider_events", "ledger_entries", "course_access",
+  "refunds", "refund_lines", "refund_history", "refund_tries", "disputes"];
 
 describe("who sees an order", () => {
   it("is its student alone, on one reused connection", async () => {
@@ -114,6 +116,11 @@ describe("the logins of the server", () => {
     "select app.review_payment(gen_random_uuid(), 'placeGone')",
     "select app.end_access(gen_random_uuid())",
     "select app.check_order(gen_random_uuid())",
+    "select app.send_refund(gen_random_uuid())",
+    "select app.finish_refund(gen_random_uuid(), 'x')",
+    "select app.apply_refund_report('simulated', gen_random_uuid(), 1, 'x', 'succeeded', 'HKD', 1, null, null, null)",
+    "select app.set_refund_amounts(gen_random_uuid(), '[]')",
+    "select app.add_refund_step(gen_random_uuid(), 'confirm', null)",
     "update app.my_orders set paid_at = now()",
     "update app.my_access set ends_at = now()",
     "insert into app.managed_ledger default values",
