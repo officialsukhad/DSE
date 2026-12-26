@@ -331,7 +331,7 @@ create function app.finish_files(p_owner uuid, p_number integer) returns void
   end;
 
 -- What keeps a draft from being finished. Later slices add their kinds.
-create function app.item_problems(p_kind text, p_content jsonb) returns jsonb
+create function app.item_problems(p_kind text, p_item uuid, p_content jsonb) returns jsonb
   language sql stable security definer set search_path = ''
   return case
     when p_kind = 'document' and p_content ->> 'fileId' is null then jsonb_build_array(app.field('fileId', 'REQUIRED'))
@@ -403,7 +403,7 @@ begin
     if v_item.content = (select content from app.item_versions where item_id = p_id and number = v_item.latest) then
       raise exception 'nothing changed' using errcode = 'DS409';
     end if;
-    perform app.refuse_fields(app.item_problems(p_kind, v_item.content));
+    perform app.refuse_fields(app.item_problems(p_kind, p_id, v_item.content));
     insert into app.item_versions (item_id, number, content, change) values (p_id, v_number, v_item.content, v_item.change);
     perform app.finish_files(p_id, v_number);
     update app.course_items set latest = v_number, change = '' where id = p_id;
