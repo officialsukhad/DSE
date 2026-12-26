@@ -49,7 +49,22 @@ Not made here, because both of us have to agree.
 
 ## Checks
 
-RESULTS
+Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
+| Unit tests | 915 passed |
+| `db:rehearse` on a new database | All 10 migrations worked and were undone |
+| Database tests, as the restricted logins | 462 passed |
+| Built site against a database | 10 passed |
+| Browser tests on the build, with the real server and database | 116 passed, using the Chromium already on that machine |
+| `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
+| `pnpm audit` | No known vulnerabilities |
+| Merged with Eshan's pages at `55617c7`, in a copy that was thrown away | Typecheck and build passed. 146 browser tests passed and 11 failed, for the reason under "For Eshan". Those 11 pass without a database. |
+| The same pages in a browser, with this server and made-up courses | Lists, search, course, article, compare and wishlist pages worked in a quick look. A withdrawn course answered 404 at once. |
+
+**Simulated:** every email, and Upstash, by a small stand-in on the same computer. **Not run:** Windows, the secret scan, speed under load, and anything on Neon, Upstash or Cloudflare itself.
 
 ## Limits of this work
 
