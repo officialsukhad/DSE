@@ -278,6 +278,29 @@ test("the order of the questions is saved, and a newer order is never lost", asy
   expect(order()).toEqual(["Three", "One", "Two", "Four"]);
 });
 
+test("a question moved while the order is being saved stays moved", async ({ page, site, signedInAs }) => {
+  signedInAs("content");
+  for (const name of ["One", "Two", "Three"]) {
+    site.addContent("faqs", { ...contentDrafts.faqs, question: { en: name, "zh-HK": name } }, true);
+  }
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/site-content/faqs/order", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto("/en/content/faqs");
+  await page.getByRole("button", { name: "Move Three up" }).click();
+  await button(page, en.content.saveOrder).click();
+  await page.getByRole("button", { name: "Move Three up" }).click();
+  release();
+  await expect(said(page, en.content.orderSaved)).toBeVisible();
+  await button(page, en.content.saveOrder).click();
+  await expect(button(page, en.content.saveOrder)).toHaveCount(0);
+  const order = site.content.filter(({ kind }) => kind === "faqs").map(({ live }) => "question" in live!.content && live!.content.question.en);
+  expect(order).toEqual(["Three", "One", "Two"]);
+});
+
 test("a link to one item still opens it after signing in", async ({ page, site }) => {
   const { id } = site.addContent("faqs", contentDrafts.faqs);
   await page.goto(`/en/content/faqs?item=${id}`);
