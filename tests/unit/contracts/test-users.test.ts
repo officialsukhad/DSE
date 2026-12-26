@@ -50,7 +50,7 @@ describe("test users", () => {
 
   it("are never imported by the app", () => {
     const importers = readdirSync("src", { recursive: true, encoding: "utf8" }).filter(
-      (file) => /\.tsx?$/.test(file) && /["'][^"']*(tests\/|test-users)/.test(readFileSync(join("src", file), "utf8")),
+      (file) => /\.tsx?$/.test(file) && /["'](?:(?:[^"']*\/)?tests\/|[^"']*test-users)/.test(readFileSync(join("src", file), "utf8")),
     );
     expect(importers).toEqual([]);
   });

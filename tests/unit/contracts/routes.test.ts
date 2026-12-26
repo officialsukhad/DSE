@@ -70,7 +70,7 @@ describe("addresses", () => {
   });
 
   it("fills in and escapes the parts of a linked page", () => {
-    expect(linkedPagePath("zh-HK", "lesson", { courseSlug: "maths", lessonId: "a/b?c" })).toBe(
+    expect(linkedPagePath("zh-HK", "lesson", { courseId: "maths", lessonId: "a/b?c" })).toBe(
       "/zh-HK/student/my-courses/maths/lessons/a%2Fb%3Fc",
     );
     expect(linkedPagePath("en", "signIn")).toBe("/en/sign-in");

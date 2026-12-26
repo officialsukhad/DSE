@@ -77,6 +77,17 @@ function Notice({ notice }: { notice: Notification["notice"] }) {
       return (
         <Link href={linkedPagePath(locale, "courseDetails", { courseSlug: notice.slug })}>{t(notice.kind, { title: notice.title })}</Link>
       );
+    case "documentUpdated":
+      return <Link href={linkedPagePath(locale, "reader", { documentId: notice.documentId })}>{t(notice.kind, { title: notice.title })}</Link>;
+    case "resultCorrected":
+    case "resultReady":
+      return <Link href={linkedPagePath(locale, "examResults", { attemptId: notice.attemptId })}>{t(notice.kind, { title: notice.title })}</Link>;
+    case "doubtReply":
+      return <Link href={linkedPagePath(locale, "doubt", { doubtId: notice.doubtId })}>{t(notice.kind, { title: notice.title })}</Link>;
+    case "reportReady":
+      return <Link href={linkedPagePath(locale, "report", { reportId: notice.reportId })}>{t(notice.kind, { title: notice.title })}</Link>;
+    case "rewriteAsked":
+      return <Link href={linkedPagePath(locale, "task", { taskId: notice.taskId })}>{t(notice.kind, { title: notice.title })}</Link>;
     default:
       return (
         <Link href={linkedPagePath(locale, "purchase", { orderId: notice.orderId })}>{t(notice.kind, { number: notice.orderNumber })}</Link>

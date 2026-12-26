@@ -343,6 +343,13 @@ const noticeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.enum(["orderPaid", "orderUnderReview", "orderExpired", "refundPaid", "refundRefused"]), ...orderName }),
   z.strictObject({ kind: z.literal("ticketReply"), ticketId: id, ticketNumber: orderNumberSchema }),
   z.strictObject({ kind: z.literal("enrolmentOpen"), slug: slugSchema, title: lineSchema(150).min(1) }),
+  /** From S05 to S07. Each title is in the language that was asked for. The last four need staff help. */
+  z.strictObject({ kind: z.literal("documentUpdated"), documentId: id, title: text }),
+  z.strictObject({ kind: z.literal("resultCorrected"), attemptId: id, title: text }),
+  z.strictObject({ kind: z.literal("resultReady"), attemptId: id, title: text }),
+  z.strictObject({ kind: z.literal("doubtReply"), doubtId: id, title: text }),
+  z.strictObject({ kind: z.literal("reportReady"), reportId: id, title: text }),
+  z.strictObject({ kind: z.literal("rewriteAsked"), taskId: id, title: text }),
 ]);
 
 export const notificationSchema = z.strictObject({ id, at: moment, isRead: z.boolean(), notice: noticeSchema });

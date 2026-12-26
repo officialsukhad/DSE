@@ -273,6 +273,12 @@ export const commerce: Pick<
       refundRefused: "訂單 {number} 的退款不獲批准。",
       ticketReply: "客服已回覆工單 {number}。",
       enrolmentOpen: "「{title}」現已接受報名。",
+      documentUpdated: "「{title}」已有新版本。",
+      resultCorrected: "你在「{title}」的成績已更正。",
+      resultReady: "你在「{title}」的成績已公布。",
+      doubtReply: "你的提問「{title}」已有回覆。",
+      reportReady: "「{title}」的報告已備妥。",
+      rewriteAsked: "導師請你重寫「{title}」。",
     },
   },
   tickets: {
