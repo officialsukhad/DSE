@@ -1,10 +1,12 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { sql } from "kysely";
-import { processingHours } from "../commerce/rules";
+import { processingHours, receiptIssuer } from "../commerce/rules";
 import { paymentsDatabase } from "../database/access";
+import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { readRaw } from "../http/read-body";
+import { wakeJobs } from "../jobs/run";
 import { log } from "../log";
 import { traced } from "../tracing";
 import { paymentCompany, type PaymentReport } from "./company";
@@ -25,15 +27,23 @@ async function applyReport(
   message: { readonly key: string; readonly bodyHash: string; readonly happenedAt: Date } | null,
 ): Promise<void> {
   const { rows } = await traced("payments.apply", () =>
-    sql<{ outcome: Outcome }>`
-      select app.apply_payment_report(
-        ${company}, ${paymentId}::uuid, ${reference}, ${state}, ${currency}, ${amountCents}, ${method},
-        ${message?.key ?? null}, ${message?.bodyHash ?? null}, ${message?.happenedAt ?? null}, ${`${processingHours} hours`}::interval
-      ) as outcome
-    `.execute(paymentsDatabase()),
+    paymentsDatabase()
+      .transaction()
+      .execute(async (transaction) => {
+        // Only for this transaction. A receipt keeps the details of the day it was issued.
+        const issuer = receiptIssuer();
+        await sql`select set_config('app.receipt_issuer', ${issuer ? JSON.stringify(issuer) : ""}, true)`.execute(transaction);
+        return sql<{ outcome: Outcome }>`
+          select app.apply_payment_report(
+            ${company}, ${paymentId}::uuid, ${reference}, ${state}, ${currency}, ${amountCents}, ${method},
+            ${message?.key ?? null}, ${message?.bodyHash ?? null}, ${message?.happenedAt ?? null}, ${`${processingHours} hours`}::interval
+          ) as outcome
+        `.execute(transaction);
+      }),
   );
   const { outcome } = rows[0]!;
   if (outcome === "contradicts" || outcome === "unknown") log("error", `payment.${outcome}`);
+  if (outcome === "applied") afterReply("jobs.failed", wakeJobs);
 }
 
 /** The entrance for the company's messages. Nothing is read before the signature is checked. */

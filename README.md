@@ -62,7 +62,7 @@ pnpm run staff:first-admin someone@example.com
 pnpm run staff:first-admin someone@example.com --hosted
 ```
 
-**If you set this up before S04**, add `PAYMENTS_DATABASE_URL` to `.env.local`, with the local value in `.env.example`. Then run `pnpm run db:bootstrap` and `pnpm run db:migrate`. Your data stays.
+**If you set this up before S04**, add `PAYMENTS_DATABASE_URL` and `JOBS_DATABASE_URL` to `.env.local`, with the local values in `.env.example`. Then run `pnpm run db:bootstrap` and `pnpm run db:migrate`. Your data stays.
 
 **To pay on your own computer**, no money moves and no payment page exists. Copy the address that the payment button opens, which starts with `https://payments.example.invalid/`, and say what the made-up payment service should answer:
 

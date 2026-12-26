@@ -1,0 +1,108 @@
+import "server-only";
+import { sql } from "kysely";
+import type { Locale } from "../../i18n/locales";
+import { jobsDatabase } from "../database/access";
+import { readEnv } from "../env";
+import { ApiError } from "../http/api-error";
+import { readRaw } from "../http/read-body";
+import { countEmail } from "../limits/emails";
+import { log } from "../log";
+import { sendMessage, type OrderNotice } from "../messages/messages";
+import { traced } from "../tracing";
+import { queue } from "./queue";
+
+/** How long to wait after each failed try. After one more, the job is set aside for staff. */
+const waitMinutes = [1, 5, 30, 120];
+const mostTries = waitMinutes.length + 1;
+
+/** Far longer than one try takes. Afterwards another may take over, because the first was cut short. */
+const leaseMinutes = 2;
+
+/** What one wake-up does at most. If there is more, it asks to be woken again. */
+const mostAtOnce = 25;
+
+/** One email that has to be sent. The database keeps it until it is done. */
+interface Job {
+  readonly id: string;
+  readonly attempt: number;
+  readonly kind: OrderNotice;
+  readonly to: string;
+  readonly language: Locale;
+  readonly orderId: string;
+  readonly orderNumber: string;
+}
+
+/**
+ * Call it once a change with an outbox row is saved. If it fails, nothing is lost: the row waits for the next wake-up.
+ */
+export async function wakeJobs(): Promise<void> {
+  if (!readEnv(process.env).JOBS_DATABASE_URL) return;
+  const found = queue();
+  if (!found) return runJobs();
+  try {
+    await found.wake(0);
+  } catch (error) {
+    // Nobody else would do it before the next order, so this server does the work itself.
+    log("warn", "jobs.wakeFailed", {}, error);
+    await runJobs();
+  }
+}
+
+/** The entrance for the queue. A copied message does no harm, because the work is the same however often it is asked for. */
+export async function receiveWake(request: Request): Promise<void> {
+  const found = queue();
+  // Then nobody can have signed it.
+  if (!found) throw new ApiError("ACTION_FORBIDDEN");
+  found.check(request.headers, await readRaw(request, 1024));
+  await runJobs();
+}
+
+/** Does what is due. Several may run at once, and each job is taken by one of them. */
+export async function runJobs(): Promise<void> {
+  const database = jobsDatabase();
+  await sql`select app.expire_orders(${mostAtOnce})`.execute(database);
+  for (let count = 0; count < mostAtOnce; count += 1) {
+    const { rows } = await sql<{ job: Job | null }>`
+      select app.take_job(${`${leaseMinutes} minutes`}::interval, ${mostTries}) as job
+    `.execute(database);
+    if (!rows[0]?.job) break;
+    await traced("jobs.run", () => runJob(rows[0]!.job!));
+  }
+  const waiting = queue();
+  if (!waiting) return;
+  const { rows } = await sql<{ seconds: number | null }>`select app.plan_wake('1 minute') as seconds`.execute(database);
+  const seconds = rows[0]?.seconds ?? null;
+  if (seconds === null) return;
+  try {
+    await waiting.wake(seconds);
+  } catch (error) {
+    // Otherwise the queue's own repeat would find a wake-up that nobody asked for, and leave it at that.
+    await sql`select app.forget_wake()`.execute(database);
+    throw error;
+  }
+}
+
+/**
+ * Sends one email, and only then says that it is done. If the server stops in between, the next try sends it again with
+ * the same key, and the email provider drops the second one.
+ */
+async function runJob({ id, attempt, kind, to, language, orderId, orderNumber }: Job): Promise<void> {
+  const database = jobsDatabase();
+  try {
+    await countEmail("job", () => sendMessage({ kind, to, language, orderId, orderNumber, key: id }));
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "RATE_LIMITED") {
+      await sql`select app.postpone_job(${id}, ${attempt}, ${`${error.retryAfterSeconds ?? 3600} seconds`}::interval)`.execute(database);
+      return;
+    }
+    const wait = `${waitMinutes[attempt - 1] ?? 0} minutes`;
+    const problem = error instanceof ApiError ? error.code : "sendFailed";
+    const { rows } = await sql<{ isLast: boolean | null }>`
+      select app.fail_job(${id}, ${attempt}, ${problem}, ${wait}::interval, ${mostTries}) as is_last
+    `.execute(database);
+    if (rows[0]?.isLast) log("error", "job.setAside", {}, error);
+    else log("warn", "job.failed", {}, error);
+    return;
+  }
+  await sql`select app.finish_job(${id})`.execute(database);
+}

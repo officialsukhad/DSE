@@ -33,6 +33,7 @@ type OrderRow = SummaryRow &
     readonly isProcessing: boolean;
     readonly hasPage: boolean;
     readonly hasTime: boolean;
+    readonly receipts: Order["receipts"];
     readonly lines: readonly (Omit<Order["lines"][number], "refundedCents" | "canAskRefund">)[];
   };
 
@@ -96,6 +97,10 @@ export async function readOrder(session: Session, orderId: string, locale: Local
         coalesce(payment.state = 'processing', false) as is_processing,
         coalesce(payment.state = 'pending' and payment.closes_at > clock_timestamp(), false) as has_page,
         case when payment.id is not null then jsonb_build_object('state', payment.state, 'method', payment.method) end as payment,
+        coalesce((
+          select jsonb_agg(jsonb_build_object('id', id, 'number', number, 'kind', kind, 'issuedAt', issued_at) order by issued_at, id)
+          from app.my_receipts receipts where receipts.order_id = orders.id
+        ), '[]') as receipts,
         (
           select jsonb_agg(jsonb_build_object(
             'id', lines.id,
@@ -144,12 +149,12 @@ function toOrder(row: OrderRow): Order {
     payment: row.payment && { state: row.payment.state, method: knownMethod(row.payment.method) },
     canPay: isWaiting && !row.isProcessing && (row.hasPage || row.hasTime),
     canCancel: isWaiting && !row.isProcessing,
-    receipts: [],
+    receipts: row.receipts.map((receipt) => ({ ...receipt, issuedAt: new Date(receipt.issuedAt).toISOString() })),
     refunds: [],
   };
 }
 
-const knownMethod = (method: string | null): PaymentMethod | null => paymentMethods.find((known) => known === method) ?? null;
+export const knownMethod = (method: string | null): PaymentMethod | null => paymentMethods.find((known) => known === method) ?? null;
 
 interface OwnedRow extends Dates<"startsAt" | "endsAt"> {
   readonly courseId: string;

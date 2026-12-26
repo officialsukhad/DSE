@@ -56,6 +56,9 @@ Then **Sukhad** adds these in the Worker, under Settings, Variables and Secrets,
 | `DATABASE_URL` | The hosted database as the `dse_request` role |
 | `AUTH_DATABASE_URL` | The same database as the `dse_auth` role |
 | `PAYMENTS_DATABASE_URL` | The same database as the `dse_payments` role. Leave it out until something is sold. |
+| `JOBS_DATABASE_URL` | The same database as the `dse_jobs` role, which sends the emails about orders. |
+| `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | From Upstash QStash. All three or none. Without them the server sends at once, and tries a failed email again only at the next order. |
+| `RECEIPT_ISSUER` | The company's details for receipts, from the client. Production sells nothing without it. |
 | `AUTH_SECRET` | At least 32 random characters, used nowhere else |
 | `SECOND_STEP_SECRET` | Another 32 or more random characters. Keep a safe copy: without it, every member of staff must set up their authenticator app again. |
 

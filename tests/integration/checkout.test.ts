@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { cartSchema, orderSchema, ordersResponseSchema, ownedCoursesResponseSchema, paymentPageSchema } from "../../src/contracts/commerce";
 import type { PaymentReport } from "../../src/server/payments/company";
 import { paidOrder as examplePaid, unpaidOrder as exampleUnpaid } from "../support/commerce-examples";
+import { readSimulatedMessages } from "../support/simulated-messages";
 import { messageAbout, readPaymentPage, signatureOf, type SimulatedMessage, type SimulatedState } from "../support/simulated-payments";
 import { Browser, logLines, origin, registerFully, startServer, type TestServer } from "./browser";
 import { coupon, inDays, publicBatch, publicCourse, publishRefundTerms, together } from "./order-records";
@@ -139,17 +140,20 @@ describe("buying a course", () => {
     expect(await owned(student)).toEqual([]);
     expect((await cartOf(student)).unpaidOrderId).toBe(orderId);
 
+    const oneReceipt = { id: expect.any(String) as string, number: expect.stringMatching(/^R-/) as string, kind: "receipt", issuedAt: expect.any(String) as string };
     // Nobody has the page open when the message comes.
     await say(url, "processing");
     expect(await orderOf(student, orderId)).toMatchObject({ state: "awaitingPayment", payment: { state: "processing" }, canPay: false, canCancel: false });
     await say(url, "paid");
     expect(await made(orderId)).toEqual(bought);
     for (const locale of ["en", "zh-HK"] as const) {
-      expect(await orderOf(student, orderId, locale)).toEqual(like(examplePaid(locale), { paidAt: expect.any(String) as string }));
+      expect(await orderOf(student, orderId, locale)).toEqual(like(examplePaid(locale), { paidAt: expect.any(String) as string, receipts: [oneReceipt] }));
     }
     expect(await owned(student)).toMatchObject([{ courseId: course, slug: `course-${course}`, state: "upcoming", startsAt: "2027-03-06T02:00:00.000Z", endsAt: "2028-03-05T02:00:00.000Z" }]);
     expect(await cartOf(student)).toMatchObject({ items: [], coupon: null, unpaidOrderId: null });
     expect(await server.sql("select kind, amount_cents, currency from app.ledger_entries where order_id = $1", [orderId])).toEqual([{ kind: "payment", amount_cents: 56_700, currency: "HKD" }]);
+    // The message itself set off the email, with no queue.
+    await vi.waitFor(() => expect(readSimulatedMessages(server.messages, "buyer@example.invalid").filter((message) => "orderId" in message)).toMatchObject([{ kind: "orderPaid", orderId, orderNumber: page.orderNumber }]));
     const { items } = await read(ordersResponseSchema, student, "GET /orders", undefined, { query: "?locale=zh-HK" });
     expect(items).toMatchObject([{ id: orderId, state: "paid", totalCents: 56_700, titles: ["中六代數示例課程"] }]);
   });
@@ -292,7 +296,7 @@ describe("messages from the payment company", () => {
     expect(logLines.filter((line) => line.includes("payment.unknown"))).toHaveLength(2);
   });
 
-  it.each(["app.ledger_entries", "app.course_access", "app.outbox", "app.provider_events"])("save everything or nothing when %s cannot be written", async (table) => {
+  it.each(["app.ledger_entries", "app.course_access", "app.receipts", "app.notifications", "app.outbox", "app.provider_events"])("save everything or nothing when %s cannot be written", async (table) => {
     const { orderId, url } = await start(student, await publicCourse(server));
     const message = messageAbout(url, "paid");
     await server.sql("create function public.stop() returns trigger language plpgsql as $$ begin raise exception 'made-up fault'; end $$");
@@ -366,7 +370,7 @@ describe("late, double and slow payments", () => {
     const again = await read(paymentPageSchema, student, "POST /orders/[id]/pay", undefined, { id: orderId });
     expect(again.url).not.toBe(url);
     await Promise.all([say(url, "paid"), say(again.url, "paid")]);
-    expect(await made(orderId)).toEqual({ ...bought, entries: 2, messages: expect.arrayContaining(["orderPaid", "paymentReview"]) as string[], reviews: ["paidTwice"] });
+    expect(await made(orderId)).toEqual({ ...bought, entries: 2, reviews: ["paidTwice"] });
     expect(await orderOf(student, orderId)).toMatchObject({ state: "paid" });
   });
 

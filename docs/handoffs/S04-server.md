@@ -3,10 +3,11 @@
 | Item | Value |
 | --- | --- |
 | Stage and owner | S04 Commerce, server side, Sukhad Sahay. GitHub issue 37. |
-| Contract | `docs/contracts/s04-commerce.md`, unchanged |
-| Slice 1 | Merged as pull request 49 |
-| Slice 2 | Merged as pull request 50 |
-| Slice 3 | `feat/s04-3-payments-review`, from `staging` at `ea08236`. **Reviewed alone.** |
+| Contract | `docs/contracts/s04-commerce.md`. Pull requests 52 and 57 added to it. |
+| Slice 1 | `feat/s04-1-orders`, with `staging` at `08134be`. **Reviewed alone.** |
+| Slice 2 | `feat/s04-2-cart`, from slice 1 |
+| Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
+| Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -67,7 +68,7 @@ The web app's login reads views only. A student sees their own orders, payments 
 
 ## Slice 3: checkout, payment messages and giving access
 
-`POST /checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel` and `GET /my-courses` work as agreed. Receipts and refunds in an order stay empty until slices 4 and 5. **No real money can move.** Only the made-up payment service exists, and it refuses to run in production.
+`POST /checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel` and `GET /my-courses` work as agreed. Refunds in an order stay empty until slice 5. **No real money can move.** Only the made-up payment service exists, and it refuses to run in production.
 
 ### How a course is given
 
@@ -104,38 +105,76 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come w
 | The simulated company's key comes from `AUTH_SECRET` | No new secret for something that is not real |
 | `/checkout` and `/pay` together are limited to 30 an hour for each student | Each asks the company for a page |
 
+## Slice 4: receipts, notifications and emails
+
+`GET /receipts/{id}`, `GET /notifications` and `POST /notifications/read` work as agreed. A paid order now lists its receipt.
+
+- **A receipt and a notification are saved in the same transaction as the payment.** So there is one of each, or none. The database refuses a paid order without its receipt, and any change to a receipt.
+- **Only the email needs a job.** `app.outbox` keeps it until it is sent. A try takes the row for two minutes, sends the email outside any transaction, then marks it as done.
+- **A failed email** is tried again after 1, 5, 30 and 120 minutes. After the fifth failure it is set aside, with an error in the log. Super admins see those at `GET /failed-emails`, without whom they are for, and `POST /failed-emails/{id}/retry` sends one again, with a note, proof and an audit record.
+- **The queue** (record 0006) only wakes the server. Its messages hold nothing about anyone. `POST /api/v1/jobs` checks the signature, the address, the time and the body before anything else. **No Upstash account exists, so this has never met the real service.** Its rules come from their documentation and their own published code.
+- **When the queue refuses a message**, the server does the work itself right away. If it refuses the wake-up for a later try, the saved time is forgotten and `/jobs` answers with an error, so the queue's own repeat asks again.
+- **Without the queue**, the server sends right after the change, and tries a failed email again at the next order.
+- **`dse_jobs`** is a new login that can call six functions and read no table.
+- **Nothing asks the database on a timer.** When nothing waits, nobody is woken.
+
+**Also here:** a new course starts with 365 days of access, as the client decided. Staff can change it for each course.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| Emails about orders stop at half of the day's limit, 140 of 280 | Registration keeps its three quarters, and signing in the whole. An email that must wait is not a failure. |
+| An email carries a key, the same on every try | If the server stops between sending and saving, the provider drops the second one. **Brevo remembers a key for 30 minutes only**, and documents this for batches. The first retry comes after 1 or 2 minutes. |
+| The email goes to the address that the account has now. The receipt keeps the one at the time of buying. | The first has to arrive. The second must never change. |
+| Someone who paid twice gets no "under review" message | Their order is still paid. Slice 5 tells them when the money goes back. |
+| `orderExpired` is written by the next job, and has no email | The agreement allows it to come later. A student who starts a new order first gets none, because they are already buying. |
+| Receipt numbers are random, such as `R-7K2M9Q4T` | They do not tell anyone how much is sold. Ask the accountant whether numbers must follow each other. |
+| `RECEIPT_ISSUER` holds the company's details, and production sells nothing without it | They are the client's to give. Other sites use made-up ones that say so. |
+
 ## Checks
 
-These are for slice 3 on the newest `staging`, with Eshan's pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 4 on `staging` at `0fff4ab`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,966 passed |
-| `db:rehearse` on a new database | All 14 migrations worked and were undone |
-| Database tests, as the restricted logins | 599 passed, run in two parts on two separate Postgres servers. 40 are for slice 1, 33 for slice 2 and 30 for slice 3. |
+| Unit tests | 1,993 passed |
+| `db:rehearse` on a new database | All 15 migrations worked and were undone |
+| Database tests, as the restricted logins | 628 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
-| Browser tests | 226 passed. Two more, in a copy that was thrown away, bought a course with a coupon on the pages and this server, and tried a changed price, a failed payment and cancelling. |
+| Browser tests | 233 passed. Two throwaway tests that buy a course on the real server passed too. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
-**Not run:** Windows, the secret scan, and anything on Neon, Cloudflare or a payment company.
+**Not run:** Windows, the secret scan, and anything on Neon, Cloudflare, Upstash, Brevo or a payment company.
+
+### Halfway check with the pages, after slice 3
+
+Slice 3 was merged with the pages at `84a9c4f` in a copy that was thrown away. There were no conflicts. Types and build passed, and 218 of 219 browser tests. A student also bought a course with a coupon on the joined site, against the real server and database, and could retry a failed payment and cancel.
+
+**One mismatch, for the pages:** in `checkout-page.tsx`, a `CONFLICT` shows the general "This has changed since you opened it" for a moment, until the cart is read again. The test "asks again when the price has changed" then sometimes finds two alerts. Hiding the general message while the cart is read again would fix both.
 
 ## Data, migration, queue and environment impact
 
 - Slice 1: one migration, `20261227100000_orders.sql`, all additions.
 - Slice 2: one migration, `20261227110000_cart.sql`. It adds tables and replaces `app.course_enrolment` and `app.batch_enrolment`, so the server must be updated right after it.
 - Slice 3: one migration, `20261227120000_payments.sql`, a new login `dse_payments` and a new setting `PAYMENTS_DATABASE_URL`.
-- **Both computers, after slice 3:** add `PAYMENTS_DATABASE_URL` to `.env.local` from `.env.example`, then run `pnpm run db:bootstrap` and `pnpm run db:migrate`, in that order. The migration fails without the new login. Without the setting, the site works and the checkout is closed.
-- A hosted database needs the same login before this migration.
+- Slice 4: one migration, `20261227130000_jobs.sql`, a new login `dse_jobs`, and new settings `JOBS_DATABASE_URL`, `QSTASH_…` and `RECEIPT_ISSUER`.
+- **Both computers, after slices 3 and 4:** add `PAYMENTS_DATABASE_URL` and `JOBS_DATABASE_URL` to `.env.local` from `.env.example`, then run `pnpm run db:bootstrap` and `pnpm run db:migrate`, in that order. The migrations fail without the new logins. Without the setting, the site works and the checkout is closed.
+- A hosted database needs both logins before these migrations.
 - To undo slice 1, revert the pull request. The empty tables can stay. To undo slice 2, a new migration must also bring the two old functions back.
 
 ## Next action
 
-1. Eshan reviews slice 3 alone. Please look hardest at `apply_payment_report`, `can_give` and `simulated.ts`.
-2. After it merges, both computers follow the steps above.
-3. Slice 4 follows: the queue, receipts, notifications and emails. It is built, on `feat/s04-4-jobs`.
+1. Eshan reviews slice 1 alone. Please look hardest at `check_order`, `check_payment_step` and `check_ledger_entry`.
+2. After it merges, run `pnpm run db:migrate`.
+3. Slice 2 is next for review. Please look hardest at `cart_of`, `place_order` and `places_taken`.
+4. Slice 3 is reviewed alone. Please look hardest at `apply_payment_report`, `can_give` and `simulated.ts`.
+5. Slice 4 is next. Please look hardest at `take_job`, `check_receipt_at_end` and `queue.ts`.
+6. Slice 5 follows: refunds, and comparing our records with the company's.
 
 ## Proposed changes to shared files
 
 - `CLAUDE.md`: "Only `src/server/payments/` uses `dse_payments`. Never call the payment company inside a database transaction." and the command `payment:simulate`.
+- `CLAUDE.md`: "Only `src/server/jobs/` uses `dse_jobs`. Something that must be sent after a change gets a row in `app.outbox` in the same transaction, then `wakeJobs`."
