@@ -1,19 +1,27 @@
 import "server-only";
 import { SpanStatusCode, trace, type Attributes } from "@opentelemetry/api";
-import type { ReadableSpan, SpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { registerOTel } from "@vercel/otel";
+import {
+  BatchSpanProcessor,
+  type ReadableSpan,
+  type Span,
+  type SpanExporter,
+  type SpanProcessor,
+} from "@opentelemetry/sdk-trace-base";
+import { OTLPHttpProtoTraceExporter, registerOTel } from "@vercel/otel";
+import { cloudflareRequest } from "./cloudflare";
 import type { Env } from "./env";
 import { describeError } from "./log";
 
-/** Every request gets a trace ID. Traces leave the server only on Vercel or when an address to send them to is set. */
+/** Every request gets a trace ID. Traces leave the server only when an address to send them to is set. */
 export function startTracing({ APP_ENV, RELEASE_SHA, OTEL_EXPORTER_OTLP_ENDPOINT }: Env): void {
-  const isSent = Boolean(OTEL_EXPORTER_OTLP_ENDPOINT || process.env.VERCEL);
   registerOTel({
     serviceName: "dse-web",
     attributes: { "deployment.environment.name": APP_ENV, "service.version": RELEASE_SHA },
     // Visitors must not choose our trace IDs, so ignore the ones they send.
     propagators: ["none"],
-    spanProcessors: isSent ? [new SafeSpans(), "auto"] : [],
+    spanProcessors: OTEL_EXPORTER_OTLP_ENDPOINT
+      ? [new SafeSpans(), new SendWithRequest(exporterTo(OTEL_EXPORTER_OTLP_ENDPOINT))]
+      : [],
   });
 }
 
@@ -72,4 +80,53 @@ export class SafeSpans implements SpanProcessor {
 
   async forceFlush(): Promise<void> {}
   async shutdown(): Promise<void> {}
+}
+
+/** The headers setting is a list such as `authorization=Bearer%20abc,team=dse`. */
+function exporterTo(address: string): SpanExporter {
+  const headers = (process.env.OTEL_EXPORTER_OTLP_HEADERS ?? "")
+    .split(",")
+    .filter((pair) => pair.includes("="))
+    .map((pair) => [pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1)] as const)
+    .map(([name, value]) => [name.trim(), decodeURIComponent(value.trim())]);
+  return new OTLPHttpProtoTraceExporter({
+    url: `${address.replace(/\/$/, "")}/v1/traces`,
+    headers: Object.fromEntries(headers),
+  });
+}
+
+/**
+ * Sends each trace as soon as its request ends. Cloudflare stops a request's timers and connections with the
+ * request, so the usual way, one queue shared by every request, sends nothing there.
+ */
+export class SendWithRequest implements SpanProcessor {
+  private readonly open = new Map<string, { first: string; batch: BatchSpanProcessor }>();
+
+  constructor(private readonly exporter: SpanExporter) {}
+
+  onStart(span: Span): void {
+    const { traceId, spanId } = span.spanContext();
+    if (span.parentSpanContext) return;
+    this.open.set(traceId, { first: spanId, batch: new BatchSpanProcessor(this.exporter) });
+  }
+
+  onEnd(span: ReadableSpan): void {
+    const { traceId, spanId } = span.spanContext();
+    const request = this.open.get(traceId);
+    if (!request) return; // The request has already ended.
+    request.batch.onEnd(span);
+    if (spanId !== request.first) return;
+    this.open.delete(traceId);
+    const sending = request.batch.forceFlush();
+    // Keeps the request open until the trace is sent. The visitor already has the answer.
+    cloudflareRequest()?.waitUntil(sending);
+  }
+
+  async forceFlush(): Promise<void> {
+    await Promise.all([...this.open.values()].map(({ batch }) => batch.forceFlush()));
+  }
+
+  async shutdown(): Promise<void> {
+    await this.forceFlush();
+  }
 }

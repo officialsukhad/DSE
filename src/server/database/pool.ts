@@ -1,25 +1,18 @@
 import "server-only";
 import { Pool } from "pg";
+import { keptWhileSafe } from "../cloudflare";
 import { isLocalEnvironment, readEnv } from "../env";
 import { ApiError } from "../http/api-error";
 import { log } from "../log";
 
-type Setting = "DATABASE_URL" | "AUTH_DATABASE_URL";
-
-const pools: Partial<Record<Setting, Pool>> = {};
-
 /** The web app's connections, as the restricted `dse_request` role. Always pass values as parameters. */
-export function database(): Pool {
-  return (pools.DATABASE_URL ??= createPool("DATABASE_URL", 5));
-}
+export const database = keptWhileSafe(() => createPool("DATABASE_URL", 5));
 
 /** Connections as `dse_auth`, which can read password hashes and sessions. Only `src/server/identity/` uses it. */
-export function signInPool(): Pool {
-  return (pools.AUTH_DATABASE_URL ??= createPool("AUTH_DATABASE_URL", 3));
-}
+export const signInPool = keptWhileSafe(() => createPool("AUTH_DATABASE_URL", 3));
 
-/** Each server instance has its own pools, so keep them small. */
-function createPool(setting: Setting, max: number): Pool {
+/** Each server instance has its own pools, and on Cloudflare each request does, so keep them small. */
+function createPool(setting: "DATABASE_URL" | "AUTH_DATABASE_URL", max: number): Pool {
   const env = readEnv(process.env);
   const connectionString = env[setting];
   if (!connectionString) throw new ApiError("PROVIDER_UNAVAILABLE");

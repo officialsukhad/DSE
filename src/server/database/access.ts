@@ -1,16 +1,16 @@
 import "server-only";
 import { CamelCasePlugin, Kysely, PostgresDialect, sql, type Transaction } from "kysely";
 import type { Pool } from "pg";
+import { keptWhileSafe } from "../cloudflare";
 import { traced } from "../tracing";
 import { database, signInPool } from "./pool";
 import type { PersonTables, SignInTables } from "./tables";
 
-let forPeople: Kysely<PersonTables> | undefined;
-let forSignIn: Kysely<SignInTables & PersonTables> | undefined;
-
 function connect<Tables>(pool: Pool): Kysely<Tables> {
   return new Kysely<Tables>({ dialect: new PostgresDialect({ pool }), plugins: [new CamelCasePlugin()] });
 }
+
+const forPeople = keptWhileSafe(() => connect<PersonTables>(database()));
 
 /**
  * Runs queries as one signed-in person, in one transaction. The database shows and changes only that person's rows.
@@ -20,8 +20,7 @@ export function asPerson<Result>(
   personId: string,
   work: (transaction: Transaction<PersonTables>) => Promise<Result>,
 ): Promise<Result> {
-  forPeople ??= connect(database());
-  const people = forPeople;
+  const people = forPeople();
   return traced("database.asPerson", () =>
     people.transaction().execute(async (transaction) => {
       // `true` ends the setting with the transaction, so the next person on this connection never inherits it.
@@ -32,9 +31,7 @@ export function asPerson<Result>(
 }
 
 /** Accounts, sessions and codes. Row rules do not narrow this one, so only `src/server/identity/` uses it. */
-export function signInDatabase(): Kysely<SignInTables & PersonTables> {
-  return (forSignIn ??= connect(signInPool()));
-}
+export const signInDatabase = keptWhileSafe(() => connect<SignInTables & PersonTables>(signInPool()));
 
 /** True when the database could not be reached or stopped answering, as opposed to refusing a query. */
 export function isDatabaseDown(error: unknown, depth = 0): boolean {

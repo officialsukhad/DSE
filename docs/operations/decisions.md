@@ -8,7 +8,7 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 2 | Who is the partner? The briefs never name them. **Confirmed 26 December 2026: Sukhad Sahay.** | Sukhad leads platform and data. See `docs/ownership.md`. | Eshan | S00 | Decided |
 | 3 | Which licence covers the repository? **Chosen by Eshan, 26 December 2026: all rights reserved, replacing MIT.** | `LICENSE` keeps Sukhad Sahay as copyright holder, as before. Sukhad accepted this on 26 December 2026. Whether the client or both developers should hold the rights is still open, and needs a written agreement. | Sukhad, as copyright holder, and the client | S01 | Licence decided; holder open |
 | 4 | Which GitHub plan? Branch protection and rulesets are unavailable for this private repository on its current plan. | Upgrade the owning account. Until then, use recorded human review and accept that direct pushes cannot be blocked. | Repository owner | Before first production release | Open |
-| 5 | Which Vercel plan? Hobby does not support collaboration on private repositories. | A client-owned Pro team with both developers as members. | Client | First preview in S01 | Open |
+| 5 | Where is the site hosted, and on which plan? **Chosen by Eshan, 26 December 2026: Cloudflare Workers, replacing Vercel.** | A client-owned Cloudflare account with both developers as members. Start on the free plan, and expect to need the paid one for sign-in. The client still has to confirm, because their brief names Vercel. See record 0012. | Client | First preview in S01 | Host chosen; client confirmation and account open |
 | 6 | Must returning users retype first name, last name and phone at every login? **Yes, answered by Eshan on 26 December 2026.** | All three are entered at every sign-in, as the brief says. Ordinary session refresh never asks. | Client | S02 | Decided |
 | 7 | Which SMS and mail providers? | Build against a fake transport first. Choose before staging tests. | Client | End of S02 | Open |
 | 8 | Which payment provider, and which of the nine methods? | Request merchant terms now. No provider's coverage of FPS, PayMe and AlipayHK has been verified. | Client and finance | S04 | Open |
@@ -44,6 +44,7 @@ The ten experiences in the briefs become nine, and the ten-role access test beco
 
 | Conflict | Proposed resolution |
 | --- | --- |
+| The briefs host the site on Vercel. | Decision 5: use Cloudflare. Record 0012 says how to read each mention. |
 | The briefs call the repository `DSC`. It is `DSE`. | Keep `DSE`. Record the mapping in `CLAUDE.md` and use the real name in every command. |
 | The briefs assume `main` holds the baseline. It does not. | Decision 1. |
 | The demo's checksum in the brief does not match the file on GitHub. | No content differs. Eshan's local copy matches `5cdcda00…661e` exactly. Git stored it with Unix line endings, giving `0daa38af…1bf1`. Record both. |
