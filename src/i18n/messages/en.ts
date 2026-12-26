@@ -255,7 +255,8 @@ export const en = {
       "If you tick this, we use your name and email to tell you about DSE Celestial courses, study material and offers. We don't do this unless you agree, and you can stop it at any time in your account, for free.",
     dataNotice: {
       title: "How we use your details",
-      required: "We need your name, phone number, email and password. Without them we can't open an account. News and offers are your choice.",
+      requiredToContinue: "We need your name and phone number. Without them you can't use your account.",
+      requiredToRegister: "We need your name, phone number, email and password. Without them we can't open an account. News and offers are your choice.",
       purpose: "We use your details to run your account and courses, take payments, give support and keep your account safe.",
       recipients:
         "Only staff who need them for their work can see them. The companies that run our database, website, email and payments handle them for us, and some are outside Hong Kong.",

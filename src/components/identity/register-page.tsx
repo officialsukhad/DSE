@@ -167,7 +167,7 @@ function RegistrationForm({ locale, currentTerms }: RegistrationFormProps) {
           onChange={(email) => change({ email })}
         />
         <NewPasswordField name="password" label={t("identity.password")} value={password} onChange={setPassword} />
-        <DataNotice />
+        <DataNotice required="requiredToRegister" />
         <AcceptTerms versions={currentTerms} isAccepted={hasAccepted} onChange={setHasAccepted} />
         <Checkbox
           label={t("identity.marketing")}
