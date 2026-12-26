@@ -45,11 +45,6 @@ for (const [who, details, shownName] of [
     const other = await second.newPage();
     await other.goto("/en/sign-in");
     await signIn(other);
-    await expect(heading(other)).toHaveText(m.detailsTitle);
-    await expect(field(other, m.firstName)).toHaveValue("");
-    await expect(other.getByRole("button", { name: m.nameOrder })).toHaveCount(0);
-    await giveDetails(other, details);
-    await button(other, m.continue).click();
     await expect(other).toHaveURL(/\/en\/student$/);
     await expect(button(other, shownName)).toBeVisible();
     await second.close();
@@ -89,7 +84,7 @@ test("registering a known email looks the same as a new one, also after five wro
   expect(seen[0]).toEqual(seen[1]);
 });
 
-test("an incomplete profile is sent to its step, and back to the page it wanted", async ({ page, server }) => {
+test("an incomplete profile is sent to its step, and back to the page it wanted", async ({ page, server, context }) => {
   server.addAccount({ email, firstName: null, lastName: null, phone: null, hasAcceptedTerms: false });
   await page.goto("/en/complete-profile?next=/en%3Fsubject=maths");
   await expect(page).toHaveURL(/\/en\/sign-in\?next=/);
@@ -112,33 +107,39 @@ test("an incomplete profile is sent to its step, and back to the page it wanted"
   await choose(page, m.nameOrder, m.lastNameFirst);
   await button(page, m.continue).click();
   await expect(page).toHaveURL(/\/en\?subject=maths$/);
+
+  // Once saved, they are never asked for again.
+  server.endSession(context);
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("a next address on another site is ignored", async ({ page, server }) => {
   server.addAccount({ email });
   await page.goto("/en/sign-in?next=//example.com/en");
   await signIn(page);
-  await giveDetails(page);
-  await button(page, m.continue).click();
   await expect(page).toHaveURL(/localhost:\d+\/en\/student$/);
 });
 
 test("details that differ change only after the person confirms them", async ({ page, server }) => {
-  const account = server.addAccount({ email });
+  // An imported person, whose phone nobody had.
+  const account = server.addAccount({ email, lastName: "Wong", phone: null });
   await page.goto("/en/sign-in");
   await signIn(page);
   await giveDetails(page, { last: "Cahn", phone: "0000 0001" });
+  await choose(page, m.nameOrder, m.firstNameFirst);
   await button(page, m.continue).click();
-  await expect(alert(page)).toContainText("Last name and Phone number");
-  await expect(page.getByRole("main")).not.toContainText("+852 0000 0000");
-  expect(account.lastName).toBe("Chan");
+  await expect(alert(page)).toContainText(": Last name.");
+  await expect(page.getByRole("main")).not.toContainText("Wong");
+  expect(account.lastName).toBe("Wong");
 
-  await field(page, m.lastName).fill("Chan");
+  await field(page, m.lastName).fill("Cheung");
   await expect(button(page, m.saveChanges)).toHaveCount(0);
   await button(page, m.continue).click();
-  await expect(alert(page)).toContainText(": Phone number.");
+  await expect(alert(page)).toContainText(": Last name.");
   await button(page, m.saveChanges).click();
-  await expect(button(page, "Tai Man Chan")).toBeVisible();
+  await expect(button(page, "Tai Man Cheung")).toBeVisible();
   expect(account.phone).toBe("+85200000001");
 });
 
@@ -153,7 +154,7 @@ test("a wait counts down, then the button works again", async ({ page, server })
   await expect(submit).toBeDisabled();
   await expect(submit).toBeEnabled({ timeout: 5000 });
   await submit.click();
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("a lost reply is tried again with the same key, and pressing twice sends once", async ({ page, server }) => {
@@ -176,7 +177,7 @@ test("a code that worked although its reply was lost moves the person on", async
   await button(page, m.sendCode).click();
   server.next.set("/auth/email-code/confirm", "lost");
   await enterCode(page);
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("a registration whose last reply was lost suggests signing in, which works", async ({ page, server }) => {
@@ -190,7 +191,7 @@ test("a registration whose last reply was lost suggests signing in, which works"
   await expect(page.getByText(en.error.codeInvalid.title)).toBeVisible();
   await page.getByRole("link", { name: m.signInLink }).click();
   await signIn(page);
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("a short wait before the next code is not called too many attempts", async ({ page, server }) => {
@@ -243,7 +244,7 @@ test("a step finished in another tab moves this one on", async ({ page, server }
   server.refuseNext("/account/terms", "CONFLICT");
   await page.getByText(m.acceptTerms).click();
   await button(page, m.continue).click();
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("terms replaced since they were first read are shown at once, and accepted the first time", async ({ page, server }) => {
@@ -260,7 +261,7 @@ test("terms replaced since they were first read are shown at once, and accepted 
   await expect(page.getByText(m.legalLink.replace("{document}", m.legalName.terms).replace("{version}", "2"))).toBeVisible();
   await page.getByText(m.acceptTerms).click();
   await button(page, m.continue).click();
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("changing language keeps the step and typed text, but not the password", async ({ page, server }) => {
@@ -282,7 +283,7 @@ test("changing language keeps the step and typed text, but not the password", as
 });
 
 test("nothing typed is kept in the browser's storage or the address", async ({ page, server }) => {
-  server.addAccount({ email });
+  server.addAccount({ email, firstName: null });
   await page.goto("/en/sign-in");
   await signIn(page);
   await giveDetails(page);
@@ -335,7 +336,7 @@ test("an unverified email is checked first, and staff then set up their second s
 });
 
 test("a sign-out that fails says that the person is still signed in", async ({ page, server }) => {
-  server.addAccount({ email });
+  server.addAccount({ email, firstName: null });
   await page.goto("/en/sign-in");
   await signIn(page);
   const signOut = page.getByRole("main").getByRole("button", { name: en.action.signOut });
@@ -347,10 +348,11 @@ test("a sign-out that fails says that the person is still signed in", async ({ p
 });
 
 test("a session that ended returns to sign-in", async ({ page, server, context }) => {
-  server.addAccount({ email });
+  server.addAccount({ email, firstName: null });
   await page.goto("/en/sign-in");
   await signIn(page);
   await giveDetails(page);
+  await choose(page, m.nameOrder, m.firstNameFirst);
   server.endSession(context);
   await button(page, m.continue).click();
   await expect(page).toHaveURL(/\/en\/sign-in$/);
@@ -370,7 +372,7 @@ test("signing in works by keyboard, and the password can be shown", async ({ pag
   await expect(field(page, m.password)).toHaveValue(password);
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 for (const [locale, { identity, action }] of [["en", en], ["zh-HK", zhHK]] as const) {

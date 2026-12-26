@@ -74,7 +74,6 @@ type Account = {
 type Session = {
   id: string;
   account: Account;
-  hasGivenDetails: boolean;
   /** Both end 10 minutes after the last time. `forgetConfirmations` makes that happen at once. */
   hasConfirmedPassword: boolean;
   hasDoneSecondStep: boolean;
@@ -192,7 +191,7 @@ export class IdentityServer {
 
   /** Starts with every step done, for tests that are not about signing in. */
   signInAtOnce(context: BrowserContext, account: Account) {
-    const session = this.start(context, account, true);
+    const session = this.start(context, account);
     session.hasPassedSecondStep = true;
   }
 
@@ -305,13 +304,13 @@ export class IdentityServer {
         const account = this.confirm(read(confirmCodeRequestSchema));
         account.isEmailVerified = true;
         this.accounts.set(account.email, account);
-        return viewer(this.start(context, account, true));
+        return viewer(this.start(context, account));
       }
       case "POST /auth/sign-in": {
         const body = read(signInRequestSchema);
         const account = this.accounts.get(body.email);
         if (account?.password !== body.password) throw new Refusal("SIGN_IN_FAILED");
-        return viewer(this.start(context, account, false));
+        return viewer(this.start(context, account));
       }
       case "POST /auth/email-code": {
         mustHaveKey();
@@ -340,13 +339,12 @@ export class IdentityServer {
         const { account } = current;
         const body = read(detailsRequestSchema);
         const differentFields = (["firstName", "lastName", "phone"] as const).filter(
-          (field) => account.firstName !== null && account[field] !== body[field],
+          (field) => account[field === "lastName" ? "firstName" : field] !== null && account[field] !== body[field],
         );
         if (differentFields.length > 0 && !body.confirmChanges) {
           return { status: 200, json: detailsResponseSchema.parse({ outcome: "needsConfirmation", differentFields }) };
         }
         Object.assign(account, { firstName: body.firstName, lastName: body.lastName, phone: body.phone });
-        current.hasGivenDetails = true;
         return {
           status: 200,
           json: detailsResponseSchema.parse({ outcome: "saved", viewer: this.viewerOf(current) }),
@@ -553,11 +551,10 @@ export class IdentityServer {
     };
   }
 
-  private start(context: BrowserContext, account: Account, hasGivenDetails: boolean): Session {
+  private start(context: BrowserContext, account: Account): Session {
     const session: Session = {
       id: `session-${++this.count}`,
       account,
-      hasGivenDetails,
       hasConfirmedPassword: true,
       hasDoneSecondStep: false,
       hasPassedSecondStep: false,
@@ -589,22 +586,22 @@ export class IdentityServer {
     return account;
   }
 
-  private stepOf({ account, hasGivenDetails, hasPassedSecondStep }: Session): SignInStep | null {
+  private stepOf({ account, hasPassedSecondStep }: Session): SignInStep | null {
     if (!account.isEmailVerified) return "verifyEmail";
     if (account.isStaff && !account.hasSecondStep) return "setUpSecondStep";
     if (account.isStaff && !hasPassedSecondStep) return "secondStep";
     if (!account.hasAcceptedTerms) return "acceptTerms";
-    if (!hasGivenDetails) return "confirmDetails";
+    if (account.firstName === null || account.phone === null) return "confirmDetails";
     return null;
   }
 
   private viewerOf(session: Session): Viewer {
-    const { email, firstName, lastName } = session.account;
+    const { email, firstName, lastName, phone } = session.account;
     const nextStep = this.stepOf(session);
     return {
       id: idOf(email),
       displayName: nextStep ? null : shownName(firstName!, lastName),
-      profileComplete: session.account.isEmailVerified && firstName !== null,
+      profileComplete: session.account.isEmailVerified && firstName !== null && phone !== null,
       nextStep,
       workspaces: nextStep ? [] : workspacesOf(session.account),
       permissions: nextStep ? [] : [...new Set(workspacesOf(session.account).flatMap((workspace) => permissionsOf[workspace] ?? []))],

@@ -81,7 +81,6 @@ function PersonForm({ onSaved }: { onSaved: () => void }) {
       <PersonFields
         value={draft}
         onChange={(part) => detailsDraft.set({ ...detailsDraft.get(), ...part })}
-        asksNameOrder
       />
     </SaveForm>
   );

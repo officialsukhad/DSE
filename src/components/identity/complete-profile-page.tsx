@@ -69,7 +69,7 @@ export function ProfileSteps({ viewer, failure, isLoading, leave }: ProfileSteps
       }}
     >
       {step === "acceptTerms" && availability.data && <TermsStep currentTerms={availability.data.currentTerms} />}
-      {step === "confirmDetails" && viewer && <DetailsStep asksNameOrder={!viewer.profileComplete} />}
+      {step === "confirmDetails" && <DetailsStep />}
       {leave}
     </IdentityFrame>
   );
@@ -121,7 +121,8 @@ function TermsStep({ currentTerms }: { currentTerms: z.infer<typeof legalVersion
 
 type Difference = { draft: PersonDraft; fields: ("firstName" | "lastName" | "phone")[] };
 
-function DetailsStep({ asksNameOrder }: { asksNameOrder: boolean }) {
+/** Only for an account with no name or no phone yet, such as an invited member of staff's. */
+function DetailsStep() {
   const t = useTranslations();
   const locale = useLocale();
   const { detailsDraft } = useSignInDrafts();
@@ -133,11 +134,10 @@ function DetailsStep({ asksNameOrder }: { asksNameOrder: boolean }) {
   const asked = difference?.draft === draft ? difference : null;
 
   const save = async (confirmChanges: boolean) => {
-    const { nameOrder, ...details } = personRequest(draft);
-    const input = { ...details, ...(asksNameOrder && { nameOrder }), confirmChanges };
+    const input = { ...personRequest(draft), confirmChanges };
     const parsed = detailsRequestSchema.safeParse(input);
     const wrong = parsed.success ? phoneErrors(input.phone) : fieldErrorsOf(parsed.error, input);
-    if (asksNameOrder && !nameOrder) wrong.push({ path: "nameOrder", code: "REQUIRED" });
+    if (!input.nameOrder) wrong.push({ path: "nameOrder", code: "REQUIRED" });
     if (!parsed.success || wrong.length > 0) return setErrors(fieldErrorWording(t, wrong));
     setErrors({});
     const result = await send({
@@ -178,7 +178,6 @@ function DetailsStep({ asksNameOrder }: { asksNameOrder: boolean }) {
         <PersonFields
           value={draft}
           onChange={(part) => detailsDraft.set({ ...detailsDraft.get(), ...part })}
-          asksNameOrder={asksNameOrder}
         />
         <div role="alert">
           {asked && (

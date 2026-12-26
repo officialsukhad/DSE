@@ -153,7 +153,7 @@ function RegistrationForm({ locale, currentTerms }: RegistrationFormProps) {
     <>
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
       <Form errors={errors} onSubmit={(event) => void submit(event)}>
-        <PersonFields value={draft} onChange={change} asksNameOrder />
+        <PersonFields value={draft} onChange={change} />
         <TextField
           name="email"
           label={t("identity.email")}

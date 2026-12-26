@@ -3,7 +3,7 @@ import { expect, test as base, type Locator, type Page } from "@playwright/test"
 import { signedInWorkspaces, workspaceSegments, type SignedInWorkspace } from "../src/contracts/routes";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
-import { alert, button, defaultEmail as email, field, giveDetails, heading, m, signIn } from "./support/identity-pages";
+import { alert, button, defaultEmail as email, field, heading, m, signIn } from "./support/identity-pages";
 import { goodCode, IdentityServer, password } from "./support/identity-server";
 
 const a = en.account;
@@ -29,9 +29,6 @@ async function finishSignIn(page: Page, who = email) {
     await field(page, m.secondStepCode).fill(goodCode);
     await button(page, m.continue).click();
   }
-  await expect(heading(page)).toHaveText(m.detailsTitle);
-  await giveDetails(page);
-  await button(page, m.continue).click();
 }
 async function openSignedIn(page: Page, address: string) {
   await page.goto(address);
@@ -240,8 +237,6 @@ test("a session that ends while typing asks for sign-in on top, then saves with 
   await dialog.getByRole("button", { name: en.action.signIn }).click();
   await field(dialog, m.secondStepCode).fill(goodCode);
   await button(dialog, m.continue).click();
-  await giveDetails(dialog);
-  await button(dialog, m.continue).click();
 
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("An invitation was sent to new@example.invalid.")).toBeVisible();
@@ -264,8 +259,6 @@ test("someone else signing in after a session ended never gets what was typed", 
   await field(dialog, m.email).fill(second.email);
   await passwordField(dialog, m.password).fill(password);
   await button(dialog, en.action.signIn).click();
-  await giveDetails(dialog, { first: "Siu Ming" });
-  await button(dialog, m.continue).click();
   await expect(button(page, "Siu Ming Chan")).toBeVisible();
   await expect(section(page, a.parent)).toContainText(a.parentNone);
   await expect(page.getByText("Chan Siu Fong")).toHaveCount(0);
@@ -284,9 +277,6 @@ test("typed text stays under the sign-in for the same person, and leaving discar
   await field(dialog, m.email).fill(email);
   await passwordField(dialog, m.password).fill(password);
   await button(dialog, en.action.signIn).click();
-  await expect(field(dialog, m.firstName)).toHaveValue("");
-  await giveDetails(dialog);
-  await button(dialog, m.continue).click();
   await expect(dialog).toHaveCount(0);
   await expect(field(page, m.firstName)).toHaveValue("Siu Ming");
 
@@ -311,10 +301,6 @@ for (const [locale, w] of [["en", en], ["zh-HK", zhHK]] as const) {
       await passwordField(on, w.identity.password).fill(password);
       await page.keyboard.press("Enter");
       await field(on, w.identity.secondStepCode).fill(goodCode);
-      await page.keyboard.press("Enter");
-      await field(on, w.identity.firstName).fill("Tai Man");
-      await field(on, w.identity.lastName).fill("Chan");
-      await field(on, w.identity.phone).fill("0000 0000");
       await page.keyboard.press("Enter");
     };
     await page.goto(`/${locale}/admin`);

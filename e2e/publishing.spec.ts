@@ -3,7 +3,7 @@ import type { CourseDraft } from "../src/contracts/publishing";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { algebraDraft, contentDrafts, emptyDraft } from "../tests/support/catalogue-examples";
-import { button, choose, defaultEmail, field, giveDetails, heading } from "./support/identity-pages";
+import { button, choose, defaultEmail, field, heading } from "./support/identity-pages";
 import { goodCode, password } from "./support/identity-server";
 import { expectAccessible, expectFits, test } from "./support/site-test";
 
@@ -134,8 +134,6 @@ test("typed text survives someone else's change, another page and an ended sessi
   await dialog.getByLabel(en.identity.password, { exact: true }).fill(password);
   await page.keyboard.press("Enter");
   await field(dialog, en.identity.secondStepCode).fill(goodCode);
-  await page.keyboard.press("Enter");
-  await giveDetails(dialog);
   await page.keyboard.press("Enter");
   await expect(savedNow(page)).toBeVisible();
   expect(course.working!.content.title.en).toBe("My title");
