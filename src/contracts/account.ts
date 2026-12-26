@@ -4,6 +4,7 @@ import {
   codeSchema,
   currentPasswordSchema,
   emailSchema,
+  languageSchema,
   legalVersionsSchema,
   nameOrderSchema,
   nameSchema,
@@ -75,10 +76,14 @@ export const confirmPasswordRequestSchema = z.strictObject({ password: currentPa
 export const changePasswordRequestSchema = z.strictObject({ newPassword: newPasswordSchema });
 
 /** `POST /account/email`. The reply is the same when the email already has an account. */
-export const changeEmailRequestSchema = z.strictObject({ email: emailSchema });
+export const changeEmailRequestSchema = z.strictObject({ email: emailSchema, language: languageSchema });
 
 /** The reply to `POST /account/second-step`. The key goes into an authenticator app and is not shown again. */
-export const secondStepSetupResponseSchema = z.strictObject({ setupKey: z.string().regex(/^[A-Z2-7]{16,}$/) });
+export const secondStepSetupResponseSchema = z.strictObject({
+  setupKey: z.string().regex(/^[A-Z2-7]{16,}$/),
+  /** The person's email, partly hidden. The authenticator app shows it, so that they know which account a code is for. */
+  accountLabel: z.string().min(1),
+});
 
 /** `POST /account/second-step/confirm`. Only a code from the authenticator app proves that it works. */
 export const confirmSecondStepSetupRequestSchema = z.strictObject({ code: codeSchema });
