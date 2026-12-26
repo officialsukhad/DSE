@@ -3,9 +3,13 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nProvider } from "react-aria-components";
 import { Button } from "../../src/components/controls/button";
+import { Checkbox } from "../../src/components/controls/checkbox";
+import { Form } from "../../src/components/controls/form";
 import { Menu } from "../../src/components/controls/menu";
+import { Select } from "../../src/components/controls/select";
 import { Switch } from "../../src/components/controls/switch";
 import { Tabs } from "../../src/components/controls/tabs";
+import { TextField } from "../../src/components/controls/text-field";
 import { DestinationIcon } from "../../src/components/icons/destination-icon";
 import { Loading, Skeleton } from "../../src/components/states/loading";
 import { StateMessage } from "../../src/components/states/state-message";
@@ -95,6 +99,42 @@ function MenuExample() {
   );
 }
 
+/** Labels are borrowed from other wording, because no real form exists yet. */
+function FormExample() {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [sent, setSent] = useState("");
+  return (
+    <Form
+      errors={errors}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+        const empty = ["name", "subject", "terms"].filter((name) => !values[name]);
+        setErrors(Object.fromEntries(empty.map((name) => [name, m.form.required])));
+        setSent(empty.length === 0 ? JSON.stringify(values) : "");
+      }}
+    >
+      <TextField name="name" label={m.nav.students} help={m.state.emptyTitle} isRequired autoComplete="name" />
+      <TextField name="notes" label={m.nav.digitalNotes} optional={m.form.optional} rows={3} />
+      <Select
+        name="subject"
+        label={m.nav.courses}
+        placeholder={m.action.select}
+        isRequired
+        options={[
+          { id: "assignments", label: m.nav.assignments },
+          { id: "flashcards", label: m.nav.flashcards },
+        ]}
+      />
+      <Checkbox name="terms" value="yes" label={m.nav.notifications} isRequired />
+      <Button type="submit" variant="primary">
+        {m.action.submit}
+      </Button>
+      <output data-testid="sent">{sent}</output>
+    </Form>
+  );
+}
+
 function Gallery() {
   return (
     <main style={{ display: "grid", gap: "1.5rem", padding: "1rem", gridTemplateColumns: "minmax(0, 1fr)" }}>
@@ -117,6 +157,7 @@ function Gallery() {
       />
       <MenuExample />
       <LoadingExample />
+      <FormExample />
     </main>
   );
 }
