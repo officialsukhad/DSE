@@ -199,7 +199,7 @@ const orderLineSchema = z
     priceCents: paidCentsSchema,
     discountCents: centsSchema,
     refundedCents: centsSchema,
-    /** Worked out by the server from the refund terms and what was already asked for. */
+    /** Worked out by the server from the access and what was already asked for. */
     canAskRefund: z.boolean(),
   })
   .refine(({ priceCents, discountCents, refundedCents }) => refundedCents <= priceCents - discountCents, { path: ["refundedCents"] });

@@ -83,6 +83,8 @@ function StaffRefund({ refundId, workspace }: PageProps) {
               ))}
             </ul>
             {refund.lines.length > 0 && <p className={styles.note}>{t("endsAccess")}</p>}
+            <p>{t("paidAndAsked", { paid: shownMoment(locale, refund.payment.paidAt), asked: shownMoment(locale, refund.requestedAt) })}</p>
+            {refund.reason && isOpen(refund) && <p className={styles.note}>{t("rule")}</p>}
             {isOpen(refund) && (
               <p className={styles.note}>{t("secondNeeded", { price: shownCents(locale, refund.secondApprovalAboveCents) })}</p>
             )}

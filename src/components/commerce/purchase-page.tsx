@@ -247,6 +247,12 @@ function AskRefund({ order, path, reload, onSent }: { order: Order; path: `/${st
   return (
     <div className={styles.stack}>
       <p>{t("refund.askIntro")}</p>
+      <p>
+        {t("refund.askRule")}{" "}
+        <Link href={linkedPagePath(locale, "policy", { policy: "refunds" })} target="_blank">
+          {t("coursePage.refunds")}
+        </Link>
+      </p>
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
       <Form
         errors={errors}

@@ -163,6 +163,7 @@ export const commerce = {
   refund: {
     title: "Refunds",
     ask: "Ask for a refund",
+    askRule: "This page says when you get the whole price back. In other cases, we look at how much of the course you used, and then decide:",
     askIntro: "Our finance team decides. If all of a course's price is paid back, access to it ends. The money goes back the way it was paid.",
     courses: "Courses to refund",
     chooseCourse: "Choose at least one course",
@@ -367,6 +368,8 @@ export const commerce = {
     amountWrong: "Enter an amount up to {price}, such as 480.50",
     amountNeeded: "Enter at least one amount",
     paidLine: "Paid {paid}, and {left} can still be paid back",
+    paidAndAsked: "Paid {paid}. Refund asked for or started {asked}.",
+    rule: "The refund policy says when the whole price goes back. In other cases, decide by how much of the course the student used.",
     endsAccess: "Access to a course ends when all of its price is paid back.",
     wholePayment: "The whole payment of {price} goes back, because it bought nothing. This changes no access.",
     disputed: "The payer has questioned this payment with their bank. Nothing can be paid back until that is settled, so that nobody is paid twice.",
