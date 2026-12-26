@@ -2,26 +2,33 @@
 
 import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { z } from "zod";
+import { changePasswordRequestSchema } from "../../contracts/account";
 import { codeChallengeSchema } from "../../contracts/identity";
-import { viewerResponseSchema } from "../../contracts/viewer";
 import { Button } from "../controls/button";
 import { Form } from "../controls/form";
 import { TextField } from "../controls/text-field";
+import { ConfirmIdentity, needsConfirming } from "./confirm-identity";
 import { sentCode, sentNow, type SentCode } from "./drafts";
-import { fieldErrorWording } from "./failure-wording";
+import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
 import styles from "./identity.module.css";
-import { setViewer } from "./resource";
+import { NewPasswordField } from "./new-password-field";
 import { useStore } from "./store";
 import { mayHaveWorked, useRequest, useSecondsUntil } from "./use-request";
 
 /** The server allows a new code after a minute. */
 const shortWaitSeconds = 60;
 
-type CodeStepProps = {
+type CodeStepProps<T> = {
   /** The request that sends a code, or a new one. */
   request: (current: SentCode | null) => { path: `/${string}`; body: unknown };
   confirmPath: `/${string}`;
+  /** Leave out when confirming answers with no body. */
+  reply?: z.ZodType<T>;
+  onConfirmed: (data: T) => void;
+  /** Recovery sets a new password with the code. */
+  asksNewPassword?: boolean;
   /** True where the page must not reveal whether an account exists. The email then says what to do. */
   mayHaveNoCode?: boolean;
   /** Called when there is nothing left to send a code for. */
@@ -31,10 +38,20 @@ type CodeStepProps = {
 };
 
 /** Sends a code and checks it. Nothing is sent until the person asks, so reloading the page costs no message. */
-export function CodeStep({ request, confirmPath, mayHaveNoCode = false, onGone, lostHelp }: CodeStepProps) {
+export function CodeStep<T = undefined>({
+  request,
+  confirmPath,
+  reply,
+  onConfirmed,
+  asksNewPassword = false,
+  mayHaveNoCode = false,
+  onGone,
+  lostHelp,
+}: CodeStepProps<T>) {
   const t = useTranslations();
   const sent = useStore(sentCode);
   const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [mayBeDone, setMayBeDone] = useState(false);
   const sending = useRequest();
@@ -56,21 +73,27 @@ export function CodeStep({ request, confirmPath, mayHaveNoCode = false, onGone, 
     requestAnimationFrame(() => input.current?.querySelector("input")?.focus());
   };
 
-  const confirm = async (event: FormEvent) => {
-    event.preventDefault();
+  const confirm = async () => {
     if (!sent) return;
-    if (code.length !== 6) return setErrors({ code: t(code ? "identity.codeLength" : "form.required") });
-    setErrors({});
-    const result = await confirming.send({
+    const password = changePasswordRequestSchema.safeParse({ newPassword });
+    const wrong = {
+      ...(code.length !== 6 && { code: t(code ? "identity.codeLength" : "form.required") }),
+      ...(asksNewPassword &&
+        !password.success &&
+        fieldErrorWording(t, fieldErrorsOf(password.error, { newPassword }))),
+    };
+    setErrors(wrong);
+    if (Object.keys(wrong).length > 0) return;
+    const result = await confirming.send<T>({
       method: "POST",
       path: confirmPath,
-      body: { challengeId: sent.challengeId, code },
-      reply: viewerResponseSchema,
+      body: { challengeId: sent.challengeId, code, ...(asksNewPassword && { newPassword }) },
+      ...(reply && { reply }),
     });
     if (!result) return;
     if (result.ok) {
       sentCode.reset();
-      return setViewer(result.data.viewer);
+      return onConfirmed(result.data);
     }
     const { failure } = result;
     if (mayHaveWorked(failure)) setMayBeDone(true);
@@ -90,6 +113,13 @@ export function CodeStep({ request, confirmPath, mayHaveNoCode = false, onGone, 
       {waitSeconds > 0 && <p className={styles.note}>{t("identity.resendWait", { seconds: waitSeconds })}</p>}
     </>
   );
+  // Changes to an account may need the password again. Trying again then goes on by itself.
+  if (needsConfirming(sending.failure)) {
+    return <ConfirmIdentity request={sending} onConfirmed={() => void sendCode()} />;
+  }
+  if (needsConfirming(confirming.failure)) {
+    return <ConfirmIdentity request={confirming} onConfirmed={() => void confirm()} />;
+  }
   if (!sent) {
     return (
       <>
@@ -121,7 +151,13 @@ export function CodeStep({ request, confirmPath, mayHaveNoCode = false, onGone, 
       </div>
       <FormProblem failure={isAtField ? null : confirming.failure} waitSeconds={confirming.waitSeconds} />
       <div role="status">{mayBeDone && lostHelp}</div>
-      <Form errors={errors} onSubmit={(event) => void confirm(event)}>
+      <Form
+        errors={errors}
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          void confirm();
+        }}
+      >
         <div ref={input}>
           <TextField
             name="code"
@@ -134,6 +170,7 @@ export function CodeStep({ request, confirmPath, mayHaveNoCode = false, onGone, 
             onChange={(typed) => setCode(typed.normalize("NFKC").replace(/\D/g, "").slice(0, 6))}
           />
         </div>
+        {asksNewPassword && <NewPasswordField value={newPassword} onChange={setNewPassword} />}
         <div className={styles.actions}>
           <Button
             type="submit"
@@ -141,7 +178,7 @@ export function CodeStep({ request, confirmPath, mayHaveNoCode = false, onGone, 
             isBusy={confirming.isPending}
             isDisabled={confirming.waitSeconds > 0}
           >
-            {t("identity.confirmCode")}
+            {t(asksNewPassword ? "identity.savePassword" : "identity.confirmCode")}
           </Button>
           <Button
             variant="outline"

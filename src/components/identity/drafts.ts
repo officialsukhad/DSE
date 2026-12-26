@@ -1,14 +1,15 @@
 import type { CodeChallenge } from "../../contracts/identity";
+import type { Viewer } from "../../contracts/viewer";
 import { createStore } from "./store";
 
+export type PhoneDraft = { phoneRegion: string; phoneNumber: string };
+
 /** What was typed about a person. Never a password or a code. */
-export type PersonDraft = {
+export type PersonDraft = PhoneDraft & {
   firstName: string;
   lastName: string;
   hasOneName: boolean;
   nameOrder: "firstNameFirst" | "lastNameFirst" | null;
-  phoneRegion: string;
-  phoneNumber: string;
 };
 
 const emptyPerson: PersonDraft = {
@@ -38,8 +39,29 @@ export const signInEmail = createStore("");
 export const registrationDraft = createStore({ ...emptyPerson, email: "", marketingConsent: false });
 export const detailsDraft = createStore(emptyPerson);
 export const sentCode = createStore<SentCode | null>(null);
+export const recoveryEmail = createStore("");
+export const newEmailDraft = createStore("");
+export const parentDraft = createStore({ name: "", phoneRegion: "HK", phoneNumber: "" });
+/** Which part of the account pages is being changed. */
+export const openEditor = createStore<string | null>(null);
+
+type SecondStepSetup = { setupKey: string; accountLabel: string } | { backupCodes: string[]; viewer: Viewer };
+/** Shown once by the server, so it must outlast a second look at who is signed in. */
+export const secondStepSetup = createStore<SecondStepSetup | null>(null);
+
+const drafts = [
+  signInEmail,
+  registrationDraft,
+  detailsDraft,
+  sentCode,
+  recoveryEmail,
+  newEmailDraft,
+  parentDraft,
+  openEditor,
+  secondStepSetup,
+];
 
 /** Called when the page changes and at sign-out, so nothing typed reaches the next page or person. */
 export function clearDrafts() {
-  for (const store of [signInEmail, registrationDraft, detailsDraft, sentCode]) store.reset();
+  for (const store of drafts) store.reset();
 }

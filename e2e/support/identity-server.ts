@@ -1,11 +1,29 @@
 import type { BrowserContext, Request, Route } from "@playwright/test";
 import type { z } from "zod";
-import { acceptTermsRequestSchema, detailsRequestSchema, detailsResponseSchema } from "../../src/contracts/account";
+import {
+  acceptTermsRequestSchema,
+  accountResponseSchema,
+  changeEmailRequestSchema,
+  changePasswordRequestSchema,
+  confirmPasswordRequestSchema,
+  confirmSecondStepSetupRequestSchema,
+  confirmSecondStepSetupResponseSchema,
+  detailsRequestSchema,
+  detailsResponseSchema,
+  devicesResponseSchema,
+  marketingConsentRequestSchema,
+  parentContactRequestSchema,
+  parentContactSchema,
+  secondStepSetupResponseSchema,
+} from "../../src/contracts/account";
 import { errorResponseSchema, idempotencyHeader, idempotencyKeySchema, type FieldError } from "../../src/contracts/api";
 import {
   availabilityResponseSchema,
+  confirmRecoveryRequestSchema,
+  recoveryRequestSchema,
   registerRequestSchema,
   resendCodeRequestSchema,
+  secondStepRequestSchema,
   sendCodeRequestSchema,
   signInRequestSchema,
 } from "../../src/contracts/auth";
@@ -13,13 +31,18 @@ import { errorDefinitions, isRetryable, type ErrorCode } from "../../src/contrac
 import { codeChallengeSchema, confirmCodeRequestSchema } from "../../src/contracts/identity";
 import { currentViewerResponseSchema, viewerResponseSchema, type SignInStep, type Viewer } from "../../src/contracts/viewer";
 
+/** The server refuses this one as too common. */
+export const commonPassword = "passwordpassword";
+
 /** Made up. It is never a real password. */
 export const password = "made-up words for testing";
 export const goodCode = "000000";
+export const backupCode = "backup-0001";
 
 type Account = {
   email: string;
-  password: string;
+  /** Null for an invited person who has not set one. */
+  password: string | null;
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
@@ -27,9 +50,24 @@ type Account = {
   isPhoneVerified: boolean;
   hasAcceptedTerms: boolean;
   isStaff: boolean;
+  hasSecondStep: boolean;
+  marketingConsent: boolean;
+  parentContact: z.infer<typeof parentContactSchema> | null;
 };
 
-type Session = { account: Account; hasGivenDetails: boolean };
+type Session = {
+  id: string;
+  account: Account;
+  hasGivenDetails: boolean;
+  /** Both end 10 minutes after the last time. `forgetConfirmations` makes that happen at once. */
+  hasConfirmedPassword: boolean;
+  hasDoneSecondStep: boolean;
+  /** At sign-in the second step is asked once, and later only before a sensitive change. */
+  hasPassedSecondStep: boolean;
+  /** Waits for its code. Until then the old number stays. */
+  newPhone?: string;
+  newEmail?: string;
+};
 type Reply = { status: number; json?: unknown };
 type Received = { path: string; key: string | undefined; body: unknown };
 
@@ -60,6 +98,9 @@ export class IdentityServer {
   readonly next = new Map<string, Refusal | "lost">();
   private readonly sessions = new Map<BrowserContext, Session>();
   private readonly challenges = new Map<string, { account: Account | null; destination: string }>();
+  isRecoveryOpen = true;
+  /** How many devices one reply holds. */
+  devicesPerPage = 20;
   private readonly repeated = new Map<string, Reply>();
   private count = 0;
 
@@ -73,6 +114,9 @@ export class IdentityServer {
       isPhoneVerified: true,
       hasAcceptedTerms: true,
       isStaff: false,
+      hasSecondStep: false,
+      marketingConsent: false,
+      parentContact: null,
       ...change,
     };
     this.accounts.set(account.email, account);
@@ -89,6 +133,11 @@ export class IdentityServer {
 
   endSession(context: BrowserContext) {
     this.sessions.delete(context);
+  }
+
+  /** Ten minutes pass. */
+  forgetConfirmations() {
+    for (const session of this.sessions.values()) session.hasConfirmedPassword = session.hasDoneSecondStep = false;
   }
 
   async attach(context: BrowserContext) {
@@ -131,6 +180,27 @@ export class IdentityServer {
       if (this.stepOf(session) !== step) throw new Refusal("PROFILE_INCOMPLETE");
       return session;
     };
+    const signedIn = (): Session => {
+      if (!session) throw new Refusal("UNAUTHENTICATED");
+      if (this.stepOf(session)) throw new Refusal("PROFILE_INCOMPLETE");
+      return session;
+    };
+    const confirmed = (current: Session): Session => {
+      if (!current.hasConfirmedPassword) throw new Refusal("PASSWORD_REQUIRED");
+      if (current.account.hasSecondStep && !current.hasDoneSecondStep) throw new Refusal("SECOND_STEP_REQUIRED");
+      return current;
+    };
+    const sensitive = () => confirmed(signedIn());
+    const student = () => {
+      if (signedIn().account.isStaff) throw new Refusal("ACTION_FORBIDDEN");
+      return sensitive().account;
+    };
+    const settingUp = () => {
+      if (session && this.stepOf(session) === "setUpSecondStep") return session;
+      if (!signedIn().account.isStaff) throw new Refusal("ACTION_FORBIDDEN");
+      return sensitive();
+    };
+    const done = { status: 204 };
     const viewer = (current: Session): Reply => ({
       status: 200,
       json: viewerResponseSchema.parse({ viewer: this.viewerOf(current) }),
@@ -147,7 +217,7 @@ export class IdentityServer {
           status: 200,
           json: availabilityResponseSchema.parse({
             registration: this.isRegistrationOpen,
-            recovery: false,
+            recovery: this.isRecoveryOpen,
             phoneCodes: true,
             currentTerms: this.terms,
           }),
@@ -183,7 +253,9 @@ export class IdentityServer {
       case "POST /auth/email-code": {
         mustHaveKey();
         read(sendCodeRequestSchema);
-        return this.challenge(at("verifyEmail").account, "s•••@example.invalid");
+        // Also before setting up a second step.
+        const { account } = session?.account.isEmailVerified && (session.account.isStaff || !this.stepOf(session)) ? session : at("verifyEmail");
+        return this.challenge(account, "s•••@example.invalid");
       }
       case "POST /auth/email-code/confirm": {
         const current = at("verifyEmail");
@@ -200,7 +272,8 @@ export class IdentityServer {
         return viewer(current);
       }
       case "PUT /account/details": {
-        const current = session && this.stepOf(session) === "verifyPhone" ? session : at("confirmDetails");
+        const step = session && this.stepOf(session);
+        const current = step === null ? sensitive() : session && step === "verifyPhone" ? session : at("confirmDetails");
         const { account } = current;
         const body = read(detailsRequestSchema);
         const differentFields = (["firstName", "lastName", "phone"] as const).filter(
@@ -208,6 +281,14 @@ export class IdentityServer {
         );
         if (differentFields.length > 0 && !body.confirmChanges) {
           return { status: 200, json: detailsResponseSchema.parse({ outcome: "needsConfirmation", differentFields }) };
+        }
+        if (step === null && account.phone !== body.phone) {
+          current.newPhone = body.phone;
+          Object.assign(account, { firstName: body.firstName, lastName: body.lastName });
+          return {
+            status: 200,
+            json: detailsResponseSchema.parse({ outcome: "saved", viewer: this.viewerOf(current), phoneCodeRequired: true }),
+          };
         }
         if (account.phone !== body.phone) {
           account.isPhoneVerified = false;
@@ -225,15 +306,140 @@ export class IdentityServer {
       case "POST /account/phone-code": {
         mustHaveKey();
         read(sendCodeRequestSchema);
-        return this.challenge(at("verifyPhone").account, "+852 •••• ••00");
+        return this.challenge((session && !this.stepOf(session) ? session : at("verifyPhone")).account, "+852 •••• ••00");
       }
       case "POST /account/phone-code/confirm": {
-        const current = at("verifyPhone");
+        const current = session?.newPhone ? session : at("verifyPhone");
+        const { account } = current;
         this.confirm(read(confirmCodeRequestSchema)).isPhoneVerified = true;
+        if (current.newPhone) account.phone = current.newPhone;
+        delete current.newPhone;
         return viewer(current);
       }
-      default:
+      case "POST /auth/second-step": {
+        if (!session) throw new Refusal("UNAUTHENTICATED");
+        const { code } = read(secondStepRequestSchema);
+        if (!session.account.hasSecondStep || (code !== goodCode && code !== backupCode)) throw new Refusal("CODE_INVALID");
+        session.hasDoneSecondStep = session.hasPassedSecondStep = true;
+        return viewer(session);
+      }
+      case "POST /auth/recovery": {
+        mustHaveKey();
+        const { email } = read(recoveryRequestSchema);
+        return this.challenge(this.accounts.get(email) ?? null, email);
+      }
+      case "POST /auth/recovery/confirm": {
+        const body = read(confirmRecoveryRequestSchema);
+        const account = this.confirm(body);
+        account.password = body.newPassword;
+        account.isEmailVerified = true;
+        this.endOthers(account);
+        return done;
+      }
+      case "GET /account": {
+        const { account } = signedIn();
+        const { email, firstName, lastName, phone, marketingConsent, hasSecondStep, parentContact } = account;
+        return {
+          status: 200,
+          json: accountResponseSchema.parse({
+            firstName,
+            lastName,
+            nameOrder: "firstNameFirst",
+            email,
+            phone,
+            acceptedTerms: { ...this.terms, acceptedAt: "2026-12-01T04:00:00.000Z" },
+            marketingConsent,
+            secondStepOn: hasSecondStep,
+            parentContact,
+          }),
+        };
+      }
+      case "PUT /account/parent-contact": {
+        const contact = { ...read(parentContactRequestSchema), changedAt: "2026-12-26T04:00:00.000Z" };
+        student().parentContact = contact;
+        return { status: 200, json: parentContactSchema.parse(contact) };
+      }
+      case "DELETE /account/parent-contact":
+        student().parentContact = null;
+        return done;
+      case "PUT /account/marketing-consent":
+        signedIn().account.marketingConsent = read(marketingConsentRequestSchema).marketingConsent;
+        return done;
+      case "POST /account/confirm-password": {
+        const current = signedIn();
+        if (read(confirmPasswordRequestSchema).password !== current.account.password) throw new Refusal("SIGN_IN_FAILED");
+        current.hasConfirmedPassword = true;
+        return done;
+      }
+      case "PUT /account/password": {
+        const { newPassword } = read(changePasswordRequestSchema);
+        const { account } = sensitive();
+        if (newPassword === commonPassword) {
+          throw new Refusal("VALIDATION_FAILED", [{ path: "newPassword", code: "TOO_COMMON" }]);
+        }
+        account.password = newPassword;
+        this.endOthers(account, context);
+        return done;
+      }
+      case "POST /account/email": {
+        mustHaveKey();
+        const { email } = read(changeEmailRequestSchema);
+        const current = sensitive();
+        current.newEmail = email;
+        return this.challenge(this.accounts.has(email) ? null : current.account, email);
+      }
+      case "POST /account/email/confirm": {
+        const current = sensitive();
+        const account = this.confirm(read(confirmCodeRequestSchema));
+        this.accounts.delete(account.email);
+        account.email = current.newEmail!;
+        this.accounts.set(account.email, account);
+        return done;
+      }
+      case "POST /account/second-step": {
+        settingUp();
+        this.confirm(read(confirmCodeRequestSchema));
+        return { status: 200, json: secondStepSetupResponseSchema.parse({ setupKey: "MADEUPKEYFORTEST", accountLabel: "s•••@example.invalid" }) };
+      }
+      case "POST /account/second-step/confirm": {
+        const current = settingUp();
+        if (read(confirmSecondStepSetupRequestSchema).code !== goodCode) throw new Refusal("CODE_INVALID");
+        current.account.hasSecondStep = current.hasDoneSecondStep = current.hasPassedSecondStep = true;
+        const backupCodes = [backupCode, "backup-0002"];
+        return {
+          status: 200,
+          json: confirmSecondStepSetupResponseSchema.parse({ backupCodes, viewer: this.viewerOf(current) }),
+        };
+      }
+      case "GET /account/devices": {
+        const { account } = signedIn();
+        const start = Number(new URL(request.url()).searchParams.get("cursor") ?? 0);
+        const end = start + this.devicesPerPage;
+        const all = [...this.sessions.values()].filter((other) => other.account === account);
+        const items = all.slice(start, end).map(({ id }) => ({
+          id,
+          browser: id === "session-2" ? null : "Chrome",
+          system: "Windows",
+          lastUsedAt: "2026-12-26T04:00:00.000Z",
+          current: id === session!.id,
+        }));
+        const nextCursor = end < all.length ? String(end) : null;
+        return { status: 200, json: devicesResponseSchema.parse({ items, nextCursor }) };
+      }
+      case "POST /account/devices/sign-out-others":
+        this.endOthers(signedIn().account, context);
+        return done;
+      default: {
+        const device = /^DELETE \/account\/devices\/(.+)$/.exec(name)?.[1];
+        if (device) {
+          const { account } = signedIn();
+          const found = [...this.sessions].find(([, other]) => other.id === device && other.account === account);
+          if (!found) throw new Refusal("NOT_FOUND");
+          this.sessions.delete(found[0]);
+          return done;
+        }
         throw new Error(`${name} is not part of these tests`);
+      }
     }
   }
 
@@ -249,13 +455,30 @@ export class IdentityServer {
       isPhoneVerified: false,
       hasAcceptedTerms: true,
       isStaff: false,
+      hasSecondStep: false,
+      marketingConsent: body.marketingConsent,
+      parentContact: null,
     };
   }
 
   private start(context: BrowserContext, account: Account, hasGivenDetails: boolean): Session {
-    const session = { account, hasGivenDetails };
+    const session: Session = {
+      id: `session-${++this.count}`,
+      account,
+      hasGivenDetails,
+      hasConfirmedPassword: true,
+      hasDoneSecondStep: false,
+      hasPassedSecondStep: false,
+    };
     this.sessions.set(context, session);
     return session;
+  }
+
+  /** Ends every session of an account, except the one in `kept`. */
+  private endOthers(account: Account, kept?: BrowserContext) {
+    for (const [context, other] of this.sessions) {
+      if (other.account === account && context !== kept) this.sessions.delete(context);
+    }
   }
 
   private challenge(account: Account | null, destination: string): Reply {
@@ -274,9 +497,10 @@ export class IdentityServer {
     return account;
   }
 
-  private stepOf({ account, hasGivenDetails }: Session): SignInStep | null {
+  private stepOf({ account, hasGivenDetails, hasPassedSecondStep }: Session): SignInStep | null {
     if (!account.isEmailVerified) return "verifyEmail";
-    if (account.isStaff) return "setUpSecondStep";
+    if (account.isStaff && !account.hasSecondStep) return "setUpSecondStep";
+    if (account.isStaff && !hasPassedSecondStep) return "secondStep";
     if (!account.hasAcceptedTerms) return "acceptTerms";
     if (!hasGivenDetails) return "confirmDetails";
     return account.isPhoneVerified ? null : "verifyPhone";
@@ -290,7 +514,7 @@ export class IdentityServer {
       displayName: nextStep ? null : shownName(firstName!, lastName),
       profileComplete: firstName !== null && isPhoneVerified,
       nextStep,
-      workspaces: nextStep ? [] : ["student"],
+      workspaces: nextStep ? [] : [session.account.isStaff ? "tutor" : "student"],
       permissions: [],
     };
   }

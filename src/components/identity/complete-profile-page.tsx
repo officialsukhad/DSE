@@ -78,6 +78,8 @@ export function CompleteProfilePage() {
             <CodeStep
               request={() => ({ path: "/account/phone-code", body: { language: locale } })}
               confirmPath="/account/phone-code/confirm"
+              reply={viewerResponseSchema}
+              onConfirmed={({ viewer }) => setViewer(viewer)}
             />
             <div>
               <Button onPress={() => setWantsToCorrect(true)}>{t("identity.correctPhone")}</Button>

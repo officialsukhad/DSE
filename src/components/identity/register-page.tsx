@@ -7,11 +7,11 @@ import type { z } from "zod";
 import { registerRequestSchema, type availabilityResponseSchema } from "../../contracts/auth";
 import { codeChallengeSchema } from "../../contracts/identity";
 import { linkedPagePath } from "../../contracts/routes";
+import { viewerResponseSchema } from "../../contracts/viewer";
 import type { Locale } from "../../i18n/locales";
 import { Button } from "../controls/button";
 import { Checkbox } from "../controls/checkbox";
 import { Form } from "../controls/form";
-import { PasswordField } from "../controls/password-field";
 import { TextField } from "../controls/text-field";
 import { StateMessage } from "../states/state-message";
 import { AcceptTerms } from "./accept-terms";
@@ -20,10 +20,11 @@ import { registrationDraft, sentCode, sentNow } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
 import { IdentityFrame } from "./identity-frame";
+import { NewPasswordField } from "./new-password-field";
 import { PersonFields } from "./person-fields";
 import { personRequest, phoneErrors } from "./person-request";
 import { withNext } from "./place";
-import { availabilityResource, useResource, viewerResource } from "./resource";
+import { availabilityResource, setViewer, useResource, viewerResource } from "./resource";
 import { useStore } from "./store";
 import { usePlace } from "./use-place";
 import { useRequest } from "./use-request";
@@ -31,7 +32,7 @@ import { useRequest } from "./use-request";
 /** Everyone who registers is a Student. The page never asks for a role. */
 export function RegisterPage() {
   const t = useTranslations();
-  const { locale, next, ...place } = usePlace("register");
+  const { locale, next, ...place } = usePlace("signedOut");
   const availability = useResource(availabilityResource);
   const isWaitingForCode = useStore(sentCode) !== null;
   const signInLink = (
@@ -58,6 +59,8 @@ export function RegisterPage() {
               body: { challengeId: current?.challengeId },
             })}
             confirmPath="/auth/register/confirm"
+            reply={viewerResponseSchema}
+            onConfirmed={({ viewer }) => setViewer(viewer)}
             mayHaveNoCode
             lostHelp={
               <p>
@@ -160,17 +163,7 @@ function RegistrationForm({ locale, currentTerms }: RegistrationFormProps) {
           value={draft.email}
           onChange={(email) => change({ email })}
         />
-        <PasswordField
-          name="password"
-          label={t("identity.password")}
-          help={t("identity.newPasswordHelp")}
-          autoComplete="new-password"
-          showLabel={t("identity.showPassword")}
-          hideLabel={t("identity.hidePassword")}
-          isRequired
-          value={password}
-          onChange={setPassword}
-        />
+        <NewPasswordField name="password" label={t("identity.password")} value={password} onChange={setPassword} />
         <AcceptTerms versions={currentTerms} isAccepted={hasAccepted} onChange={setHasAccepted} />
         <Checkbox
           label={t("identity.marketing")}

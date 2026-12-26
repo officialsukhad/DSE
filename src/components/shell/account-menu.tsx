@@ -12,11 +12,13 @@ import styles from "./site-shell.module.css";
 type AccountMenuProps = {
   home: string;
   signIn: string;
-  labels: Record<"account" | "signIn" | "signOut" | "signOutFailed" | "continueSignIn", string>;
+  account: string;
+  security: string;
+  labels: Record<"account" | "myAccount" | "security" | "signIn" | "signOut" | "signOutFailed" | "continueSignIn", string>;
 };
 
 /** The person's own menu, or the way to sign in. It only decides what to show: the server checks every request. */
-export function AccountMenu({ home, signIn, labels }: AccountMenuProps) {
+export function AccountMenu({ home, signIn, account, security, labels }: AccountMenuProps) {
   const { data, failure } = useResource(viewerResource);
   const [hasFailed, setHasFailed] = useState(false);
   const viewer = data?.viewer;
@@ -57,7 +59,12 @@ export function AccountMenu({ home, signIn, labels }: AccountMenuProps) {
           }
           items={[
             // The sign-in page sends each person on to the step they are at.
-            ...(viewer.nextStep ? [{ id: "continue", label: labels.continueSignIn, href: signIn }] : []),
+            ...(viewer.nextStep
+              ? [{ id: "continue", label: labels.continueSignIn, href: signIn }]
+              : [
+                  { id: "account", label: labels.myAccount, href: account },
+                  { id: "security", label: labels.security, href: security },
+                ]),
             { id: "signOut", label: labels.signOut, onAction: () => void signOut() },
           ]}
         />

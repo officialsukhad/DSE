@@ -4,7 +4,7 @@ import { callApi, type Failure, type Result } from "./api-client";
 import { viewerResource } from "./resource";
 
 type Write<T> = {
-  method: "POST" | "PUT";
+  method: "POST" | "PUT" | "DELETE";
   path: `/${string}`;
   body?: unknown;
   reply?: z.ZodType<T>;
@@ -16,6 +16,8 @@ type Write<T> = {
 const stepMayHaveMoved = ["UNAUTHENTICATED", "PROFILE_INCOMPLETE", "SECOND_STEP_REQUIRED", "CONFLICT"];
 /** The request may have worked although the reply says otherwise or never came. */
 export const mayHaveWorked = ({ code }: Failure) => ["LOST", "INTERNAL", "TIMEOUT"].includes(code);
+
+export type WriteRequest = ReturnType<typeof useRequest>;
 
 /** One write at a time, with its failure and the wait before the next try. */
 export function useRequest() {

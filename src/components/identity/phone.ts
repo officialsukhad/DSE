@@ -34,6 +34,16 @@ export function phoneRegions(locale: Locale): { id: string; label: string }[] {
   return [...commonRegions.map(option), ...others.map(option).sort((a, b) => compare(a.label, b.label))];
 }
 
+/** The country and number to show for a saved international number. */
+export function splitPhone(phone: string): { phoneRegion: string; phoneNumber: string } {
+  const ids = [...new Set([...commonRegions, ...Object.keys(callingCodes)])];
+  const matches = ids.filter((id) => phone.startsWith(`+${callingCodes[id]}`));
+  // The longest code wins, because Jamaica's 1876 also starts with the 1 of Canada.
+  const phoneRegion = matches.sort((a, b) => callingCodes[b]!.length - callingCodes[a]!.length)[0];
+  if (!phoneRegion) return { phoneRegion: "HK", phoneNumber: phone };
+  return { phoneRegion, phoneNumber: phone.slice(callingCodes[phoneRegion]!.length + 1) };
+}
+
 /**
  * One international number, such as `+85200000000`, from what was typed.
  * It only removes what people add to a number. The server decides whether the number can exist.
