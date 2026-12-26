@@ -138,6 +138,8 @@ test("an existing account waits for confirmation, and nobody but a Super admin c
   expect(kindsTo(student.email)).not.toContain("staffAccessGiven");
 
   await button(page, s.confirmExisting).click();
+  // The form names the same email until it closes.
+  await expect(button(page, s.confirmExisting)).toHaveCount(0);
   await expect(card(page, student.email)).toContainText(en.workspace.support);
   await expect.poll(() => kindsTo(student.email)).toContain("staffAccessGiven");
   await other.reload();
