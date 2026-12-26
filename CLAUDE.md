@@ -64,6 +64,8 @@ pnpm run test:e2e
 - Send every email inside `countEmail` from `src/server/limits/emails.ts`, which keeps the whole site below the provider's daily limit.
 - Never use `X-Forwarded-For`, or store or log a visitor's address. Limits use `networkOf`.
 - Read a body with `readBody` and its schema. `apiRoute` refuses writes from other sites.
+- Wrap a new public read in `cached` from `src/server/cache/cached.ts`. Never pass it anything about a person.
+- A database change that visitors can see calls `app.publication_changed()` in the same transaction, so that no old copy is used.
 - Locally, emails are written to `SIMULATED_MESSAGES_DIR`. Tests read codes with `tests/support/simulated-messages.ts`.
 - Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.
 - Log only through `src/server/log.ts`. It writes listed fields only and never an error's message.

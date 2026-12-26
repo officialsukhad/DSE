@@ -32,14 +32,9 @@ The tables cannot be read or changed by the web app's login. It reads views, whi
 | Searches are never cached | Few people type the same words, so the copies would only fill the cache |
 | After the cache fails, it is left alone for 30 seconds | A broken cache would otherwise slow every request by up to 0.3 seconds |
 
-## Proposed changes to the shared files
+## Changes to the shared files
 
-Not made here, because both of us have to agree.
-
-1. **`PUT /site-content/{kind}/order` cannot hold what its schema allows.** Two lists of 500 identifiers are about 39 KB, and the limit is 16 KB, so it stops working at about 200 items. The smallest change is one line under "Bodies" in `s03-publishing.md`: this request may be up to 64 KB.
-2. **`docs/contracts/api-v1.md`** still says that none of the S03 requests is built.
-3. **`docs/product/requirements.md`:** P12a, P06a, E05 and E06 are built and tested on the server. P05 waits for the academic review, and P12b and P29a for the staff pages. E01 is built, and not tested against Upstash itself.
-4. **`CLAUDE.md`:** wrap a new public read in `cached` from `src/server/cache/cached.ts`, never anything about a person. A change that visitors can see calls `app.publication_changed()` in its transaction.
+These have a small pull request of their own, because both of us have to agree: the 64 KB limit for `PUT /site-content/{kind}/order`, the S03 part of `docs/contracts/api-v1.md`, the S03 rows of `docs/product/requirements.md`, and two rules in `CLAUDE.md` about the cache.
 
 ## For Eshan
 
