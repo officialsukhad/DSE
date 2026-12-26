@@ -8,7 +8,7 @@ You need Git and Node 24.24.0. Newer versions such as Node 26 are not supported.
 Work from `staging`. A plain clone gives you `main`, which holds approved releases only:
 
 ```sh
-git clone --branch staging https://github.com/officialsukhad/DSE.git
+git clone --branch staging https://github.com/realsukhad/DSE.git
 cd DSE
 ```
 
