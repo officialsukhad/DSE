@@ -192,7 +192,7 @@ From the client on 26 December 2026. They may change it.
 - With several purchases, the row shows the best one: active before upcoming before ended, then the one that ends last.
 - A course that staff withdraw stays with those who bought it. Its `slug` is then null.
 - There are no lessons yet. S05 and later ask the same access records.
-- **When the access ends**, the student can no longer open anything in the course. They can still sign in and see their orders and receipts. The client confirmed this on 26 December 2026.
+- **When the access ends**, the student can no longer open anything in the course. The client decided this on 26 December 2026. We read it as the course only, so they can still sign in and see their orders and receipts.
 
 ## Tickets
 
