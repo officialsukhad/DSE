@@ -165,8 +165,11 @@ type CartRowProps = {
   onRemove: () => void;
 };
 
-const chosen = (item: CartItem): Batches =>
-  item.parts.flatMap(({ courseId, chosenBatchId }) => (chosenBatchId ? [{ courseId, batchId: chosenBatchId }] : []));
+/** The classes to send again. One that is no longer offered is left out, because the server refuses it. */
+export const chosenBatches = (item: CartItem): Batches =>
+  item.parts.flatMap(({ courseId, chosenBatchId, batches }) =>
+    chosenBatchId && batches.some(({ id }) => id === chosenBatchId) ? [{ courseId, batchId: chosenBatchId }] : [],
+  );
 
 function CartRow({ item, list, isPending, onPut, onRemove }: CartRowProps) {
   const t = useTranslations();
@@ -205,7 +208,7 @@ function CartRow({ item, list, isPending, onPut, onRemove }: CartRowProps) {
             value={part.batches.some(({ id }) => id === part.chosenBatchId) ? part.chosenBatchId : null}
             onChange={(key) =>
               onPut(list, [
-                ...chosen(item).filter(({ courseId }) => courseId !== part.courseId),
+                ...chosenBatches(item).filter(({ courseId }) => courseId !== part.courseId),
                 { courseId: part.courseId, batchId: String(key) },
               ])
             }
@@ -221,7 +224,7 @@ function CartRow({ item, list, isPending, onPut, onRemove }: CartRowProps) {
           variant="outline"
           isBusy={isPending}
           aria-label={t(other === "later" ? "cart.saveForLaterNamed" : "cart.moveToCartNamed", { title })}
-          onPress={() => onPut(other, chosen(item))}
+          onPress={() => onPut(other, chosenBatches(item))}
         >
           {t(other === "later" ? "cart.saveForLater" : "cart.moveToCart")}
         </Button>

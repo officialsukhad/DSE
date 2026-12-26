@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
 import { maximumSaved, type savedCoursesResponseSchema, type wishlistQuerySchema, type wishlistResponseSchema } from "../../contracts/catalogue";
+import { isSelling } from "../commerce/rules";
 import { asPerson } from "../database/access";
 import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
@@ -57,7 +58,7 @@ export function saveCourse({ personId }: Session, list: List, courseId: string):
     // Two requests at once take turns, so that neither slips past the limit.
     await sql`select pg_advisory_xact_lock(hashtextextended(${`savedCourses:${personId}`}, 0))`.execute(transaction);
     const { rows } = await sql<{ enrolment: string }>`
-      select app.course_enrolment(id) as enrolment from app.public_courses where id = ${courseId}
+      select app.course_enrolment(id, ${isSelling()}) as enrolment from app.public_courses where id = ${courseId}
     `.execute(transaction);
     if (!rows[0]) throw new ApiError("NOT_FOUND");
     if (list === "waitlist" && rows[0].enrolment === "open") throw new ApiError("CONFLICT");

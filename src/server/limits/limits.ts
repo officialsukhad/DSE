@@ -23,6 +23,9 @@ const limits = {
   differentDetails: { most: 10, seconds: hour },
   // High, because a whole class can share one connection. Search is the most work a visitor can ask of the database.
   searches: { most: 300, seconds: minute },
+  // High, because every visit to a course page asks once, and a whole class can share one connection.
+  enrolmentReads: { most: 600, seconds: minute },
+  coupons: { most: 20, seconds: hour },
   staffInvitations: { most: 30, seconds: hour },
 } as const;
 
@@ -65,6 +68,12 @@ export const staffInvitations = (personId: string): AttemptCount[] => [count("st
 
 /** Searches by visitors, who have no account to count by. */
 export const searches = (network: string): AttemptCount[] => [count("searches", network)];
+
+/** Places left on a course, which are never kept in a cache. */
+export const enrolmentReads = (network: string): AttemptCount[] => [count("enrolmentReads", network)];
+
+/** Coupon codes that one student tries, so that nobody finds one by guessing. */
+export const couponsTried = (personId: string): AttemptCount[] => [count("coupons", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

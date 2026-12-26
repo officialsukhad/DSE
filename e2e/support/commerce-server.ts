@@ -184,6 +184,8 @@ export class CommerceServer extends PublishingServer {
       this.student(context);
       const { list, batches } = read(cartItemRequestSchema, request.postDataJSON());
       if (!this.courses("en").some(({ id }) => id === courseId)) throw new Refusal("NOT_FOUND");
+      const offered = this.courseChange.parts?.[0]?.batches;
+      if (offered && batches.some(({ batchId }) => !offered.some(({ id }) => id === batchId))) throw new Refusal("NOT_FOUND");
       const others = this.inCart.filter((item) => item.courseId !== courseId);
       if (others.filter((item) => item.list === list).length >= maximumInCart) throw new Refusal("ACTION_FORBIDDEN");
       this.inCart = [...others, { courseId: courseId!, list, batchId: batches[0]?.batchId ?? null }];
