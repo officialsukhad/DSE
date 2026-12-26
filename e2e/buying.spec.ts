@@ -50,6 +50,25 @@ test.describe("the course page", () => {
     await expect(heading(page)).toHaveText(cart.title);
   });
 
+  test("keeps the classes chosen in the cart when a bundle is added again", async ({ page, site, signedInAs }) => {
+    signedInAs("student");
+    fillCart(site);
+    const detail = site.detail;
+    site.detail = (slug, locale) => {
+      const course = detail(slug, locale);
+      return course && { ...course, type: "bundle", batches: [], bundledCourses: [{ slug: "example-part", title: "Example part" }] };
+    };
+    site.enrolment = { ...exampleEnrolment, batches: [] };
+    await page.goto(algebra);
+    site.loseNext("GET /cart");
+    await button(page, buying.addToCart).click();
+    await expect(alert(page)).toContainText(en.error.timeout.title);
+    expect(site.requestsTo(`PUT /cart/items/${exampleIds.algebra}`)).toHaveLength(0);
+    await button(page, buying.addToCart).click();
+    await expect(said(page, buying.added)).toBeVisible();
+    expect(site.inCart).toEqual([{ courseId: exampleIds.algebra, list: "items", batchId: exampleIds.batch }]);
+  });
+
   test("offers the waitlist and no cart when the last place is gone", async ({ page, site, signedInAs }) => {
     signedInAs("student");
     site.enrolment = { ...exampleEnrolment, enrolment: "full", batches: [{ id: exampleIds.batch, enrolment: "full", placesLeft: 0 }] };
@@ -172,7 +191,12 @@ test.describe("the checkout", () => {
     const pay = button(page, "Pay HK$630");
     await expect(pay).toBeVisible();
     site.courseChange = { priceCents: 70_000 };
+    const release = site.hold("/cart?locale=en");
     await pay.click();
+    await expect.poll(() => site.requestsTo("GET /cart").length).toBe(2);
+    // The general message would only be replaced a moment later.
+    await expect(page.getByText(en.error.conflict.title)).toHaveCount(0);
+    release();
     await expect(alert(page)).toContainText("was HK$630 and is now HK$700");
     await expect(alert(page).locator("[tabindex='-1']")).toBeFocused();
     expect(site.order).toBeNull();
@@ -205,6 +229,23 @@ test.describe("the checkout", () => {
     const keys = site.requestsTo("POST /checkout").map(({ key }) => key);
     expect(keys).toHaveLength(2);
     expect(new Set(keys).size).toBe(1);
+  });
+
+  test("offers Pay again when the payment page never opens", async ({ page, site, signedInAs }) => {
+    signedInAs("student");
+    fillCart(site);
+    await page.clock.install();
+    // With this reply the browser stays where it is, as when the student presses Stop.
+    await page.route("https://payments.example.invalid/**", (route) => route.fulfill({ status: 204 }));
+    await page.goto("/en/checkout");
+    await button(page, "Pay HK$630").click();
+    await expect(page.getByText(checkout.leaving)).toBeVisible();
+    await page.clock.runFor(16_000);
+    await expect(page.getByText(checkout.leaving)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: checkout.openEarlier })).toBeVisible();
+    await playPaymentCompany(page);
+    await button(page, "Pay HK$630").click();
+    await page.waitForURL(examplePaymentUrl);
   });
 
   test("shows that buying is closed", async ({ page, site, signedInAs }) => {
