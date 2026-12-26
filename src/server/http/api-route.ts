@@ -21,6 +21,8 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
       failure = error instanceof ApiError ? error : new ApiError("INTERNAL", { cause: error });
       response = toResponse(failure, requestId);
     }
+    // Some replies, such as redirects, have headers that cannot be changed. The copy's can.
+    response = new Response(response.body, response);
     response.headers.set("X-Request-Id", requestId);
     // Private unless the handler says otherwise.
     if (!response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-store");

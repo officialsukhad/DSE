@@ -39,6 +39,14 @@ describe("API routes", () => {
     expect(response.headers.get("Cache-Control")).toBe(headers["Cache-Control"]);
   });
 
+  it("can send a redirect", async () => {
+    const target = "http://localhost/en";
+    const response = await apiRoute("GET /api/v1/example", async () => Response.redirect(target, 303))(request);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe(target);
+    expect(response.headers.has("X-Request-Id")).toBe(true);
+  });
+
   it("turns an unexpected failure into INTERNAL and shows no detail", async () => {
     const response = await failing(new Error(secret));
     const text = await response.text();

@@ -44,7 +44,9 @@ export async function migrate(url: URL, options: Options = {}): Promise<string[]
       const pending = files.slice(rows.length);
       for (const { name, sql, checksum } of pending) {
         try {
-          await client.query(sql);
+          // Postgres refuses `commit`, `end` and the like inside `execute`, so no file can end the transaction.
+          await client.query("select set_config('dse.migration', $1, true)", [sql]);
+          await client.query("do $$ begin execute current_setting('dse.migration'); end $$");
         } catch (error) {
           throw new Error(`${name} failed, so nothing was applied: ${(error as Error).message}`, { cause: error });
         }
@@ -67,9 +69,6 @@ function readMigrations(directory: string): Migration[] {
       throw new Error(`${name} must be named like 20261226080000_what_it_does.sql`);
     }
     const sql = readFileSync(join(directory, name), "utf8").replaceAll("\r\n", "\n");
-    if (/^\s*(commit|rollback)\s*;/im.test(sql)) {
-      throw new Error(`${name} must not end the transaction that all migrations share`);
-    }
     return { name, sql, checksum: createHash("sha256").update(sql).digest("hex") };
   });
 }

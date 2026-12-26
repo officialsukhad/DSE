@@ -75,9 +75,29 @@ describe("migrations", () => {
     await expect(run()).rejects.toThrow("its file is missing");
   });
 
-  it("refuse a file that ends the shared transaction", async () => {
-    write(second, "create table test.two (id int);\ncommit;");
-    await expect(run()).rejects.toThrow("must not end the transaction");
+  it.each(["commit;", "end;", "commit work;", "abort;", "rollback;", "commit; begin;"])(
+    "refuse a file that ends the shared transaction with %s",
+    async (ending) => {
+      write(first, `create schema test; create table test.one (id int); ${ending}`);
+      await expect(run()).rejects.toThrow("nothing was applied");
+      expect(await tables()).toEqual([]);
+    },
+  );
+
+  it("allow several statements, comments and functions in one file", async () => {
+    write(
+      second,
+      `-- A later statement may use what an earlier one made.
+       create table test.two (id int);
+       create index on test.two (id);
+       create function test.count_two() returns bigint language plpgsql as $$
+       begin
+         return (select count(*) from test.two);
+       end;
+       $$;
+       insert into test.two select test.count_two();`,
+    );
+    expect(await run()).toEqual([first, second]);
   });
 
   it("refuse a badly named file", async () => {
