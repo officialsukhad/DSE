@@ -6,9 +6,9 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 
 | State | Checks | Meaning |
 | --- | --- | --- |
-| Met | 10 | Nothing to do now |
+| Met | 9 | Nothing to do now |
 | Done here | 4 | Fixed or written in this change |
-| Partly met | 13 | Some of it is in place, and the row says what is missing |
+| Partly met | 14 | Some of it is in place, and the row says what is missing |
 | Client | 14 | Waits for an answer or a paper from the client |
 | Outside advice | 9 | Waits for the Education Bureau or a lawyer |
 | Sukhad | 6 | Server or data work |
@@ -32,7 +32,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | B2 | Who answers requests | Client | The account page now says how to ask. The person, address and email are missing. |
 | B3 | Only necessary details | Met | Name and phone are asked once (decision 6). The client keeps the phone required but unverified, so write down why it is needed. |
 | B4 | Other people's details | Done here | The parent contact is optional, and the student is asked to tell the parent first. A parent can ask for removal through support. |
-| B5 | Cookies and addresses | Met | Read in the code: two cookies, no network address stored or logged by us, and recent courses **and searches** kept in the browser. The policy leaves out the searches. Check the hosted site again. |
+| B5 | Cookies and addresses | Met | Read in the code: two cookies, no network address stored or logged by us, and recent courses **and searches** kept in the browser. We also keep the browser and system of each signed-in device, and for a short time a keyed hash made from the network, to limit guesses. The privacy policy must say all of this. Check the hosted site again. |
 
 ## C Accounts and cloud data
 
@@ -40,7 +40,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | --- | --- | --- | --- |
 | C1 | Supplier terms | Client | Whoever owns the Neon, Cloudflare, Brevo and payment accounts accepts and keeps their data terms. |
 | C2 | Data outside Hong Kong | Partly met | The database is planned in Singapore, and the registration page says that some suppliers are abroad. Backup and support locations are not written down. |
-| C3 | Staff access | Met | Built with denial tests, by the S02 and S04 handoffs. Recordings come in S05. |
+| C3 | Staff access | Partly met | Tested for S02 and for S04 slices 1 to 3. The server for the staff pages of orders, refunds and tickets comes in slices 4 to 6, and recordings in S05. |
 | C4 | Lost email | Client | Decision 29. Closed until rules exist, which is safe. |
 | C5 | Made-up data and restore test | Sukhad | Previews use made-up data only. No restore has been tried on hosting. |
 
@@ -69,7 +69,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | Check | Subject | State | Now |
 | --- | --- | --- | --- |
 | F1 | How long each kind is kept | Client | Decision 15 keeps student work until staff delete it. The law says no longer than necessary, so we still suggest a yearly review. |
-| F2 | Closing an account | Sukhad | An account with an order cannot be deleted, by design. It needs a way to remove the rest and keep the payment records. |
+| F2 | Closing an account | Sukhad | **Needed before registration opens**, because the account page says that people can ask for this. No page or command closes any account yet. One with an order or course access cannot be deleted at all, by design, so it needs a way to remove the rest and keep the payment records. |
 | F3 | Deletion in backups and suppliers | Sukhad | Not designed yet. |
 | F4 | Plan for a leak | Done here | Steps written. Name the lead, and practise once. |
 | F5 | New law on reporting leaks | Outside advice | The checklist is out of date here. A 48-hour duty has since been proposed, and is not law yet. |
