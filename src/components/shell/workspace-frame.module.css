@@ -1,0 +1,39 @@
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.menu {
+  display: none;
+}
+
+.page h1 {
+  font: var(--weight-normal) var(--text-2xl) / var(--leading-heading) var(--font-display);
+}
+
+@media (min-width: 60rem) {
+  .frame {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+
+  .drawer {
+    display: none;
+  }
+
+  .name {
+    padding-inline: 0.75rem;
+  }
+
+  .menu {
+    display: block;
+  }
+}

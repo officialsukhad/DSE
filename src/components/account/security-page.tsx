@@ -13,7 +13,7 @@ import { NewPasswordField } from "../identity/new-password-field";
 import { setViewer, viewerResource } from "../identity/resource";
 import { SecondStepSetup } from "../identity/second-step-setup";
 import { useStore } from "../identity/store";
-import { usePlace } from "../identity/use-place";
+import { useSignedIn } from "../identity/use-place";
 import { useRequest } from "../identity/use-request";
 import { Devices } from "./devices";
 import { Editor } from "./editor";
@@ -23,7 +23,7 @@ import { useOwn } from "./use-own";
 /** P30a. The password, the staff second step, and where the person is signed in. */
 export function SecurityPage() {
   const t = useTranslations("account");
-  const { viewer, failure, isLoading } = usePlace("signedIn");
+  const { viewer, failure, isLoading } = useSignedIn();
   if (viewer && !isLoading) return <OwnSecurity key={viewer.id} viewer={viewer} />;
   return (
     <IdentityFrame

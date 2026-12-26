@@ -29,6 +29,17 @@ import {
 } from "../../src/contracts/auth";
 import { errorDefinitions, isRetryable, type ErrorCode } from "../../src/contracts/errors";
 import { codeChallengeSchema, confirmCodeRequestSchema } from "../../src/contracts/identity";
+import type { SignedInWorkspace } from "../../src/contracts/routes";
+import {
+  inviteStaffRequestSchema,
+  inviteStaffResponseSchema,
+  setStaffWorkspacesRequestSchema,
+  staffMemberSchema,
+  staffResponseSchema,
+  type StaffInvitation,
+  type StaffMember,
+  type StaffWorkspace,
+} from "../../src/contracts/staff";
 import { currentViewerResponseSchema, viewerResponseSchema, type SignInStep, type Viewer } from "../../src/contracts/viewer";
 
 /** The server refuses this one as too common. */
@@ -50,6 +61,10 @@ type Account = {
   isPhoneVerified: boolean;
   hasAcceptedTerms: boolean;
   isStaff: boolean;
+  /** Leave out for a student, or a tutor if `isStaff`. */
+  workspaces?: SignedInWorkspace[];
+  /** Goes up with each change of access. */
+  version: number;
   hasSecondStep: boolean;
   marketingConsent: boolean;
   parentContact: z.infer<typeof parentContactSchema> | null;
@@ -99,6 +114,7 @@ export class IdentityServer {
   private readonly sessions = new Map<BrowserContext, Session>();
   private readonly challenges = new Map<string, { account: Account | null; destination: string }>();
   isRecoveryOpen = true;
+  readonly invitations: StaffInvitation[] = [];
   /** How many devices one reply holds. */
   devicesPerPage = 20;
   private readonly repeated = new Map<string, Reply>();
@@ -114,6 +130,7 @@ export class IdentityServer {
       isPhoneVerified: true,
       hasAcceptedTerms: true,
       isStaff: false,
+      version: 1,
       hasSecondStep: false,
       marketingConsent: false,
       parentContact: null,
@@ -199,6 +216,11 @@ export class IdentityServer {
       if (session && this.stepOf(session) === "setUpSecondStep") return session;
       if (!signedIn().account.isStaff) throw new Refusal("ACTION_FORBIDDEN");
       return sensitive();
+    };
+    const superAdmin = () => {
+      const current = signedIn();
+      if (!workspacesOf(current.account).includes("admin")) throw new Refusal("FORBIDDEN");
+      return current;
     };
     const done = { status: 204 };
     const viewer = (current: Session): Reply => ({
@@ -429,7 +451,54 @@ export class IdentityServer {
       case "POST /account/devices/sign-out-others":
         this.endOthers(signedIn().account, context);
         return done;
+      case "GET /admin/staff": {
+        superAdmin();
+        const members = [...this.accounts.values()].filter(({ isStaff }) => isStaff).map(memberOf);
+        return { status: 200, json: staffResponseSchema.parse({ items: [...this.invitations, ...members], nextCursor: null }) };
+      }
+      case "POST /admin/staff/invitations": {
+        mustHaveKey();
+        const { email, workspaces, confirmExistingAccount } = read(inviteStaffRequestSchema);
+        const current = confirmed(superAdmin());
+        if (email === current.account.email) throw new Refusal("ACTION_FORBIDDEN");
+        const account = this.accounts.get(email);
+        const answer = (json: unknown) => ({ status: 200, json: inviteStaffResponseSchema.parse(json) });
+        if (!account) {
+          this.invitations.unshift({
+            kind: "invitation",
+            id: `invitation-${++this.count}`,
+            email,
+            workspaces,
+            expiresAt: "2027-01-02T04:00:00.000Z",
+          });
+          return answer({ outcome: "invited" });
+        }
+        const displayName = account.firstName && shownName(account.firstName, account.lastName);
+        if (!confirmExistingAccount) return answer({ outcome: "needsConfirmation", displayName });
+        if (!account.isStaff) this.endOthers(account);
+        this.setAccess(account, [...new Set([...staffPart(account), ...workspaces])]);
+        return answer({ outcome: "granted" });
+      }
       default: {
+        const invitation = /^DELETE \/admin\/staff\/invitations\/(.+)$/.exec(name)?.[1];
+        if (invitation) {
+          superAdmin();
+          const index = this.invitations.findIndex(({ id }) => id === invitation);
+          if (index < 0) throw new Refusal("NOT_FOUND");
+          this.invitations.splice(index, 1);
+          return done;
+        }
+        const member = /^PUT \/admin\/staff\/(.+)\/workspaces$/.exec(name)?.[1];
+        if (member) {
+          const current = confirmed(superAdmin());
+          const { workspaces, version } = read(setStaffWorkspacesRequestSchema);
+          const account = [...this.accounts.values()].find(({ email }) => idOf(email) === decodeURIComponent(member));
+          if (!account) throw new Refusal("NOT_FOUND");
+          if (account === current.account) throw new Refusal("ACTION_FORBIDDEN");
+          if (account.version !== version) throw new Refusal("CONFLICT");
+          this.setAccess(account, workspaces);
+          return { status: 200, json: staffMemberSchema.parse(memberOf(account)) };
+        }
         const device = /^DELETE \/account\/devices\/(.+)$/.exec(name)?.[1];
         if (device) {
           const { account } = signedIn();
@@ -441,6 +510,13 @@ export class IdentityServer {
         throw new Error(`${name} is not part of these tests`);
       }
     }
+  }
+
+  /** Changes only the staff workspaces, from the person's next request. */
+  setAccess(account: Account, workspaces: StaffWorkspace[]) {
+    account.workspaces = [...workspacesOf(account).filter((workspace) => workspace === "student"), ...workspaces];
+    account.isStaff = workspaces.length > 0;
+    account.version++;
   }
 
   private newAccount(body: z.infer<typeof registerRequestSchema>): Account {
@@ -455,6 +531,7 @@ export class IdentityServer {
       isPhoneVerified: false,
       hasAcceptedTerms: true,
       isStaff: false,
+      version: 1,
       hasSecondStep: false,
       marketingConsent: body.marketingConsent,
       parentContact: null,
@@ -510,15 +587,29 @@ export class IdentityServer {
     const { email, firstName, lastName, isPhoneVerified } = session.account;
     const nextStep = this.stepOf(session);
     return {
-      id: `test_${email}`,
+      id: idOf(email),
       displayName: nextStep ? null : shownName(firstName!, lastName),
       profileComplete: firstName !== null && isPhoneVerified,
       nextStep,
-      workspaces: nextStep ? [] : [session.account.isStaff ? "tutor" : "student"],
-      permissions: [],
+      workspaces: nextStep ? [] : workspacesOf(session.account),
+      permissions: !nextStep && workspacesOf(session.account).includes("admin") ? ["role.grant"] : [],
     };
   }
 }
+
+const idOf = (email: string) => `test_${email}`;
+const workspacesOf = ({ workspaces, isStaff }: Account): SignedInWorkspace[] => workspaces ?? [isStaff ? "tutor" : "student"];
+const staffPart = (account: Account) =>
+  workspacesOf(account).filter((workspace): workspace is StaffWorkspace => workspace !== "student");
+
+const memberOf = (account: Account): StaffMember => ({
+  kind: "member",
+  id: idOf(account.email),
+  displayName: account.firstName && shownName(account.firstName, account.lastName),
+  email: account.email,
+  workspaces: staffPart(account),
+  version: account.version,
+});
 
 /** First name first. Chinese names have no space. */
 function shownName(firstName: string, lastName: string | null): string {

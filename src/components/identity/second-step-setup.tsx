@@ -9,7 +9,7 @@ import { Form } from "../controls/form";
 import { TextField } from "../controls/text-field";
 import { CodeStep } from "./code-step";
 import { ConfirmIdentity, needsConfirming } from "./confirm-identity";
-import { secondStepSetup } from "./drafts";
+import { useSignInDrafts } from "./drafts";
 import { FocusStart } from "./focus-start";
 import { FormProblem } from "./form-problem";
 import styles from "./identity.module.css";
@@ -24,6 +24,7 @@ type SecondStepSetupProps = {
 /** An emailed code, then the key for the app, then the backup codes. A stolen password is not enough to do this. */
 export function SecondStepSetup({ onDone }: SecondStepSetupProps) {
   const locale = useLocale();
+  const { secondStepSetup } = useSignInDrafts();
   const setup = useStore(secondStepSetup);
   if (!setup) {
     return (
@@ -49,6 +50,7 @@ export function SecondStepSetup({ onDone }: SecondStepSetupProps) {
 
 function AppStep({ setupKey, accountLabel }: { setupKey: string; accountLabel: string }) {
   const t = useTranslations();
+  const { secondStepSetup } = useSignInDrafts();
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const request = useRequest();

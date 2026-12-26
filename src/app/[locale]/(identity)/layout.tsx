@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
+import { SessionDialog } from "../../../components/identity/session-dialog";
 import { isLocale } from "../../../i18n/locales";
 
 type LayoutProps = { params: Promise<{ locale: string }>; children: ReactNode };
@@ -14,6 +15,7 @@ export default async function IdentityLayout({ params, children }: LayoutProps) 
     <NextIntlClientProvider locale={locale} messages={{ a11y, account, action, error, form, identity, state }}>
       {/* The query, which holds the page to return to, is known only in the browser. */}
       <Suspense>{children}</Suspense>
+      <SessionDialog />
     </NextIntlClientProvider>
   );
 }

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { en } from "../../src/i18n/messages/en";
 import { goodCode, password } from "./identity-server";
 
@@ -6,9 +6,11 @@ import { goodCode, password } from "./identity-server";
 export const defaultEmail = "student@example.invalid";
 
 export const m = en.identity;
-export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
-export const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
-export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+/** The page, or the dialog on top of it. */
+type Scope = Page | Locator;
+export const heading = (page: Scope) => page.getByRole("heading", { level: 1 });
+export const field = (page: Scope, name: string) => page.getByRole("textbox", { name, exact: true });
+export const button = (page: Scope, name: string) => page.getByRole("button", { name, exact: true });
 /** The alert Next.js uses for its own announcements is left out. */
 export const alert = (page: Page) => page.getByRole("main").getByRole("alert").filter({ hasText: /./ });
 
@@ -18,7 +20,7 @@ export async function signIn(page: Page, change: { email?: string; password?: st
   await page.getByRole("main").getByRole("button", { name: en.action.signIn }).click();
 }
 
-export async function giveDetails(page: Page, { first = "Tai Man", last = "Chan" as string | null, phone = "0000 0000" } = {}) {
+export async function giveDetails(page: Scope, { first = "Tai Man", last = "Chan" as string | null, phone = "0000 0000" } = {}) {
   await field(page, m.firstName).fill(first);
   if (last === null) await page.getByText(m.oneName).click();
   else await field(page, m.lastName).fill(last);

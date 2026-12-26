@@ -1,22 +1,27 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { Secret, TOTP } from "otpauth";
+import { expect, test, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
-import { readSimulatedMessages, waitForCode } from "../tests/support/simulated-messages";
+import { readSimulatedMessages } from "../tests/support/simulated-messages";
 import { alert, button, choose, enterCode, field, giveDetails, heading, m, signIn } from "./support/identity-pages";
 import { commonPassword, password } from "./support/identity-server";
 import {
   allowNextAppCode,
+  appCode,
   asAdministrator,
+  codeAfter,
   expireCodes,
   forgetAttempts,
   hasRealServer,
+  inNewBrowser,
   international,
+  keyFrom,
   messages,
   newEmail,
   newPhone,
+  newStudent,
   passAMinute,
   passTenMinutes,
-  registerUntilPhone,
+  shownName,
+  signInTo,
   signOut,
   verifyPhone,
 } from "./support/real-server";
@@ -27,50 +32,12 @@ test.beforeAll(forgetAttempts);
 
 const a = en.account;
 const newPassword = "other made-up words for testing";
-const shownName = "Tai Man Chan";
-type Person = { email: string; phone: string };
 
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const passwordField = (page: Page, name: string) => page.getByLabel(name, { exact: true });
-const appCode = (key: string) => new TOTP({ secret: Secret.fromBase32(key) }).generate();
 /** A six-digit code that is not this one. */
 const wrongFor = (code: string) => (code === "111111" ? "222222" : "111111");
 const kindsTo = (email: string) => readSimulatedMessages(messages, email).map(({ kind }) => kind);
-const codesTo = (email: string) => readSimulatedMessages(messages, email).filter((message) => "code" in message).length;
-
-async function newStudent(page: Page): Promise<Person> {
-  const person = { email: newEmail(), phone: newPhone() };
-  await registerUntilPhone(page, person);
-  await verifyPhone(page, person.phone);
-  await expect(button(page, shownName)).toBeVisible();
-  return person;
-}
-
-/** Signs in on a page that then goes on to `address`. */
-async function signInTo(page: Page, address: string, person: Person, typed = password) {
-  await page.goto(address);
-  await signIn(page, { email: person.email, password: typed });
-  await giveDetails(page, person);
-  await button(page, m.continue).click();
-  await expect(page).toHaveURL(new RegExp(`${address}$`));
-}
-
-async function inNewBrowser(browser: Browser, baseURL: string) {
-  return (await browser.newContext({ baseURL })).newPage();
-}
-
-/** The new key for the app, from the link that opens it. */
-async function keyFrom(page: Page) {
-  const link = page.getByRole("link", { name: m.setUpOpenApp });
-  return new URL((await link.getAttribute("href"))!).searchParams.get("secret")!;
-}
-
-/** Presses a button that sends a code, and returns the code. */
-async function codeAfter(page: Page, email: string, send: string) {
-  const after = codesTo(email);
-  await button(page, send).click();
-  return waitForCode(messages, email, { after });
-}
 
 async function confirmPassword(page: Page, typed = password) {
   await passwordField(page, m.currentPassword).fill(typed);
@@ -246,7 +213,7 @@ test("an invited member of staff sets a password and an authenticator app, and u
   browser,
   baseURL,
 }) => {
-  test.skip(!process.env.ADMIN_DATABASE_URL, "needs the administrator, because no page gives staff access yet");
+  test.skip(!process.env.ADMIN_DATABASE_URL, "needs the administrator");
   const person = { email: newEmail(), phone: newPhone() };
   await asAdministrator(
     `with person as (insert into identity.users (email, email_verified, language) values ($1, false, 'en') returning id)

@@ -22,6 +22,10 @@ export const signedInWorkspaces = allWorkspaces.filter(
   (workspace): workspace is SignedInWorkspace => workspace !== "public",
 );
 
+/** The workspace whose address starts with this part, if there is one. */
+export const workspaceWithSegment = (segment: string): SignedInWorkspace | undefined =>
+  signedInWorkspaces.find((workspace) => workspaceSegments[workspace] === segment);
+
 interface DestinationDefinition {
   /** Address inside the workspace. Empty means the workspace's first page. */
   readonly page: string;

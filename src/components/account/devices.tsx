@@ -4,7 +4,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { devicesResponseSchema, type Device } from "../../contracts/account";
 import { Button } from "../controls/button";
-import { callApi, type Failure } from "../identity/api-client";
 import { failureWording } from "../identity/failure-wording";
 import { FormProblem } from "../identity/form-problem";
 import styles from "../identity/identity.module.css";
@@ -12,35 +11,23 @@ import { useRequest } from "../identity/use-request";
 import { StateMessage } from "../states/state-message";
 import { shownTime } from "./dates";
 import { Section } from "./section";
-import { useOwn } from "./use-own";
+import { useOwnPages } from "./use-own-pages";
 
 /** Where the person is signed in. Signing one out needs no password, because a lost device is urgent. */
 export function Devices() {
   const t = useTranslations();
   const locale = useLocale();
-  const { data: first, failure: loadFailure, reload } = useOwn("/account/devices", devicesResponseSchema);
-  const [more, setMore] = useState<{ after: typeof first; devices: Device[]; nextCursor: string | null } | null>(null);
-  const [moreFailure, setMoreFailure] = useState<Failure | null>(null);
+  const {
+    items: devices,
+    failure: loadFailure,
+    reload,
+    hasMore,
+    showMore,
+    moreFailure,
+  } = useOwnPages("/account/devices", devicesResponseSchema);
   const [message, setMessage] = useState("");
   const { send, isPending, failure, waitSeconds } = useRequest();
   const section = useRef<HTMLElement>(null);
-
-  // Reading the list again starts it over, so older extra pages no longer belong to it.
-  const extra = more?.after === first ? more : null;
-  const devices = [...(first?.items ?? []), ...(extra?.devices ?? [])];
-  const nextCursor = extra ? extra.nextCursor : (first?.nextCursor ?? null);
-
-  const showMore = async () => {
-    setMoreFailure(null);
-    const result = await callApi({
-      method: "GET",
-      path: `/account/devices?cursor=${encodeURIComponent(nextCursor!)}`,
-      reply: devicesResponseSchema,
-    });
-    if (!result.ok) return setMoreFailure(result.failure);
-    const { items, nextCursor: next } = result.data;
-    setMore({ after: first, devices: [...(extra?.devices ?? []), ...items], nextCursor: next });
-  };
 
   const end = async (method: "DELETE" | "POST", path: `/${string}`, done: string) => {
     setMessage("");
@@ -106,7 +93,7 @@ export function Devices() {
       </ul>
       <FormProblem failure={moreFailure} waitSeconds={0} />
       <div className={styles.actions}>
-        {nextCursor && (
+        {hasMore && (
           <Button variant="outline" onPress={() => void showMore()}>
             {t("account.moreDevices")}
           </Button>

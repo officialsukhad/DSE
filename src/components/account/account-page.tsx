@@ -12,10 +12,11 @@ import { newEmailDraft, sentCode } from "../identity/drafts";
 import { EmailForm } from "../identity/email-form";
 import { FocusStart } from "../identity/focus-start";
 import { FormProblem } from "../identity/form-problem";
+import { StateMessage } from "../states/state-message";
 import { IdentityFrame } from "../identity/identity-frame";
 import { viewerResource } from "../identity/resource";
 import { useStore } from "../identity/store";
-import { usePlace } from "../identity/use-place";
+import { useSignedIn } from "../identity/use-place";
 import { useRequest } from "../identity/use-request";
 import { shownDate } from "./dates";
 import { Editor } from "./editor";
@@ -27,7 +28,7 @@ import { useOwn } from "./use-own";
 /** P30a. Shows only what the signed-in person's own `GET /account` returns. */
 export function AccountPage() {
   const t = useTranslations("account");
-  const { viewer, failure, isLoading } = usePlace("signedIn");
+  const { viewer, failure, isLoading } = useSignedIn();
   if (viewer && !isLoading) return <OwnAccount key={viewer.id} viewer={viewer} />;
   return (
     <IdentityFrame
@@ -55,6 +56,9 @@ function OwnAccount({ viewer }: { viewer: Viewer }) {
     >
       {account && (
         <>
+          {viewer.workspaces.length === 0 && (
+            <StateMessage kind="empty" title={t("noWorkspaceTitle")} message={t("noWorkspace")} />
+          )}
           <PersonEditor account={account} shownName={viewer.displayName ?? ""} onChanged={reload} />
           <EmailEditor email={account.email} onChanged={reload} />
           {viewer.workspaces.includes("student") && (

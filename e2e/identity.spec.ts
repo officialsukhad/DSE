@@ -39,7 +39,7 @@ for (const [who, details, shownName] of [
     await button(page, m.sendCode).click();
     await expect(field(page, m.code)).toBeFocused();
     await enterCode(page);
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en\/student$/);
     await button(page, shownName).click();
     await page.getByRole("menuitem", { name: en.action.signOut }).click();
     await expect(page.getByRole("link", { name: en.action.signIn })).toBeVisible();
@@ -54,7 +54,7 @@ for (const [who, details, shownName] of [
     await expect(other.getByRole("button", { name: m.nameOrder })).toHaveCount(0);
     await giveDetails(other, details);
     await button(other, m.continue).click();
-    await expect(other).toHaveURL(/\/en$/);
+    await expect(other).toHaveURL(/\/en\/student$/);
     await expect(button(other, shownName)).toBeVisible();
     await second.close();
   });
@@ -126,7 +126,7 @@ test("a next address on another site is ignored", async ({ page, server }) => {
   await signIn(page);
   await giveDetails(page);
   await button(page, m.continue).click();
-  await expect(page).toHaveURL(/localhost:\d+\/en$/);
+  await expect(page).toHaveURL(/localhost:\d+\/en\/student$/);
 });
 
 test("details that differ change only after the person confirms them", async ({ page, server }) => {
