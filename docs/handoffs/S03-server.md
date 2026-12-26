@@ -69,6 +69,7 @@ Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 1
 - **A course whose tutor's account is gone** cannot be edited until S13. A Super admin can still withdraw it.
 
 - **Later fix: 503 replies on a slow computer.** Password checks keep the server busy, and requests gave up after 2 seconds of waiting for a database connection. They now wait up to 6 seconds. If the database is silent, a request also takes up to 6 seconds to say so. The health check still answers after 2.
+- **Later fix: a 500 for one of many wrong passwords at once.** Counting a guess held a lock while password checks kept the server busy, and the next guess gave up after 3 seconds. A guess is now counted in one statement. If the database is still too busy, the reply is 503, not 500.
 
 ## Data, migration, queue and environment impact
 
