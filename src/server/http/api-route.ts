@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { trace } from "@opentelemetry/api";
 import { errorResponseSchema } from "../../contracts/api";
 import { errorDefinitions, isRetryable } from "../../contracts/errors";
 import { log } from "../log";
@@ -13,6 +14,7 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
   return async (request: Request): Promise<Response> => {
     const requestId = `req_${randomUUID()}`;
     const started = performance.now();
+    trace.getActiveSpan()?.setAttribute("app.request_id", requestId);
     let response: Response;
     let failure: ApiError | undefined;
     try {

@@ -112,7 +112,7 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E04 | WebP photos | No server | S03 | Eshan | S02 | Size and quality comparison | None | Unstarted |
 | E05 | Cursor paging | No server | S03 | Partner | S02 | Insert between pages | None | Unstarted |
 | E06 | No N+1 queries | No server | S03 | Partner | S02 | Query count at 1, 20 and 50 items | None | Unstarted |
-| E07 | Brotli | No server | S01 | Partner | S00 | Response with and without the header | None | Unstarted |
+| E07 | Brotli | No server | S01 | Partner | S00; Vercel preview | Response with and without the header | `docs/handoffs/S01.5.md` | Blocked |
 | E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | `docs/handoffs/S01.3b.md` | In progress |
 | E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | None | Unstarted |
 | E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | `docs/handoffs/S01.3c.md` | In progress |
@@ -120,24 +120,24 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | `docs/handoffs/S01.3b.md` | In progress |
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | `docs/handoffs/S01.3c.md` | In progress |
 | E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
-| E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | In progress |
+| E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | Implemented |
 | E16 | Role-based access | No server | S02 | Partner | S01 | Ten-role allow and deny matrix | None | Unstarted |
-| E17 | SQL injection prevention | No server | S01 | Partner | S00 | Bound queries; hostile input tests | None | Unstarted |
+| E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | None | Unstarted |
 | E18 | Rate limits | No server | S02 | Partner | S01; Upstash | Shared counters across instances | None | Unstarted |
 | E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | None | Unstarted |
 | E20 | Horizontal scaling | No server | S04 | Partner | S03 | Multi-instance load in S15 | None | Unstarted |
 | E21 | Job queue | No server | S04 | Partner | S03; Upstash | Interrupt and replay | None | Unstarted |
-| E22 | Stateless servers | No server | S01 | Partner | S00 | Restart between requests | None | Unstarted |
-| E23 | Load balancing | No server | S01, Vercel managed | Partner | S00 | Parallel load without sticky sessions | None | Unstarted |
+| E22 | Stateless servers | No server | S01, sessions in S02 | Partner | S00 | Restart between requests | `docs/handoffs/S01.5.md` | In progress |
+| E23 | Load balancing | No server | S01, Vercel managed | Partner | S00; Vercel preview | Parallel load without sticky sessions | `docs/handoffs/S01.5.md` | Blocked |
 | E24 | Circuit breakers | No server | S04 | Partner | S03 | Controlled provider outage | None | Unstarted |
 | E25 | Idempotency keys | No server | S04 | Partner | S03 | Concurrent retries count once | None | Unstarted |
 | E26 | Backups of database and files | No server | S05 | Partner | S04 | Restore drill in S15 | None | Unstarted |
-| E27 | Structured logs | No server | S01 | Partner | S00 | Trace a failure with no personal data | `docs/handoffs/S01.4.md` | In progress |
-| E28 | OpenTelemetry | No server | S01 | Partner | S00 | One trace from checkout to receipt | None | Unstarted |
+| E27 | Structured logs | No server | S01 | Partner | S00 | Trace a failure with no personal data | `docs/handoffs/S01.4.md`, `docs/handoffs/S01.5.md` | Implemented |
+| E28 | OpenTelemetry | No server | S01, full journey in S04 | Partner | S00 | One trace from checkout to receipt | `docs/handoffs/S01.5.md` | In progress |
 | E29 | Timeouts | No server | S01 | Partner | S00 | Slow calls end predictably | `docs/handoffs/S01.4.md` | In progress |
-| E30 | Integration tests | No server | S01 | Partner | S00 | Real disposable Postgres in CI | `docs/handoffs/S01.4.md` | In progress |
+| E30 | Integration tests | No server | S01 | Partner | S00 | Real disposable Postgres in CI | `docs/handoffs/S01.4.md` | Implemented |
 | E31 | Automated rollback | No server | S15 | Partner | S01 to S14 | One rollback, no loop | None | Unstarted |
-| E32 | p95 latency monitoring | No server | S01 basic, S15 alerts | Partner | S00 | Alert drill | None | Unstarted |
+| E32 | p95 latency monitoring | No server | S01 basic, S15 alerts | Partner | S00 | Alert drill | `docs/handoffs/S01.5.md` | In progress |
 
 ## Interactions
 
