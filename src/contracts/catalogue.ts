@@ -58,13 +58,20 @@ export const subjectKeySchema = z
   .max(60)
   .regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
 
+const maximumCents = 100_000_00;
+
 /** Whole cents. A course always costs something, so zero is refused everywhere. */
 export const priceSchema = z.strictObject({
-  amountCents: z.int().min(100).max(100_000_00),
+  amountCents: z.int().min(100).max(maximumCents),
   currency: z.literal("HKD"),
 });
 
-const line = (max: number) => z.string().normalize("NFC").trim().min(1).max(max).regex(/^\P{Cc}*$/u);
+/**
+ * Text on one line. Control characters and halves of a surrogate pair are refused, because Postgres cannot store them.
+ * All text that anyone sends in S03 starts from this.
+ */
+export const lineSchema = (max: number) => z.string().normalize("NFC").trim().max(max).regex(/^[^\p{Cc}\p{Cs}]*$/u);
+const line = (max: number) => lineSchema(max).min(1);
 
 /**
  * Longer text, as plain pieces. There is no HTML, so nothing needs cleaning before it is shown.
@@ -78,7 +85,10 @@ export const textBlockSchema = z.discriminatedUnion("kind", [
     kind: z.literal("link"),
     text: line(200),
     // A second slash, or a backslash, would leave the site.
-    href: z.union([z.string().max(500).regex(/^\/(?![/\\])[^\s\\]*$/), z.url({ protocol: /^https$/ }).max(500)]),
+    href: z.union([
+      z.string().max(500).regex(/^\/(?![/\\])[^\s\\\p{Cc}\p{Cs}]*$/u),
+      z.url({ protocol: /^https$/ }).max(500).regex(/^[^\s\p{Cc}\p{Cs}]*$/u),
+    ]),
   }),
 ]);
 export type TextBlock = z.infer<typeof textBlockSchema>;
@@ -86,12 +96,15 @@ export type TextBlock = z.infer<typeof textBlockSchema>;
 /** Public replies hold one language, so every public read says which. */
 export const localeQuerySchema = z.object({ locale: z.enum(locales) });
 
-const id = z.string().min(1);
+const id = z.uuid();
 const text = z.string().min(1);
 const subjectNameSchema = z.strictObject({ key: subjectKeySchema, name: text });
 const tutorNameSchema = z.strictObject({ slug: slugSchema, name: text });
 
-/** S03 sends only `notOpenYet` and `closed`. The others start with selling, in S04. */
+/**
+ * S03 sends only `notOpenYet` and `closed`. The others start with selling, in S04.
+ * When something is closed is in docs/contracts/s03-publishing.md.
+ */
 export const enrolmentStates = ["notOpenYet", "open", "full", "closed"] as const;
 
 /** `GET /catalogue/options?locale=`. What the filters offer: only values that a published course has. */
@@ -114,7 +127,7 @@ export const courseSorts = ["newest", "priceLowest", "priceHighest"] as const;
 export const courseQuerySchema = pageQuerySchema.extend({
   locale: z.enum(locales),
   /** Finds titles, summaries, subjects and tutors in both languages, whatever the locale. */
-  q: z.string().normalize("NFC").trim().min(1).max(100).optional(),
+  q: line(100).optional(),
   subject: subjectKeySchema.optional(),
   type: z.enum(courseTypes).optional(),
   form: z.enum(forms).optional(),
@@ -122,8 +135,8 @@ export const courseQuerySchema = pageQuerySchema.extend({
   teachingLanguage: z.enum(courseLanguages).optional(),
   examLanguage: z.enum(courseLanguages).optional(),
   tutor: slugSchema.optional(),
-  minCents: z.coerce.number().int().min(0).optional(),
-  maxCents: z.coerce.number().int().min(0).optional(),
+  minCents: z.coerce.number().int().min(0).max(maximumCents).optional(),
+  maxCents: z.coerce.number().int().min(0).max(maximumCents).optional(),
   sort: z.enum(courseSorts).default("newest"),
 });
 export type CourseQuery = z.infer<typeof courseQuerySchema>;

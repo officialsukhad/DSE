@@ -42,6 +42,7 @@ const holders: Record<Permission, readonly StaffWorkspace[]> = {
   "ticket.escalate": ["support", "admin"],
   "page.edit": ["content", "admin"],
   "page.publish": ["content", "admin"],
+  "policy.publish": ["admin"],
   "article.edit": ["content", "admin"],
   "article.publish": ["content", "admin"],
   "faq.edit": ["content", "admin"],

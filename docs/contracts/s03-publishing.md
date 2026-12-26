@@ -27,6 +27,10 @@ It covers P04, P05, P06, P12a, P12b, the first part of P29a, and E01, E02, E05, 
 - **Withdrawing works at once**, on the next request, whatever is cached.
 - **Someone else's record** answers `NOT_FOUND`, not `ACTION_FORBIDDEN`.
 - **Saving over someone's change** is a `CONFLICT`. Every change sends the `version` last read.
+- **A repeated save** is not someone else's change. If the last save was this person's, replaced the `version` they send, and has exactly the same content, the reply is a success with the item as it is now.
+- **Every record has a UUID.** Subjects have a key instead.
+- **Text holds no control characters and no broken characters**, because Postgres cannot store them. They are `VALIDATION_FAILED`. Only the reason for a return or withdrawal may have line breaks.
+- **An archived item allows only `unarchive`.** It cannot be edited or published.
 - **Every `POST` needs an `Idempotency-Key`.** A lost reply can then be asked for again.
 - **Every publication decision is recorded** with `recordChange` in the same transaction: who, what, which version and when. Reasons and comments stay on the item, not in the audit log.
 - **Nothing real is invented.** The pages hide a section that has no published content. The database starts with the subjects and empty pages only.
@@ -54,6 +58,10 @@ A course has at most one **working** version and one **live** version. Each vers
 - **`archive`** needs a course that is not published, scheduled or in review. It hides the course from the usual lists. Nothing is deleted.
 - **A course is never sold without its approval.** The price is part of the version, so approving the course approves the price, and a new price needs a new version.
 - **`submit` needs `courseReadySchema`.** Otherwise the reply is `VALIDATION_FAILED`, naming each field. It also needs a subject that is not hidden, published tutor profiles, and published courses in a bundle. A bundle cannot contain a bundle.
+- **`approve` and `publish` check all of this again**, because a subject, profile or course may have been hidden since. This includes publishing a withdrawn course again.
+- **A bundle is public only while all its courses are.** Withdrawing one of them hides the bundle at once, so nobody pays the full price for less. It returns when the course does. `missingCourses` tells staff why.
+- **A profile withdrawn later** disappears from its courses. The courses stay public.
+- **Module and lesson identifiers belong to one course for ever.** One that another course has used is `ALREADY_USED` on `modules`.
 - **The address** (`slug`) is unique among all courses, including archived ones, and fixed after the first publication. One already used is `ALREADY_USED` on `slug`.
 
 ### Who may do what
@@ -67,6 +75,7 @@ A course has at most one **working** version and one **live** version. Each vers
 | `publish`, `withdraw`, and `takeBack` of a scheduled version | `course.publish` | The same people as for `approve` |
 
 - Someone who is both a Tutor and a Super admin still cannot approve or publish their own course. They get `ACTION_FORBIDDEN`.
+- An owner who no longer holds `course.edit` can neither read nor change their courses.
 - `approve` and `publish` also need `requireProof`. `withdraw` does not, so that a mistake can be undone quickly.
 - Two people who act at the same moment get one result and one `CONFLICT`.
 - Removing someone's Tutor workspace leaves their courses as they are. Giving a course to another owner is S13.
@@ -78,21 +87,29 @@ Pages, articles, FAQs, tutor profiles, batches and reviews all work in the same 
 
 | Kind | Permission to edit | Permission to publish, withdraw and order |
 | --- | --- | --- |
-| `pages` | `page.edit` | `page.publish` |
+| `pages` | `page.edit` | `page.publish`, or `policy.publish` for the legal pages |
 | `tutors` | `page.edit` | `page.publish` |
 | `articles` | `article.edit` | `article.publish` |
 | `faqs` | `faq.edit` | `faq.edit` |
 | `batches` | `batch.manage` | `batch.manage` |
 | `reviews` | `review.moderate` | `review.moderate` |
 
+- **Addresses** of articles and tutors follow the rules for courses: unique within their kind, archived items included, fixed after the first publication, and `ALREADY_USED` on `slug`.
 - `restore`, `archive` and `unarchive` need the permission to edit. Archiving needs an item that is not published or scheduled.
 - `publish` needs the kind's schema in `contentReadySchemas`. A scheduled item can be edited, which makes it a `draft` again.
 - **`withdraw`** and publishing again work as for a course.
 - **Pages** are the fixed list `pageKeys`. They cannot be created, archived or given another key. Every page but `home` and `announcement` needs a body in both languages to publish.
-- **Legal pages** (`terms`, `privacy`, `refunds`, `community`) stay unpublished until the client approves the text. Publishing them does not change which terms people accept when they register.
+- **Legal pages** (`legalPageKeys`) can be written by anyone with `page.edit`. Only a Super admin may publish or withdraw them, with `policy.publish`. Publishing also needs `requireProof`. The client must have approved the text first.
+- **`terms` and `privacy` cannot be published in S03.** `publish` answers `FEATURE_UNAVAILABLE`, and `actions` never offers it. The version people accept when they register is fixed in `src/server/identity/terms.ts`, so a published page could say something else. They open when publishing a version also makes it the version to accept. That is needed before launch, and is not in S03.
 - **Batches** close no later than they start. A batch is public only while its course is. It leaves the public lists when it starts.
-- **Reviews** need `permission`, which says how the person agreed. It is for staff and never public. A review's words stay in their own language.
-- **Order** applies to FAQs, tutors and reviews. A new item goes last.
+- **Reviews** need `permission`, which says how the person agreed. It is for staff and never public. A review of a course that is not public shows without the course. A review's words stay in their own language.
+- **Order** applies to FAQs, tutors and reviews. A new item goes last. A change of order sends the order last read too, and is a `CONFLICT` if that is no longer the order.
+- **Lists and histories have titles, not texts.** One long article can be 240 KB. One item sends its text, and `restore` brings back the text of an earlier version.
+
+## When enrolment is closed
+
+- **A batch** is `closed` from its `enrolmentClosesAt`. Before that it is `notOpenYet`.
+- **A course** is `closed` when it has had published batches and none is still before its `enrolmentClosesAt`. Otherwise, and when it never had a batch, it is `notOpenYet`.
 
 ## Subjects
 
@@ -139,6 +156,7 @@ These need no session, and the reply never depends on who asks. `RATE_LIMITED` a
 | `GET /tutors` | `publicListQuerySchema` | `tutorsResponseSchema` | |
 | `GET /reviews` | `publicListQuerySchema` | `reviewsResponseSchema` | |
 
+- **A filter for something hidden**, such as a tutor whose profile is not published, finds nothing. The reply is the same as for one that never existed.
 - **Search** finds parts of words in both languages, whatever the case or the Unicode form. Chinese has no spaces, so it must find `代數` inside a longer title.
 - **"Newest"** means the first publication, so a corrected course does not jump to the top.
 - **Queries:** the number for a list is the same for 1, 20 and 50 items.
@@ -163,34 +181,36 @@ A waitlist sends nothing yet. The page says that we will be in touch when enrolm
 | --- | --- | --- | --- | --- |
 | `GET /managed-courses` | `course.edit` for `own`, `course.approve` for `all` | `managedCoursesQuerySchema` | `managedCoursesResponseSchema`, last changed first | None |
 | `POST /managed-courses` | `course.create` | `createCourseRequestSchema` | 201, `managedCourseSchema` | None |
-| `GET /managed-courses/{id}` | Owner, or `course.approve` | None | `managedCourseSchema` | `NOT_FOUND` |
+| `GET /managed-courses/{id}` | Owner with `course.edit`, or `course.approve` | None | `managedCourseSchema` | `NOT_FOUND` |
 | `PUT /managed-courses/{id}/draft` | See above | `saveCourseRequestSchema` | `managedCourseSchema` | `NOT_FOUND`, `CONFLICT` |
-| `GET /managed-courses/{id}/preview` | Owner, or `course.approve` | `localeQuerySchema` | `courseDetailSchema` | `NOT_FOUND`, and `VALIDATION_FAILED` naming what is missing |
+| `GET /managed-courses/{id}/preview` | Owner with `course.edit`, or `course.approve` | `localeQuerySchema` | `courseDetailSchema` | `NOT_FOUND`, and `VALIDATION_FAILED` naming what is missing |
 | `POST /managed-courses/{id}/actions` | See above | `courseActionRequestSchema` | `managedCourseSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
 | `GET /admin/subjects` | `category.manage`, or `course.edit` to fill the course form | None | `managedSubjectsResponseSchema` | None |
 | `PUT /admin/subjects/{key}` | `category.manage` | `saveSubjectRequestSchema` | `managedSubjectSchema` | `NOT_FOUND`, `CONFLICT` |
-| `GET /site-content/{kind}` | To edit that kind | `contentQuerySchema` | `contentListSchema(kind)` | `NOT_FOUND` for an unknown kind |
+| `GET /site-content/{kind}` | To edit that kind | `contentQuerySchema` | `contentListSchema` | `NOT_FOUND` for an unknown kind |
 | `POST /site-content/{kind}` | To edit | `createContentRequestSchema(kind)` | 201, `contentItemSchema(kind)` | `ACTION_FORBIDDEN` for pages |
 | `GET /site-content/{kind}/{id}` | To edit | None | `contentItemSchema(kind)` | `NOT_FOUND` |
 | `PUT /site-content/{kind}/{id}/draft` | To edit | `saveContentRequestSchema(kind)` | `contentItemSchema(kind)` | `NOT_FOUND`, `CONFLICT` |
-| `POST /site-content/{kind}/{id}/actions` | See above | `contentActionRequestSchema` | `contentItemSchema(kind)` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` |
-| `GET /site-content/{kind}/{id}/history` | To edit | `pageQuerySchema` | `contentHistoryResponseSchema(kind)` | `NOT_FOUND` |
-| `PUT /site-content/{kind}/order` | To publish that kind | `contentOrderRequestSchema` | 204 | `CONFLICT` if the set of items differs |
+| `POST /site-content/{kind}/{id}/actions` | See above | `contentActionRequestSchema` | `contentItemSchema(kind)` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN`, and for legal pages `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `FEATURE_UNAVAILABLE` |
+| `GET /site-content/{kind}/{id}/history` | To edit | `pageQuerySchema` | `contentHistoryResponseSchema` | `NOT_FOUND` |
+| `PUT /site-content/{kind}/order` | To publish that kind | `contentOrderRequestSchema` | 204 | `CONFLICT` if the items or their order have changed |
 
 - **An action that is impossible now**, such as publishing a draft course, is a `CONFLICT`. One the person may never do is `ACTION_FORBIDDEN`.
 - **`actions` and `canEdit`** in a reply are worked out by the server for the person asking. They only decide which buttons show.
-- **A tutor picks from tutor profiles** in the course form. `GET /site-content/tutors` therefore also allows `course.edit`, to read only.
+- **A tutor picks from tutor profiles** in the course form. `GET /site-content/tutors` therefore also allows `course.edit`. Someone with only that sees the published profiles, with their published names, no `working` version and no actions. They cannot open one.
+- **The page warns** before a draft reaches the limit below.
 - **Bodies** of the two `draft` requests, and of `POST /site-content/{kind}`, may be up to 256 KB. Every other body keeps the usual limit.
 - **A preview** is private. It shows the working version, or the live one if there is none.
 
 ## Pages built on the server
 
-Search engines and a correct 404 need the course, article and information pages to be read on the server. `src/server/public-reads.ts` has three functions for that. S03.0 adds them with an answer of `unavailable`, and the page then asks from the browser. Sukhad gives them real answers in S3 and S4, keeping their types. The file is Sukhad's once this merges.
+Search engines and a correct 404 need the course, article and information pages to be read on the server. `src/server/public-reads.ts` has three functions for that. S03.0 adds them with an answer of `unavailable`, and the page then asks from the browser. Each calls `connection()` first, so that Next.js never keeps a built page of a withdrawn course. Sukhad gives them real answers in S3 and S4, keeping their types. The file is Sukhad's once this merges.
 
 ## Cache
 
 - Behind one interface, with "none" as the default. Upstash is used only when its two settings exist. Nobody creates the account in S03.
 - It holds public replies only. The key has the environment, a format version, the locale, the kind, a hash of the filters, and a **publication version** read from Postgres.
+- The version is read before the data, so a publication in between can only make the copy too new, never too old. How long this takes is measured once the site is hosted.
 - The publication version changes in the same transaction as any publication, withdrawal, order or subject change. An old copy is then never read again, even if a slow request stores it late.
 - A copy also ends by the next scheduled publication, batch closing or batch start, and after 5 minutes at most.
 - If the cache fails or is slow, the page reads the database. Nobody sees an error.
@@ -224,9 +244,11 @@ This does what record 0007 asks without the outbox, which arrives in S04.
 
 Every reply in every test is checked with the shared schemas.
 
-## Questions for Sukhad
+## Answered on 26 December 2026
 
-1. Modules hold lessons directly, and a chapter is a module. Is one level enough? A second level later would mean a migration.
-2. Is one address family for tutors and Super admins, `/managed-courses`, right? It avoids two copies of each rule.
-3. Is 256 KB for drafts acceptable on Workers? The largest course the schema allows is bigger, and would get `PAYLOAD_TOO_LARGE`.
-4. Does reading the publication version from Postgres at every public read cost too much? It is one small row, and makes a withdrawal immediate.
+Sukhad answered these in the review of the pull request that added this contract.
+
+1. **One level of modules** is enough. A chapter is a module. A group above modules can come later without changing any lesson's identifier.
+2. **One address family**, `/managed-courses`. The server checks the permission and the owner on every request.
+3. **256 KB for drafts**, for those requests only. A made-up course with 20 modules, 240 lessons and 15 FAQs was 170 KB.
+4. **Reading the publication version every time** is right for S03. It needs a database connection even when the copy is cached, so it is measured once the site is hosted.

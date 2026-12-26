@@ -6,7 +6,7 @@ import { faqTopics, pageKeys } from "./publishing";
 
 /** The published pages, articles, FAQs, tutors and reviews that any visitor may read, in one language. */
 
-const id = z.string().min(1);
+const id = z.uuid();
 const text = z.string().min(1);
 const body = z.array(textBlockSchema);
 
@@ -68,6 +68,7 @@ export const reviewSchema = z.strictObject({
   language: z.enum(locales),
   quote: text,
   stars: z.int().min(1).max(5),
+  /** Null when there is none, and also while the course is not public. */
   course: z.strictObject({ slug: slugSchema, title: text }).nullable(),
 });
 export type Review = z.infer<typeof reviewSchema>;

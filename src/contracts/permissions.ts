@@ -39,6 +39,7 @@ export const permissions = [
   "ticket.escalate",
   "page.edit",
   "page.publish",
+  "policy.publish",
   "article.edit",
   "article.publish",
   "faq.edit",
