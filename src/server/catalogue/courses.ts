@@ -2,16 +2,19 @@ import "server-only";
 import { sql, type RawBuilder } from "kysely";
 import type { z } from "zod";
 import {
-  type batchesResponseSchema,
+  batchesResponseSchema,
   type batchQuerySchema,
   type CatalogueOptions,
+  catalogueOptionsSchema,
   type CourseDetail,
+  courseDetailSchema,
   type CourseQuery,
-  type coursesResponseSchema,
-  type relatedCoursesResponseSchema,
+  coursesResponseSchema,
+  relatedCoursesResponseSchema,
 } from "../../contracts/catalogue";
 import type { CourseDraft } from "../../contracts/publishing";
 import type { Locale } from "../../i18n/locales";
+import { cached } from "../cache/cached";
 import { asVisitor } from "../database/access";
 import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
@@ -46,7 +49,7 @@ export const matchesWords = (words: readonly string[]) => sql<boolean>`
   )
 `;
 
-export async function listCourses(query: CourseQuery): Promise<z.infer<typeof coursesResponseSchema>> {
+async function findCourses(query: CourseQuery): Promise<z.infer<typeof coursesResponseSchema>> {
   const { locale, cursor, limit, sort, q, ...filters } = query;
   // The language is not a filter, so changing it keeps the place in the list.
   const cursors = pageCursors("courses", sort, q ?? null, Object.entries(filters).sort());
@@ -92,20 +95,25 @@ export async function listCourses(query: CourseQuery): Promise<z.infer<typeof co
   );
 }
 
+const cachedCourses = cached("courses", coursesResponseSchema, findCourses);
+
+/** Few people type the same words, so copies of a search would only fill the cache. */
+export const listCourses = (query: CourseQuery) => (query.q === undefined ? cachedCourses(query) : findCourses(query));
+
 /** One course by its address. A hidden one is `NOT_FOUND`, exactly like one that never existed. */
-export function readCourse(slug: string, locale: Locale): Promise<CourseDetail> {
-  return asVisitor(async (database) => {
+export const readCourse = cached("course", courseDetailSchema, (slug: string, locale: Locale): Promise<CourseDetail> =>
+  asVisitor(async (database) => {
     const { rows } = await sql<{ id: string; content: CourseDraft }>`
       select id, content from app.public_courses where slug = ${slug}
     `.execute(database);
     if (!rows[0]) throw new ApiError("NOT_FOUND");
     return buildCourseDetail(database, rows[0], locale);
-  });
-}
+  }),
+);
 
 /** The same subject first, then the same form, then the newest. */
-export function relatedCourses(slug: string, locale: Locale): Promise<z.infer<typeof relatedCoursesResponseSchema>> {
-  return asVisitor(async (database) => {
+export const relatedCourses = cached("related", relatedCoursesResponseSchema, (slug: string, locale: Locale) =>
+  asVisitor(async (database) => {
     const { rows: found } = await sql<{ id: string; subjectKey: string; forms: string[] }>`
       select id, subject_key, forms from app.public_courses where slug = ${slug}
     `.execute(database);
@@ -121,12 +129,12 @@ export function relatedCourses(slug: string, locale: Locale): Promise<z.infer<ty
       limit 4
     `.execute(database);
     return { items: rows.map((row) => toSummary(row, locale)) };
-  });
-}
+  }),
+);
 
 /** Only values that a public course has. */
-export function catalogueOptions(locale: Locale): Promise<CatalogueOptions> {
-  return asVisitor(async (database) => {
+export const catalogueOptions = cached("options", catalogueOptionsSchema, (locale: Locale): Promise<CatalogueOptions> =>
+  asVisitor(async (database) => {
     const { rows } = await sql<CatalogueOptions>`
       select
         coalesce((
@@ -142,10 +150,10 @@ export function catalogueOptions(locale: Locale): Promise<CatalogueOptions> {
         array(select distinct exam_year from app.public_courses where exam_year is not null order by exam_year) as exam_years
     `.execute(database);
     return rows[0]!;
-  });
-}
+  }),
+);
 
-export async function listBatches({
+async function findBatchPage({
   locale,
   cursor,
   limit,
@@ -157,3 +165,5 @@ export async function listBatches({
   );
   return cursors.page(batches, limit, ({ startsAt, id }) => ({ value: Date.parse(startsAt), id }), (batch) => batch);
 }
+
+export const listBatches = cached("batches", batchesResponseSchema, findBatchPage);

@@ -2,20 +2,23 @@ import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
 import { pageKeys, type ContentDraft, type PageKey } from "../../contracts/publishing";
-import type {
-  Article,
+import {
+  type Article,
+  articleSchema,
   articlesResponseSchema,
-  ArticleSummary,
-  faqQuerySchema,
+  type ArticleSummary,
+  type faqQuerySchema,
   faqsResponseSchema,
-  publicListQuerySchema,
-  PublicPage,
+  type publicListQuerySchema,
+  type PublicPage,
+  publicPageSchema,
   publicPagesResponseSchema,
   reviewsResponseSchema,
-  Tutor,
+  type Tutor,
   tutorsResponseSchema,
 } from "../../contracts/site-content";
 import type { Locale } from "../../i18n/locales";
+import { cached } from "../cache/cached";
 import { asVisitor } from "../database/access";
 import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
@@ -25,7 +28,7 @@ import { subjectName } from "./course-summary";
 
 type ListQuery = z.infer<typeof publicListQuerySchema>;
 
-export async function listPages(locale: Locale): Promise<z.infer<typeof publicPagesResponseSchema>> {
+async function findPages(locale: Locale): Promise<z.infer<typeof publicPagesResponseSchema>> {
   const { rows } = await asVisitor((database) =>
     sql<{ key: PageKey; title: string }>`
       select slug as key, content -> 'title' ->> ${locale}::text as title
@@ -35,7 +38,7 @@ export async function listPages(locale: Locale): Promise<z.infer<typeof publicPa
   return { items: rows };
 }
 
-export async function readPage(key: string, locale: Locale): Promise<PublicPage> {
+async function findPage(key: string, locale: Locale): Promise<PublicPage> {
   const { rows } = await asVisitor((database) =>
     sql<{ content: ContentDraft<"pages">; publicFrom: Date }>`
       select content, public_from from app.public_content where kind = 'pages' and slug = ${key}
@@ -67,7 +70,7 @@ const toArticle = ({ slug, title, summary, byline, artwork, firstPublicAt }: Art
   publishedAt: firstPublicAt.toISOString(),
 });
 
-export async function listArticles({ locale, cursor, limit }: ListQuery): Promise<z.infer<typeof articlesResponseSchema>> {
+async function findArticles({ locale, cursor, limit }: ListQuery): Promise<z.infer<typeof articlesResponseSchema>> {
   const cursors = pageCursors("articles");
   const after = cursors.read(cursor);
   const { rows } = await asVisitor((database) =>
@@ -81,7 +84,7 @@ export async function listArticles({ locale, cursor, limit }: ListQuery): Promis
   return cursors.page(rows, limit, ({ firstPublicAt, id }) => ({ value: firstPublicAt.getTime(), id }), toArticle);
 }
 
-export async function readArticle(slug: string, locale: Locale): Promise<Article> {
+async function findArticle(slug: string, locale: Locale): Promise<Article> {
   const { rows } = await asVisitor((database) =>
     sql<ArticleRow & { body: Article["body"]; publicFrom: Date }>`
       select ${articleColumns(locale)}, content -> 'body' -> ${locale}::text as body, public_from
@@ -115,7 +118,7 @@ async function listInOrder<Row extends object, Item>(
   return cursors.page(rows, limit, ({ sortOrder, id }) => ({ value: sortOrder, id }), toItem);
 }
 
-export function listFaqs({ topic, ...query }: z.infer<typeof faqQuerySchema>): Promise<z.infer<typeof faqsResponseSchema>> {
+function findFaqs({ topic, ...query }: z.infer<typeof faqQuerySchema>): Promise<z.infer<typeof faqsResponseSchema>> {
   return listInOrder<{ content: ContentDraft<"faqs"> }, z.infer<typeof faqsResponseSchema>["items"][number]>(
     "faqs",
     query,
@@ -130,7 +133,7 @@ export function listFaqs({ topic, ...query }: z.infer<typeof faqQuerySchema>): P
   );
 }
 
-export function listTutors(query: ListQuery): Promise<z.infer<typeof tutorsResponseSchema>> {
+function findTutors(query: ListQuery): Promise<z.infer<typeof tutorsResponseSchema>> {
   const { locale } = query;
   return listInOrder<{ content: ContentDraft<"tutors">; slug: string; subjects: Tutor["subjects"] }, Tutor>(
     "tutors",
@@ -150,7 +153,7 @@ export function listTutors(query: ListQuery): Promise<z.infer<typeof tutorsRespo
   );
 }
 
-export function listReviews(query: ListQuery): Promise<z.infer<typeof reviewsResponseSchema>> {
+function findReviews(query: ListQuery): Promise<z.infer<typeof reviewsResponseSchema>> {
   type Row = { content: Omit<ContentDraft<"reviews">, "permission">; course: { slug: string; title: string } | null };
   return listInOrder<Row, z.infer<typeof reviewsResponseSchema>["items"][number]>(
     "reviews",
@@ -169,3 +172,11 @@ export function listReviews(query: ListQuery): Promise<z.infer<typeof reviewsRes
     }),
   );
 }
+
+export const listPages = cached("pages", publicPagesResponseSchema, findPages);
+export const readPage = cached("page", publicPageSchema, findPage);
+export const listArticles = cached("articles", articlesResponseSchema, findArticles);
+export const readArticle = cached("article", articleSchema, findArticle);
+export const listFaqs = cached("faqs", faqsResponseSchema, findFaqs);
+export const listTutors = cached("tutors", tutorsResponseSchema, findTutors);
+export const listReviews = cached("reviews", reviewsResponseSchema, findReviews);
