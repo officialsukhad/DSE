@@ -1,6 +1,7 @@
 /** Wording of buying, refunds, coupons and support. Part of `en`. */
 export const commerce = {
   buying: {
+    seller: "Sold by",
     addToCart: "Add to cart",
     added: "It is in your cart.",
     goToCart: "Go to the cart",
@@ -141,6 +142,11 @@ export const commerce = {
   },
   orders: {
     title: "Purchases",
+    refundTerms: "Refund policy for this order",
+    backToOrder: "Back to the order",
+    termsOfOrder: "This is the refund policy that applies to your order: version {version}, published {date}.",
+    newerTerms: "The policy has changed since you ordered. The new version is for newer orders.",
+    readNewerTerms: "Read the new version",
     intro: "Your orders, receipts and refunds.",
     none: "You haven't bought anything yet",
     ordered: "Ordered {date}",

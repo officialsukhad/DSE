@@ -149,6 +149,7 @@ export const linkedPages = {
   studentClassroom: { path: "/student/live-classes/[classId]", audience: "student" },
   wishlist: { path: "/student/wishlist", audience: "student" },
   purchase: { path: "/student/purchases/[orderId]", audience: "student" },
+  refundTerms: { path: "/student/purchases/[orderId]/refund-terms", audience: "student" },
   tickets: { path: "/student/tickets", audience: "student" },
   ticket: { path: "/student/tickets/[ticketId]", audience: "student" },
   courseEditor: { path: "/tutor/course-builder/[courseId]", audience: "tutor" },

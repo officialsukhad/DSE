@@ -20,6 +20,7 @@ export const commerce: Pick<
   | "staffTickets"
 > = {
   buying: {
+    seller: "賣方：",
     addToCart: "加入購物車",
     added: "已加入購物車。",
     goToCart: "前往購物車",
@@ -160,6 +161,11 @@ export const commerce: Pick<
   },
   orders: {
     title: "購買記錄",
+    refundTerms: "此訂單的退款政策",
+    backToOrder: "返回訂單",
+    termsOfOrder: "以下是適用於你此訂單的退款政策：第 {version} 版，於{date}發布。",
+    newerTerms: "在你訂購後，政策已有更新。新版本適用於較新的訂單。",
+    readNewerTerms: "閱讀新版本",
     intro: "你的訂單、收據及退款。",
     none: "你尚未購買任何課程",
     ordered: "{date}訂購",

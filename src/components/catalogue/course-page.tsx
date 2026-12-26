@@ -16,6 +16,7 @@ import { AddToCart } from "../commerce/add-to-cart";
 import { Button } from "../controls/button";
 import { failureWording } from "../identity/failure-wording";
 import { usePublishedPages } from "../site/published-pages";
+import { SellerDetails } from "../site/seller";
 import { TextBlocks } from "../site/text-blocks";
 import { Loading, Skeleton } from "../states/loading";
 import { StateMessage } from "../states/state-message";
@@ -171,6 +172,7 @@ export function CourseContent({ course, placesLeft, actions }: CourseContentProp
           <li>{t("access", { days: course.accessDays })}</li>
         </ul>
         <RefundLink />
+        {actions && <Seller />}
       </aside>
 
       <div className={styles.sections}>
@@ -298,6 +300,11 @@ function SubjectLevels({ subjectKey }: { subjectKey: string }) {
       <p>{shownList(locale, levels)}</p>
     </Part>
   );
+}
+
+/** Not in a preview, where nothing is sold. */
+function Seller() {
+  return <SellerDetails label={useTranslations("buying")("seller")} className={styles.note} />;
 }
 
 function RefundLink() {
