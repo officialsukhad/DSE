@@ -21,7 +21,9 @@ function createPool(setting: "DATABASE_URL" | "AUTH_DATABASE_URL", max: number):
     ssl: isLocalEnvironment(env.APP_ENV) ? false : { rejectUnauthorized: true },
     max,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 2000,
+    // Includes waiting for another request to finish with a connection. A few password checks at once keep the
+    // server busy for seconds, so a short limit refuses people while the database is well.
+    connectionTimeoutMillis: 6000,
     // Slightly longer than the role's own 5-second limit, for when the database cannot answer at all.
     query_timeout: 6000,
   });
