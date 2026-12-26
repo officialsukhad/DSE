@@ -52,9 +52,9 @@ Every address starts with `/api/v1`. Add a row here, and its schema in `src/cont
 | `DELETE /account/devices/{id}` | Signed in | None | 204 | `NOT_FOUND` | Yes | Ends that session | `tests/integration/account.test.ts` | Built in S02.3 |
 | `POST /account/devices/sign-out-others` | Signed in | None | 204 | None | Yes | Ends every other session | `tests/integration/account.test.ts` | Built in S02.3 |
 | `GET /admin/staff` | `role.grant` | `pageQuerySchema` | 200, `staffResponseSchema` | None | Read only | None | None yet | Not built, S02.5 |
-| `POST /admin/staff/invitations` | `role.grant` | `inviteStaffRequestSchema` | 200, `inviteStaffResponseSchema` | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Invites or gives access, and emails the person. Audited. | None yet | Not built, S02.5 |
+| `POST /admin/staff/invitations` | `role.grant` | `inviteStaffRequestSchema` | 200, `inviteStaffResponseSchema` | `ACTION_FORBIDDEN` for one's own email, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Invites or gives access, and emails the person. Audited. | None yet | Not built, S02.5 |
 | `DELETE /admin/staff/invitations/{id}` | `role.grant` | None | 204 | `NOT_FOUND`, `CONFLICT` if already used | Yes | Withdraws the invitation. Audited. | None yet | Not built, S02.5 |
-| `PUT /admin/staff/{id}/workspaces` | `role.grant` | `setStaffWorkspacesRequestSchema` | 200, `staffMemberSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` | Yes, with the same version | Changes staff access from the person's next request. Audited. | None yet | Not built, S02.5 |
+| `PUT /admin/staff/{id}/workspaces` | `role.grant` | `setStaffWorkspacesRequestSchema` | 200, `staffMemberSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` | Yes, if the person already has exactly these workspaces | Changes staff access from the person's next request. Audited. | None yet | Not built, S02.5 |
 
 The sign-in and account requests are explained in the [S02 web contract](s02-web-proposal.md). Its order of sign-in, limits and rules about never revealing an account apply to every row above.
 
