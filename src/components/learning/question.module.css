@@ -162,6 +162,12 @@ label.option:hover {
   padding-bottom: 0.625rem;
 }
 
+.given {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
 .answer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -187,4 +193,21 @@ label.option:hover {
 
 .pictureField .picture {
   max-height: 10rem;
+}
+
+.chosen {
+  display: block;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.total {
+  color: var(--color-heading);
+  font: var(--weight-normal) var(--text-2xl) / var(--leading-heading) var(--font-display);
+}
+
+/* The green is too light on the colour of a chosen answer. */
+.option[data-chosen] .right {
+  color: var(--color-heading);
 }

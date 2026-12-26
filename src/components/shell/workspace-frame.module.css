@@ -37,3 +37,12 @@
     display: block;
   }
 }
+
+/* A test has the page to itself. The menu comes back with the results. */
+.frame:has([data-quiet]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.frame:has([data-quiet]) .side {
+  display: none;
+}

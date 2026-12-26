@@ -12,6 +12,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 | E3 | The reader: a page at a time, search, zoom, full screen, highlights, notes and bookmarks on a page, the last page, newer versions, download only where the tutor allowed it. |
 | E4 | My Notebook with folders and search, Saved Resources, Digital Notes for students, notes at a moment of a video, and how much was used on the refund page. |
 | E5 | Question Bank with formulas and pictures, the preview as a student sees it, repairing a wrong answer, CSV import with its report, the test builder, and tests with answers for the approver. |
+| E6 | Mock Tests and Practice for students, the exam page with its clock, flags and saving, handing in, and results with explanations and self-marking. |
 
 ## Choices to review
 
@@ -33,6 +34,11 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **With one part**, the question is saved as the shared text and the part has no text of its own. Sukhad: `finish` and the import must accept that.
 - **A chosen language without text** is saved as an empty list, and a language that was not chosen as null.
 - **"Look at it" in the test builder** shows the saved draft of a question, because no request gives a tutor an older version. The page says so.
+- **The menu of the workspace is hidden during a test**, and comes back with the result. The header of the site stays.
+- **An answer is sent 0.7 seconds after the typing stops**, and again after 2, 4, 8 and then every 15 seconds while the server cannot be reached.
+- **When the time is up**, the page hands the test in by itself. What did not arrive within 10 seconds of the end is lost, and the page says how many answers that is.
+- **Handing in waits** while an answer is not saved, or while the student still has to choose between two answers.
+- **Self-marking** offers half marks.
 
 ## Known limits
 

@@ -19,6 +19,7 @@ import styles from "./learning.module.css";
 import { LessonNotes } from "./lesson-notes";
 import { LessonVideo } from "./lesson-video";
 import { studentCoursePath } from "./student-course-page";
+import { StartTest } from "./start-test";
 import { StudentFrame } from "./student-frame";
 import { useNotes } from "./use-notes";
 
@@ -56,6 +57,7 @@ type LessonProps = { path: `/${string}`; lesson: StudentLesson; onChanged: (less
 
 function Lesson({ path, lesson, onChanged }: LessonProps) {
   const t = useTranslations("study");
+  const all = useTranslations();
   const locale = useLocale();
   const at = Number(useSearchParams().get("at"));
   const { courseId, video, documents, tests, tasks, previous, next } = lesson;
@@ -103,6 +105,7 @@ function Lesson({ path, lesson, onChanged }: LessonProps) {
                       {t("lastResult")}
                     </Link>
                   )}
+                  <StartTest testId={id} title={title} minutes={minutes} {...(lastAttemptId && { label: all("startTest.again") })} />
                 </li>
               ))}
             </ul>
