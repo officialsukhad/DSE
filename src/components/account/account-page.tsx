@@ -60,7 +60,7 @@ function OwnAccount({ viewer }: { viewer: Viewer }) {
           {viewer.workspaces.includes("student") && (
             <ParentContact contact={account.parentContact} onChanged={reload} />
           )}
-          <Consents account={account} />
+          <Consents account={account} onChanged={reload} />
           <p>
             <Link href={linkedPagePath(locale, "accountSecurity")}>{t("securityTitle")}</Link>
           </p>
@@ -104,23 +104,25 @@ function EmailEditor({ email, onChanged }: { email: string; onChanged: () => Pro
   );
 }
 
-function Consents({ account }: { account: Account }) {
+function Consents({ account, onChanged }: { account: Account; onChanged: () => Promise<void> }) {
   const t = useTranslations("account");
   const locale = useLocale();
   const { acceptedAt, terms, privacy } = account.acceptedTerms;
-  const [wantsNews, setWantsNews] = useState(account.marketingConsent);
+  const [chosen, setChosen] = useState<boolean | null>(null);
   const { send, isPending, failure, waitSeconds } = useRequest();
 
   const change = async (marketingConsent: boolean) => {
-    setWantsNews(marketingConsent);
+    setChosen(marketingConsent);
     const result = await send({ method: "PUT", path: "/account/marketing-consent", body: { marketingConsent } });
-    if (!result?.ok) setWantsNews(!marketingConsent);
+    await onChanged();
+    // A lost reply may hide a choice that was saved, so show what the server has. A newer choice stays.
+    if (!result?.ok) setChosen((newest) => (newest === marketingConsent ? null : newest));
   };
   return (
     <Section title={t("consents")}>
       <p>{t("acceptedTerms", { terms, privacy, date: shownDate(locale, acceptedAt) })}</p>
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
-      <Switch isSelected={wantsNews} isReadOnly={isPending} onChange={(isOn) => void change(isOn)}>
+      <Switch isSelected={chosen ?? account.marketingConsent} isReadOnly={isPending} onChange={(isOn) => void change(isOn)}>
         {t("marketing")}
       </Switch>
     </Section>

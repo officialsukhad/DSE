@@ -2,15 +2,17 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { accountResponseSchema, changePasswordRequestSchema } from "../../contracts/account";
 import { linkedPagePath } from "../../contracts/routes";
 import type { Viewer } from "../../contracts/viewer";
+import { openEditor, secondStepSetup } from "../identity/drafts";
 import { fieldErrorsOf, fieldErrorWording } from "../identity/failure-wording";
 import { IdentityFrame } from "../identity/identity-frame";
 import { NewPasswordField } from "../identity/new-password-field";
 import { setViewer, viewerResource } from "../identity/resource";
 import { SecondStepSetup } from "../identity/second-step-setup";
+import { useStore } from "../identity/store";
 import { usePlace } from "../identity/use-place";
 import { useRequest } from "../identity/use-request";
 import { Devices } from "./devices";
@@ -42,6 +44,11 @@ function OwnSecurity({ viewer }: { viewer: Viewer }) {
   const [passwordChanges, setPasswordChanges] = useState(0);
   // Only staff can have a second step.
   const isStaff = viewer.workspaces.some((workspace) => workspace !== "student");
+  const setup = useStore(secondStepSetup);
+  // The codes may arrive after the person closed the form. They still have to be seen.
+  useEffect(() => {
+    if (setup && "backupCodes" in setup) openEditor.set("secondStep");
+  }, [setup]);
   return (
     <IdentityFrame
       title={t("securityTitle")}

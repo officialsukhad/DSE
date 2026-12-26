@@ -256,7 +256,11 @@ test("staff see no parent contact, and confirm with the password and then the ap
   await field(page, m.appCode).fill(goodCode);
   await button(page, m.confirmCode).click();
   await expect(page.getByText(backupCode)).toBeVisible();
+  // They are shown only once, so nothing else on the page can take their place.
+  await expect(button(page, en.action.close)).toHaveCount(0);
+  await expect(button(page, a.changePassword)).toBeDisabled();
   await button(page, m.backupCodesSaved).click();
+  await expect(button(page, a.changePassword)).toBeEnabled();
   await expect(section(page, a.secondStep).getByText(a.saved)).toBeVisible();
 
   await page.getByRole("link", { name: a.title }).click();
@@ -352,6 +356,34 @@ test("a common password is refused at its field, and changing it ends the other 
   await other.context().close();
 });
 
+test("backup codes that arrive after the form was closed are still shown", async ({ page, server }) => {
+  server.addAccount({ email, isStaff: true, hasSecondStep: true });
+  await page.goto("/en/account/security");
+  await signIn(page);
+  await field(page, m.secondStepCode).fill(goodCode);
+  await button(page, m.continue).click();
+  await giveDetails(page);
+  await button(page, m.continue).click();
+  await button(page, a.replaceSecondStep).click();
+  await button(page, m.sendCode).click();
+  await enterCode(page);
+  await field(page, m.appCode).fill(goodCode);
+  let answer = () => {};
+  const isClosed = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/account/second-step/confirm", async (route) => {
+    await isClosed;
+    await route.fallback();
+  });
+  await button(page, m.confirmCode).click();
+  await button(page, en.action.close).click();
+  await button(page, a.changePassword).click();
+  answer();
+  await expect(page.getByText(backupCode)).toBeVisible();
+  await expect(button(page, a.changePassword)).toBeDisabled();
+  await button(page, m.backupCodesSaved).click();
+  await expect(section(page, a.secondStep).getByText(a.saved)).toBeVisible();
+});
+
 test("a choice about news is saved at once, and goes back if that fails", async ({ page, server }) => {
   const account = server.addAccount({ email });
   await openSignedIn(page, "/en/account");
@@ -363,6 +395,13 @@ test("a choice about news is saved at once, and goes back if that fails", async 
   await page.getByText(a.marketing).click();
   await expect(news).toBeChecked();
   await expect.poll(() => account.marketingConsent).toBe(true);
+
+  // The server saved this one, but its reply was lost.
+  account.marketingConsent = false;
+  server.refuseNext("/account/marketing-consent", "INTERNAL");
+  await page.getByText(a.marketing).click();
+  await expect(alert(page)).toContainText(en.error.internal.title);
+  await expect(news).not.toBeChecked();
 });
 
 test("changing language keeps the open form and its text", async ({ page, server }) => {

@@ -26,7 +26,11 @@ type EditorProps = {
 /** One part of the account that shows what is saved, and its form in the same place. Only one form is open at a time. */
 export function Editor({ id, title, intro, editLabel, onOpen, onClosed, view, children }: EditorProps) {
   const t = useTranslations();
-  const isOpen = useStore(openEditor) === id;
+  const open = useStore(openEditor);
+  const isOpen = open === id;
+  const setup = useStore(secondStepSetup);
+  // They are shown only once, so nothing here may remove them until the person says they are saved.
+  const showsBackupCodes = open !== null && setup !== null && "backupCodes" in setup;
   const [message, setMessage] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const section = useRef<HTMLElement>(null);
@@ -57,9 +61,11 @@ export function Editor({ id, title, intro, editLabel, onOpen, onClosed, view, ch
       {isOpen ? (
         <>
           {children((said) => void close(said))}
-          <div>
-            <Button onPress={() => void close()}>{t("action.close")}</Button>
-          </div>
+          {!showsBackupCodes && (
+            <div>
+              <Button onPress={() => void close()}>{t("action.close")}</Button>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -68,6 +74,7 @@ export function Editor({ id, title, intro, editLabel, onOpen, onClosed, view, ch
           <div data-edit="">
             <Button
               variant="outline"
+              isDisabled={showsBackupCodes}
               onPress={() => {
                 setMessage("");
                 onOpen?.();
