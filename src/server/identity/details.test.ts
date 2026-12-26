@@ -29,8 +29,7 @@ describe("details", () => {
     expect(displayName({ firstName: "Suharto", lastName: null }, "lastNameFirst")).toBe("Suharto");
   });
 
-  it("hides most of an email or phone", () => {
+  it("hides most of an email", () => {
     expect(partlyHidden("chan@example.invalid")).toBe("c•••@example.invalid");
-    expect(partlyHidden("+85200000012")).toBe("+852 •••• 12");
   });
 });

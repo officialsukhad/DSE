@@ -13,8 +13,6 @@ const stepPages: Readonly<Record<SignInStep, StepPage>> = {
   secondStep: "signIn",
   acceptTerms: "completeProfile",
   confirmDetails: "completeProfile",
-  // The server no longer asks for this step. It goes from the contract next.
-  verifyPhone: "completeProfile",
 };
 
 /** The page to return to, in the language in use. Null unless it is a page of this site that is not part of signing in. */

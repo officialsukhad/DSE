@@ -10,7 +10,6 @@ export const GET = apiRoute("GET /api/v1/auth/availability", async () =>
   reply({
     registration: isRegistrationOpen() && (await hasEmailsLeft("registration")),
     recovery: isRecoveryOpen(),
-    phoneCodes: false,
     currentTerms,
   } satisfies z.infer<typeof availabilityResponseSchema>),
 );

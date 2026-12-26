@@ -189,7 +189,7 @@ describe("a new phone or name after sign-in", () => {
   it("saves the phone at once, and the person stays signed in", async () => {
     const phone = "+85200000055";
     const saved = await (await browser.send("PUT /account/details", { ...details, phone })).json();
-    expect(saved).toMatchObject({ outcome: "saved", phoneCodeRequired: false, viewer: { nextStep: null, workspaces: ["student"] } });
+    expect(saved).toMatchObject({ outcome: "saved", viewer: { nextStep: null, workspaces: ["student"] } });
     expect((await account()).phone).toBe(phone);
     await expect.poll(() => kindsTo(server, email)).toContain("detailsChanged");
   });

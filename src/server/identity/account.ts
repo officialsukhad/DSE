@@ -18,7 +18,7 @@ import { networkOf } from "../limits/network";
 import { sendMessage } from "../messages/messages";
 import { recordChange } from "./audit";
 import { consumeCode, createCode, endCodes, findRepeat, fingerprint, requestKey, toChallenge } from "./codes";
-import { checkContact, savedPhone } from "./details";
+import { checkContact } from "./details";
 import { tellOwner } from "./owner";
 import { hashPassword, isTooCommon, verifyPassword } from "./passwords";
 import { isDuplicate } from "./registration";
@@ -33,10 +33,7 @@ export async function readAccount({ personId, email, hasSecondStep }: Session): 
       .selectFrom("app.profiles")
       .selectAll()
       .executeTakeFirstOrThrow();
-    const phone = await transaction
-      .selectFrom("app.phones")
-      .select(["pendingNumber", "verifiedNumber"])
-      .executeTakeFirstOrThrow();
+    const phone = await transaction.selectFrom("app.phones").select("number").executeTakeFirstOrThrow();
     const consents = await transaction
       .selectFrom("app.consents")
       .distinctOn("kind")
@@ -53,7 +50,7 @@ export async function readAccount({ personId, email, hasSecondStep }: Session): 
       lastName,
       nameOrder,
       email,
-      phone: savedPhone(phone)!,
+      phone: phone.number,
       acceptedTerms: {
         terms: terms.version!,
         privacy: privacy.version!,
@@ -234,7 +231,7 @@ export async function startEmailChange(
       .select("language")
       .where("email", "=", email)
       .executeTakeFirst();
-    const address = { channel: "email", to: email } as const;
+    const address = { to: email };
     if (owner) await sendMessage({ ...address, language: owner.language, kind: "emailInUse" });
     else await sendMessage({ ...address, language, kind: "newEmailCode", code: code.code });
   });

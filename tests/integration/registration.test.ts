@@ -232,11 +232,11 @@ describe("a server that cannot send messages", () => {
   it("says that registration is off, and refuses it", async () => {
     restartWith({ SIMULATED_MESSAGES_DIR: "" });
     try {
-      expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: false, recovery: false, phoneCodes: false });
+      expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: false, recovery: false });
       expect((await errorOf(await browser.send("POST /auth/register", registration(email)))).code).toBe("FEATURE_UNAVAILABLE");
     } finally {
       restartWith({ SIMULATED_MESSAGES_DIR: server.messages });
     }
-    expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: true, recovery: true, phoneCodes: false });
+    expect(await (await browser.send("GET /auth/availability")).json()).toMatchObject({ registration: true, recovery: true });
   });
 });

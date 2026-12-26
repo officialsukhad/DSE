@@ -237,7 +237,6 @@ export class IdentityServer {
           json: availabilityResponseSchema.parse({
             registration: this.isRegistrationOpen,
             recovery: this.isRecoveryOpen,
-            phoneCodes: false,
             currentTerms: this.terms,
           }),
         };
@@ -305,7 +304,7 @@ export class IdentityServer {
         current.hasGivenDetails = true;
         return {
           status: 200,
-          json: detailsResponseSchema.parse({ outcome: "saved", viewer: this.viewerOf(current), phoneCodeRequired: false }),
+          json: detailsResponseSchema.parse({ outcome: "saved", viewer: this.viewerOf(current) }),
         };
       }
       case "POST /auth/second-step": {
