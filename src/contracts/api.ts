@@ -8,7 +8,7 @@ const path = z.string().min(1);
 
 /** The limits fill the placeholders in the wording, such as "Enter at least {min} characters". */
 const fieldErrorSchema = z.discriminatedUnion("code", [
-  z.strictObject({ path, code: z.enum(["REQUIRED", "INVALID_FORMAT", "ALREADY_USED"]) }),
+  z.strictObject({ path, code: z.enum(["REQUIRED", "INVALID_FORMAT", "ALREADY_USED", "TOO_COMMON"]) }),
   z.strictObject({ path, code: z.literal("TOO_SHORT"), min: z.number() }),
   z.strictObject({ path, code: z.literal("TOO_LONG"), max: z.number() }),
   z.strictObject({ path, code: z.literal("OUT_OF_RANGE"), min: z.number(), max: z.number() }),

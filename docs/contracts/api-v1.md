@@ -10,8 +10,57 @@ Every address starts with `/api/v1`. Add a row here, and its schema in `src/cont
 - **Identity** comes from the session only. A role or person named in a header or body is never trusted.
 - **Bodies** have a size limit. Going over it returns `PAYLOAD_TOO_LARGE`.
 
+- **Usual errors** are not repeated in the table: `UNAUTHENTICATED`, `FORBIDDEN`, `VALIDATION_FAILED` for a body or query, `PAYLOAD_TOO_LARGE`, `INTERNAL` and `TIMEOUT`. A request with an `Idempotency-Key` can also return `CONFLICT`.
+- **A session with a sign-in step left** gets `PROFILE_INCOMPLETE`, or `SECOND_STEP_REQUIRED` at the staff second step, from every request that is not part of that step. It can always read `GET /viewer` and sign out.
+
+"Key" under Repeatable means that the `Idempotency-Key` header is required.
+
 ## Requests
 
 | Request | Actor | Input | Success | Errors | Repeatable | Side effects | Tests | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `GET /health` | Anyone | None | 200, `healthResponseSchema` | `PROVIDER_UNAVAILABLE` | Read only | None | `tests/integration/health.test.ts` | Built in S01.4 |
+| `GET /viewer` | Anyone | None | 200, `currentViewerResponseSchema` | None | Read only | None | None yet | Not built, S02.1 |
+| `GET /auth/availability` | Anyone | None | 200, `availabilityResponseSchema` | None | Read only | None | None yet | Not built, S02.1 |
+| `POST /auth/register` | Signed out | `registerRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `CONFLICT` for old terms | Key | Starts an account that nothing can use yet. Emails a code, or tells the owner of an existing account. | None yet | Not built, S02.1 |
+| `POST /auth/register/confirm` | Signed out | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the email and starts a session | None yet | Not built, S02.1 |
+| `POST /auth/register/resend` | Signed out | `resendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED` | Key | Emails a new code. The old one stops working. | None yet | Not built, S02.1 |
+| `POST /auth/sign-in` | Signed out | `signInRequestSchema` | 200, `viewerResponseSchema` | `SIGN_IN_FAILED`, `RATE_LIMITED` | No | Starts a session | None yet | Not built, S02.1 |
+| `POST /auth/email-code` | At step 2, or before setting up a second step | `sendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Emails a code | None yet | Not built, S02.1 |
+| `POST /auth/email-code/confirm` | At step 2 | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the email | None yet | Not built, S02.1 |
+| `POST /auth/second-step` | At step 3, or before a sensitive change | `secondStepRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Counts as confirmed for 10 minutes | None yet | Not built, S02.3 |
+| `POST /auth/sign-out` | Anyone | None | 204 | None | Yes | Ends this session | None yet | Not built, S02.1 |
+| `POST /account/terms` | At step 4 | `acceptTermsRequestSchema` | 200, `viewerResponseSchema` | `CONFLICT` for old terms | Yes | Records what was accepted, and when | None yet | Not built, S02.1 |
+| `PUT /account/details` | At step 5, or signed in | `detailsRequestSchema` | 200, `detailsResponseSchema` | `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` | Yes | May change names. A new phone waits for its code. The owner is told by email. | None yet | Not built, S02.1 |
+| `POST /account/phone-code` | At step 6, or changing phone | `sendCodeRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Sends an SMS code | None yet | Not built, S02.1 |
+| `POST /account/phone-code/confirm` | At step 6, or changing phone | `confirmCodeRequestSchema` | 200, `viewerResponseSchema` | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Verifies the phone, which replaces the old one | None yet | Not built, S02.1 |
+| `POST /auth/recovery` | Signed out | `recoveryRequestSchema` | 202, `codeChallengeSchema` | `RATE_LIMITED`, `FEATURE_UNAVAILABLE` | Key | Emails a code if the account exists | None yet | Not built, S02.3 |
+| `POST /auth/recovery/confirm` | Signed out | `confirmRecoveryRequestSchema` | 204 | `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Sets the password and ends every session | None yet | Not built, S02.3 |
+| `GET /account` | Signed in | None | 200, `accountResponseSchema` | None | Read only | None | None yet | Not built, S02.3 |
+| `PUT /account/parent-contact` | Student | `parentContactRequestSchema` | 200, `parentContactSchema` | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `ACTION_FORBIDDEN` | Yes | Saves the contact and when it changed. The student is told by email. | None yet | Not built, S02.3 |
+| `DELETE /account/parent-contact` | Student | None | 204 | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `ACTION_FORBIDDEN` | Yes | Removes the contact. The student is told by email. | None yet | Not built, S02.3 |
+| `PUT /account/marketing-consent` | Signed in | `marketingConsentRequestSchema` | 204 | None | Yes | Records the choice, and when | None yet | Not built, S02.3 |
+| `POST /account/confirm-password` | Signed in | `confirmPasswordRequestSchema` | 204 | `SIGN_IN_FAILED`, `RATE_LIMITED` | Yes | Counts as confirmed for 10 minutes | None yet | Not built, S02.3 |
+| `PUT /account/password` | Signed in | `changePasswordRequestSchema` | 204 | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` | Yes | Ends every other session. The owner is told by email. | None yet | Not built, S02.3 |
+| `POST /account/email` | Signed in | `changeEmailRequestSchema` | 202, `codeChallengeSchema` | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `RATE_LIMITED` | Key | Emails a code to the new address, or tells the owner of an existing account | None yet | Not built, S02.3 |
+| `POST /account/email/confirm` | Signed in | `confirmCodeRequestSchema` | 204 | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Changes the email. The old address is told. | None yet | Not built, S02.3 |
+| `POST /account/second-step` | At step 3 for the first time, or signed in | `confirmCodeRequestSchema`, with the emailed code | 200, `secondStepSetupResponseSchema` | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Makes a key that is not used until confirmed | None yet | Not built, S02.3 |
+| `POST /account/second-step/confirm` | As above | `confirmSecondStepSetupRequestSchema` | 200, `confirmSecondStepSetupResponseSchema` | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `CODE_INVALID`, `RATE_LIMITED` | No, a code works once | Turns the second step on. The owner is told by email. | None yet | Not built, S02.3 |
+| `GET /account/devices` | Signed in | `pageQuerySchema` | 200, `devicesResponseSchema` | None | Read only | None | None yet | Not built, S02.3 |
+| `DELETE /account/devices/{id}` | Signed in | None | 204 | `NOT_FOUND` | Yes | Ends that session | None yet | Not built, S02.3 |
+| `POST /account/devices/sign-out-others` | Signed in | None | 204 | None | Yes | Ends every other session | None yet | Not built, S02.3 |
+| `GET /admin/staff` | `role.grant` | `pageQuerySchema` | 200, `staffResponseSchema` | None | Read only | None | None yet | Not built, S02.5 |
+| `POST /admin/staff/invitations` | `role.grant` | `inviteStaffRequestSchema` | 200, `inviteStaffResponseSchema` | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` | Key | Invites or gives access, and emails the person. Audited. | None yet | Not built, S02.5 |
+| `DELETE /admin/staff/invitations/{id}` | `role.grant` | None | 204 | `NOT_FOUND`, `CONFLICT` if already used | Yes | Withdraws the invitation. Audited. | None yet | Not built, S02.5 |
+| `PUT /admin/staff/{id}/workspaces` | `role.grant` | `setStaffWorkspacesRequestSchema` | 200, `staffMemberSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` | Yes, with the same version | Changes staff access from the person's next request. Audited. | None yet | Not built, S02.5 |
+
+The sign-in and account requests are explained in the [S02 web contract](s02-web-proposal.md). Its order of sign-in, limits and rules about never revealing an account apply to every row above.
+
+## Better Auth's own endpoints
+
+Better Auth can serve its own addresses, which would skip our error format, limits and sign-in steps. S02.1 keeps them closed:
+
+- **No route serves them.** Nothing passes a request to Better Auth's handler. Our own handlers in `src/app/api/v1/` call its functions on the server.
+- **We add the attempt limits.** Better Auth's [own limits](https://better-auth.com/docs/concepts/rate-limit) do not cover calls made on the server.
+- **One function decides who is signed in.** Every handler and server-rendered page uses the same one in `src/server/`, which applies the sign-in steps.
+- **Tests prove it.** S02.1 adds a test that Better Auth's usual addresses, such as `/api/auth/sign-in/email`, answer 404.

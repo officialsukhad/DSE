@@ -81,11 +81,11 @@ Source: DSC-02 sections D to H.
 | P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen; staff see the parent contact only within an assigned case | None | Unstarted |
 | P26b | Queues, notes, templates, escalation, satisfaction | Partial | S09 | Partner | S04, S05 | Internal notes never reach the customer | None | Unstarted |
 | P27 | Guardian invitation, scopes, purchases, revocation | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
-| P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | None | Unstarted |
+| P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | `docs/handoffs/S02.0b.md`, contract only | In progress |
 | P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
 | P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | None | Unstarted |
 | P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
-| P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | None | Unstarted |
+| P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | `docs/handoffs/S02.0b.md`, contract only | In progress |
 | P30b | Notifications: basic in S04, preferences and quiet hours later | Partial | S04, finished in S13 | Partner | S03 | One message per event and channel | None | Unstarted |
 | P30c | Data requests, deletion, health, maintenance, policies, feedback | Simulated | S13 | Both | S04, S09; client-approved policies | Client-approved policy text | None | Unstarted |
 
@@ -95,7 +95,7 @@ Source: DSC-02 sections B2, F and G, from `req.txt` in Appendix O.
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | None | Unstarted |
+| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.0b.md`, contract only | In progress |
 | D02 | Send report from essay review: fixed snapshot, both languages, secure link | Missing | S07 | Partner delivery, Eshan action | S05; P17, P18, mail provider | Wrong recipient, expired link, bounce and double press | None | Unstarted |
 | D03a | Daily game: 5 or 6 questions, at least two subjects, one attempt, Hong Kong midnight | Missing | S10 | Eshan game, Partner engine | S04, S06; D03b, game entitlement | 23:59 to 00:00, two devices, content shortage | None | Unstarted |
 | D03b | Batch question upload with review, error report and reversal | Missing | S06 importer, S10 review | Partner | S05 | Same file twice changes nothing | None | Unstarted |
@@ -122,7 +122,7 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | `docs/handoffs/S01.3c.md` | In progress |
 | E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | Implemented |
-| E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | None | Unstarted |
+| E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | `docs/handoffs/S02.0b.md`, contract only | In progress |
 | E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | None | Unstarted |
 | E18 | Rate limits | No server | S02 | Partner | S01; Upstash | Shared counters across instances | None | Unstarted |
 | E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | None | Unstarted |

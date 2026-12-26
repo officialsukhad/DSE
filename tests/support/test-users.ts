@@ -1,10 +1,10 @@
 import type { Permission } from "../../src/contracts/permissions";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
-import type { Viewer } from "../../src/contracts/viewer";
+import type { SignInStep, Viewer } from "../../src/contracts/viewer";
 
 /**
- * Who is proposed to hold each permission, as in docs/contracts/permissions.md.
- * For tests only. Nothing enforces it until S02 stores real grants.
+ * Who holds each permission, as in docs/contracts/permissions.md.
+ * For tests only. Nothing enforces it until S02.5 stores real grants.
  */
 const holders: Record<Permission, SignedInWorkspace[]> = {
   "course.create": ["tutor"],
@@ -64,16 +64,23 @@ export interface TestUser extends Viewer {
   email: `${string}@example.invalid`;
 }
 
-function testUser(id: string, displayName: string | null, ...workspaces: SignedInWorkspace[]): TestUser {
+/** Every step is done. */
+function testUser(id: string, displayName: string, ...workspaces: SignedInWorkspace[]): TestUser {
   const granted = Object.entries(holders) as [Permission, SignedInWorkspace[]][];
   return {
     id: `test_${id}`,
     email: `${id}@example.invalid`,
     displayName,
-    profileComplete: displayName !== null,
+    profileComplete: true,
+    nextStep: null,
     workspaces,
     permissions: granted.filter(([, by]) => by.some((w) => workspaces.includes(w))).map(([name]) => name),
   };
+}
+
+/** Someone who still has a step to do, so nothing is open to them yet. */
+function unfinishedUser(id: string, nextStep: SignInStep, profileComplete: boolean): TestUser {
+  return { ...testUser(id, ""), displayName: null, nextStep, profileComplete };
 }
 
 /** Fictional people. Tests must not change them. */
@@ -90,5 +97,8 @@ export const testUsers = {
   teachingAssistant: testUser("teaching-assistant", "Test Assistant", "teachingAssistant"),
   tutorAndContent: testUser("tutor-and-content", "Test Tutor Editor", "tutor", "content"),
   noWorkspace: testUser("no-workspace", "Test Nobody"),
-  unfinishedProfile: testUser("unfinished-profile", null, "student"),
+  /** A learner who has never given a name or phone. */
+  unfinishedProfile: unfinishedUser("unfinished-profile", "confirmDetails", false),
+  /** A member of staff whose password was accepted, and who has no second step yet. */
+  staffWithoutSecondStep: unfinishedUser("staff-without-second-step", "setUpSecondStep", true),
 } satisfies Record<string, TestUser>;
