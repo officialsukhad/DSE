@@ -9,6 +9,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 | --- | --- |
 | E1 | Video Library and one video (upload, chapters, captions, preview). Digital Notes for tutors (upload, preview, numbered versions). Materials of each lesson in the course builder. A Super admin opens each material before approving. |
 | E2 | Student home, the outline of a course from My Courses, the lesson page and the player (chapters, transcript, speed, large view, keyboard, goes on where it stopped, next lesson). |
+| E3 | The reader: a page at a time, search, zoom, full screen, highlights, notes and bookmarks on a page, the last page, newer versions, download only where the tutor allowed it. |
 
 ## Choices to review
 
@@ -21,6 +22,9 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **What was watched** is sent every 15 seconds, on pause, at the end and on leaving. Skipped parts are left out. If a report fails, the page says so and sends the same parts with the next one.
 - **At the end of a video** the next lesson is offered. It never starts by itself.
 - **The first page of a student** is called "My learning". Revision tasks on it lead to the Mistake Book, where they are kept.
+- **The reader shows one page at a time.** Searching looks through every page and leaves out spaces, because a PDF breaks lines and words anywhere.
+- **Highlighting without a mouse** works through the search: what it found can be highlighted.
+- **Full screen** is left at once when the session ends, so that signing in again can be seen.
 
 ## Known limits
 

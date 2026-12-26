@@ -104,8 +104,13 @@ export class MaterialsServer extends CommerceServer {
     const id = new URL(request.url()).pathname.split("/").at(-2)!;
     const file = this.files.get(id);
     const viewer = this.identity.readyViewer(context);
-    if (!viewer || !file?.content || file.record.state !== "ready") return route.fulfill({ status: 404, json: {} });
+    if (!viewer || !file?.content || file.record.state !== "ready" || !this.mayRead(context, id)) return route.fulfill({ status: 404, json: {} });
     return sendPart(route, file.content, file.record.type);
+  }
+
+  protected mayRead(context: BrowserContext, fileId: string) {
+    void context;
+    return this.files.has(fileId);
   }
 
   /** One `PUT` of a whole file. */
