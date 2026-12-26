@@ -7,9 +7,11 @@ import type {
 } from "../../contracts/assessment";
 import { asSignedIn } from "../database/signed-in";
 import { ApiError } from "../http/api-error";
+import { afterReply } from "../http/after-reply";
 import { pageCursors } from "../http/page-cursor";
 import { requestId } from "../http/request-id";
 import { hasProof, type Session } from "../identity/session";
+import { wakeJobs } from "../jobs/run";
 import type { PublishingTransaction } from "../publishing/as-staff";
 import { once } from "../publishing/once";
 
@@ -86,8 +88,13 @@ export const saveQuestion = (session: Session, id: string, { version, content }:
     return findQuestion(transaction, id);
   });
 
-export const actOnQuestion = (session: Session, id: string, request: z.infer<typeof questionActionRequestSchema>, key: string): Promise<BankQuestion> =>
-  asSignedIn(session, async (transaction) => {
+export async function actOnQuestion(
+  session: Session,
+  id: string,
+  request: z.infer<typeof questionActionRequestSchema>,
+  key: string,
+): Promise<BankQuestion> {
+  const question = await asSignedIn(session, async (transaction) => {
     await once(transaction, { personId: session.personId, kind: "questions.act", key, body: [id, request] }, async () => {
       const reason = request.action === "correct" ? request.reason : null;
       await sql`
@@ -97,3 +104,7 @@ export const actOnQuestion = (session: Session, id: string, request: z.infer<typ
     });
     return findQuestion(transaction, id);
   });
+  // Marks the submitted attempts again.
+  if (request.action === "correct") afterReply("jobs.failed", wakeJobs);
+  return question;
+}

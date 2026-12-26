@@ -76,6 +76,7 @@ export async function runJobs(): Promise<void> {
     if (!rows[0]?.job) break;
     await traced("jobs.run", () => runJob(rows[0]!.job!));
   }
+  await markAgain().catch((error: unknown) => log("error", "attempts.markAgainFailed", {}, error));
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
   await sendCaptions().catch((error: unknown) => log("error", "video.captionsFailed", {}, error));
   await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
@@ -92,6 +93,14 @@ export async function runJobs(): Promise<void> {
     // Otherwise the queue's own repeat would find a wake-up that nobody asked for, and leave it at that.
     await sql`select app.forget_wake()`.execute(database);
     throw error;
+  }
+}
+
+/** After a tutor corrected an answer key. What is left waits for the next wake-up. */
+async function markAgain(): Promise<void> {
+  for (let count = 0; count < mostAtOnce; count += 1) {
+    const { rows } = await sql<{ isMore: boolean }>`select app.mark_again(${mostAtOnce}) as is_more`.execute(jobsDatabase());
+    if (!rows[0]?.isMore) return;
   }
 }
 

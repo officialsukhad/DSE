@@ -108,3 +108,26 @@ Questions with versions, tests, and the correction of an answer key work as agre
 | An archived question stays in the tests that have it, and cannot be put in others | Archiving hides it from the bank. Students keep what they had. |
 | The search of the bank does not look in explanations and marking schemes | It matches what a question asks |
 | An approver sees a corrected answer key, also under the old number | It is what students are marked with |
+
+## S6: attempts and results
+
+Starting, saving, submitting, results, self-marks and practice work as agreed. The answer key is in `app.attempt_paper` only as
+"more than one right option", because the page needs that.
+
+- **The end of time** has no timer. Every request that shows attempts first submits those of the student that ended, in a
+  transaction of its own, so that a refusal afterwards does not undo it.
+- **After a correction**, the job marks submitted attempts again, 25 at a time. An attempt that is still open gets the
+  corrected key when it is submitted.
+- **Numbers** are read and compared by Postgres as `numeric`. Full-width digits, commas between thousands and every kind of
+  minus are read.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| 60 starts an hour for each student | Each keeps a paper of up to 150 questions |
+| Practice is titled "Practice: Mathematics" and "練習：數學", with the subject's name | The agreement asks for a title and gives none. The Chinese reader should check it. |
+| Practice asks each question once, in its newest version among the student's courses | The same question can be in two tests |
+| `extraPercent` is 0 in a test without a time limit | Extra time means nothing there |
+| An attempt that ended by time says it was submitted at `endsAt` | Otherwise it would show when somebody looked |
+| The first page names an open attempt and a result only while they can be opened | A link that answers `NOT_FOUND` helps nobody |

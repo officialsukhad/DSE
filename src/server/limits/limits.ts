@@ -38,6 +38,8 @@ const limits = {
   videosSent: { most: 60, seconds: hour },
   // Each gives a new address of a player.
   playbacksStarted: { most: 120, seconds: hour },
+  // Each keeps a paper of up to 150 questions.
+  attemptsStarted: { most: 60, seconds: hour },
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
@@ -110,6 +112,9 @@ export const videosSent = (personId: string): AttemptCount[] => [count("videosSe
 
 /** Presses of play, by one student. */
 export const playbacksStarted = (personId: string): AttemptCount[] => [count("playbacksStarted", personId)];
+
+/** Tests and practice, by one student. */
+export const attemptsStarted = (personId: string): AttemptCount[] => [count("attemptsStarted", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

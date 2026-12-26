@@ -4,12 +4,14 @@ import type { RefundUsage, StudentHome } from "../../contracts/learning";
 import type { Locale } from "../../i18n/locales";
 import { asSignedIn } from "../database/signed-in";
 import type { Session } from "../identity/session";
+import { endAttempts } from "./attempts";
 import { continueWith, findLessons, isDone, nameLesson, resumeAt, type LessonRow } from "./lessons";
 
 const mostCourses = 3;
 
 /** The student's first page. Every part comes from real records. */
-export function readStudentHome(session: Session, locale: Locale): Promise<StudentHome> {
+export async function readStudentHome(session: Session, locale: Locale): Promise<StudentHome> {
+  await endAttempts(session);
   return asSignedIn(session, async (transaction) => {
     const { rows } = await sql<{ firstName: string; unread: number }>`
       select first_name, (select count(*)::integer from app.my_notifications where read_at is null) as unread
@@ -18,6 +20,13 @@ export function readStudentHome(session: Session, locale: Locale): Promise<Stude
     const lessons = (await findLessons(transaction, null)).filter(({ courseState }) => courseState === "active");
     const { rows: videos } = await sql<{ lessonId: string; resumeAt: number; seconds: number }>`
       select lesson_id, resume_at, seconds from app.my_videos
+    `.execute(transaction);
+    const { rows: open } = await sql<{ id: string; title: Record<Locale, string>; endsAt: Date | null }>`
+      select id, title, ends_at from app.my_attempts where state = 'open' and app.can_open_attempt(id) order by ends_at nulls last, started_at desc limit 3
+    `.execute(transaction);
+    const { rows: finished } = await sql<{ id: string; title: Record<Locale, string>; marks: number; outOf: number }>`
+      select id, title, marks::float8 as marks, out_of from app.my_attempts
+      where state <> 'open' and app.can_open_attempt(id) order by submitted_at desc limit 3
     `.execute(transaction);
     const lastUse = (course: LessonRow[]) => Math.max(...course.map(({ lastAt }) => lastAt?.getTime() ?? 0));
     const courses = [...new Set(lessons.map(({ courseId }) => courseId))]
@@ -42,8 +51,8 @@ export function readStudentHome(session: Session, locale: Locale): Promise<Stude
         })
         .slice(0, mostCourses),
       dueTasks: [],
-      openAttempts: [],
-      recentResults: [],
+      openAttempts: open.map(({ id, title, endsAt }) => ({ attemptId: id, title: title[locale], endsAt: endsAt?.toISOString() ?? null })),
+      recentResults: finished.map(({ id, title, marks, outOf }) => ({ attemptId: id, title: title[locale], marks, outOf })),
       revisionTasks: [],
       cardsDue: 0,
       mistakesOpen: 0,
