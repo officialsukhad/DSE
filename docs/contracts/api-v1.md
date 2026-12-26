@@ -67,6 +67,10 @@ The S03 requests are listed in the [S03 contract](s03-publishing.md), with who m
 | `/courses`, `/catalogue/options`, `/batches`, `/search`, `/saved-courses`, `/wishlist` and `/waitlist` | `tests/integration/catalogue.test.ts` |
 | The cache, the limit on searches, and what pages read on the server | `tests/integration/cache.test.ts` |
 
+## Requests for buying a course
+
+The S04 requests are listed in the [S04 contract](s04-commerce.md), in the same way. None is built yet.
+
 ## Better Auth's own endpoints
 
 Better Auth can serve its own addresses, which would skip our error format, limits and sign-in steps. They stay closed:

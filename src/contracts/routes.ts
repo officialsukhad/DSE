@@ -138,14 +138,27 @@ export const linkedPages = {
   account: { path: "/account", audience: "signedIn" },
   accountSecurity: { path: "/account/security", audience: "signedIn" },
   checkout: { path: "/checkout", audience: "signedIn" },
+  /** Where the payment company sends the student back. It shows the order's true state and proves nothing. */
+  checkoutOrder: { path: "/checkout/[orderId]", audience: "student" },
+  /** For the student it belongs to, and for Finance. */
+  receipt: { path: "/receipts/[receiptId]", audience: "signedIn" },
   lesson: { path: "/student/my-courses/[courseSlug]/lessons/[lessonId]", audience: "student" },
   reader: { path: "/student/notes/[documentId]", audience: "student" },
   exam: { path: "/student/attempts/[attemptId]", audience: "student" },
   examResults: { path: "/student/attempts/[attemptId]/results", audience: "student" },
   studentClassroom: { path: "/student/live-classes/[classId]", audience: "student" },
   wishlist: { path: "/student/wishlist", audience: "student" },
+  purchase: { path: "/student/purchases/[orderId]", audience: "student" },
+  tickets: { path: "/student/tickets", audience: "student" },
+  ticket: { path: "/student/tickets/[ticketId]", audience: "student" },
   courseEditor: { path: "/tutor/course-builder/[courseId]", audience: "tutor" },
   courseReview: { path: "/admin/course-approvals/[courseId]", audience: "admin" },
+  adminOrder: { path: "/admin/orders/[orderId]", audience: "admin" },
+  adminRefund: { path: "/admin/refunds/[refundId]", audience: "admin" },
+  adminTicket: { path: "/admin/tickets/[ticketId]", audience: "admin" },
+  financeOrder: { path: "/finance/orders/[orderId]", audience: "finance" },
+  financeRefund: { path: "/finance/refunds/[refundId]", audience: "finance" },
+  supportTicket: { path: "/support-desk/tickets/[ticketId]", audience: "support" },
   tutorClassroom: { path: "/tutor/live-classes/[classId]", audience: "tutor" },
 } as const satisfies Record<string, { path: `/${string}`; audience: Audience }>;
 
