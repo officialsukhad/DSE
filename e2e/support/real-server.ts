@@ -91,7 +91,7 @@ export type Person = { email: string; phone: string };
 export const shownName = "Tai Man Chan";
 /** The code that the authenticator app shows now. */
 export const appCode = (key: string) => new TOTP({ secret: Secret.fromBase32(key) }).generate();
-const codesTo = (email: string) => readSimulatedMessages(messages, email).filter((message) => "code" in message).length;
+export const codesTo = (email: string) => readSimulatedMessages(messages, email).filter((message) => "code" in message).length;
 
 export async function newStudent(page: Page): Promise<Person> {
   const person = { email: newEmail(), phone: newPhone() };
