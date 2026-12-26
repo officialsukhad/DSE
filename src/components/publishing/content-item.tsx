@@ -18,7 +18,7 @@ import { FormProblem } from "../identity/form-problem";
 import { useRequest } from "../identity/use-request";
 import { ActionPanel } from "./action-panel";
 import { checkContent, contentName, emptyContent, missingFromContent, refusedContent, type ContentForm } from "./content-draft";
-import { contentFields, type FieldsProps } from "./content-fields";
+import { contentFields, isAcceptedByAll, type FieldsProps } from "./content-fields";
 import { ContentPreview } from "./content-preview";
 import { DraftForm } from "./draft-form";
 import { formOf, shownIn } from "./form-values";
@@ -133,6 +133,7 @@ function ContentEditor({ kind, item, onChanged, onOutdated }: ContentEditorProps
         missing={() => missingFromContent(t, kind, content)}
         refused={(fields) => refusedContent(t, kind, fields)}
         {...(canEdit && { onOpenProblem: focusField })}
+        {...("key" in content && isAcceptedByAll(content.key) && { publishNote: t("content.acceptedByAll") })}
         onDone={onChanged}
         onOutdated={onOutdated}
       />

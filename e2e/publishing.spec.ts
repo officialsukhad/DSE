@@ -278,19 +278,33 @@ test("the order of the questions is saved, and a newer order is never lost", asy
   expect(order()).toEqual(["Three", "One", "Two", "Four"]);
 });
 
-test("legal pages say who may publish them, and the terms cannot be published yet", async ({ page, site, signedInAs }) => {
+test("a link to one item still opens it after signing in", async ({ page, site }) => {
+  const { id } = site.addContent("faqs", contentDrafts.faqs);
+  await page.goto(`/en/content/faqs?item=${id}`);
+  await expect(page).toHaveURL(new RegExp(`/en/sign-in\\?next=.*${encodeURIComponent(`?item=${id}`)}$`));
+});
+
+test("legal pages say who may publish them, and new terms are accepted by everyone", async ({ page, site, signedInAs }) => {
   signedInAs("admin");
   const pageOf = (key: string) => site.content.find(({ working }) => "key" in working!.content && working!.content.key === key)!;
   const { about } = { about: contentDrafts.pages };
   for (const key of ["terms", "refunds"] as const) pageOf(key).working!.content = { ...about, key };
   await page.goto("/en/admin/website");
   await page.getByRole("link", { name: en.content.pageKey.terms }).click();
-  await expect(page.getByText(en.content.legalClosed)).toBeVisible();
-  await expect(button(page, w.action.publish)).toHaveCount(0);
+  site.identity.forgetConfirmations();
+  await button(page, w.action.publish).click();
+  // Said above the text, and again where it is confirmed.
+  await expect(page.getByText(en.content.acceptedByAll)).toHaveCount(2);
+  await button(page, w.action.publish).click();
+  await prove(page);
+  await expect(said(page, w.done.publish)).toBeVisible();
+  expect(site.identity.terms.terms).toBe("1");
+  await expect(button(page, w.action.withdraw)).toHaveCount(0);
 
   await page.goBack();
   await page.getByRole("link", { name: en.content.pageKey.refunds }).click();
   await expect(page.getByText(en.content.legal)).toBeVisible();
+  await expect(page.getByText(en.content.acceptedByAll)).toHaveCount(0);
   site.identity.forgetConfirmations();
   await button(page, w.action.publish).click();
   await button(page, w.action.publish).click();

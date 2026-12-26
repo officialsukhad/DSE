@@ -20,6 +20,9 @@ export type FieldsProps<Kind extends ContentKind> = {
   slugFixed: boolean;
 };
 
+/** People accept these two when they register, and again whenever a new version is published. */
+export const isAcceptedByAll = (key: string) => key === "terms" || key === "privacy";
+
 const useField = () => useTranslations("content.field");
 
 function PageFields({ form, change }: FieldsProps<"pages">) {
@@ -31,7 +34,7 @@ function PageFields({ form, change }: FieldsProps<"pages">) {
     <>
       {isLegal && (
         <p className={`${styles.box} ${styles.warning}`}>
-          {t(form.key === "terms" || form.key === "privacy" ? "legalClosed" : "legal")}
+          {t("legal")} {isAcceptedByAll(form.key) && t("acceptedByAll")}
         </p>
       )}
       <BothField name="title" label={field("title")} value={form.title} onChange={(title) => change({ title })} />

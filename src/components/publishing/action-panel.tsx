@@ -36,6 +36,8 @@ type ActionPanelProps<Reply extends Item> = {
   onOpenProblem?: (name: string) => void;
   /** More about what withdrawing does. */
   withdrawNote?: string;
+  /** More about what publishing does. */
+  publishNote?: string;
   onDone: (item: Reply) => void;
   onOutdated: () => void;
 };
@@ -55,6 +57,7 @@ export function ActionPanel<Reply extends Item>({
   refused,
   onOpenProblem,
   withdrawNote,
+  publishNote,
   onDone,
   onOutdated,
 }: ActionPanelProps<Reply>) {
@@ -139,6 +142,7 @@ export function ActionPanel<Reply extends Item>({
         >
           {draft.action === "publish" ? (
             <>
+              {publishNote && <p className={`${styles.box} ${styles.warning}`}>{publishNote}</p>}
               <Select
                 name="when"
                 label={t("when")}
