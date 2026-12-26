@@ -42,12 +42,12 @@ Do not start this until all four are ready:
 
 | Needed | Owner | Why |
 | --- | --- | --- |
-| Workers Paid, from $5 a month | Client or Eshan | One password check needs about 150 ms. The free plan allows 10 ms. |
-| An email and SMS provider (decision 7) | Client | Registration is off online until codes can be sent. |
+| Workers Paid, from $5 a month | Eshan | One password check needs 100 to 150 ms. The free plan allows 10 ms. The site stays on the free plan until then. |
+| A Brevo account with the site's own domain, set up as record 0013 says (decision 7) | Eshan, then Sukhad connects it | Registration is off online until codes can be sent. Brevo's address blocking must be off, because Workers have no fixed address. |
 | A way to prepare a hosted database | Sukhad | `db:bootstrap` and `db:migrate` refuse any database that is not on your own computer. |
 | A tested encrypted connection from a Worker, with or without Hyperdrive | Sukhad | Only local connections were tested. If Hyperdrive is used, turn its caching off. |
 
-The Postgres on each PC cannot be used, because Cloudflare cannot reach it. Create a separate staging database, such as Supabase in a region near Hong Kong, with made-up data only.
+The Postgres on each PC cannot be used, because Cloudflare cannot reach it. Create a separate Neon project for staging, with Postgres 17 in Singapore and made-up data only (decision 25). Make the three roles with SQL, never in the console, because roles made there can ignore row policies.
 
 Then **Sukhad** adds these in the Worker, under Settings, Variables and Secrets, each with the type Secret:
 

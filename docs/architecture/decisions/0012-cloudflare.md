@@ -32,10 +32,31 @@ Use one Worker, `dse-staging`, for previews and staging. Production gets a secon
 - The adapter calls support for `src/proxy.ts`, which adds the language to an address, experimental. Test it at every upgrade of Next.js or the adapter.
 - One request cannot use another's database connection, so on Cloudflare each request opens its own, through `keptWhileSafe` in `src/server/cloudflare.ts`. Before staging has real traffic, put Hyperdrive or the database's own pooler in between. Hyperdrive caches reads for a minute by default. Turn that off, or one learner could be shown another's rows.
 - Native Node modules do not run on Workers, so `@noble/hashes` replaces `@node-rs/argon2` for passwords. The settings and the stored format are the same, and hashes from the native package still work. It is written in JavaScript and is slower.
-- The free plan allows 10 ms of processing per request. One password check took about 150 ms on the test machine, so sign-in needs the paid plan.
+- The free plan cannot run sign-in. See "Free plan" below.
 - Pages built in advance are served from the site's files. The first page that refreshes itself needs a different cache in `open-next.config.ts`.
 - Cloudflare's own request logs are off, because they hold full addresses. Our log lines are kept.
 - Never deploy from a PC. The build copies `.env.local` into the Worker.
+
+## Free plan
+
+Eshan chose the free plan for now, on 26 December 2026. It was checked against Cloudflare's documentation that day.
+
+| Fact | Value |
+| --- | --- |
+| Processing time per request, [free](https://developers.cloudflare.com/workers/platform/limits/) | 10 ms. Beyond it, visitors see error 1102. |
+| Processing time per request, [paid](https://developers.cloudflare.com/workers/platform/pricing/) | 30 seconds unless raised, from $5 a month for the account |
+| One password check | 100 to 150 ms on the test machine. Cloudflare may be slower. |
+| A page or a simple request | 2 to 4 ms on Node, once warm. Not measured on Cloudflare. |
+
+So the free plan can probably show the pages, but nobody can register, sign in or set a password on it. The occasional flexibility that Cloudflare mentions does not cover more than ten times the limit.
+
+**The password settings are not lowered to fit.** They are already OWASP's minimum.
+
+| Option | For | Against |
+| --- | --- | --- |
+| Free for a private preview, and paid from the day sign-in goes online. **Chosen by Eshan, 26 December 2026.** | Costs nothing until it is needed | Sign-in cannot be tested online before then |
+| Paid now | The hosted checks of S02 can start once Neon and Brevo are connected | $5 a month earlier |
+| Move the password check into a [Durable Object](https://developers.cloudflare.com/durable-objects/platform/limits/), which is on the free plan and lists 30 seconds per request | Stays free | More code around the most sensitive step, and Cloudflare's pages do not say plainly that the free plan gets those 30 seconds. Every other request still has 10 ms, so sign-in could still fail. |
 
 ## Sources
 
