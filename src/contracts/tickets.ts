@@ -32,7 +32,7 @@ const ticketShape = {
   updatedAt: moment,
 };
 
-/** `GET /tickets`, last changed first. */
+/** `GET /tickets`, last changed first. For a student, only messages, closing and opening again change `updatedAt`. */
 export const ticketSummarySchema = z.strictObject(ticketShape);
 export type TicketSummary = z.infer<typeof ticketSummarySchema>;
 export const ticketsResponseSchema = pageSchema(ticketSummarySchema);
@@ -85,7 +85,7 @@ export const managedTicketSchema = managedTicketSummarySchema.extend({
   messages: z
     .array(z.strictObject({ id, at: moment, from: z.enum(["student", "support", "note"]), byName: text.nullable(), text }))
     .min(1),
-  /** Null unless this person has taken the ticket. */
+  /** Null unless this person has taken the ticket and it is not closed. */
   context: z
     .strictObject({
       student: z.strictObject({ name: text, email: z.email() }),

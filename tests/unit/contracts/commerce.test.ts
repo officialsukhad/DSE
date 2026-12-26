@@ -136,6 +136,33 @@ describe("a refund", () => {
     expect(accepts(staff.refundActionRequestSchema, { action: "refuse", version: 1, note: "Too late", message: null })).toBe(false);
   });
 
+  it("shows a student no decision that waits for a second person", () => {
+    const refund = {
+      id: commerceIds.refund,
+      state: "requested",
+      lineIds: [commerceIds.line],
+      reason: "other",
+      amountCents: null,
+      message: null,
+      requestedAt: "2027-01-05T03:00:00.000Z",
+      endedAt: null,
+    };
+    const withRefund = (change: object) => ({ ...paidOrder("en"), refunds: [{ ...refund, ...change }] });
+    expect(accepts(commerce.orderSchema, withRefund({}))).toBe(true);
+    expect(accepts(commerce.orderSchema, withRefund({ amountCents: 56_700 }))).toBe(false);
+    expect(accepts(commerce.orderSchema, withRefund({ message: "Agreed" }))).toBe(false);
+  });
+
+  it.each(["wrongAmount", "paidTwice"])("is the only way to settle a payment that is %s", (reason) => {
+    const withActions = (actions: string[]) => ({
+      ...examples.exampleManagedOrder,
+      needsReview: true,
+      reviews: [{ paymentId: commerceIds.payment, reason, since: "2027-01-05T03:00:00.000Z", actions }],
+    });
+    expect(accepts(staff.managedOrderSchema, withActions(["payBack"]))).toBe(true);
+    expect(accepts(staff.managedOrderSchema, withActions(["giveAccess", "payBack"]))).toBe(false);
+  });
+
   it("names each course once", () => {
     expect(accepts(staff.refundActionRequestSchema, { ...approve, lines: [...approve.lines, ...approve.lines] })).toBe(false);
   });

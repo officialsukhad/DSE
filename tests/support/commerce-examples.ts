@@ -195,6 +195,7 @@ export const exampleManagedOrder: ManagedOrder = {
   refundedCents: 0,
   method: "fps",
   isDisputed: false,
+  needsReview: false,
   version: 2,
   couponCode: "EXAMPLE10",
   lines: [
@@ -226,7 +227,7 @@ export const exampleManagedOrder: ManagedOrder = {
   access: [{ courseId: exampleIds.algebra, title, state: "active", startsAt: paidAt, endsAt: accessEnds }],
   receipts: [{ id: commerceIds.receipt, number: "R-EXAMPLE1", kind: "receipt", issuedAt: paidAt }],
   refunds: [],
-  review: null,
+  reviews: [],
   actions: ["startRefund"],
 };
 
@@ -246,6 +247,8 @@ export const exampleManagedRefund: ManagedRefund = {
   amountCents: null,
   requestedAt: "2027-01-05T03:00:00.000Z",
   version: 1,
+  payment: { id: commerceIds.payment, reference: "example-payment-1", amountCents: 56_700 },
+  isDisputed: false,
   reason: "timetable",
   details: "The class is at the same time as my school lesson.",
   lines: [{ lineId: commerceIds.line, title, paidCents: 56_700, leftCents: 56_700, amountCents: null }],

@@ -43,6 +43,8 @@ export const managedOrdersQuerySchema = pageQuerySchema.extend({
   state: z.enum(orderStates).optional(),
   refunded: z.enum(refundedAmounts).optional(),
   disputed: z.stringbool().optional(),
+  /** With a payment that waits for a decision. */
+  needsReview: z.stringbool().optional(),
 });
 
 export const managedOrderSummarySchema = z.strictObject({
@@ -58,6 +60,8 @@ export const managedOrderSummarySchema = z.strictObject({
   method: z.enum(paymentMethods).nullable(),
   /** The payer has questioned the payment with their bank. The work on it comes in S13. */
   isDisputed: z.boolean(),
+  /** A payment waits for a decision. The order can be `paid` all the same, by another payment. */
+  needsReview: z.boolean(),
 });
 export type ManagedOrderSummary = z.infer<typeof managedOrderSummarySchema>;
 export const managedOrdersResponseSchema = pageSchema(managedOrderSummarySchema);
@@ -84,8 +88,20 @@ const ledgerEntrySchema = z.strictObject({
   reference: text.nullable(),
 });
 
-/** Why nobody was given access although the money arrived. */
+/** Why a payment that arrived gave no access. */
 export const reviewReasons = ["placeGone", "orderEnded", "alreadyOwned", "wrongAmount", "paidTwice"] as const;
+/** These payments are only ever paid back: they do not cover the order, or it is paid already. */
+const onlyPaidBack: readonly string[] = ["wrongAmount", "paidTwice"];
+
+const reviewSchema = z
+  .strictObject({
+    paymentId: id,
+    reason: z.enum(reviewReasons),
+    since: moment,
+    /** For this person, now. */
+    actions: z.array(z.enum(["giveAccess", "payBack"])),
+  })
+  .refine(({ reason, actions }) => !onlyPaidBack.includes(reason) || !actions.includes("giveAccess"), { path: ["actions"] });
 
 export const refundStepStates = [
   "requested",
@@ -131,14 +147,16 @@ export const managedOrderSchema = managedOrderSummarySchema.extend({
   ),
   receipts: z.array(z.strictObject({ id, number: orderNumberSchema, kind: z.enum(receiptKinds), issuedAt: moment })),
   refunds: z.array(z.strictObject({ id, state: z.enum(refundStepStates), amountCents: movedCentsSchema.nullable(), requestedAt: moment })),
-  review: z.strictObject({ reason: z.enum(reviewReasons), since: moment }).nullable(),
-  /** For this person, now. `giveAccess` and `payBack` settle an order under review. */
-  actions: z.array(z.enum(["giveAccess", "payBack", "startRefund"])),
+  /** The payments that wait for a decision. */
+  reviews: z.array(reviewSchema),
+  /** For this person, now. */
+  actions: z.array(z.enum(["startRefund"])),
 });
 export type ManagedOrder = z.infer<typeof managedOrderSchema>;
 
-/** `POST /managed-orders/{id}/resolve`. Paying back starts a refund of the whole payment, which follows the usual rules. */
+/** `POST /managed-orders/{id}/resolve`. Paying back starts a refund of that whole payment, and a second person has to agree. */
 export const resolveOrderRequestSchema = z.strictObject({
+  paymentId: id,
   decision: z.enum(["giveAccess", "payBack"]),
   version: versionSchema,
   /** For staff. It stays with the order. */
@@ -186,26 +204,29 @@ export const managedRefundsResponseSchema = pageSchema(managedRefundSummarySchem
 /** `GET /managed-refunds/{id}`, and the reply to every action. */
 export const managedRefundSchema = managedRefundSummarySchema.extend({
   version: versionSchema,
+  /** The payment that the money goes back to. */
+  payment: z.strictObject({ id, reference: text.nullable(), amountCents: movedCentsSchema }),
+  /** While the payment is disputed there are no `actions` except `refuse`, so that nobody is paid back twice. */
+  isDisputed: z.boolean(),
   /** Null when staff started it. */
   reason: z.enum(refundReasons).nullable(),
   /** The student's own words. */
   details: text.nullable(),
-  lines: z
-    .array(
-      z
-        .strictObject({
-          lineId: id,
-          title,
-          paidCents: paidCentsSchema,
-          /** What can still be paid back for this course, without this refund. */
-          leftCents: centsSchema,
-          /** Null until the first approval. */
-          amountCents: movedCentsSchema.nullable(),
-        })
-        .refine(({ leftCents, paidCents }) => leftCents <= paidCents, { path: ["leftCents"] }),
-    )
-    .min(1),
-  /** Above this, for everything paid back on the order together, a second person has to agree. */
+  /** Empty when the whole payment goes back, because it bought nothing. That changes no access. */
+  lines: z.array(
+    z
+      .strictObject({
+        lineId: id,
+        title,
+        paidCents: paidCentsSchema,
+        /** What can still be paid back for this course, without this refund. */
+        leftCents: centsSchema,
+        /** Null until the first approval. */
+        amountCents: movedCentsSchema.nullable(),
+      })
+      .refine(({ leftCents, paidCents }) => leftCents <= paidCents, { path: ["leftCents"] }),
+  ),
+  /** Above this, for everything paid back on the order together, a second person has to agree. Always when staff started it. */
   secondApprovalAboveCents: centsSchema,
   /** What the student was or will be told. */
   message: text.nullable(),
@@ -227,7 +248,7 @@ const refundLinesSchema = z
   .max(20)
   .refine((lines) => noRepeats(lines.map(({ lineId }) => lineId)));
 
-/** `POST /managed-refunds`. Staff start one without a student's request. It counts as the first approval. */
+/** `POST /managed-refunds`. Staff start one without a student's request. It counts as the first approval, and a second person always has to agree. */
 export const startRefundRequestSchema = z.strictObject({
   orderId: id,
   lines: refundLinesSchema,

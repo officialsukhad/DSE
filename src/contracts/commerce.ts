@@ -204,19 +204,25 @@ const orderLineSchema = z
   })
   .refine(({ priceCents, discountCents, refundedCents }) => refundedCents <= priceCents - discountCents, { path: ["refundedCents"] });
 
-const refundSchema = z.strictObject({
-  id,
-  state: z.enum(refundStates),
-  lineIds: z.array(id).min(1).refine(noRepeats),
-  reason: z.enum(refundReasons).nullable(),
-  /** What is or will be paid back. Null until it is decided. */
-  amountCents: movedCentsSchema.nullable(),
-  /** Written for the student, such as why it was refused. */
-  message: text.nullable(),
-  requestedAt: moment,
-  /** When it was refunded, refused or withdrawn. */
-  endedAt: moment.nullable(),
-});
+const refundSchema = z
+  .strictObject({
+    id,
+    state: z.enum(refundStates),
+    /** Empty when a payment is returned whole that bought nothing, such as a second one for the same order. */
+    lineIds: z.array(id).refine(noRepeats),
+    /** Null when staff started it. It appears once a second person has agreed. */
+    reason: z.enum(refundReasons).nullable(),
+    /** What is or will be paid back. Null while it is `requested`, also when a first person has agreed. */
+    amountCents: movedCentsSchema.nullable(),
+    /** Written for the student, such as why it was refused. Null while it is `requested`. */
+    message: text.nullable(),
+    requestedAt: moment,
+    /** When it was refunded, refused or withdrawn. */
+    endedAt: moment.nullable(),
+  })
+  .refine(({ state, reason, amountCents, message }) => state !== "requested" || (reason !== null && amountCents === null && message === null), {
+    path: ["amountCents"],
+  });
 
 export const receiptKinds = ["receipt", "creditNote"] as const;
 const receiptNameSchema = z.strictObject({ id, number: orderNumberSchema, kind: z.enum(receiptKinds), issuedAt: moment });
@@ -245,10 +251,11 @@ export const orderSchema = z
     ...orderBase,
     lines: z.array(orderLineSchema).min(1),
     couponCode: couponCodeSchema.nullable(),
-    /** When the places are released. Null unless it is waiting for payment. */
+    /** When the places are released. A new try at paying never moves it. Null unless it is waiting for payment. */
     payBefore: moment.nullable(),
     /** The newest try at paying. */
     payment: z.strictObject({ state: z.enum(paymentStates), method: z.enum(paymentMethods).nullable() }).nullable(),
+    /** False too when little time is left, because the payment page has to close before `payBefore`. */
     canPay: z.boolean(),
     canCancel: z.boolean(),
     receipts: z.array(receiptNameSchema),

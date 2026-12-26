@@ -31,7 +31,7 @@ The server opens one pull request for each slice, and the pages open one at the 
 - **Card details never reach us.** The payment company's own page collects them.
 - **An order keeps what was bought**: the course version, both titles, prices, discount, access days, batch, student's name and email, and the version of the refund terms. A later change to the course changes no order.
 - **Someone else's record** answers `NOT_FOUND`.
-- **Every `POST` needs an `Idempotency-Key`**, except `POST /managed-tickets/{id}/parent-contact`, where every look counts.
+- **Every `POST` needs an `Idempotency-Key`**. A repeated key is recognised first, before anything else is compared, and answers with the same record. A saved `PROVIDER_UNAVAILABLE` is not repeated: the same key asks the payment company again for the same order.
 - **Staff changes send the `version` last read.** An older one is a `CONFLICT`.
 - **`actions` and the `can…` fields** only decide which buttons show. The server checks again.
 - **Sensitive staff changes** need `requireProof` and are recorded with `recordChange` in the same transaction: every refund action, `resolve`, and every coupon change.
@@ -44,7 +44,7 @@ Each is one setting on the server, so that a change is one line. No real sale ha
 | --- | --- |
 | Access starts | At payment. For a course with a batch, when the batch starts. It lasts the course's `accessDays` from then. |
 | After a refund | A course that is paid back in full ends its access from this order. A part refund keeps it. |
-| Second approval | Needed when everything paid back on one order, this refund included, is above HK$1,000 |
+| Second approval | Needed when the refunds of one order together are above HK$1,000, and always for a refund that staff start |
 | When a student can ask for a refund | Until the access ends. Finance decides each case. |
 | A place is held for | 30 minutes. The payment page closes at least 5 minutes earlier. |
 | Buying a course again | Not while they have access to it. After it ends, yes. |
@@ -54,17 +54,20 @@ Each is one setting on the server, so that a change is one line. No real sale ha
 
 This replaces what S03 says about `notOpenYet`.
 
-| State | A course without batches | A course that has had published batches |
+| State | A course without batches | A course with batches |
 | --- | --- | --- |
-| `notOpenYet` | The checkout is not open on this site | The same |
+| `notOpenYet` | The checkout is not open on this site | The same, or none of its batches was ever published |
 | `open` | Otherwise. There is no limit on places. | A batch is still before its `enrolmentClosesAt` and has places left |
 | `full` | Never | Batches are still before that time, and none has places left |
 | `closed` | Never | None is still before that time |
 
-- **A bundle** is `closed` if one of its courses is, otherwise `full` if one is, otherwise `open`.
-- **Places left** are the batch's places, less those sold and those held. A place held by an order that has ended is free at the next read. No timer is needed.
-- **A full refund frees the place** if the batch has not started.
+- **A course without batches** has none at all, whatever its state. Only archived ones that were never public are left out. So a course whose one batch is a draft, scheduled or withdrawn never becomes unlimited by mistake.
+- **A bundle** is `notOpenYet` if one of its courses is, otherwise `closed` if one is, otherwise `full` if one is, otherwise `open`.
+- **Places left** are the batch's places, less those sold and those held. A place held by an order that has ended is free at the next read. No timer is needed. So the `orderExpired` notice, and the waitlist notice for such a place, can come later, with the next job.
+- **One order takes one place in a batch**, also when the course is in it twice, alone and in a bundle.
+- **A full refund frees the place** if the batch has not started and no other course of the order still uses it.
 - **A batch's `places` cannot go below** those sold and held. Publishing such a change is `VALIDATION_FAILED`, as `OUT_OF_RANGE` on `places`.
+- **Moving or withdrawing a batch** after places were sold changes no access already bought. It keeps the dates on the order.
 - **Lists may be up to 5 minutes late**, because public replies are cached. `GET /courses/{slug}/enrolment` is never cached, and the course page uses it.
 - **The waitlist** stays as in S03. When a course becomes `open`, those waiting get a notification and an email, in small groups so that sign-in codes keep their part of the daily limit. Each student hears once for each opening.
 
@@ -78,6 +81,7 @@ This replaces what S03 says about `notOpenYet`.
 - **`alreadyOwned`** is for a course they have access to now or soon, and for a bundle whose courses are all owned. A bundle with some owned courses can be bought, and the page says which they own.
 - **The same course twice**, alone and in a bundle, or in two bundles, can be bought. The page points it out.
 - **The two parts of a price** are `priceCents` and `discountCents`. A percentage is rounded down to a whole cent for each course. An amount is shared by price between the courses it applies to, rounded down, and the cents left over go to the first ones. No course goes below HK$1.
+- **The student's own unpaid order** is left out when their cart and checkout count places and coupon uses, because a new checkout replaces it. That does not apply while its payment is `processing`.
 - **A coupon with a problem** stays in the cart, takes nothing off and does not stop the purchase. `alreadyUsed` means by this student. Guesses are limited, as `RATE_LIMITED`.
 
 ### The quote
@@ -92,6 +96,7 @@ This replaces what S03 says about `notOpenYet`.
 
 - **The payment company is called outside the database transaction.** If it does not answer, the reply is `PROVIDER_UNAVAILABLE`, and the order stays unpaid. `POST /orders/{id}/pay` then tries again.
 - **`POST /orders/{id}/pay`** gives the page that is still open, or a new try if the last one failed. It is a `CONFLICT` when `canPay` is false.
+- **A new try never makes the hold longer.** `canPay` is false when less than 10 minutes are left and no page is open, so that there are always 5 minutes to pay. The student can then check out again.
 - **One unpaid order for each student.** A new checkout cancels the earlier one. If its payment is `processing`, the new checkout is a `CONFLICT`, and `unpaidOrderId` says which order it is.
 - **The cart is emptied of what was bought** when the payment is confirmed, not before.
 - **The checkout is open** only when a payment company is set, the receipt details are set, and the `refunds` page is published. Otherwise the reply is `FEATURE_UNAVAILABLE` and `isOpen` is false. Outside production, the made-up service and made-up details count.
@@ -102,19 +107,30 @@ This replaces what S03 says about `notOpenYet`.
 | State | Meaning | Next |
 | --- | --- | --- |
 | `awaitingPayment` | The places are held until `payBefore` | Any other |
-| `paid` | Confirmed, with access and a receipt. It stays `paid` after a refund. | None |
+| `paid` | Confirmed, with access and a receipt. It stays `paid` after a refund, and when another payment arrives. | None |
 | `expired` | Not paid in time. The places are free. | `paid` or `underReview`, if a payment arrives late |
 | `cancelled` | By the student, or by a newer checkout | The same |
-| `underReview` | The money arrived, and access could not be given | `paid` after `giveAccess`, `cancelled` after `payBack` succeeds |
+| `underReview` | Money arrived, the order is not paid, and access could not be given | `paid` after `giveAccess`, `cancelled` after `payBack` succeeds |
 
 - **`expired` is judged at each read**, by the database's clock.
 - **While a payment is `processing`**, the hold continues, for 24 hours at most, and the student cannot cancel.
-- **A late payment** gives access if everything can still be given: the places are free and nothing is owned already. Otherwise the order is `underReview`, and both the student and Finance are told.
-- **Another amount or currency than the order's**, or a second payment for the same order, is `underReview` too. It never gives access by itself.
+- **A late payment** gives access if everything can still be given: the places are free, and the course would not be `alreadyOwned` in a cart. So a bundle with one owned course is fine. The order keeps its price, coupon, courses and batches, also when any of them has ended or was withdrawn since. Otherwise the order is `underReview`, and both the student and Finance are told.
+
+### Payments that need a decision
+
+A review belongs to a payment, not to the order. The order lists them in `reviews`, and `needsReview` finds such orders.
+
+| Reason | The order | `giveAccess` |
+| --- | --- | --- |
+| `placeGone`, `orderEnded`, `alreadyOwned` | `underReview` | Offered. The server checks again under its locks, and answers `CONFLICT` if it still does not fit. |
+| `wrongAmount`: another amount or currency than the order's | `underReview` | Never |
+| `paidTwice`: a second payment for a `paid` order | Stays `paid`, with its access and receipt | Never |
+
+`payBack` starts a refund of that whole payment, without lines. It changes no access and not the order's `refundedCents`, and gives no credit note. The student sees it in `refunds` with empty `lineIds`.
 
 ### Payment states
 
-One try is `pending` until the student acts, `processing` while the company works on it, then `paid`, `failed`, `cancelled` or `expired`. An older message never moves a try backwards. `paid` is final, and a message that contradicts it is stored and left for Finance.
+One try is `pending` until the student acts, `processing` while the company works on it, then `paid`, `failed`, `cancelled` or `expired`. An older message never moves a try backwards. Any of them can still become `paid`, because late money is real. `paid` is final, and a message that contradicts it is stored and left for Finance. A state that the server does not know for certain is shown as `processing`.
 
 ### Messages from the payment company and the queue
 
@@ -139,11 +155,15 @@ These two entrances are Sukhad's to design. They have no page and no schema here
 | `failed` | Staff only. The student sees `processing`. | `retry`, `refuse` |
 
 - **A student asks for whole courses**, and Finance decides the amounts. One course has one open request at a time. A second one is a `CONFLICT`.
-- **Nothing is paid back twice.** Open refunds count as already paid back when what is left is worked out, under a lock. More than what is left is `VALIDATION_FAILED`.
+- **A refund belongs to one payment**, and names the courses it covers, or none for a payment that bought nothing.
+- **Nothing is paid back twice.** What is `awaitingSecond` or `processing` counts as already paid back, both for what is left and for the limit, under a lock. More than what is left is `VALIDATION_FAILED`. A `failed` refund frees its amount, and `retry` checks what is left, the limit and the dispute again.
 - **Who may decide:** `refund.approve`, never on one's own order. `confirm` must be someone else than the person who approved or started it. Otherwise the reply is `ACTION_FORBIDDEN`.
-- **`approve` or `startRefund`** goes to `processing`, or to `awaitingSecond` above the limit. The limit looks at everything paid back on the order together, so splitting a refund does not avoid it.
+- **`approve`** goes to `processing`, or to `awaitingSecond` above the limit. The limit looks at all refunds of the order together, so splitting a refund does not avoid it.
+- **A refund that staff start**, with `startRefund` or `payBack`, is always `awaitingSecond` first, whatever its amount. The student sees it once it is `processing`, and cannot withdraw it.
+- **Until the second yes, the student sees `requested`**, with `amountCents` and `message` as null.
+- **While the payment is disputed**, no refund of it can be approved, confirmed, started or retried. The reply is `CONFLICT`, and `actions` leaves them out. Refusing is allowed.
 - **Money goes back to the original payment only.**
-- **When it succeeds:** one ledger entry, one credit note, one notification and one email, and the access ends if that course is now fully paid back. Other purchases of the same course keep theirs.
+- **When it succeeds**, and not before: one ledger entry, one credit note, one notification and one email, and the access ends if that course is now fully paid back. Other purchases of the same course keep theirs.
 - **A lost reply** from the payment company is checked, never sent again as a new refund.
 - **A dispute** sets `isDisputed` and is told to Finance. It changes no access. The rest comes in S13.
 
@@ -165,17 +185,17 @@ These two entrances are Sukhad's to design. They have no page and no schema here
 
 - **A student** opens, answers and closes their own. Writing in a closed ticket opens it again.
 - **States:** `open` after a student writes, `answered` after staff reply, `closed` when either closes it. A private note changes no state.
-- **`ticket.view`** lists tickets and opens one, without the student's name or account. **Taking it** adds `context`. It is null for everyone else, Super admins included.
+- **`ticket.view`** lists tickets and opens one, without the student's name or account. **Taking it** adds `context`, until it is closed. It is null for everyone else, Super admins included.
 - **`ticket.reply`** is needed to take, answer, close and reopen, and for everything about the parent contact. Only the person who took a ticket can answer, close or release it. Anyone with the permission may take one that nobody has. Taking over someone else's comes in S09, but a Super admin can `release` any.
 - **Nobody handles their own ticket.** It is `ACTION_FORBIDDEN`.
-- **A private note** is in no reply to a student, no notification and no email. An email only says that there is an answer, and never holds its text.
+- **A private note** is in no reply to a student, no notification and no email. A note, taking and releasing do not change the student's `updatedAt` or the order of their list. An email only says that there is an answer, and never holds its text.
 - **Support never decides about money.** The student asks for a refund from the order, and Finance decides. `order.view` alone opens nothing in `/managed-orders`, which needs `payment.view`.
 
 ### The parent contact
 
 These are the safeguards of the [S02 web contract](s02-web-proposal.md), as requests.
 
-- Only the person who took the ticket can look, and each look is in the audit log.
+- Only the person who took the ticket can look, while it is not closed, and each look is in the audit log.
 - A contact changed in the last 7 days is not shown.
 - `parent-calls` saves a private note of what was discussed, and tells the student by email that a call took place. It is `ACTION_FORBIDDEN` while the contact is not usable.
 - A call changes nothing on the account.
@@ -192,7 +212,7 @@ Every address starts with `/api/v1`. The usual errors and rules in [api-v1.md](a
 
 | Request | Sends | Success | Notes |
 | --- | --- | --- | --- |
-| `GET /courses/{slug}/enrolment` | None | `courseEnrolmentSchema` | `NOT_FOUND`. Never cached. |
+| `GET /courses/{slug}/enrolment` | None | `courseEnrolmentSchema` | `NOT_FOUND`, `RATE_LIMITED` by network. Never cached. The page asks once, when it opens. |
 
 ### A student
 
@@ -285,9 +305,6 @@ The cart, checkout, purchases, My Courses, notifications, orders, payments, refu
 
 Every reply in every test is checked with the shared schemas. S04 closes only when W01 and W09 also pass with the real payment company's test system.
 
-## Questions for Sukhad
+## Settled in review
 
-1. Is one unpaid order for each student right, or does it make a lock you would rather avoid?
-2. Can `quote` be a keyed hash that you work out again at the checkout, so that nothing is stored for it?
-3. May a payment that is `processing` keep its place for 24 hours, or does that block a popular batch for too long?
-4. Does the uncached enrolment request cost too much of Neon's free hours? The page asks once, when it opens.
+Sukhad Sahay reviewed the first version on 26 December 2026. All 16 points are in the rules above. The four questions were answered yes: one unpaid order for each student, a keyed hash as the quote, 24 hours for `processing` as a setting, and the uncached enrolment request with a limit by network.
