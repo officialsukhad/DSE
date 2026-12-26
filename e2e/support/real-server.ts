@@ -1,9 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
+import { Secret, TOTP } from "otpauth";
 import { Client } from "pg";
 import { en } from "../../src/i18n/messages/en";
 import { readSimulatedMessages, waitForCode } from "../../tests/support/simulated-messages";
-import { button, enterCode, field, heading, m, register, type Details } from "./identity-pages";
+import { button, enterCode, field, giveDetails, heading, m, register, signIn, type Details } from "./identity-pages";
+import { password } from "./identity-server";
 
 const { ADMIN_DATABASE_URL, AUTH_DATABASE_URL, SIMULATED_MESSAGES_DIR = "" } = process.env;
 
@@ -82,4 +84,44 @@ export async function signOut(page: Page, shownName: string) {
   await button(page, shownName).click();
   await page.getByRole("menuitem", { name: en.action.signOut }).click();
   await expect(page.getByRole("link", { name: en.action.signIn })).toBeVisible();
+}
+
+export type Person = { email: string; phone: string };
+export const shownName = "Tai Man Chan";
+/** The code that the authenticator app shows now. */
+export const appCode = (key: string) => new TOTP({ secret: Secret.fromBase32(key) }).generate();
+const codesTo = (email: string) => readSimulatedMessages(messages, email).filter((message) => "code" in message).length;
+
+export async function newStudent(page: Page): Promise<Person> {
+  const person = { email: newEmail(), phone: newPhone() };
+  await registerUntilPhone(page, person);
+  await verifyPhone(page, person.phone);
+  await expect(button(page, shownName)).toBeVisible();
+  return person;
+}
+
+/** Signs in on a page that then goes on to `address`. */
+export async function signInTo(page: Page, address: string, person: Person, typed = password) {
+  await page.goto(address);
+  await signIn(page, { email: person.email, password: typed });
+  await giveDetails(page, person);
+  await button(page, m.continue).click();
+  await expect(page).toHaveURL(new RegExp(`${address}$`));
+}
+
+export async function inNewBrowser(browser: Browser, baseURL: string) {
+  return (await browser.newContext({ baseURL })).newPage();
+}
+
+/** The new key for the app, from the link that opens it. */
+export async function keyFrom(page: Page) {
+  const link = page.getByRole("link", { name: m.setUpOpenApp });
+  return new URL((await link.getAttribute("href"))!).searchParams.get("secret")!;
+}
+
+/** Presses a button that sends a code, and returns the code. */
+export async function codeAfter(page: Page, email: string, send: string) {
+  const after = codesTo(email);
+  await button(page, send).click();
+  return waitForCode(messages, email, { after });
 }
