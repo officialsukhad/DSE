@@ -32,6 +32,7 @@ Others looked at:
 
 What to take care of:
 
+- **Check the database's locale when it is created.** Course search uses `lower()`, which follows it. With plain `C`, capital accented letters are not matched, and with `C.UTF-8` they are. The "équations" test in `tests/integration/catalogue.test.ts` shows it.
 - **Create our three roles with SQL, never in Neon's console.** Roles made in the console [can ignore row policies](https://neon.com/docs/manage/roles).
 - Nothing may call the database every few minutes on the free plan, such as an uptime check on `/api/v1/health`. It would never sleep, and would use up the month's hours.
 - Use the direct address with Hyperdrive and the pooled one without it. Turn Hyperdrive's caching off.
