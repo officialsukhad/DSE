@@ -122,7 +122,7 @@ async function sendRegistrationCode({ email, language }: Waiting, code: string):
     .select("language")
     .where("email", "=", email)
     .executeTakeFirst();
-  const address = { channel: "email", to: email } as const;
+  const address = { to: email };
   if (owner) await sendMessage({ ...address, language: owner.language, kind: "alreadyRegistered" });
   else await sendMessage({ ...address, language, kind: "registrationCode", code });
 }
@@ -218,7 +218,7 @@ export async function confirmRegistration(headers: Headers, challengeId: string,
           nameOrder: registration.nameOrder,
         })
         .execute();
-      await transaction.insertInto("app.phones").values({ personId, pendingNumber: registration.phone }).execute();
+      await transaction.insertInto("app.phones").values({ personId, number: registration.phone }).execute();
       await transaction
         .insertInto("app.consents")
         .values([

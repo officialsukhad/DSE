@@ -90,7 +90,7 @@ describe("registration", () => {
   });
 
   it("tells the page which terms to show and send back", () => {
-    const reply = { registration: false, recovery: true, phoneCodes: false, currentTerms: versions };
+    const reply = { registration: false, recovery: true, currentTerms: versions };
     expect(accepts(availabilityResponseSchema, reply)).toBe(true);
   });
 });
@@ -163,9 +163,9 @@ describe("account", () => {
     expect(accepts(detailsRequestSchema, { ...details, nameOrder: "lastNameFirst" })).toBe(true);
   });
 
-  it("says whether a saved phone still needs a code", () => {
-    expect(accepts(detailsResponseSchema, { outcome: "saved", viewer, phoneCodeRequired: false })).toBe(true);
-    expect(accepts(detailsResponseSchema, { outcome: "saved", viewer })).toBe(false);
+  it("says that the details were saved, and never that a phone needs a code", () => {
+    expect(accepts(detailsResponseSchema, { outcome: "saved", viewer })).toBe(true);
+    expect(accepts(detailsResponseSchema, { outcome: "saved", viewer, phoneCodeRequired: true })).toBe(false);
   });
 
   it("names the fields that differ, never their saved values", () => {

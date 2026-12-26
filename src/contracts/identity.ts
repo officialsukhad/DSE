@@ -29,7 +29,7 @@ export const phoneSchema = z.string().regex(/^\+[1-9]\d{6,14}$/);
 /** The language of a message that a request sends. */
 export const languageSchema = z.enum(locales);
 
-/** A code sent by email or SMS, or shown by an authenticator app. */
+/** A code sent by email, or shown by an authenticator app. */
 export const codeSchema = z.string().regex(/^\d{6}$/);
 
 /**

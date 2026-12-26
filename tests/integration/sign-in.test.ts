@@ -20,7 +20,7 @@ beforeEach(async () => {
   browser = new Browser();
   // Each test starts from the same person.
   await server.sql("update app.profiles set first_name = 'Tai Man', last_name = 'Chan', name_order = 'firstNameFirst'");
-  await server.sql("update app.phones set verified_number = $1, verified_at = now(), pending_number = null", [phone]);
+  await server.sql("update app.phones set number = $1", [phone]);
   await server.sql("update identity.users set email_verified = true");
   await server.sql("update app.consents set version = 'draft-2026-12-26' where version is not null");
   await server.sql("delete from identity.codes");
@@ -38,7 +38,7 @@ describe("signing in", () => {
   it("asks for the name and phone each time, then opens the Student workspace", async () => {
     expect(await signIn()).toMatchObject({ nextStep: "confirmDetails", displayName: null, workspaces: [], profileComplete: true });
     const saved = await (await browser.send("PUT /account/details", { ...details, firstName: " Tai Man " })).json();
-    expect(saved).toMatchObject({ outcome: "saved", phoneCodeRequired: false, viewer: { nextStep: null, displayName: "Tai Man Chan" } });
+    expect(saved).toMatchObject({ outcome: "saved", viewer: { nextStep: null, displayName: "Tai Man Chan" } });
     expect(await browser.viewer()).toMatchObject({ workspaces: ["student"] });
   });
 
@@ -180,8 +180,6 @@ describe("the steps", () => {
   it("run in order, and refuse direct requests for a later one", async () => {
     await server.sql("update identity.users set email_verified = false");
     await server.sql("update app.consents set version = 'older' where version is not null");
-    // They were waiting for a phone code when those ended.
-    await server.sql("update app.phones set verified_number = null, verified_at = null, pending_number = $1", [phone]);
     const refused = async (...addresses: Address[]) => {
       for (const address of addresses) {
         expect((await errorOf(await browser.send(address, bodyFor(address)))).code).toBe("PROFILE_INCOMPLETE");
@@ -189,7 +187,7 @@ describe("the steps", () => {
     };
 
     expect(await signIn()).toMatchObject({ nextStep: "verifyEmail", workspaces: [] });
-    await refused("POST /account/terms", "PUT /account/details", "POST /account/phone-code", "POST /account/phone-code/confirm");
+    await refused("POST /account/terms", "PUT /account/details");
     const { challengeId, destination } = codeChallengeSchema.parse(await (await browser.send("POST /auth/email-code", { language: "zh-HK" })).json());
     expect(destination).toBe("l•••@example.invalid");
     const message = readSimulatedMessages(server.messages, email).at(-1)!;
@@ -197,15 +195,13 @@ describe("the steps", () => {
     const code = "code" in message ? message.code : "";
 
     expect(await browser.viewer("POST /auth/email-code/confirm", { challengeId, code })).toMatchObject({ nextStep: "acceptTerms" });
-    await refused("POST /auth/email-code", "PUT /account/details", "POST /account/phone-code");
+    await refused("POST /auth/email-code", "PUT /account/details");
     expect((await errorOf(await browser.send("POST /account/terms", { terms: "older", privacy: "older" }))).code).toBe("CONFLICT");
     expect(await browser.viewer("POST /account/terms", bodyFor("POST /account/terms"))).toMatchObject({ nextStep: "confirmDetails" });
     // The first reply may have been lost.
     expect(await browser.viewer("POST /account/terms", bodyFor("POST /account/terms"))).toMatchObject({ nextStep: "confirmDetails" });
 
-    await refused("POST /account/phone-code");
-    expect(await (await browser.send("PUT /account/details", details)).json()).toMatchObject({ phoneCodeRequired: false, viewer: { nextStep: null, workspaces: ["student"] } });
-    expect((await errorOf(await browser.send("POST /account/phone-code", { language: "en" }))).code).toBe("CONFLICT");
+    expect(await (await browser.send("PUT /account/details", details)).json()).toMatchObject({ viewer: { nextStep: null, workspaces: ["student"] } });
   });
 
   it("a code for one use does not work for another, or for another person", async () => {
@@ -225,6 +221,8 @@ describe("the steps", () => {
   });
 
   it("a code sent twice with one key sends one message, and a second key must wait", async () => {
+    // Repeats at the same moment each count until the first has finished, so the tests above must not use up the limit.
+    await server.sql("delete from identity.attempts");
     await server.sql("update identity.users set email_verified = false");
     await signIn();
     const count = () => readSimulatedMessages(server.messages, email).length;
@@ -261,7 +259,6 @@ describe("a name or phone that differs", () => {
     const recorded = () => server.sql("select id from app.audit_events where action = 'account.phoneChanged'");
     const records = (await recorded()).length;
     expect(await send({ phone: "+85200000001", confirmChanges: true })).toMatchObject({
-      phoneCodeRequired: false,
       viewer: { nextStep: null, workspaces: ["student"] },
     });
     expect(await (await browser.send("GET /account")).json()).toMatchObject({ phone: "+85200000001" });

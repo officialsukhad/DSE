@@ -39,7 +39,7 @@ Covers D01, P28a and P30a, and the web side of E14, E16, E18 and E19. The [S01 p
 | # | Gap | Change |
 | --- | --- | --- |
 | 1 | No request told the page which terms are current. | `GET /auth/availability` returns `currentTerms`. Registering with old terms returns `CONFLICT`. |
-| 2 | A signed-in person who changes their phone was not told that it needs a code. | The `saved` reply has `phoneCodeRequired`. `nextStep` stays null, so nothing locks. |
+| 2 | A signed-in person who changes their phone was not told that it needs a code. | It no longer needs one. See "Without SMS". |
 | 3 | The viewer could show a saved name before it was typed. | `displayName` is null while a step is left. |
 | 4 | Name order is not typed at sign-in, so the page had nothing to send. | `nameOrder` can be left out of `PUT /account/details`, which keeps the saved choice. |
 | 5 | A student who is also staff needs the second step to change their parent contact. | Both parent contact requests list `SECOND_STEP_REQUIRED`. |
@@ -73,7 +73,7 @@ These are agreed when Eshan approves the pull request that adds them. No schema 
 
 ## Without SMS
 
-Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operations/decisions.md): email only. Agreed when Sukhad approves the pull request that adds it. **Where the rest of this document says otherwise, this section wins.** Step 1 of the order of work is built in S02.8. The pages still have the phone step until step 2.
+Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operations/decisions.md): email only. Agreed in pull request 31. All three steps of the order of work are built, in S02.8, S02.8b and S02.8c, and the rest of this document now says the same.
 
 | # | Now | Change |
 | --- | --- | --- |
@@ -126,7 +126,6 @@ Each step opens only after the one before it. The server enforces the order.
 | 3. Second step | `secondStep`, or `setUpSecondStep` the first time | `/sign-in` | Staff only: an authenticator or backup code matches |
 | 4. Terms | `acceptTerms` | `/complete-profile` | Only if the current terms were never accepted |
 | 5. Name and phone | `confirmDetails` | `/complete-profile` | All required details are given |
-| 6. Phone code | `verifyPhone` | `/complete-profile` | Only if the phone is new, changed or never verified |
 | Done | `null` | `next`, or the first page below | |
 
 - **A session with a step left** can read `viewer`, finish that step and sign out. Everything else is refused, including direct requests.
@@ -135,7 +134,7 @@ Each step opens only after the one before it. The server enforces the order.
 - **Session renewal** never repeats a step, so it cannot interrupt an exam.
 - **`next`** accepts only a path on this site that starts with a language. Anything else is ignored.
 - **Without `next`**, the person goes to their workspace's first page. If that page is not built yet, they go to the home page.
-- **`profileComplete`** is true only when both names are settled and the phone is verified.
+- **`profileComplete`** is true only when the names and a phone are saved and the email is verified.
 
 ### Name and phone
 
@@ -143,8 +142,7 @@ Each step opens only after the one before it. The server enforces the order.
 - **Fields are empty at each sign-in.** The page does not show the saved values.
 - **Matching details** finish the step. Spaces at the ends and Unicode form are ignored when comparing.
 - **Different details** change nothing at first. The reply names the fields that differ, and the page asks the person to correct them or confirm the change.
-- **A changed phone** needs a code sent to the new number. The old number stays until that code is accepted, and the person is told by email.
-- **A wrong phone at step 6** can be corrected without signing out. The person gives their details again. A new number cancels the code sent to the old one, and the limit on phone codes counts across numbers. Asked for in S02.2 and agreed by Sukhad in pull request 21.
+- **A changed phone** replaces the old one as soon as the change is confirmed, and the person is told by email. No code checks the number.
 - **One name only.** A checkbox, "I have only one name", removes the last name field. The name goes in `firstName`, and `lastName` is null.
 - **Name order.** The person chooses how their name is shown, such as "Tai Man Chan" or "Chan Tai Man". Neither side guesses it.
 - **Shared phones** are allowed. The page never says that a phone belongs to another account, and accounts are never merged by phone.
@@ -155,7 +153,7 @@ Each step opens only after the one before it. The server enforces the order.
 1. The person gives email, password, names, phone and consent. All are kept on their account, and the account is a Student. The page never asks for a role. Marketing consent is separate, optional and off.
 2. The page asks for the code sent by email. This looks the same whether or not the email already has an account.
 3. If it already has one, that owner gets an email saying so, with no code. The page never reveals it.
-4. The right code starts a session. Only the phone code is left, because the terms and details were just given.
+4. The right code starts a session. No step is left, because the terms and details were just given.
 5. "Send a new code" sends the challenge, never the password again.
 
 A code confirms only the registration that sent it. Otherwise someone could register another person's email and wait for its owner to confirm the wrong password.
@@ -190,7 +188,7 @@ This covers registration, a new registration code, sign-in, recovery, confirming
 | --- | --- | --- | --- |
 | Sign in | `/sign-in` | Signed out, or at steps 2 and 3 | S02.2, second step in S02.4 |
 | Register | `/register` | Signed out | S02.2 |
-| Complete profile | `/complete-profile` | At steps 4 to 6 | S02.2 |
+| Complete profile | `/complete-profile` | At steps 4 and 5 | S02.2 |
 | Recover | `/recover` | Signed out | S02.4 |
 | **New:** Account | `/account` | Signed in | S02.4 |
 | **New:** Security and devices | `/account/security` | Signed in | S02.4 |
@@ -207,7 +205,7 @@ This covers registration, a new registration code, sign-in, recovery, confirming
 
 | Field | Values | Meaning |
 | --- | --- | --- |
-| `nextStep` | `verifyEmail`, `setUpSecondStep`, `secondStep`, `acceptTerms`, `confirmDetails`, `verifyPhone` or null | The step still to do |
+| `nextStep` | `verifyEmail`, `setUpSecondStep`, `secondStep`, `acceptTerms`, `confirmDetails` or null | The step still to do |
 
 While `nextStep` is not null, `displayName` is null, and `workspaces` and `permissions` are empty. The viewer carries no email or phone. Those come only from `GET /account`.
 
@@ -218,7 +216,7 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | Request | Who | Sends | Success | Errors besides the usual |
 | --- | --- | --- | --- | --- |
 | `GET /viewer` | Anyone | None | `viewer`, or null when signed out | None |
-| `GET /auth/availability` | Anyone | None | Whether registration, recovery and phone codes are switched on, and the current terms | None |
+| `GET /auth/availability` | Anyone | None | Whether registration and recovery are switched on, and the current terms | None |
 | `POST /auth/register` | Signed out | Email, password, names, name order, phone, consent versions, marketing choice, language | 202 and a code challenge | `VALIDATION_FAILED`, `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `CONFLICT` for old terms |
 | `POST /auth/register/confirm` | Signed out | Challenge, code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/register/resend` | Signed out | Challenge | 202 and a new code challenge | `RATE_LIMITED` |
@@ -228,9 +226,7 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `POST /auth/second-step` | At step 3, or confirming a sensitive change | Authenticator or backup code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/sign-out` | Anyone | None | 204, even if the session had already ended | None |
 | `POST /account/terms` | At step 4 | Terms and privacy versions | `viewer` | `CONFLICT` if a version is no longer current |
-| `PUT /account/details` | Step 5 or 6, or signed in | Names, phone, whether changes are confirmed, and name order if it changes | `outcome`: `saved` with `viewer` and whether the phone needs a code, or `needsConfirmation` with the fields that differ | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
-| `POST /account/phone-code` | Step 6, or changing phone | Language | 202 and a code challenge | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` |
-| `POST /account/phone-code/confirm` | Step 6, or changing phone | Challenge, code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
+| `PUT /account/details` | Step 5, or signed in | Names, phone, whether changes are confirmed, and name order if it changes | `outcome`: `saved` with `viewer`, or `needsConfirmation` with the fields that differ | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
 | `POST /auth/recovery` | Signed out | Email, language | 202 and a code challenge | `RATE_LIMITED`, `FEATURE_UNAVAILABLE` |
 | `POST /auth/recovery/confirm` | Signed out | Challenge, code, new password | 204, and every session ends | `CODE_INVALID`, `VALIDATION_FAILED`, `RATE_LIMITED` |
 | `GET /account` | Signed in | None | Own names, email, phone, consents, second step status, and `parentContact` or null | None |
@@ -253,7 +249,6 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 - **Requests that send a message or create an account** need an `Idempotency-Key`, so trying again after a lost connection never sends a second message. To compare a repeated registration, the server must not store the password or a plain hash of it.
 - **Sensitive changes** are a new name, phone, email, password, second step, parent contact or staff access. Sign-in itself counts as confirming the password for 10 minutes. Staff also confirm their second step in that time, or get `SECOND_STEP_REQUIRED`.
 - **`PUT /account/details` is limited** because it says which fields differ. Without a limit, someone with a stolen password could guess the saved phone.
-- **Phone codes** are limited overall as well, so one attacker cannot run up the SMS bill.
 - **A device** shows its browser and system, when it was last used and whether it is this one. It shows no address or location. Signing one out needs no password, because a lost device is urgent.
 
 ### New error codes
@@ -272,7 +267,7 @@ Two more messages:
 | `SIGN_IN_FAILED` from `POST /account/confirm-password` | That password isn't right | 密碼不正確 |
 | New field code `TOO_COMMON`, for a common or leaked password | This password is too common or has appeared in a data leak. Choose another. | 此密碼過於常見或曾經外洩，請使用其他密碼 |
 
-Steps 2 and 4 to 6 use the existing `PROFILE_INCOMPLETE`. `SIGN_IN_FAILED` is separate from `UNAUTHENTICATED`, whose wording says that a session has ended. `ALREADY_USED` is not used for an email or phone anywhere in S02.
+Steps 2, 4 and 5 use the existing `PROFILE_INCOMPLETE`. `SIGN_IN_FAILED` is separate from `UNAUTHENTICATED`, whose wording says that a session has ended. `ALREADY_USED` is not used for an email or phone anywhere in S02.
 
 ## What each page shows
 
@@ -284,7 +279,7 @@ Steps 2 and 4 to 6 use the existing `PROFILE_INCOMPLETE`. `SIGN_IN_FAILED` is se
 | Code just sent | The partly hidden destination, and when another can be sent |
 | Code page reloaded | Signing in again returns to the same step. An unfinished registration or recovery starts again. |
 | Reply lost while saving | "We couldn't confirm that this was saved", and Try again with the same key |
-| SMS or mail provider not responding | `PROVIDER_UNAVAILABLE`, with what was typed kept |
+| Mail provider not responding | `PROVIDER_UNAVAILABLE`, with what was typed kept |
 | Registration or recovery switched off | The unavailable state before the form, not after filling it in |
 | Offline | A notice, with typed text kept |
 | Language changed halfway | The same step. Typed text is kept, except passwords and codes. |

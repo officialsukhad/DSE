@@ -12,6 +12,6 @@ export function tellOwner(personId: string, kind: Notice, to?: string): void {
       .select(["email", "language"])
       .where("id", "=", personId)
       .executeTakeFirstOrThrow();
-    await countEmail("other", () => sendMessage({ channel: "email", to: to ?? email, language, kind }));
+    await countEmail("other", () => sendMessage({ to: to ?? email, language, kind }));
   });
 }

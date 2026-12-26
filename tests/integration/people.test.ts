@@ -15,7 +15,7 @@ beforeAll(async () => {
   for (const [id, name] of [[first, "First"], [second, "Second"]]) {
     await server.sql("insert into identity.users (id, email) values ($1, $2)", [id, `${name!.toLowerCase()}@example.invalid`]);
     await server.sql("insert into app.profiles values ($1, $2, null, 'firstNameFirst')", [id, name]);
-    await server.sql("insert into app.phones (person_id, pending_number) values ($1, '+85200000000')", [id]);
+    await server.sql("insert into app.phones (person_id, number) values ($1, '+85200000000')", [id]);
     await server.sql("insert into app.consents (person_id, kind, given) values ($1, 'marketing', false)", [id]);
     await server.sql("insert into app.workspace_access values ($1, 'student')", [id]);
     await server.sql("insert into app.parent_contacts (person_id, name, phone) values ($1, 'Made Up', '+85200000000')", [id]);
@@ -64,8 +64,8 @@ describe("two learners on one reused connection", () => {
   it.each([
     "insert into app.consents (person_id, kind, given) values ($1, 'marketing', true)",
     "update app.profiles set person_id = $1",
-    // Nobody can mark a phone verified, see more or leave no trace by using their own rows either.
-    "update app.phones set verified_number = '+85200000000', verified_at = now() where person_id = $1",
+    "update app.phones set person_id = $1",
+    // Nobody can see more or leave no trace by using their own rows either.
     "insert into app.workspace_access values ($1, 'student')",
     "update app.workspace_access set person_id = $1",
     "delete from app.consents where person_id = $1",
@@ -84,7 +84,7 @@ describe("the database roles", () => {
     },
   );
 
-  it.each(["select * from app.profiles", "select * from app.consents", "select * from app.parent_contacts", "update app.workspace_access set workspace = 'student'", "create table identity.mine (id int)"])(
+  it.each(["select * from app.profiles", "select * from app.phones", "update app.phones set number = '+85200000001'", "select * from app.consents", "select * from app.parent_contacts", "update app.workspace_access set workspace = 'student'", "create table identity.mine (id int)"])(
     "the sign-in login cannot: %s",
     async (text) => {
       await expect(withClient(server.database.signIn, (client) => client.query(text))).rejects.toMatchObject({ code: "42501" });

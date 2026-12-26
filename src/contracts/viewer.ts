@@ -9,7 +9,6 @@ export const signInSteps = [
   "secondStep",
   "acceptTerms",
   "confirmDetails",
-  "verifyPhone",
 ] as const;
 
 export type SignInStep = (typeof signInSteps)[number];
@@ -23,7 +22,7 @@ export const viewerSchema = z
     id: z.string().min(1),
     /** Null until every step is done, so that no saved name shows before the person has typed it. */
     displayName: z.string().min(1).nullable(),
-    /** Both names are settled and the phone is verified. It can be true with a step left. */
+    /** The names and a phone are saved, and the email is verified. It can be true with a step left. */
     profileComplete: z.boolean(),
     nextStep: z.enum(signInSteps).nullable(),
     workspaces: z.array(z.enum(signedInWorkspaces)),

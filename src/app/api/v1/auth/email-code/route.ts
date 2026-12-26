@@ -9,6 +9,6 @@ import { sendCode } from "@/server/identity/steps";
 export const POST = apiRoute("POST /api/v1/auth/email-code", async (request) => {
   const key = readIdempotencyKey(request);
   const { language } = await readBody(request, sendCodeRequestSchema);
-  const { challenge, session } = await sendCode(request, "email", language, key);
+  const { challenge, session } = await sendCode(request, language, key);
   return reply(challenge satisfies CodeChallenge, { status: 202, session });
 });
