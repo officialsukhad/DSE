@@ -11,12 +11,10 @@ import { phoneRegions } from "./phone";
 type PersonFieldsProps = {
   value: PersonDraft;
   onChange: (change: Partial<PersonDraft>) => void;
-  /** Asked once. Later sign-ins keep the saved choice. */
-  asksNameOrder: boolean;
 };
 
-/** Names and phone, as asked at registration and at every sign-in. */
-export function PersonFields({ value, onChange, asksNameOrder }: PersonFieldsProps) {
+/** Names and phone, as asked at registration and when they change. */
+export function PersonFields({ value, onChange }: PersonFieldsProps) {
   const t = useTranslations("identity");
   const select = useTranslations("action")("select");
   return (
@@ -44,7 +42,7 @@ export function PersonFields({ value, onChange, asksNameOrder }: PersonFieldsPro
         isSelected={value.hasOneName}
         onChange={(hasOneName) => onChange({ hasOneName })}
       />
-      {asksNameOrder && !value.hasOneName && (
+      {!value.hasOneName && (
         <Select
           name="nameOrder"
           label={t("nameOrder")}

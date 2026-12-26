@@ -215,7 +215,7 @@ export const zhHK: Messages = {
   },
   identity: {
     signInTitle: "登入",
-    signInIntro: "請使用你帳戶的電郵和密碼。登入時亦須填寫姓名及電話號碼。",
+    signInIntro: "請使用你帳戶的電郵和密碼。",
     registerTitle: "建立學生帳戶",
     registerIntro: "此帳戶供學生使用。請填寫學生本人的姓名、電郵及電話號碼。",
     registerLink: "建立學生帳戶",
@@ -274,7 +274,7 @@ export const zhHK: Messages = {
     termsTitle: "條款及私隱",
     termsIntro: "請先接受最新版本，然後繼續。",
     detailsTitle: "你的姓名及電話",
-    detailsIntro: "每次登入時，我們都會要求填寫這些資料。",
+    detailsIntro: "只需填寫一次，日後可在帳戶中更改。",
     detailsDiffer: "以下資料與已儲存的不同：{fields}。",
     detailsDifferHelp: "如屬筆誤，請更正。如資料確實已更改，請儲存新資料。",
     saveChanges: "儲存新資料",

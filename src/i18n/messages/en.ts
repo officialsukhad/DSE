@@ -221,7 +221,7 @@ export const en = {
   },
   identity: {
     signInTitle: "Sign in",
-    signInIntro: "Use the email and password of your account. We then ask for your name and phone number.",
+    signInIntro: "Use the email and password of your account.",
     registerTitle: "Create a student account",
     registerIntro: "This account is for the student. Use the student's own name, email and phone number.",
     registerLink: "Create a student account",
@@ -281,7 +281,7 @@ export const en = {
     termsTitle: "Terms and privacy",
     termsIntro: "Please accept the current version before you continue.",
     detailsTitle: "Your name and phone",
-    detailsIntro: "We ask for these each time you sign in.",
+    detailsIntro: "We ask for these once. You can change them later in your account.",
     detailsDiffer: "This is different from what we have saved: {fields}.",
     detailsDifferHelp: "Correct it if it was a slip. If your details have really changed, save the new ones.",
     saveChanges: "Save my new details",

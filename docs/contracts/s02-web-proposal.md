@@ -41,7 +41,7 @@ Covers D01, P28a and P30a, and the web side of E14, E16, E18 and E19. The [S01 p
 | 1 | No request told the page which terms are current. | `GET /auth/availability` returns `currentTerms`. Registering with old terms returns `CONFLICT`. |
 | 2 | A signed-in person who changes their phone was not told that it needs a code. | It no longer needs one. See "Without SMS". |
 | 3 | The viewer could show a saved name before it was typed. | `displayName` is null while a step is left. |
-| 4 | Name order is not typed at sign-in, so the page had nothing to send. | `nameOrder` can be left out of `PUT /account/details`, which keeps the saved choice. |
+| 4 | Name order is not typed at sign-in, so the page had nothing to send. | `nameOrder` can be left out of `PUT /account/details`, which keeps the saved choice. Since "Simpler sign-in", the page always sends it. |
 | 5 | A student who is also staff needs the second step to change their parent contact. | Both parent contact requests list `SECOND_STEP_REQUIRED`. |
 | 6 | The page did not know what follows setting up a second step. | The reply with the backup codes has `viewer` too. |
 
@@ -83,10 +83,10 @@ Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operat
 | 4 | The `saved` reply has `phoneCodeRequired`. | The field goes. A new phone is saved at once, with the name. |
 | 5 | `profileComplete` needs a verified phone. | It needs the names, a phone and a verified email. |
 | 6 | After registering, only the phone code is left. | The right email code signs the person in with nothing left to do. |
-| 7 | A changed phone replaces the old one once its code is right. | It replaces the old one when it is saved. At sign-in the person first confirms the change, as for a name. Later it needs the password, and for staff the second step. The person is told by email, and `account.phoneChanged` is recorded in the same transaction. |
+| 7 | A changed phone replaces the old one once its code is right. | It replaces the old one when it is saved. It needs a recent password, and for staff the second step. The person is told by email, and `account.phoneChanged` is recorded in the same transaction. |
 | 8 | SMS limits and `SMS_DAILY_LIMIT` | They go. A daily total for email replaces them. See below. |
 
-**Unchanged:** typing names and phone at every sign-in, comparing them with the saved ones, the limit on wrong details, shared phones, the check that a number can exist, recovery, the staff second step, and the parent contact.
+**Unchanged:** comparing typed details with the saved ones, the limit on wrong details, shared phones, the check that a number can exist, recovery, the staff second step, and the parent contact.
 
 **The daily email total.** Brevo's free plan sends 300 emails a day and holds the rest until later, when our codes have expired (record 0013). Proposed:
 
@@ -106,7 +106,7 @@ Connecting Brevo is separate and can happen at any time.
 
 ## Simpler sign-in
 
-Status: proposed by Eshan Jain on 26 December 2026, after the client's answer in [decision 6](../operations/decisions.md). Nobody builds it until Sukhad agrees. Until the order of work below is done, the rest of this document describes the older rule.
+Status: proposed by Eshan Jain on 26 December 2026, after the client's answer in [decision 6](../operations/decisions.md). Agreed in pull request 53. Steps 1 and 2 of the order of work are built, in pull request 58 and S02.10, and the rest of this document now says the same.
 
 A returning person gives their email and password, and staff also a code from their authenticator app. Then they are in.
 
@@ -136,12 +136,12 @@ A returning person gives their email and password, and staff also a code from th
 
 ## Defaults
 
-These apply until the client decides otherwise. Typing name and phone at every sign-in is already decided.
+These apply until the client decides otherwise. That a returning person does not type their name and phone is already decided (decision 6).
 
 | Subject | Default |
 | --- | --- |
 | Sign-in name | Email and password. A phone cannot be the sign-in name, because families may share one. |
-| Returning people | Type first name, last name and phone at every sign-in |
+| Returning people | Give their email and password, and staff also a code from their app |
 | Staff second step | An authenticator app, with one-time backup codes |
 | Terms, privacy and learners under 18 | Wording is marked as a draft. Learners under 18 register themselves, with no parent account. Registration stays closed in production until the client approves the text. |
 
@@ -155,7 +155,7 @@ Each step opens only after the one before it. The server enforces the order.
 | 2. Email code | `verifyEmail` | `/sign-in` | Only if the email was never verified |
 | 3. Second step | `secondStep`, or `setUpSecondStep` the first time | `/sign-in` | Staff only: an authenticator or backup code matches |
 | 4. Terms | `acceptTerms` | `/complete-profile` | Only if the current terms were never accepted |
-| 5. Name and phone | `confirmDetails` | `/complete-profile` | All required details are given |
+| 5. Name and phone | `confirmDetails` | `/complete-profile` | Only if the account has no name or no phone |
 | Done | `null` | `next`, or the first page below | |
 
 - **A session with a step left** can read `viewer`, finish that step and sign out. Everything else is refused, including direct requests.
@@ -169,8 +169,8 @@ Each step opens only after the one before it. The server enforces the order.
 ### Name and phone
 
 - **They are never credentials.** They are asked for only after the password is accepted, and a mismatch never signs anyone out.
-- **Fields are empty at each sign-in.** The page does not show the saved values.
-- **Matching details** finish the step. Spaces at the ends and Unicode form are ignored when comparing.
+- **Asked once.** Registration asks for them. Sign-in asks only while one is missing, such as for staff at their first sign-in. The fields start empty, and the page does not show what is saved.
+- **What is saved already** is compared with what is typed. Spaces at the ends and Unicode form are ignored.
 - **Different details** change nothing at first. The reply names the fields that differ, and the page asks the person to correct them or confirm the change.
 - **A changed phone** replaces the old one as soon as the change is confirmed, and the person is told by email. No code checks the number.
 - **One name only.** A checkbox, "I have only one name", removes the last name field. The name goes in `firstName`, and `lastName` is null.
@@ -207,7 +207,7 @@ This is the only way in for new staff. They have an account but no password, and
 
 1. Their invitation email links to `/recover`. The link holds no code or other secret.
 2. They set a first password as in Recovery below. The emailed code also verifies their email.
-3. They sign in and pass every step that applies, including terms, details and phone. Nothing imported counts as already accepted or verified.
+3. They sign in and pass every step that applies, including the terms, and their name and phone if one is missing. Nothing imported counts as already accepted or verified.
 
 ### Recovery
 

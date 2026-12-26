@@ -17,12 +17,12 @@ import { viewerSchema } from "./viewer";
 /** `POST /account/terms`. A version that is no longer current is a `CONFLICT`. */
 export const acceptTermsRequestSchema = legalVersionsSchema;
 
-/** `PUT /account/details`. Used at every sign-in and when changing a name or phone later. */
+/** `PUT /account/details`. Used at sign-in while the name or phone is missing, and when changing one later. */
 export const detailsRequestSchema = z.strictObject({
   firstName: nameSchema,
   /** Null for someone with one name. */
   lastName: nameSchema.nullable(),
-  /** Left out at sign-in, which keeps the saved choice. */
+  /** Can be left out when a name is saved, which keeps its order. */
   nameOrder: nameOrderSchema.optional(),
   phone: phoneSchema,
   /** False at first. True once the person has seen which details differ and wants to change them. */

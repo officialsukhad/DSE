@@ -15,7 +15,7 @@ import {
   unpaidOrder,
 } from "../tests/support/commerce-examples";
 import type { CommerceServer } from "./support/commerce-server";
-import { alert, button, choose, defaultEmail, field, giveDetails, heading, signIn } from "./support/identity-pages";
+import { alert, button, choose, defaultEmail, field, heading, signIn } from "./support/identity-pages";
 import { password } from "./support/identity-server";
 import { expectAccessible, expectFits, test } from "./support/site-test";
 
@@ -84,8 +84,6 @@ test.describe("the course page", () => {
     await page.goto(algebra);
     await button(page, buying.signInToBuy).click();
     await signIn(page);
-    await giveDetails(page);
-    await button(page, en.identity.continue).click();
     await expect(page).toHaveURL(new RegExp(`${algebra}$`));
     await expect(button(page, buying.addToCart)).toBeVisible();
   });
@@ -280,8 +278,6 @@ test.describe("the checkout", () => {
     await field(dialog, en.identity.email).fill(defaultEmail);
     await dialog.getByLabel(en.identity.password, { exact: true }).fill(password);
     await button(dialog, en.action.signIn).click();
-    await giveDetails(dialog);
-    await button(dialog, en.identity.continue).click();
     // What was pressed before is sent now.
     await page.waitForURL(examplePaymentUrl);
   });

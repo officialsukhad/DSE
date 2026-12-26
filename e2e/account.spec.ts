@@ -8,7 +8,6 @@ import {
   defaultEmail as email,
   enterCode,
   field,
-  giveDetails,
   heading,
   m,
   signIn,
@@ -27,13 +26,10 @@ const test = base.extend<{ server: IdentityServer }>({
   },
 });
 
-/** Signs in and passes the name and phone step, ending at the page it wanted. */
+/** Signs in, ending at the page it wanted. */
 async function openSignedIn(page: Page, address: string, change: Parameters<typeof signIn>[1] = {}) {
   await page.goto(address);
   await signIn(page, change);
-  await expect(heading(page)).toHaveText(m.detailsTitle);
-  await giveDetails(page);
-  await button(page, m.continue).click();
   await expect(page).toHaveURL(new RegExp(`${address}$`));
 }
 
@@ -85,7 +81,7 @@ test("recovery sets a new password, ends every session, and looks the same for a
   await signIn(page);
   await expect(alert(page)).toContainText(en.error.signInFailed.title);
   await signIn(page, { password: newPassword });
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/student$/);
 });
 
 test("a new password is checked before it is sent, and a lost reply suggests signing in", async ({ page, server }) => {
@@ -174,7 +170,7 @@ test("staff sign in with an authenticator or backup code", async ({ page, server
   await expect(page.getByText(m.secondStepWrong)).toBeVisible();
   await field(page, m.secondStepCode).fill(backupCode);
   await button(page, m.continue).click();
-  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await expect(page).toHaveURL(/\/en\/tutor$/);
 });
 
 test("a student saves, changes and removes a parent contact, and the password is asked again", async ({ page, server }) => {
@@ -233,8 +229,6 @@ test("staff see no parent contact, and confirm with the password and then the ap
   await page.goto("/en/account/security");
   await signIn(page);
   await field(page, m.secondStepCode).fill(goodCode);
-  await button(page, m.continue).click();
-  await giveDetails(page);
   await button(page, m.continue).click();
   await expect(heading(page)).toHaveText(a.securityTitle);
   server.forgetConfirmations();
@@ -358,8 +352,6 @@ test("backup codes that arrive after the form was closed are still shown", async
   await signIn(page);
   await field(page, m.secondStepCode).fill(goodCode);
   await button(page, m.continue).click();
-  await giveDetails(page);
-  await button(page, m.continue).click();
   await button(page, a.replaceSecondStep).click();
   await button(page, m.sendCode).click();
   await enterCode(page);
@@ -440,10 +432,6 @@ for (const [locale, { identity, account: wording, action }] of [["en", en], ["zh
     await expect(heading(page)).toHaveText(identity.backupCodesTitle);
     await check();
     await button(page, identity.backupCodesSaved).click();
-    await field(page, identity.firstName).fill("Tai Man");
-    await field(page, identity.lastName).fill("Chan");
-    await field(page, identity.phone).fill("0000 0000");
-    await button(page, identity.continue).click();
     await expect(page.getByText(wording.thisDevice)).toBeVisible();
     server.forgetConfirmations();
     await button(page, wording.changePassword).click();
