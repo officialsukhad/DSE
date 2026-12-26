@@ -37,6 +37,8 @@ export interface SignInTables {
     termsVersion: string;
     privacyVersion: string;
     marketingConsent: boolean;
+    marketingWording: Generated<string | null>;
+    marketingLanguage: Generated<Locale | null>;
     language: Locale;
     expiresAt: Date;
   };
@@ -95,7 +97,10 @@ export interface PersonTables {
     id: ColumnType<string, never, never>;
     personId: string;
     kind: "terms" | "privacy" | "marketing";
+    /** For a marketing choice, the name of the text that was shown. */
     version: string | null;
+    /** The language of that text. Only for a marketing choice. */
+    language: Generated<Locale | null>;
     given: boolean;
     recordedAt: AddedAt;
   };

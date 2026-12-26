@@ -193,13 +193,13 @@ A code confirms only the registration that sent it. Otherwise someone could regi
 Proposed by Sukhad Sahay on 26 December 2026, for check L2 of the Hong Kong checklist. We already keep the answer and the time. This adds the text that was shown, and its language.
 
 - **Each text has a name:** `registration-1` for the checkbox at registration, and `account-1` for the switch in the account. It covers the label and the sentence about use beside it, in both languages.
-- **The full texts are kept** in `src/contracts/marketing-wording.ts`, which the server's pull request adds. An entry is never edited or removed, because saved choices point to it. Changing a text on the page adds an entry with the next number. A unit test fails if the page and the newest entry differ.
+- **The full texts are kept** in `src/contracts/marketing-wording.ts`, with the name each page sends now in `currentMarketingWording`. An entry is never edited or removed, because saved choices point to it. Changing a text on the page adds an entry with the next number. A unit test fails if the page and the newest entry differ.
 - **The page sends the name and language it showed**, as `marketingShown`. The server refuses a name it does not have, as `VALIDATION_FAILED`. It accepts an older one, because a page can stay open while a new version of the site goes live.
 - **Turning it off** is recorded in the same way.
 - **The same answer again adds no record**, as now. The first one stays the proof.
 - **A new text gives no new permission.** If it adds a use, that use covers only people who agree after it.
 - **Invited staff** are not asked when they join. They have no record, and get no news unless they turn it on in their account.
-- **Order of work:** the server accepts and saves `marketingShown` first, then the pages send it, then it becomes required. A choice saved without it has no text, and nobody fills that in later.
+- **Order of work:** the server accepts and saves `marketingShown`, which is built. Next the pages send it, and then it becomes required. A choice saved without it has no text, and nobody fills that in later.
 
 ### Invited and imported people
 
