@@ -53,7 +53,7 @@ const purposeSchema = z.enum(Object.keys(filePurposes) as [FilePurpose, ...FileP
 export const fileStates = ["waiting", "checking", "ready", "refused"] as const;
 export const refusedReasons = ["wrongType", "tooLarge", "unsafe", "unreadable"] as const;
 
-/** `GET /files/{id}`. For whoever sent it. */
+/** `GET /files/{id}`. For whoever may read its content. Until it is ready, that is only the person who sent it. */
 export const fileSchema = z
   .strictObject({
     id,
@@ -114,16 +114,20 @@ export const managedDocumentSchema = z.strictObject({
 });
 export type ManagedDocument = z.infer<typeof managedDocumentSchema>;
 export const managedDocumentsResponseSchema = pageSchema(managedDocumentSchema);
-/** `POST /managed-documents` */
-export const createDocumentRequestSchema = z.strictObject({ courseId: id, title: titleSchema, language: z.enum(contentLanguages), fileId: id.nullable() });
-/** `PUT /managed-documents/{id}`. `change` tells students what is new. */
-export const saveDocumentRequestSchema = z.strictObject({
-  version: versionSchema,
+const documentContentShape = {
   title: titleSchema,
   language: z.enum(contentLanguages),
   fileId: id.nullable(),
-  change: lineSchema(300),
-});
+  /** How many pages the file has, counted by the tutor's page. Null exactly when there is no file. */
+  pages: z.int().positive().nullable(),
+};
+const hasPagesOfFile = ({ fileId, pages }: { fileId: string | null; pages: number | null }) => (fileId === null) === (pages === null);
+/** `POST /managed-documents` */
+export const createDocumentRequestSchema = z.strictObject({ courseId: id, ...documentContentShape }).refine(hasPagesOfFile, { path: ["pages"] });
+/** `PUT /managed-documents/{id}`. `change` tells students what is new. */
+export const saveDocumentRequestSchema = z
+  .strictObject({ version: versionSchema, ...documentContentShape, change: lineSchema(300) })
+  .refine(hasPagesOfFile, { path: ["pages"] });
 
 // ---- Videos ----
 
@@ -167,6 +171,12 @@ export const videoActionRequestSchema = z.strictObject({ action: z.enum(["archiv
 /** `PUT /videos/{id}/captions/{language}`. A WebVTT file as text. The server reads it, and refuses one with times that go backwards. */
 export const captionsRequestSchema = z.strictObject({ vtt: z.string().min(1).max(500_000) });
 
+/** The captions as text, beside the video. */
+export const transcriptSchema = z.strictObject({
+  language: z.enum(contentLanguages),
+  cues: z.array(z.strictObject({ from: z.number().nonnegative(), to: z.number().nonnegative(), text: z.string().min(1) })),
+});
+
 /** How the page shows a video. The address works for a short time and must never be stored or logged. */
 export const playerSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("bunny"), embedUrl: z.url({ protocol: /^https$/, hostname: /(^|\.)mediadelivery\.net$/ }) }),
@@ -175,7 +185,13 @@ export const playerSchema = z.discriminatedUnion("kind", [
 ]);
 export type Player = z.infer<typeof playerSchema>;
 /** `POST /videos/{id}/preview`, for its owner and for whoever is approving the course. */
-export const videoPreviewSchema = z.strictObject({ player: playerSchema, asksAgainAt: moment });
+export const videoPreviewSchema = z.strictObject({
+  player: playerSchema,
+  asksAgainAt: moment,
+  /** The current captions for the owner, and the copy kept with the course version for the approver. */
+  transcripts: z.array(transcriptSchema).max(2),
+});
+export type VideoPreview = z.infer<typeof videoPreviewSchema>;
 
 // ---- What a lesson holds ----
 

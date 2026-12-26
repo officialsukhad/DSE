@@ -29,6 +29,7 @@ describe("the shared examples", () => {
       [materials.fileSchema, examples.exampleFile],
       [materials.managedDocumentSchema, examples.exampleDocument],
       [materials.managedVideoSchema, examples.exampleVideo],
+      [materials.videoPreviewSchema, examples.exampleVideoPreview],
       [learning.playbackSchema, examples.examplePlayback],
       [learning.noteSchema, examples.exampleNote],
       [learning.studentHomeSchema, examples.exampleHome],
@@ -41,11 +42,13 @@ describe("the shared examples", () => {
       [assessment.questionImportSchema, examples.exampleImport],
       [assessment.attemptSchema, examples.exampleAttempt],
       [assessment.resultSchema, examples.exampleResult],
+      [assessment.attemptSummarySchema, examples.exampleAttemptSummary],
       [assessment.mistakeSchema, examples.exampleMistake],
       [assessment.revisionTaskSchema, examples.exampleRevisionTask],
       [assessment.flashcardSchema, examples.exampleFlashcard],
       [marking.managedTaskSchema, examples.exampleTask],
       [marking.studentTaskSchema, examples.exampleStudentTask],
+      [marking.writtenWorkSchema, examples.exampleWrittenWork],
       [marking.markingSchema, examples.exampleMarking],
       [marking.reportSchema, examples.exampleReport],
       [marking.managedReportSchema, examples.exampleManagedReport],
@@ -98,6 +101,52 @@ describe("materials of a lesson", () => {
     const shown = { id: learningIds.video, title: "Factorising", minutes: 45 };
     expect(accepts(lesson, shown)).toBe(true);
     expect(accepts(lesson, { ...shown, materials: [video] })).toBe(false);
+  });
+});
+
+describe("identifiers and totals", () => {
+  it("refuses an option or a criterion that is there twice", () => {
+    const { content } = examples.exampleQuestion;
+    const [choice, ...others] = content.parts;
+    if (choice?.kind !== "choice") throw new Error("The example changed");
+    const twice = { ...choice, options: [...choice.options, choice.options[0]] };
+    expect(accepts(assessment.questionContentSchema, content)).toBe(true);
+    expect(accepts(assessment.questionContentSchema, { ...content, parts: [twice, ...others] })).toBe(false);
+
+    const task = examples.exampleTask.content;
+    expect(accepts(marking.taskContentSchema, task)).toBe(true);
+    expect(accepts(marking.taskContentSchema, { ...task, criteria: [...task.criteria, ...task.criteria] })).toBe(false);
+  });
+
+  it("allows a total above the most that one part can have", () => {
+    const long = { marks: 1200.5, outOf: 1500 };
+    expect(accepts(assessment.resultSchema, { ...examples.exampleResult, ...long })).toBe(true);
+    expect(accepts(assessment.attemptSummarySchema, { ...examples.exampleAttemptSummary, ...long })).toBe(true);
+    expect(accepts(marking.reportSchema, { ...examples.exampleReport, ...long })).toBe(true);
+    expect(accepts(assessment.selfMarkRequestSchema, { marks: long.marks })).toBe(false);
+  });
+});
+
+describe("the pages of a document", () => {
+  const { id: fileId } = examples.exampleFile;
+  const content = { title: examples.exampleDocument.title, language: "en" };
+  const created = { ...content, courseId: examples.exampleDocument.courseId };
+  const saved = { ...content, version: 1, change: "" };
+
+  it.each([
+    [fileId, 3, true],
+    [null, null, true],
+    [fileId, null, false],
+    [null, 3, false],
+  ])("with file %s and pages %s, a request is allowed: %s", (file, pages, allowed) => {
+    expect(accepts(materials.createDocumentRequestSchema, { ...created, fileId: file, pages })).toBe(allowed);
+    expect(accepts(materials.saveDocumentRequestSchema, { ...saved, fileId: file, pages })).toBe(allowed);
+  });
+});
+
+describe("the student's own writing", () => {
+  it.each(["prompt", "guide", "exampleAnswer", "files", "criteria"])("cannot carry the task's %s", (field) => {
+    expect(accepts(marking.writtenWorkSchema, { ...examples.exampleWrittenWork, [field]: [] })).toBe(false);
   });
 });
 
