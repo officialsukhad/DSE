@@ -60,6 +60,10 @@ The sign-in and account requests are explained in the [S02 web contract](s02-web
 
 The S03 requests are listed in the [S03 contract](s03-publishing.md), with who may send them, their schemas and their errors. None is built yet. The slice that builds one adds its row to the table above, with its test.
 
+## Requests for buying a course
+
+The S04 requests are listed in the [S04 contract](s04-commerce.md), in the same way. None is built yet.
+
 ## Better Auth's own endpoints
 
 Better Auth can serve its own addresses, which would skip our error format, limits and sign-in steps. They stay closed:
