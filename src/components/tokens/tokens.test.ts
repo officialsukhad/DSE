@@ -27,6 +27,8 @@ const everywhere = (name: string) => surfaces.map((surface) => [name, surface]);
 describe("colour contrast (WCAG 2.2 AA)", () => {
   it.each([
     ...["text", "heading", "chocolate", "primary", "primary-hover", "warning-text"].flatMap(everywhere),
+    ["heading", "sage"],
+    ["heading", "peach"],
     ["danger", "page"],
     ["danger", "cream"],
     ["danger", "sand"],

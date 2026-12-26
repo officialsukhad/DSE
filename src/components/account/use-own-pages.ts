@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { z } from "zod";
+import { withQuery } from "../catalogue/public-read";
 import { callApi, type Failure } from "../identity/api-client";
 import { useOwn } from "./use-own";
 
@@ -18,7 +19,7 @@ export function useOwnPages<Item>(path: `/${string}`, reply: z.ZodType<Page<Item
   const showMore = async () => {
     if (!nextCursor) return;
     setMoreFailure(null);
-    const result = await callApi({ method: "GET", path: `${path}?cursor=${encodeURIComponent(nextCursor)}`, reply });
+    const result = await callApi({ method: "GET", path: withQuery(path, { cursor: nextCursor }), reply });
     if (!result.ok) return setMoreFailure(result.failure);
     setMore({ ...result.data, after: first, items: [...(extra?.items ?? []), ...result.data.items] });
   };

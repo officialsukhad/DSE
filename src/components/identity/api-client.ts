@@ -14,12 +14,20 @@ type Call<T> = {
   idempotencyKey?: string;
   /** Leave out for a reply with no body. */
   reply?: z.ZodType<T>;
+  /** Stops waiting, such as when a newer search replaces this one. The result is then of no use. */
+  signal?: AbortSignal;
 };
 
 const timeoutMilliseconds = 20_000;
 
 /** Sends one request to our own server. It never throws. */
-export async function callApi<T = undefined>({ method, path, body, idempotencyKey, reply }: Call<T>): Promise<Result<T>> {
+export async function callApi<T = undefined>({ method, path, body, idempotencyKey, reply, signal }: Call<T>): Promise<Result<T>> {
+  // `AbortSignal.any` would join the two, but Safari before 17.4 does not have it.
+  const stop = new AbortController();
+  const abort = () => stop.abort();
+  const timer = setTimeout(abort, timeoutMilliseconds);
+  signal?.addEventListener("abort", abort);
+  if (signal?.aborted) abort();
   let response: Response;
   let received: unknown;
   try {
@@ -31,12 +39,15 @@ export async function callApi<T = undefined>({ method, path, body, idempotencyKe
         ...(idempotencyKey && { [idempotencyHeader]: idempotencyKey }),
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(timeoutMilliseconds),
+      signal: stop.signal,
     });
     const text = await response.text();
     received = parseJson(text);
   } catch {
     return { ok: false, failure: { code: navigator.onLine ? "LOST" : "OFFLINE" } };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
   if (!response.ok) return { ok: false, failure: readErrorResponse(received) };
   if (!reply) return { ok: true, data: undefined as T };

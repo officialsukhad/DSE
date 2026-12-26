@@ -135,16 +135,17 @@ export async function signInAsNewStaff(page: Page, address: string, { email }: {
   return key;
 }
 
-/** Someone who registered and then became a Super admin, on the staff page. */
-export async function newSuperAdmin(page: Page) {
+/** Someone who registered and then became staff, on the page at `address`. */
+export async function newStaff(page: Page, workspace: StaffWorkspace, address: string, title: string) {
   const person = await newStudent(page);
-  await giveOnly(person, ["admin"]);
-  const key = await signInAsNewStaff(page, "/en/admin/staff", person);
+  await giveOnly(person, [workspace]);
+  const key = await signInAsNewStaff(page, address, person);
   await giveDetails(page, person);
   await button(page, m.continue).click();
-  await expect(heading(page)).toHaveText(en.staff.title);
+  await expect(heading(page)).toHaveText(title);
   return { ...person, key };
 }
+export const newSuperAdmin = (page: Page) => newStaff(page, "admin", "/en/admin/staff", en.staff.title);
 
 /** The new key for the app, from the link that opens it. */
 export async function keyFrom(page: Page) {

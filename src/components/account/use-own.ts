@@ -19,5 +19,5 @@ export function useOwn<T>(path: `/${string}`, reply: z.ZodType<T>) {
       .then(sameSessionReturned)
       .then((hasReturned) => (hasReturned ? resource.load() : undefined));
   }, [failure, resource]);
-  return { ...loaded, reload: resource.load };
+  return { ...loaded, reload: resource.load, set: resource.set };
 }

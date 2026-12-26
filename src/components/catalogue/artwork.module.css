@@ -1,0 +1,41 @@
+.artwork {
+  position: relative;
+  overflow: hidden;
+}
+
+.drawing {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  height: 86%;
+  translate: 0 -50%;
+}
+
+.disc {
+  fill: var(--color-page);
+  opacity: 0.45;
+}
+
+.lines {
+  fill: none;
+  stroke: var(--color-chocolate);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blush {
+  background: var(--color-blush);
+}
+
+.sage {
+  background: var(--color-sage);
+}
+
+.sand {
+  background: var(--color-sand);
+}
+
+.peach {
+  background: var(--color-peach);
+}

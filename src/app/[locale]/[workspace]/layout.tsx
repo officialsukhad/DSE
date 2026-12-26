@@ -24,11 +24,20 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
   if (!isLocale(locale) || !workspace) notFound();
   setRequestLocale(locale);
   const messages = await getMessages({ locale });
-  const { a11y, account, action, error, form, identity, staff, state, workspace: names, workspacePage } = messages;
+  const { a11y, account, action, course, coursePage, error, form, identity, staff, state, wishlist } = messages;
+  const { workspace: names, workspacePage } = messages;
+  // Only these have pages where staff write and publish.
+  const isPublishing = workspace === "tutor" || workspace === "admin" || workspace === "content";
+  const { batch, content, courseEditor, publishing, reviews, site, subjects } = messages;
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={{ a11y, account, action, error, form, identity, staff, state, workspace: names, workspacePage }}
+      messages={{
+        ...{ a11y, account, action, course, coursePage, error, form, identity, staff, state, wishlist },
+        ...(isPublishing && { batch, content, courseEditor, publishing, reviews, site, subjects }),
+        workspace: names,
+        workspacePage,
+      }}
     >
       <Suspense>
         <WorkspaceFrame
