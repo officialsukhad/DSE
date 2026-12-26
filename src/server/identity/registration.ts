@@ -1,0 +1,237 @@
+import "server-only";
+import type { z } from "zod";
+import type { registerRequestSchema } from "../../contracts/auth";
+import type { CodeChallenge } from "../../contracts/identity";
+import { signInDatabase } from "../database/access";
+import { isLocalEnvironment, readEnv } from "../env";
+import { afterReply } from "../http/after-reply";
+import { ApiError } from "../http/api-error";
+import { sendMessage } from "../messages/messages";
+import { signInLibrary } from "./better-auth";
+import { codeLifetime, createCode, findRepeat, fingerprint, requestKey, toChallenge, consumeCode } from "./codes";
+import { checkDetails } from "./details";
+import { hashPassword, hasLeaked, isPredictable, verifyPassword } from "./passwords";
+import { endSession, sessionCookies, startedSession, type Session } from "./session";
+import { currentTerms, isRegistrationOpen } from "./terms";
+
+type Registration = z.infer<typeof registerRequestSchema>;
+type Waiting = Pick<Registration, "email" | "language">;
+
+const waitingTime = 60 * 60 * 1000;
+
+/**
+ * Keeps a registration until its emailed code is entered. No account exists before that.
+ * Everything here happens the same way for an email that has an account. Only its owner's message differs.
+ */
+export async function register(registration: Registration, idempotencyKey: string): Promise<CodeChallenge> {
+  if (!isRegistrationOpen()) throw new ApiError("FEATURE_UNAVAILABLE");
+  const { password, acceptedTerms, ...details } = registration;
+  const fields = checkDetails(registration);
+  if (isPredictable(password, details.email) || (await isLeaked(password))) {
+    fields.push({ path: "password", code: "TOO_COMMON" });
+  }
+  if (fields.length > 0) throw new ApiError("VALIDATION_FAILED", { fields });
+  if (acceptedTerms.terms !== currentTerms.terms || acceptedTerms.privacy !== currentTerms.privacy) {
+    throw new ApiError("CONFLICT");
+  }
+
+  const email = details.email.toLowerCase();
+  const request = {
+    key: requestKey("register", null, idempotencyKey),
+    // Leaves the password out: a quick hash of it must not be stored.
+    fingerprint: fingerprint(
+      email,
+      details.firstName,
+      details.lastName ?? "",
+      String(details.lastName === null),
+      details.nameOrder,
+      details.phone,
+      String(details.marketingConsent),
+      details.language,
+    ),
+  };
+  const repeat = () => repeatedRegistration(request, password, registration.email);
+  const earlier = await repeat();
+  if (earlier) return earlier;
+
+  const passwordHash = await hashPassword(password);
+  const database = signInDatabase();
+  try {
+    const code = await database.transaction().execute(async (transaction) => {
+      await transaction.deleteFrom("identity.registrations").where("expiresAt", "<", new Date()).execute();
+      const { id } = await transaction
+        .insertInto("identity.registrations")
+        .values({
+          email,
+          passwordHash,
+          firstName: details.firstName,
+          lastName: details.lastName,
+          nameOrder: details.nameOrder,
+          phone: details.phone,
+          termsVersion: acceptedTerms.terms,
+          privacyVersion: acceptedTerms.privacy,
+          marketingConsent: details.marketingConsent,
+          language: details.language,
+          expiresAt: new Date(Date.now() + waitingTime),
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      return createCode(transaction, { purpose: "registration", registrationId: id }, email, request);
+    });
+    afterReply("registration.messageFailed", () => sendRegistrationCode({ ...details, email }, code.code));
+    return toChallenge(code, registration.email);
+  } catch (error) {
+    // The same request arrived twice at once, and the other one won.
+    const other = isDuplicate(error) ? await repeat() : null;
+    if (other) return other;
+    throw error;
+  }
+}
+
+/** Tests and development never call an outside service. */
+async function isLeaked(password: string): Promise<boolean> {
+  return !isLocalEnvironment(readEnv(process.env).APP_ENV) && (await hasLeaked(password));
+}
+
+async function repeatedRegistration(
+  request: Parameters<typeof findRepeat>[1],
+  password: string,
+  destination: string,
+): Promise<CodeChallenge | null> {
+  const database = signInDatabase();
+  const code = await findRepeat(database, request);
+  if (!code?.registrationId) return null;
+  const { passwordHash } = await database
+    .selectFrom("identity.registrations")
+    .select("passwordHash")
+    .where("id", "=", code.registrationId)
+    .executeTakeFirstOrThrow();
+  if (!(await verifyPassword(passwordHash, password))) throw new ApiError("CONFLICT");
+  return toChallenge(code, destination);
+}
+
+/** Runs after the reply, because looking up the email here takes longer for one that has an account. */
+async function sendRegistrationCode({ email, language }: Waiting, code: string): Promise<void> {
+  const owner = await signInDatabase()
+    .selectFrom("identity.users")
+    .select("language")
+    .where("email", "=", email)
+    .executeTakeFirst();
+  const address = { channel: "email", to: email } as const;
+  if (owner) await sendMessage({ ...address, language: owner.language, kind: "alreadyRegistered" });
+  else await sendMessage({ ...address, language, kind: "registrationCode", code });
+}
+
+/** Sends a new code for a registration that is still waiting. The old code stops working. */
+export async function resendRegistrationCode(challengeId: string, idempotencyKey: string): Promise<CodeChallenge> {
+  const database = signInDatabase();
+  const request = {
+    key: requestKey("resend", null, idempotencyKey),
+    fingerprint: fingerprint(challengeId),
+  };
+  const earlier = await findRepeat(database, request);
+  if (earlier) return toChallenge(earlier, earlier.destination);
+  if (!isUuid(challengeId)) throw new ApiError("NOT_FOUND");
+  try {
+    const { code, registration } = await database.transaction().execute(async (transaction) => {
+      const registration = await transaction
+        .selectFrom("identity.registrations")
+        .select(["id", "email", "language", "expiresAt"])
+        .where("id", "=", (query) =>
+          query.selectFrom("identity.codes").select("registrationId").where("id", "=", challengeId),
+        )
+        .where("expiresAt", ">", new Date())
+        .forUpdate()
+        .executeTakeFirst();
+      if (!registration) throw new ApiError("NOT_FOUND");
+      const owner = { purpose: "registration", registrationId: registration.id } as const;
+      const code = await createCode(transaction, owner, registration.email, request);
+      // The registration must not end before its last code does.
+      const expiresAt = new Date(Math.max(registration.expiresAt.getTime(), code.createdAt.getTime() + codeLifetime));
+      await transaction
+        .updateTable("identity.registrations")
+        .set({ expiresAt })
+        .where("id", "=", registration.id)
+        .execute();
+      return { code, registration };
+    });
+    afterReply("registration.messageFailed", () => sendRegistrationCode(registration, code.code));
+    return toChallenge(code, registration.email);
+  } catch (error) {
+    const other = await findRepeat(database, request);
+    if (other) return toChallenge(other, other.destination);
+    throw error;
+  }
+}
+
+/** Creates the account and everything on it, or nothing. Then starts its first session. */
+export async function confirmRegistration(headers: Headers, challengeId: string, typed: string): Promise<Session> {
+  const userId = await signInDatabase()
+    .transaction()
+    .execute(async (transaction) => {
+      const code = await consumeCode(transaction, challengeId, typed, { purpose: "registration" });
+      if (!code?.registrationId) return null;
+      const registration = await transaction
+        .deleteFrom("identity.registrations")
+        .where("id", "=", code.registrationId)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      const user = await transaction
+        .insertInto("identity.users")
+        .values({ email: registration.email, emailVerified: true, language: registration.language })
+        .onConflict((conflict) => conflict.column("email").doNothing())
+        .returning("id")
+        .executeTakeFirst();
+      // Someone else finished registering this email first. The code goes with the registration.
+      if (!user) return null;
+      const personId = user.id;
+      await transaction
+        .insertInto("identity.credentials")
+        .values({ userId: personId, accountId: personId, password: registration.passwordHash })
+        .execute();
+      await transaction
+        .insertInto("app.profiles")
+        .values({
+          personId,
+          firstName: registration.firstName,
+          lastName: registration.lastName,
+          nameOrder: registration.nameOrder,
+        })
+        .execute();
+      await transaction.insertInto("app.phones").values({ personId, pendingNumber: registration.phone }).execute();
+      await transaction
+        .insertInto("app.consents")
+        .values([
+          { personId, kind: "terms", version: registration.termsVersion, given: true },
+          { personId, kind: "privacy", version: registration.privacyVersion, given: true },
+          { personId, kind: "marketing", version: null, given: registration.marketingConsent },
+        ])
+        .execute();
+      // Everyone who registers is a Student. Nothing in the request can change that.
+      await transaction.insertInto("app.workspaceAccess").values({ personId, workspace: "student" }).execute();
+      return personId;
+    });
+  if (!userId) throw new ApiError("CODE_INVALID");
+
+  const { headers: reply } = await signInLibrary().api.startSession({
+    body: { userId },
+    headers: new Headers({ "User-Agent": headers.get("User-Agent") ?? "" }),
+    returnHeaders: true,
+  });
+  await endSession(headers);
+  // They typed their name and phone a moment ago.
+  await signInDatabase()
+    .updateTable("identity.sessions")
+    .set({ detailsConfirmedAt: new Date() })
+    .where("userId", "=", userId)
+    .execute();
+  return startedSession(sessionCookies(reply));
+}
+
+export function isDuplicate(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === "23505";
+}
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+}

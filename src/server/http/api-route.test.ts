@@ -66,6 +66,12 @@ describe("API routes", () => {
     expect(info).toHaveBeenCalledOnce();
   });
 
+  it("reports a database that cannot be reached as unavailable", async () => {
+    const refused = Object.assign(new Error(secret), { code: "ECONNREFUSED" });
+    const response = await failing(new Error("A library hid the reason", { cause: refused }));
+    expect(errorResponseSchema.parse(await response.json()).error.code).toBe("PROVIDER_UNAVAILABLE");
+  });
+
   it("says when to retry", async () => {
     const response = await failing(new ApiError("RATE_LIMITED", { retryAfterSeconds: 30 }));
     expect(response.headers.get("Retry-After")).toBe("30");
