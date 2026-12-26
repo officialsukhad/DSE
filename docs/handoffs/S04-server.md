@@ -9,7 +9,7 @@
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
 | Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
 | Slice 5 | `feat/s04-5-refunds-final`, on `staging` at `3115021`. **Reviewed alone.** |
-| Slice 6 | `feat/s04-6-tickets-review-2`, on `staging` at `fc79177` |
+| Slice 6 | `feat/s04-6-tickets-review-2`, on `staging` at `1010418` |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -212,7 +212,7 @@ The job that sends emails also looks for courses that opened. It writes to whoev
 
 ## Checks
 
-These are for slice 6 on `staging` at `fc79177`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 6 on `staging` at `1010418`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
