@@ -182,6 +182,9 @@ export type PaymentState = (typeof paymentStates)[number];
 export const refundStates = ["requested", "processing", "refunded", "refused", "withdrawn"] as const;
 export type RefundState = (typeof refundStates)[number];
 
+/** The client's rule: asked for within this many days of paying, of 24 hours each, the whole price goes back. */
+export const refundDays = 7;
+
 export const refundReasons = ["changedMind", "wrongCourse", "timetable", "technical", "duplicate", "other"] as const;
 
 const orderBatchSchema = z.strictObject({ courseTitle: text, title: text, timetable: text, startsAt: moment });
@@ -199,7 +202,7 @@ const orderLineSchema = z
     priceCents: paidCentsSchema,
     discountCents: centsSchema,
     refundedCents: centsSchema,
-    /** Worked out by the server from the refund terms and what was already asked for. */
+    /** Worked out by the server from the access and what was already asked for. */
     canAskRefund: z.boolean(),
   })
   .refine(({ priceCents, discountCents, refundedCents }) => refundedCents <= priceCents - discountCents, { path: ["refundedCents"] });

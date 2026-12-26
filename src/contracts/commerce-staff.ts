@@ -205,7 +205,7 @@ export const managedRefundsResponseSchema = pageSchema(managedRefundSummarySchem
 export const managedRefundSchema = managedRefundSummarySchema.extend({
   version: versionSchema,
   /** The payment that the money goes back to. */
-  payment: z.strictObject({ id, reference: text.nullable(), amountCents: movedCentsSchema }),
+  payment: z.strictObject({ id, reference: text.nullable(), amountCents: movedCentsSchema, paidAt: moment }),
   /** While the payment is disputed there are no `actions` except `refuse`, so that nobody is paid back twice. */
   isDisputed: z.boolean(),
   /** Null when staff started it. */

@@ -1,3 +1,4 @@
+import { refundDays } from "../../contracts/commerce";
 import type { Locale } from "../../i18n/locales";
 import { shownPrice } from "../catalogue/format";
 
@@ -9,3 +10,6 @@ export function centsOf(text: string): number | null {
 }
 
 export const dollarsOf = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
+
+/** Until when asking brings the whole price back. After that, staff decide by how much of the course was used. */
+export const wholeRefundUntil = (paidAt: string) => new Date(Date.parse(paidAt) + refundDays * 86_400_000).toISOString();

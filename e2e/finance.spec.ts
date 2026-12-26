@@ -101,6 +101,7 @@ test.describe("refunds", () => {
     await page.goto("/en/finance/refunds");
     await page.getByRole("link", { name: /DSE-EXAMPLE1/ }).click();
     await expect(page.getByText(exampleManagedRefund.details!)).toBeVisible();
+    await expect(page.getByText("asked for within 7 days")).toBeVisible();
     await button(page, staffRefunds.approve).click();
     const pay = page.getByRole("textbox", { name: amount });
     await expect(pay).toHaveValue("567");
@@ -148,9 +149,10 @@ test.describe("refunds", () => {
 
   test("a disputed payment says why nothing can be paid back", async ({ page, site, signedInAs }) => {
     signedInAs("finance");
-    site.managedRefund = { ...exampleManagedRefund, isDisputed: true, actions: ["refuse"] };
+    site.managedRefund = { ...exampleManagedRefund, isDisputed: true, requestedAt: "2027-03-01T03:00:00.000Z", actions: ["refuse"] };
     await page.goto(refundPage);
     await expect(page.getByText(staffRefunds.disputed)).toBeVisible();
+    await expect(page.getByText("asked for after more than 7 days")).toBeVisible();
     await expect(button(page, staffRefunds.approve)).toHaveCount(0);
   });
 

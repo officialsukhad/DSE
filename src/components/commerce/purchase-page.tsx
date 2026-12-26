@@ -12,7 +12,7 @@ import {
 } from "../../contracts/commerce";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
-import { shownDay, shownList } from "../catalogue/format";
+import { shownDay, shownList, shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import { Button } from "../controls/button";
 import { CheckboxGroup } from "../controls/checkbox-group";
@@ -24,7 +24,7 @@ import { FormProblem } from "../identity/form-problem";
 import { mayHaveWorked, useRequest } from "../identity/use-request";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import styles from "./commerce.module.css";
-import { shownCents } from "./money";
+import { shownCents, wholeRefundUntil } from "./money";
 import { PageFrame, Said, Section, StateBadge, Totals } from "./parts";
 import { orderLook } from "./purchases-page";
 import { useFormDraft } from "./use-form-draft";
@@ -216,6 +216,8 @@ function AskRefund({ order, path, reload, onSent }: { order: Order; path: `/${st
   const t = useTranslations();
   const locale = useLocale();
   const { send, isPending, failure, waitSeconds } = useRequest();
+  const [openedAt] = useState(Date.now);
+  const wholeUntil = order.paidAt && wholeRefundUntil(order.paidAt);
   const draft = useFormDraft(`refund/${order.id}`, nothingAsked);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const lines = order.lines.filter(({ canAskRefund }) => canAskRefund);
@@ -246,6 +248,7 @@ function AskRefund({ order, path, reload, onSent }: { order: Order; path: `/${st
   };
   return (
     <div className={styles.stack}>
+      <p>{wholeUntil && openedAt < Date.parse(wholeUntil) ? t("refund.askUntil", { date: shownMoment(locale, wholeUntil) }) : t("refund.askLater")}</p>
       <p>{t("refund.askIntro")}</p>
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
       <Form

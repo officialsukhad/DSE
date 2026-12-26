@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
+import { refundDays } from "../../contracts/commerce";
 import {
   managedRefundSchema,
   refundActionRequestSchema,
@@ -20,7 +21,7 @@ import { shownIn } from "../publishing/form-values";
 import { NeedsPermission } from "../publishing/staff-frame";
 import styles from "./commerce.module.css";
 import { refundStepLook, staffOrderPath, type MoneyWorkspace } from "./finance-lists";
-import { dollarsOf, shownCents } from "./money";
+import { dollarsOf, shownCents, wholeRefundUntil } from "./money";
 import { PageFrame, Said, Section, StateBadge } from "./parts";
 import { RefundAmounts, useRefundLines, type Amounts } from "./refund-amounts";
 import { useFormDraft } from "./use-form-draft";
@@ -83,6 +84,14 @@ function StaffRefund({ refundId, workspace }: PageProps) {
               ))}
             </ul>
             {refund.lines.length > 0 && <p className={styles.note}>{t("endsAccess")}</p>}
+            {refund.reason && isOpen(refund) && (
+              <p>
+                {t(Date.parse(refund.requestedAt) < Date.parse(wholeRefundUntil(refund.payment.paidAt)) ? "askedInTime" : "askedLater", {
+                  date: shownMoment(locale, refund.payment.paidAt),
+                  days: refundDays,
+                })}
+              </p>
+            )}
             {isOpen(refund) && (
               <p className={styles.note}>{t("secondNeeded", { price: shownCents(locale, refund.secondApprovalAboveCents) })}</p>
             )}

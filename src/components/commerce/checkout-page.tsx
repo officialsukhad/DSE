@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { cartSchema, paymentPageSchema, type Cart } from "../../contracts/commerce";
+import { cartSchema, paymentPageSchema, refundDays, type Cart } from "../../contracts/commerce";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import type { Viewer } from "../../contracts/viewer";
 import { useOwn } from "../account/use-own";
@@ -147,6 +147,7 @@ function Checkout({ viewer }: { viewer: Viewer }) {
                 {t("checkout.refundTerms")}
               </Link>
             </p>
+            <p className={styles.note}>{t("checkout.refundRule", { days: refundDays })}</p>
             <Button variant="primary" isBusy={isPaying || isLeaving} isDisabled={waitSeconds > 0} onPress={() => void pay(cart)}>
               {t("checkout.pay", { price: shownCents(locale, cart.totalCents) })}
             </Button>

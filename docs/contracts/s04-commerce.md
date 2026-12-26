@@ -38,14 +38,14 @@ The server opens one pull request for each slice, and the pages open one at the 
 
 ## Defaults the client has not confirmed
 
-Each is one setting on the server, so that a change is one line. No real sale happens before the client answers (decisions 8 and 12).
+Each is one setting, so that a change is one line. A row that says "From the client" is confirmed. No real sale happens before the client answers (decisions 8 and 12).
 
 | Subject | Default |
 | --- | --- |
-| Access starts | At payment. For a course with a batch, when the batch starts. It lasts the course's `accessDays` from then. |
+| Access starts | At payment. For a course with a batch, when the batch starts. It lasts the course's `accessDays` from then. **From the client:** 12 months, so a new course starts with 365, and staff can change it for each course. An order keeps the length it was sold with. |
 | After a refund | A course that is paid back in full ends its access from this order. A part refund keeps it. |
 | Second approval | Needed when the refunds of one order together are above HK$1,000, and always for a refund that staff start |
-| When a student can ask for a refund | Until the access ends. Finance decides each case. |
+| When a student can ask for a refund | Until the access ends. **From the client:** within 7 days they get the whole price back, and later an admin decides. See "The client's refund rule". |
 | A place is held for | 30 minutes. The payment page closes at least 5 minutes earlier. |
 | Buying a course again | Not while they have access to it. After it ends, yes. |
 | Coupons | One for each order, 90% at most, and never below HK$1 for a course |
@@ -167,6 +167,18 @@ These two entrances are Sukhad's to design. They have no page and no schema here
 - **A lost reply** from the payment company is checked, never sent again as a new refund.
 - **A dispute** sets `isDisputed` and is told to Finance. It changes no access. The rest comes in S13.
 
+### The client's refund rule
+
+From the client on 26 December 2026. They may change it.
+
+- **Within 7 days of paying, and with no more than half of the course watched**, the student gets the whole price back.
+- **After that, or with more watched**, they can still ask while the access lasts. An admin decides after seeing how much of the course they used.
+- **The 7 days** are `refundDays` in `commerce.ts`, counted as 7 times 24 hours from the payment to the moment of asking. A class that starts later does not make them longer.
+- **`canAskRefund` does not change**, and nothing is paid back by itself. Finance or a Super admin approves every refund, and the page tells them which of the two rules applies.
+- **What staff can see to decide:** in S04, `payment.paidAt` and `requestedAt` on the refund, and when the access started and ends on the order. S04 has no lessons, so nobody can have watched anything. S05 adds how much was watched, and the student's full report comes with the reports in a later stage.
+- **Not answered by the client yet:** what a student gets when we cancel or stop a course. Until then, staff decide each case and start the refund themselves.
+- **The published refund policy must say the same.** Change both together.
+
 ## Receipts
 
 - A page that prints well, with both languages at once. A PDF comes with the private files in S05.
@@ -180,6 +192,7 @@ These two entrances are Sukhad's to design. They have no page and no schema here
 - With several purchases, the row shows the best one: active before upcoming before ended, then the one that ends last.
 - A course that staff withdraw stays with those who bought it. Its `slug` is then null.
 - There are no lessons yet. S05 and later ask the same access records.
+- **When the access ends**, the student can no longer open anything in the course. They can still sign in and see their orders and receipts. The client confirmed this on 26 December 2026.
 
 ## Tickets
 
