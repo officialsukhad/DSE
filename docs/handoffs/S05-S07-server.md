@@ -31,3 +31,27 @@
 - A rule on the bucket that lets a browser `PUT` from our address, with the header `Content-Type`.
 - A rule on the bucket that removes everything under `incoming/` after 2 days.
 - A real checker for harmful files. Until there is one, production answers `FEATURE_UNAVAILABLE`.
+
+## S2: videos, documents and the materials of a course
+
+The requests under "Videos", "Documents", "Materials in a course" and "Approval" work as agreed.
+
+- **Items:** documents, questions, tests and tasks share the tables `app.course_items` and `app.item_versions`. A finished version never changes. Each later stage adds only its rules.
+- **What lessons hold** stays in the content of the course. The database keeps a table made from it, `app.course_materials`, for its checks. `app.public_courses` no longer holds materials, so no public query can reach them.
+- **The copy at submission:** `app.course_version_videos` keeps the title, chapters and captions of each video. The approver and students read that copy, the tutor the newest.
+- **The state of a video** never comes from a message. A signed message only makes the server ask the company, at most once in 30 seconds when a page asks.
+- **Captions** reach the company after publication, by the job that also sends emails. One job at a time sends a caption.
+- **Found while testing:** Postgres spent about 1.8 seconds on compiling the checks of a course. The function now turns that off, and takes about 10 ms.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| A signed address of a player works for a limited time, also after access ends | The company offers nothing shorter. Our own server gives no new one. |
+| Captions that the company refused wait for the next job | Every order, publication and refund wakes the jobs |
+| `GET /managed-documents/{id}` does not return the draft's `pages` | The agreement has no field for it. **Question for Eshan.** |
+
+### Before it works online
+
+- A Bunny Stream library with token authentication on, its four settings, and its webhook set to `/api/v1/video-messages`.
+- Never tried with the real company. First test there: can a signed upload address replace a video that is already ready? The server logs `video.changedAfterReady` if so.

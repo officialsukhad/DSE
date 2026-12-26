@@ -12,6 +12,7 @@ import { log } from "../log";
 import { sendMessage, type JobContent } from "../messages/messages";
 import { compareRecords } from "../payments/compare";
 import { traced } from "../tracing";
+import { sendCaptions } from "../videos/videos";
 import { queue } from "./queue";
 
 /** How long to wait after each failed try. After one more, the job is set aside for staff. */
@@ -75,6 +76,7 @@ export async function runJobs(): Promise<void> {
     await traced("jobs.run", () => runJob(rows[0]!.job!));
   }
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
+  await sendCaptions().catch((error: unknown) => log("error", "video.captionsFailed", {}, error));
   await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();
   if (!waiting) return;

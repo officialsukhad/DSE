@@ -43,6 +43,10 @@ const schema = z
     R2_BUCKET: optional(z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, { error: "must be the name of a bucket" })),
     R2_ACCESS_KEY_ID: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
     R2_SECRET_ACCESS_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    BUNNY_LIBRARY_ID: optional(z.string().regex(/^\d{1,12}$/, { error: "must be the number of a library" })),
+    BUNNY_API_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    BUNNY_READ_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    BUNNY_TOKEN_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     STAFF_HELP: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     RECEIPT_ISSUER: optional(z.string().transform(readJson).pipe(receiptSchema.shape.issuer)),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
@@ -78,6 +82,7 @@ const schema = z
     for (const together of [
       ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
       ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
+      ["BUNNY_LIBRARY_ID", "BUNNY_API_KEY", "BUNNY_READ_KEY", "BUNNY_TOKEN_KEY"],
       ["QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY", "QSTASH_NEXT_SIGNING_KEY", "JOBS_DATABASE_URL"],
     ] as const) {
       // The login for jobs also works without the queue.
