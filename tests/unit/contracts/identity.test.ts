@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import {
   accountResponseSchema,
+  changeEmailRequestSchema,
   confirmPasswordRequestSchema,
   confirmSecondStepSetupResponseSchema,
   detailsRequestSchema,
@@ -194,8 +195,15 @@ describe("account", () => {
     expect(accepts(parentContactRequestSchema, { ...contact, email: "parent@example.invalid" })).toBe(false);
   });
 
+  it("needs the language of the code sent to a new email", () => {
+    expect(accepts(changeEmailRequestSchema, { email: "new@example.invalid", language: "zh-HK" })).toBe(true);
+    expect(accepts(changeEmailRequestSchema, { email: "new@example.invalid" })).toBe(false);
+  });
+
   it("shows the second step's secrets only in their own replies", () => {
-    expect(accepts(secondStepSetupResponseSchema, { setupKey: "MADEUPMADEUPMADE" })).toBe(true);
+    const setup = { setupKey: "MADEUPMADEUPMADE", accountLabel: "s•••@example.invalid" };
+    expect(accepts(secondStepSetupResponseSchema, setup)).toBe(true);
+    expect(accepts(secondStepSetupResponseSchema, { setupKey: setup.setupKey })).toBe(false);
     const reply = { backupCodes: ["abcde-fghij"], viewer };
     expect(accepts(confirmSecondStepSetupResponseSchema, reply)).toBe(true);
     expect(accepts(confirmSecondStepSetupResponseSchema, { ...reply, viewer: { ...viewer, setupKey: "x" } })).toBe(false);
