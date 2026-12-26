@@ -15,7 +15,7 @@ import { createCode, findRepeat, fingerprint, requestKey, toChallenge, consumeCo
 import { checkDetails, partlyHidden } from "./details";
 import { tellOwner } from "./owner";
 import { refreshed, requireProof, requireSession, requireStep, type Session } from "./session";
-import { currentTerms } from "./terms";
+import { currentTerms, hasAccepted, isSameTerms, type Terms } from "./terms";
 
 /** What an emailed code is for now: verifying the email, or setting up a second step. */
 async function emailPurpose(request: Request, { viewer, isStaff }: Session): Promise<"email" | "secondStep"> {
@@ -90,43 +90,31 @@ export async function confirmEmail(request: Request, challengeId: string, typed:
   return refreshed(request, session);
 }
 
-type Terms = typeof currentTerms;
-
 export async function acceptTerms(request: Request, accepted: Terms): Promise<Session> {
   const session = await requireSession(request);
-  if (accepted.terms !== currentTerms.terms || accepted.privacy !== currentTerms.privacy) throw new ApiError("CONFLICT");
+  if (!isSameTerms(accepted, await currentTerms())) throw new ApiError("CONFLICT");
   const { nextStep } = session.viewer;
   if (nextStep !== "acceptTerms") {
     // The first reply may have been lost, so accepting the same terms again is fine.
-    if (await hasAcceptedCurrentTerms(session.personId)) return session;
+    if (await hasAcceptedBefore(session.personId, accepted)) return session;
     await requireStep(request, "acceptTerms");
   }
   await asPerson(session.personId, (transaction) =>
     transaction
       .insertInto("app.consents")
       .values([
-        { personId: session.personId, kind: "terms", version: currentTerms.terms, given: true },
-        { personId: session.personId, kind: "privacy", version: currentTerms.privacy, given: true },
+        { personId: session.personId, kind: "terms", version: accepted.terms, given: true },
+        { personId: session.personId, kind: "privacy", version: accepted.privacy, given: true },
       ])
       .execute(),
   );
   return refreshed(request, session);
 }
 
-function hasAcceptedCurrentTerms(personId: string): Promise<boolean> {
-  return asPerson(personId, async (transaction) => {
-    const rows = await transaction
-      .selectFrom("app.consents")
-      .select("id")
-      .where((row) =>
-        row.or([
-          row.and([row("kind", "=", "terms"), row("version", "=", currentTerms.terms)]),
-          row.and([row("kind", "=", "privacy"), row("version", "=", currentTerms.privacy)]),
-        ]),
-      )
-      .execute();
-    return rows.length >= 2;
-  });
+function hasAcceptedBefore(personId: string, terms: Terms): Promise<boolean> {
+  return asPerson(personId, async (transaction) =>
+    hasAccepted(await transaction.selectFrom("app.consents").select(["kind", "version"]).execute(), terms),
+  );
 }
 
 type Details = z.infer<typeof detailsRequestSchema>;

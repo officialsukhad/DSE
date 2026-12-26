@@ -19,6 +19,8 @@ export const publicPageSchema = z.strictObject({
   title: text,
   summary: text,
   body,
+  /** The number of the published version. For `terms` and `privacy` it is also the version that people accept. */
+  version: z.int().min(1),
   updatedAt: z.iso.datetime(),
 });
 export type PublicPage = z.infer<typeof publicPageSchema>;

@@ -14,7 +14,7 @@ import { codeLifetime, createCode, findRepeat, fingerprint, isUuid, requestKey, 
 import { checkDetails } from "./details";
 import { hashPassword, isTooCommon, verifyPassword } from "./passwords";
 import { endSession, sessionCookies, startedSession, type Session } from "./session";
-import { currentTerms, isRegistrationOpen } from "./terms";
+import { currentTerms, isRegistrationOpen, isSameTerms } from "./terms";
 
 type Registration = z.infer<typeof registerRequestSchema>;
 type Waiting = Pick<Registration, "email" | "language">;
@@ -30,14 +30,13 @@ export async function register(
   idempotencyKey: string,
   network: string,
 ): Promise<CodeChallenge> {
-  if (!isRegistrationOpen()) throw new ApiError("FEATURE_UNAVAILABLE");
+  const terms = await currentTerms();
+  if (!isRegistrationOpen(terms)) throw new ApiError("FEATURE_UNAVAILABLE");
   const { password, acceptedTerms, ...details } = registration;
   const fields = checkDetails(registration);
   if (await isTooCommon(password, details.email)) fields.push({ path: "password", code: "TOO_COMMON" });
   if (fields.length > 0) throw new ApiError("VALIDATION_FAILED", { fields });
-  if (acceptedTerms.terms !== currentTerms.terms || acceptedTerms.privacy !== currentTerms.privacy) {
-    throw new ApiError("CONFLICT");
-  }
+  if (!isSameTerms(acceptedTerms, terms)) throw new ApiError("CONFLICT");
 
   const email = details.email.toLowerCase();
   const request = {

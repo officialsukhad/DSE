@@ -260,7 +260,7 @@ export function exampleOptions(locale: Locale): CatalogueOptions {
 
 export function examplePage(locale: Locale): PublicPage {
   const { key, title, summary, body } = contentDrafts.pages;
-  return { key, title: title[locale], summary: summary[locale], body: body[locale], updatedAt: "2026-12-26T09:00:00Z" };
+  return { key, title: title[locale], summary: summary[locale], body: body[locale], version: 1, updatedAt: "2026-12-26T09:00:00Z" };
 }
 
 export function exampleArticle(locale: Locale): Article {
