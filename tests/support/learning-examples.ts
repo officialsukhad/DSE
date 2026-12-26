@@ -1,7 +1,7 @@
-import type { Attempt, BankQuestion, Flashcard, ManagedTest, Mistake, QuestionImport, Result, RevisionTask, StudentTest } from "../../src/contracts/assessment";
+import type { Attempt, AttemptSummary, BankQuestion, Flashcard, ManagedTest, Mistake, QuestionImport, Result, RevisionTask, StudentTest } from "../../src/contracts/assessment";
 import type { Doubt, ManagedDoubt, Note, Playback, RefundUsage, StudentCourse, StudentDocument, StudentHome, StudentLesson } from "../../src/contracts/learning";
-import type { ManagedReport, ManagedTask, Marking, Report, StudentTask } from "../../src/contracts/marking";
-import type { FileRecord, ManagedDocument, ManagedVideo } from "../../src/contracts/materials";
+import type { ManagedReport, ManagedTask, Marking, Report, StudentTask, WrittenWork } from "../../src/contracts/marking";
+import type { FileRecord, ManagedDocument, ManagedVideo, VideoPreview } from "../../src/contracts/materials";
 import type { Locale } from "../../src/i18n/locales";
 import { algebraDraft, exampleIds } from "./catalogue-examples";
 
@@ -132,6 +132,11 @@ export const examplePlayback: Playback = {
   asksAgainAt: later,
   resumeAt: 120,
   transcripts: [{ language: "en", cues: [{ from: 0, to: 4.5, text: "A made-up line." }] }],
+};
+export const exampleVideoPreview: VideoPreview = {
+  player: examplePlayback.player,
+  asksAgainAt: later,
+  transcripts: examplePlayback.transcripts,
 };
 export const exampleStudentDocument = (locale: Locale): StudentDocument => ({
   id: learningIds.document,
@@ -413,6 +418,15 @@ export const exampleResult: Result = {
   ],
   canRetry: true,
 };
+export const exampleAttemptSummary: AttemptSummary = {
+  id: learningIds.attempt,
+  title: title.en,
+  state: "final",
+  startedAt: at,
+  marks: 1,
+  outOf: 2,
+  canOpen: true,
+};
 export const exampleMistake: Mistake = {
   id: learningIds.mistake,
   version: 1,
@@ -493,6 +507,17 @@ export const exampleStudentTask: StudentTask = {
   guide: words("Look for three ideas."),
   exampleAnswer: null,
   canSubmit: false,
+};
+
+/** The same essay after the access to its course ended. */
+export const exampleWrittenWork: WrittenWork = {
+  taskId: learningIds.essay,
+  kind: "essay",
+  title: essayTitle.en,
+  savedAt: at,
+  submittedAt: later,
+  draft: { plan: "Island, storm, home", paragraphs },
+  versions: [{ number: 1, submittedAt: later, isLate: false, paragraphs }],
 };
 
 const comment = { id: learningIds.comment, paragraphId: learningIds.paragraph, about: "content" as const, text: "Say what you saw." };

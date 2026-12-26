@@ -2,7 +2,7 @@ import { z } from "zod";
 import { pageQuerySchema, pageSchema } from "./api";
 import { localeQuerySchema } from "./catalogue";
 import { messageSchema } from "./commerce";
-import { answerSchema, markedBy, marksSchema, paperPartSchema, questionBlockSchema } from "./assessment";
+import { answerSchema, markedBy, marksSchema, paperPartSchema, questionBlockSchema, totalMarksSchema } from "./assessment";
 import { courseItemShape, fileSchema, numberSchema, titleSchema, versionSchema } from "./materials";
 
 /**
@@ -42,7 +42,11 @@ export const taskContentSchema = z.strictObject({
   late: z.enum(lateRules),
   canAttach: z.boolean(),
   markedBy: z.enum(markedBy),
-  criteria: z.array(criterionSchema).min(1).max(12),
+  criteria: z
+    .array(criterionSchema)
+    .min(1)
+    .max(12)
+    .refine((criteria) => noRepeats(criteria.map((criterion) => criterion.id))),
   /** Shown only after the student has submitted. */
   guide: bilingualBlocks,
   exampleAnswer: bilingualBlocks,
@@ -71,6 +75,7 @@ export const workStates = ["notStarted", "draft", "submitted", "beingMarked", "m
 export type WorkState = (typeof workStates)[number];
 
 const criterionForStudent = z.strictObject({ id, name: text, maximum: z.int().positive(), description: z.array(questionBlockSchema) });
+export const maximumWorkVersions = 20;
 /** One submitted version. It never changes. */
 export const workVersionSchema = z.strictObject({
   number: numberSchema,
@@ -111,6 +116,10 @@ export const studentTaskSchema = z.strictObject({
   /** Null until something was submitted. */
   guide: z.array(questionBlockSchema).nullable(),
   exampleAnswer: z.array(questionBlockSchema).nullable(),
+  /**
+   * False when the draft is empty or the same as the newest version, when it is late and the task refuses late work,
+   * while the work is being marked, and after `maximumWorkVersions`.
+   */
   canSubmit: z.boolean(),
 });
 export type StudentTask = z.infer<typeof studentTaskSchema>;
@@ -136,6 +145,24 @@ export const selfCheckRequestSchema = z.strictObject({
   marks: z.array(z.strictObject({ criterionId: id, marks: marksSchema })).max(12),
   note: messageSchema(2000).nullable(),
 });
+
+// ---- The student's own writing, after the task closed to them ----
+
+const writtenWorkShape = { taskId: id, kind: z.enum(taskKinds), title: text, savedAt: moment.nullable(), submittedAt: moment.nullable() };
+/** `savedAt` is the last save of the draft, and `submittedAt` the newest version. */
+export const writtenWorkSummarySchema = z.strictObject(writtenWorkShape);
+export type WrittenWorkSummary = z.infer<typeof writtenWorkSummarySchema>;
+/** `GET /written-work?locale=`, last changed first. Only work whose task the student can no longer open. The rest is in `GET /tasks`. */
+export const writtenWorksQuerySchema = pageQuerySchema.extend(localeQuerySchema.shape);
+export const writtenWorksResponseSchema = pageSchema(writtenWorkSummarySchema);
+/** `GET /written-work/{taskId}?locale=`. The student's own words, with no prompt, marking scheme or file. */
+export const writtenWorkSchema = z.strictObject({
+  ...writtenWorkShape,
+  draft: z.strictObject({ plan: z.string(), paragraphs: z.array(paragraphSchema) }),
+  /** Newest first. */
+  versions: z.array(z.strictObject({ number: numberSchema, submittedAt: moment, isLate: z.boolean(), paragraphs: z.array(paragraphSchema) })),
+});
+export type WrittenWork = z.infer<typeof writtenWorkSchema>;
 
 // ---- Staff help: marking ----
 
@@ -238,8 +265,8 @@ export const reportSchema = z.strictObject({
   /** False when a corrected report has replaced it. The student is sent to `replacedBy`. */
   isCurrent: z.boolean(),
   replacedBy: id.nullable(),
-  marks: marksSchema,
-  outOf: marksSchema,
+  marks: totalMarksSchema,
+  outOf: totalMarksSchema,
   criteria: z.array(z.strictObject({ id, name: titleSchema, marks: marksSchema, maximum: z.int().positive() })),
   paragraphs: z.array(paragraphSchema),
   comments: z.array(commentSchema),

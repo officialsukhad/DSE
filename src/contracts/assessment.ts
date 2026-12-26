@@ -18,7 +18,10 @@ const noRepeats = (list: readonly unknown[]) => new Set(list).size === list.leng
 
 /** A number as text, so that nothing is lost in rounding. */
 export const decimalSchema = z.string().regex(/^-?\d{1,12}(\.\d{1,8})?$/);
+/** Marks of one part or one criterion. */
 export const marksSchema = z.number().min(0).max(1000).multipleOf(0.5);
+/** Marks added together. A long test can have more than 1,000. */
+export const totalMarksSchema = z.number().min(0).multipleOf(0.5);
 const partMarksSchema = z.int().min(1).max(100);
 
 // ---- Text of a question ----
@@ -48,7 +51,7 @@ const partShape = { id, marks: partMarksSchema, prompt: inLanguages(blocksSchema
 const optionSchema = z.strictObject({ id, content: inLanguages(blocksSchema) });
 export const bankPartSchema = z.discriminatedUnion("kind", [
   /** One or more right options. All of them, and no other, gives the marks. */
-  z.strictObject({ ...partShape, kind: z.literal("choice"), options: z.array(optionSchema).min(2).max(8), correctIds: z.array(id).min(1).refine(noRepeats) }),
+  z.strictObject({ ...partShape, kind: z.literal("choice"), options: z.array(optionSchema).min(2).max(8).refine((options) => noRepeats(options.map((option) => option.id))), correctIds: z.array(id).min(1).refine(noRepeats) }),
   z.strictObject({ ...partShape, kind: z.literal("number"), answer: decimalSchema, tolerance: decimalSchema, unit: lineSchema(30) }),
   /** A person marks it. `guide` is the marking scheme. */
   z.strictObject({ ...partShape, kind: z.literal("written"), guide: inLanguages(blocksSchema), canAttach: z.boolean() }),
@@ -112,7 +115,10 @@ export const saveQuestionRequestSchema = z.strictObject({ version: versionSchema
 /** `POST /bank-questions/{id}/actions` */
 export const questionActionRequestSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.enum(["finish", "archive", "unarchive"]), version: versionSchema }),
-  /** Finishes the draft as a correction of the latest version, and marks every submitted attempt that used it again. */
+  /**
+   * Finishes the draft as a correction of the latest version, and marks every submitted attempt that used it again.
+   * Only the right answer and the explanation may differ.
+   */
   z.strictObject({ action: z.literal("correct"), version: versionSchema, reason: messageSchema(1000) }),
 ]);
 
@@ -302,13 +308,13 @@ export const resultSchema = z.strictObject({
   endedByTime: z.boolean(),
   extraPercent: z.literal(extraTimes),
   /** Marks from the server and from staff. Self-marked parts are counted apart and never mixed in. */
-  marks: marksSchema,
-  outOf: marksSchema,
-  selfMarks: marksSchema,
-  selfOutOf: marksSchema,
+  marks: totalMarksSchema,
+  outOf: totalMarksSchema,
+  selfMarks: totalMarksSchema,
+  selfOutOf: totalMarksSchema,
   /** Set when a wrong answer key was corrected later. */
-  correction: z.strictObject({ at: moment, marksBefore: marksSchema }).nullable(),
-  topics: z.array(z.strictObject({ topic: text, marks: marksSchema, outOf: marksSchema })),
+  correction: z.strictObject({ at: moment, marksBefore: totalMarksSchema }).nullable(),
+  topics: z.array(z.strictObject({ topic: text, marks: totalMarksSchema, outOf: totalMarksSchema })),
   questions: z.array(z.strictObject({ id, language: z.enum(["en", "zh-HK"]), topic: text, stem: blocksSchema, lesson: z.strictObject({ courseId: id, lessonId: id, title: text }).nullable(), parts: z.array(resultPartSchema).min(1) })).min(1),
   canRetry: z.boolean(),
 });
@@ -322,9 +328,12 @@ export const attemptSummarySchema = z.strictObject({
   title: text,
   state: z.enum(["open", "provisional", "final"]),
   startedAt: moment,
-  marks: marksSchema.nullable(),
-  outOf: marksSchema,
+  marks: totalMarksSchema.nullable(),
+  outOf: totalMarksSchema,
+  /** False when the student can no longer open the course of every question in it. Then only this line is left. */
+  canOpen: z.boolean(),
 });
+export type AttemptSummary = z.infer<typeof attemptSummarySchema>;
 export const attemptsResponseSchema = pageSchema(attemptSummarySchema);
 
 // ---- Mistake Book ----
