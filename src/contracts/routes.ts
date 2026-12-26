@@ -143,6 +143,9 @@ export const linkedPages = {
   exam: { path: "/student/attempts/[attemptId]", audience: "student" },
   examResults: { path: "/student/attempts/[attemptId]/results", audience: "student" },
   studentClassroom: { path: "/student/live-classes/[classId]", audience: "student" },
+  wishlist: { path: "/student/wishlist", audience: "student" },
+  courseEditor: { path: "/tutor/course-builder/[courseId]", audience: "tutor" },
+  courseReview: { path: "/admin/course-approvals/[courseId]", audience: "admin" },
   tutorClassroom: { path: "/tutor/live-classes/[classId]", audience: "tutor" },
 } as const satisfies Record<string, { path: `/${string}`; audience: Audience }>;
 
