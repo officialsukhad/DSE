@@ -1,11 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { isAPIError } from "better-auth/api";
+import type { Permission } from "../../contracts/permissions";
 import type { SignInStep, Viewer } from "../../contracts/viewer";
 import { asPerson, signInDatabase } from "../database/access";
 import { ApiError } from "../http/api-error";
 import { sessionCookie, signInLibrary } from "./better-auth";
 import { displayName } from "./details";
+import { permissionsOf } from "./permissions";
 import { currentTerms } from "./terms";
 
 const minute = 60 * 1000;
@@ -167,15 +169,15 @@ function buildViewer(
   const nextStep = findStep();
   const isReady = nextStep === null;
   // Someone given staff access while signed in uses it from their next sign-in, which asks for the second step.
-  const open = access.filter(({ workspace }) => workspace === "student" || secondStepConfirmedAt);
+  const open = access.map(({ workspace }) => workspace).filter((workspace) => workspace === "student" || secondStepConfirmedAt);
+  const workspaces = isReady ? open : [];
   return {
     id,
     displayName: isReady && profile ? displayName(profile, profile.nameOrder) : null,
     profileComplete: Boolean(profile && phone?.verifiedNumber),
     nextStep,
-    workspaces: isReady ? open.map(({ workspace }) => workspace) : [],
-    // Students need none. S02.5 adds what staff may do.
-    permissions: [],
+    workspaces,
+    permissions: permissionsOf(workspaces),
   };
 }
 
@@ -193,6 +195,13 @@ export async function requireStep(request: Request, ...steps: SignInStep[]): Pro
 export async function requireReady(request: Request): Promise<Session> {
   const session = await requireSession(request);
   if (session.viewer.nextStep !== null) refuse(session.viewer.nextStep);
+  return session;
+}
+
+/** For staff requests: the person, if they may do this. Access is read again each time, so a removal counts at once. */
+export async function requirePermission(request: Request, permission: Permission): Promise<Session> {
+  const session = await requireReady(request);
+  if (!session.viewer.permissions.includes(permission)) throw new ApiError("FORBIDDEN");
   return session;
 }
 

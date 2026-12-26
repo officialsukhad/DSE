@@ -48,6 +48,10 @@ const routes = {
   "GET /account/devices": () => import("../../src/app/api/v1/account/devices/route"),
   "DELETE /account/devices/[id]": () => import("../../src/app/api/v1/account/devices/[id]/route"),
   "POST /account/devices/sign-out-others": () => import("../../src/app/api/v1/account/devices/sign-out-others/route"),
+  "GET /admin/staff": () => import("../../src/app/api/v1/admin/staff/route"),
+  "POST /admin/staff/invitations": () => import("../../src/app/api/v1/admin/staff/invitations/route"),
+  "DELETE /admin/staff/invitations/[id]": () => import("../../src/app/api/v1/admin/staff/invitations/[id]/route"),
+  "PUT /admin/staff/[id]/workspaces": () => import("../../src/app/api/v1/admin/staff/[id]/workspaces/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];

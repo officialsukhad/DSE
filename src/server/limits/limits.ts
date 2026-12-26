@@ -26,6 +26,7 @@ const limits = {
   smsByNetwork: { most: 50, seconds: hour },
   repeatedRegistrations: { most: 300, seconds: 15 * minute },
   differentDetails: { most: 10, seconds: hour },
+  staffInvitations: { most: 30, seconds: hour },
 } as const;
 
 function count(name: keyof typeof limits, ...who: string[]): AttemptCount {
@@ -52,8 +53,7 @@ export const secondStepAttempts = (personId: string): AttemptCount[] => [
 
 /** Codes sent by email. */
 export const emailsSent = (email: string, network: string): AttemptCount[] => [
-  count("emailsHourly", email),
-  count("emailsDaily", email),
+  ...emailsTo(email),
   count("emailsByNetwork", network),
 ];
 
@@ -70,6 +70,12 @@ export const repeatedRegistrations = (network: string): AttemptCount[] => [count
 
 /** Names and phones that differ from the saved ones, because the reply says which part differs. */
 export const differentDetails = (personId: string): AttemptCount[] => [count("differentDetails", personId)];
+
+/** Invitations by one Super admin. The reply can show whose account an email is, so asking counts too. */
+export const staffInvitations = (personId: string): AttemptCount[] => [count("staffInvitations", personId)];
+
+/** Emails to one address, whoever causes them. */
+export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];
 
 /** Hong Kong is 8 hours ahead all year. */
 export function nextHongKongMidnight(now = Date.now()): Date {

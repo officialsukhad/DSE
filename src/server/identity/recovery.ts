@@ -7,9 +7,11 @@ import type { Locale } from "../../i18n/locales";
 import { signInDatabase } from "../database/access";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
+import { requestId } from "../http/request-id";
 import { clearAttempts, limitUses } from "../limits/attempts";
 import { emailsSent, passwordAttemptsOfOwner } from "../limits/limits";
 import { sendMessage } from "../messages/messages";
+import { recordChange } from "./audit";
 import { checkCode, createCode, endCode, endCodes, findRepeat, fingerprint, giveTryBack, requestKey, toChallenge } from "./codes";
 import { tellOwner } from "./owner";
 import { hashPassword, isTooCommon } from "./passwords";
@@ -41,14 +43,22 @@ export async function startRecovery(
   return toChallenge(code, typed);
 }
 
-/** Runs after the reply, because it takes longer for an email that has an account. */
+/** Runs after the reply, because it takes longer for an email that has an account. An invited person has none yet. */
 async function sendRecoveryCode(email: string, language: Locale, code: string): Promise<void> {
-  const owner = await signInDatabase()
+  const database = signInDatabase();
+  const owner = await database
     .selectFrom("identity.users")
     .select("id")
     .where("email", "=", email)
     .executeTakeFirst();
-  if (owner) await sendMessage({ channel: "email", to: email, language, kind: "recoveryCode", code });
+  if (owner || (await isInvited(database, email))) {
+    await sendMessage({ channel: "email", to: email, language, kind: "recoveryCode", code });
+  }
+}
+
+async function isInvited(database: ReturnType<typeof signInDatabase>, email: string): Promise<boolean> {
+  const { rows } = await sql<{ isInvited: boolean }>`select app.has_staff_invitation(${email}) as is_invited`.execute(database);
+  return rows[0]!.isInvited;
 }
 
 /** Sets the new password and signs the account out everywhere. Staff still need their second step to sign in. */
@@ -68,8 +78,12 @@ export async function confirmRecovery(
   }
   const password = await hashPassword(newPassword);
 
-  const userId = await database.transaction().execute(async (transaction) => {
+  const recovered = await database.transaction().execute(async (transaction) => {
     if (!(await endCode(transaction, code.id))) return null;
+    // An open invitation becomes an account here, with its staff access. An ended one gives nothing.
+    const { rows } = await sql<{ joined: string | null }>`
+      select app.use_staff_invitation(${email}, ${requestId()}) as joined
+    `.execute(transaction);
     const user = await transaction
       .updateTable("identity.users")
       // The code reached this address, so it is verified too.
@@ -86,10 +100,12 @@ export async function confirmRecovery(
       .execute();
     await transaction.deleteFrom("identity.sessions").where("userId", "=", user.id).execute();
     await endCodes(transaction, user.id, email);
-    return user.id;
+    const isNew = rows[0]!.joined !== null;
+    if (!isNew) await recordChange(transaction, user.id, "account.recovered");
+    return { userId: user.id, isNew };
   });
-  if (!userId) throw new ApiError("CODE_INVALID");
+  if (!recovered) throw new ApiError("CODE_INVALID");
   // Someone else's wrong guesses must not keep the owner out now.
   await clearAttempts(passwordAttemptsOfOwner(email, network));
-  tellOwner(userId, "passwordChanged");
+  if (!recovered.isNew) tellOwner(recovered.userId, "passwordChanged");
 }

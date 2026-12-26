@@ -11,7 +11,8 @@
 | Two reviewers share the same blind spots | Security flaws pass review | Independent review of identity, payments, privacy and recovery before launch | Client |
 | A stranger uses up someone's limits | The owner cannot sign in or get a code until the wait ends, a day at most | Guesses are also counted by network, so the owner's own place usually still works, and recovery clears the count for the password. Watch it during the pilot. | Partner |
 | Real SMS costs more than expected | A large bill | A daily total of 200 for the whole site. The client chooses the real number and the countries before a provider is added. | Client |
-| A member of staff loses both the app and the backup codes | Nobody can let them back in yet | S02.5 adds a server command for it | Partner |
+| A member of staff loses both the app and the backup codes | They cannot get back in | `staff:reset-second-step` clears it and records why. It needs a way to run on hosting before launch. | Partner |
+| Someone with the database owner's login changes audit records | A staff change can be hidden | The web app never has that login. The client decides who holds it before launch. | Client and partner |
 | A caller pretends to be a parent | A student's orders or access are told to a stranger | The safeguards under "Parent contact" in the S02 web contract. They lower this risk but cannot remove it, so staff also need training before launch. | Client and support lead |
 | Scope is very large for two people | The pilot slips | Private sandbox slice after S05; re-estimate after S02 and the first sandbox checkout | Both |
 
