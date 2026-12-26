@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { inject } from "vitest";
 import { bootstrap, withClient } from "../../scripts/db/bootstrap";
 import { readLocalDatabase, type LocalDatabase } from "../../scripts/db/settings";
 
@@ -6,13 +7,15 @@ export interface TestDatabase extends LocalDatabase {
   remove(): Promise<void>;
 }
 
-/** Creates an empty database beside the developer's own, with a name nobody else uses. */
+/**
+ * Creates an empty database beside the developer's own, with a name nobody else uses.
+ * `clean-up.ts` removes it at the end of the run if a test could not.
+ */
 export async function createTestDatabase(): Promise<TestDatabase> {
-  const { admin, migration, runtime } = readLocalDatabase(process.env);
-  const name = `dse_test_${randomBytes(6).toString("hex")}`;
-  migration.pathname = name;
-  runtime.pathname = name;
-  const local = { admin, migration, runtime };
+  const { admin, ...inside } = readLocalDatabase(process.env);
+  const name = `${inject("databasePrefix")}${randomBytes(6).toString("hex")}`;
+  for (const url of Object.values(inside)) url.pathname = name;
+  const local = { admin, ...inside };
   await bootstrap(local);
   return {
     ...local,

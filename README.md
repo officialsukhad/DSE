@@ -44,6 +44,10 @@ pnpm run db:bootstrap
 pnpm run db:migrate
 ```
 
+To register or sign in locally, open the newest file in `.simulated-messages` to see the code that would have been sent.
+
+**If you set this up before S02.1**, add `AUTH_DATABASE_URL`, `AUTH_SECRET` and `SIMULATED_MESSAGES_DIR` to `.env.local`, with the local values in `.env.example`. Then run `pnpm install --frozen-lockfile`, `pnpm run db:bootstrap` and `pnpm run db:migrate` again. Your data stays.
+
 Run `db:migrate` again whenever `staging` brings a new migration. http://localhost:3000/api/v1/health says `ok` when the app can reach the database.
 
 ## Check a change
@@ -57,7 +61,7 @@ pnpm exec playwright install chromium
 pnpm run test:e2e
 ```
 
-With the local database running, also run `pnpm run test:integration`.
+With the local database running, also run `pnpm run test:integration`, and `pnpm run test:built` after a build.
 
 The browser install is needed once, and again when Playwright is updated. CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`.
 

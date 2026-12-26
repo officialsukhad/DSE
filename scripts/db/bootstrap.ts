@@ -1,19 +1,22 @@
 import { Client, escapeIdentifier, escapeLiteral } from "pg";
-import { migratorRole, requestRole, type LocalDatabase } from "./settings.ts";
+import { migratorRole, requestRole, signInRole, type LocalDatabase } from "./settings.ts";
 
-/** Creates the local database and its two roles, or resets their settings. Running it again is safe. */
-export async function bootstrap({ admin, migration, runtime }: LocalDatabase): Promise<void> {
+/** Creates the local database and its three roles, or resets their settings. Running it again is safe. */
+export async function bootstrap({ admin, migration, runtime, signIn }: LocalDatabase): Promise<void> {
   const database = migration.pathname.slice(1);
 
   await withClient(admin, async (client) => {
     await saveRole(client, migration);
     await saveRole(client, runtime);
+    await saveRole(client, signIn);
     // The database ends slow work even if the web app stops waiting or crashes.
-    await client.query(`
-      alter role ${requestRole} set statement_timeout = '5s';
-      alter role ${requestRole} set lock_timeout = '3s';
-      alter role ${requestRole} set idle_in_transaction_session_timeout = '10s';
-    `);
+    for (const role of [requestRole, signInRole]) {
+      await client.query(`
+        alter role ${role} set statement_timeout = '5s';
+        alter role ${role} set lock_timeout = '3s';
+        alter role ${role} set idle_in_transaction_session_timeout = '10s';
+      `);
+    }
     const { rowCount } = await client.query("select from pg_database where datname = $1", [database]);
     if (rowCount === 0) await client.query(`create database ${escapeIdentifier(database)}`);
   });
@@ -24,7 +27,7 @@ export async function bootstrap({ admin, migration, runtime }: LocalDatabase): P
     client.query(`
       revoke all on database ${escapeIdentifier(database)} from public;
       grant connect, create on database ${escapeIdentifier(database)} to ${migratorRole};
-      grant connect on database ${escapeIdentifier(database)} to ${requestRole};
+      grant connect on database ${escapeIdentifier(database)} to ${requestRole}, ${signInRole};
       revoke all on schema public from public;
     `),
   );

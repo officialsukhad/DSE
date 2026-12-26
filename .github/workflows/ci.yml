@@ -51,7 +51,7 @@ jobs:
   database:
     name: Database tests
     runs-on: ubuntu-latest # Windows runners cannot run the Postgres container.
-    timeout-minutes: 10
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
@@ -64,6 +64,10 @@ jobs:
       ADMIN_DATABASE_URL: postgres://postgres:made-up-admin@localhost:5432/postgres
       MIGRATION_DATABASE_URL: postgres://dse_migrator:made-up-migrator@localhost:5432/dse
       DATABASE_URL: postgres://dse_request:made-up-request@localhost:5432/dse
+      AUTH_DATABASE_URL: postgres://dse_auth:made-up-auth@localhost:5432/dse
+      AUTH_SECRET: made-up-secret-that-disappears-with-this-job
+      SIMULATED_MESSAGES_DIR: ${{ github.workspace }}/.simulated-messages
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,6 +82,12 @@ jobs:
       - run: pnpm run db:rehearse
       - run: pnpm run db:migrate
       - run: pnpm run test:integration
+      - run: pnpm run build
+      - run: pnpm run test:built
+      - name: Install the test browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser tests with a database
+        run: pnpm run test:e2e
 
   security:
     name: Dependencies and secrets

@@ -95,7 +95,7 @@ Source: DSC-02 sections B2, F and G, from `req.txt` in Appendix O.
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.0b.md`, contract only | In progress |
+| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.1.md` and `docs/handoffs/S02.2.md`, at sign-in. Imported users missing. | In progress |
 | D02 | Send report from essay review: fixed snapshot, both languages, secure link | Missing | S07 | Partner delivery, Eshan action | S05; P17, P18, mail provider | Wrong recipient, expired link, bounce and double press | None | Unstarted |
 | D03a | Daily game: 5 or 6 questions, at least two subjects, one attempt, Hong Kong midnight | Missing | S10 | Eshan game, Partner engine | S04, S06; D03b, game entitlement | 23:59 to 00:00, two devices, content shortage | None | Unstarted |
 | D03b | Batch question upload with review, error report and reversal | Missing | S06 importer, S10 review | Partner | S05 | Same file twice changes nothing | None | Unstarted |
@@ -120,12 +120,12 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E11 | Responsive layouts | No server | S01 | Eshan | S00 | Nine widths, touch and zoom | `docs/handoffs/S01.3c.md` | In progress |
 | E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | `docs/handoffs/S01.3b.md` | In progress |
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | `docs/handoffs/S01.3c.md` | In progress |
-| E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
+| E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | `docs/handoffs/S02.1.md`, hosted timing missing | In progress |
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | Implemented |
-| E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | `docs/handoffs/S02.0b.md`, contract only | In progress |
-| E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | None | Unstarted |
+| E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | `docs/handoffs/S02.1.md`, separation of learners only | In progress |
+| E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | `docs/handoffs/S02.1.md` | In progress |
 | E18 | Rate limits | No server | S02 | Partner | S01; Upstash | Shared counters across instances | None | Unstarted |
-| E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | None | Unstarted |
+| E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | `docs/handoffs/S02.1.md` | In progress |
 | E20 | Horizontal scaling | No server | S04 | Partner | S03 | Multi-instance load in S15 | None | Unstarted |
 | E21 | Job queue | No server | S04 | Partner | S03; Upstash | Interrupt and replay | None | Unstarted |
 | E22 | Stateless servers | No server | S01, sessions in S02 | Partner | S00 | Restart between requests | `docs/handoffs/S01.5.md` | In progress |
