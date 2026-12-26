@@ -12,7 +12,7 @@ create table app.refunds (
   version integer not null default 1 check (version > 0),
   state text not null check (state in ('requested', 'awaitingSecond', 'processing', 'refunded', 'refused', 'failed', 'withdrawn')),
   -- The student's. Both are null when staff started it.
-  reason text check (reason in ('changedMind', 'wrongCourse', 'timetable', 'technical', 'duplicate', 'other')),
+  reason text check (reason in ('changedMind', 'wrongCourse', 'timetable', 'technical', 'duplicate', 'notGiven', 'notAsDescribed', 'other')),
   details text check (details <> ''),
   -- The member of staff who started it without a request.
   started_by uuid,

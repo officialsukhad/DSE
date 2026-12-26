@@ -152,7 +152,7 @@ By hand, use `pnpm run payment:simulate "<address>" paid`. For a refund, use `pn
 
 ### The client's refund rule
 
-The server follows "The client's refund rule" in the agreement and assumes no answer to its three open questions. Nothing is paid back by itself, whatever the date: staff approve every refund. `payment.paidAt` and `requestedAt` on the refund let them see how many days have passed.
+The server follows "The client's refund rule" in the agreement and assumes no answer to its three open questions. Nothing is paid back by itself, whatever the date or the reason: staff approve every refund. `payment.paidAt` and `requestedAt` on the refund let them see how many days have passed.
 
 ### Choices to review
 

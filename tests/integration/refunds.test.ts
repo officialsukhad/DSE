@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { notificationsResponseSchema, orderSchema, receiptSchema, type Order } from "../../src/contracts/commerce";
+import { notificationsResponseSchema, orderSchema, receiptSchema, refundReasons, type Order } from "../../src/contracts/commerce";
 import {
   managedOrderSchema,
   managedOrdersResponseSchema,
@@ -204,6 +204,13 @@ describe("a refund that the student asks for", () => {
     expect(await orderOf(id)).toMatchObject({ refundedCents: 0, lines: [{ canAskRefund: true }], refunds: [{ state: "refused", amountCents: null, message: words.message }] });
     expect(company.sent).toEqual([]);
     await ask(id, lineIds);
+  });
+
+  it("can have each reason that the page offers", async () => {
+    const [rule] = await server.sql<{ definition: string }>(
+      "select pg_get_constraintdef(oid) as definition from pg_constraint where conrelid = 'app.refunds'::regclass and conname = 'refunds_reason_check'",
+    );
+    expect(rule!.definition.match(/'(\w+)'/g)?.map((reason) => reason.slice(1, -1))).toEqual([...refundReasons]);
   });
 
   it("leaves the access of another purchase of the same course", async () => {
