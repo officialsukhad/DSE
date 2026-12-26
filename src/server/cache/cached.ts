@@ -10,7 +10,7 @@ import { traced } from "../tracing";
 import { cacheStore, type CacheStore } from "./store";
 
 /** Raise this when the shape or meaning of a cached reply changes. */
-const format = 1;
+const format = 2;
 const longestMs = 5 * 60 * 1000;
 /** After a failure, the cache is left alone for a while, so that a broken one does not slow every request. */
 const pauseMs = 30 * 1000;

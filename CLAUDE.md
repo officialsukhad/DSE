@@ -1,7 +1,7 @@
 # DSE Celestial
 
 DSE Celestial is a paid, bilingual HKDSE platform. Preserve English and zh-HK.
-This repository is `officialsukhad/DSE`. The briefs call it `DSC`.
+This repository is `realsukhad/DSE`. The briefs call it `DSC`.
 
 ## Before editing
 

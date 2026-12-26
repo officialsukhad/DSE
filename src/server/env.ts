@@ -23,6 +23,9 @@ const schema = z
     SECOND_STEP_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SIMULATED_MESSAGES_DIR: optional(z.string()),
     EMAIL_DAILY_LIMIT: optional(z.coerce.number({ error: "must be a number" }).int({ error: "must be a whole number" }).min(0, { error: "must be 0 or more" })),
+    REGISTRATION_OPEN: optional(
+      z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true"),
+    ),
     OTEL_EXPORTER_OTLP_ENDPOINT: optional(
       z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" }),
     ),

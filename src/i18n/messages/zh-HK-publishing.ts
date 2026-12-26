@@ -296,7 +296,7 @@ export const publishing: Pick<Messages, "publishing" | "courseEditor" | "subject
     },
     noBody: "首頁的這部分只會顯示標題及摘要。",
     legal: "客戶批准文字後，只有超級管理員可以發佈。",
-    legalClosed: "使用條款及私隱政策暫時不能發佈，因為內容必須與用戶註冊時接受的版本一致。",
+    acceptedByAll: "發佈後，這個版本就是用戶需要接受的版本。所有已有帳戶的用戶下次登入時都要重新接受，即使只是小修正。日後可以更換，但不能下架。",
     closesLate: "截止報名時間不可遲於首堂時間",
     noCourse: "不屬於某個課程",
     permissionHelp: "只有職員可以看到。如未填寫，便不能發佈評語。",
