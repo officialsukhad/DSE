@@ -12,6 +12,7 @@ import { sendMessage } from "../messages/messages";
 import { signInLibrary } from "./better-auth";
 import { codeLifetime, createCode, findRepeat, fingerprint, isUuid, requestKey, toChallenge, consumeCode } from "./codes";
 import { checkDetails } from "./details";
+import { checkMarketingShown } from "./marketing";
 import { hashPassword, isTooCommon, verifyPassword } from "./passwords";
 import { endSession, sessionCookies, startedSession, type Session } from "./session";
 import { currentTerms, isRegistrationOpen, isSameTerms } from "./terms";
@@ -33,7 +34,7 @@ export async function register(
   const terms = await currentTerms();
   if (!isRegistrationOpen(terms)) throw new ApiError("FEATURE_UNAVAILABLE");
   const { password, acceptedTerms, ...details } = registration;
-  const fields = checkDetails(registration);
+  const fields = [...checkDetails(registration), ...checkMarketingShown(details.marketingShown)];
   if (await isTooCommon(password, details.email)) fields.push({ path: "password", code: "TOO_COMMON" });
   if (fields.length > 0) throw new ApiError("VALIDATION_FAILED", { fields });
   if (!isSameTerms(acceptedTerms, terms)) throw new ApiError("CONFLICT");
@@ -50,6 +51,8 @@ export async function register(
       details.nameOrder,
       details.phone,
       String(details.marketingConsent),
+      details.marketingShown?.wording ?? "",
+      details.marketingShown?.language ?? "",
       details.language,
     ),
   };
@@ -74,6 +77,8 @@ export async function register(
           termsVersion: acceptedTerms.terms,
           privacyVersion: acceptedTerms.privacy,
           marketingConsent: details.marketingConsent,
+          marketingWording: details.marketingShown?.wording,
+          marketingLanguage: details.marketingShown?.language,
           language: details.language,
           expiresAt: new Date(Date.now() + waitingTime),
         })
@@ -223,7 +228,13 @@ export async function confirmRegistration(headers: Headers, challengeId: string,
         .values([
           { personId, kind: "terms", version: registration.termsVersion, given: true },
           { personId, kind: "privacy", version: registration.privacyVersion, given: true },
-          { personId, kind: "marketing", version: null, given: registration.marketingConsent },
+          {
+            personId,
+            kind: "marketing",
+            version: registration.marketingWording,
+            language: registration.marketingLanguage,
+            given: registration.marketingConsent,
+          },
         ])
         .execute();
       // Everyone who registers is a Student. Nothing in the request can change that.

@@ -47,6 +47,25 @@ describe("registering", () => {
     expect(await server.sql("select id from identity.registrations where email = $1", [email])).toEqual([]);
   });
 
+  it.each([true, false])("keeps which marketing text was shown when the answer is %s", async (marketingConsent) => {
+    const marketingShown = { wording: "registration-1", language: "zh-HK" } as const;
+    await registerFully(server, email, { marketingConsent, marketingShown });
+    expect(
+      await server.sql("select kind, version, app.consents.language, given from app.consents join identity.users u on u.id = person_id where email = $1 order by kind", [email]),
+    ).toEqual([
+      { kind: "marketing", version: "registration-1", language: "zh-HK", given: marketingConsent },
+      { kind: "privacy", version: "draft-2026-12-26", language: null, given: true },
+      { kind: "terms", version: "draft-2026-12-26", language: null, given: true },
+    ]);
+  });
+
+  it("refuses a marketing text that was never shown, before anything is saved", async () => {
+    const marketingShown = { wording: "registration-999", language: "en" } as const;
+    const reply = await browser.send("POST /auth/register", registration(email, { marketingShown }));
+    expect(await errorOf(reply)).toMatchObject({ code: "VALIDATION_FAILED", fields: [{ path: "marketingShown.wording", code: "INVALID_FORMAT" }] });
+    expect(await server.sql("select id from identity.registrations where email = $1", [email])).toEqual([]);
+  });
+
   it("stores the password with Argon2id and never as it was typed", async () => {
     await registerFully(server, email);
     const [row] = await server.sql<{ password: string }>(
@@ -109,7 +128,7 @@ describe("the same request twice", () => {
     expect(readSimulatedMessages(server.messages, email)).toHaveLength(1);
   });
 
-  it.each([{ password: "another made-up password" }, { firstName: "Siu Ming" }, { phone: "+85200000001" }])(
+  it.each([{ password: "another made-up password" }, { firstName: "Siu Ming" }, { phone: "+85200000001" }, { marketingShown: { wording: "registration-1", language: "en" } } as const])(
     "is refused if %o changed",
     async (changes) => {
       const key = randomUUID();

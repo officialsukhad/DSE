@@ -88,6 +88,7 @@ const routes = {
   "POST /checkout": () => import("../../src/app/api/v1/checkout/route"),
   "GET /orders": () => import("../../src/app/api/v1/orders/route"),
   "GET /orders/[id]": () => import("../../src/app/api/v1/orders/[orderId]/route"),
+  "GET /orders/[id]/refund-terms": () => import("../../src/app/api/v1/orders/[orderId]/refund-terms/route"),
   "POST /orders/[id]/pay": () => import("../../src/app/api/v1/orders/[orderId]/pay/route"),
   "POST /orders/[id]/cancel": () => import("../../src/app/api/v1/orders/[orderId]/cancel/route"),
   "GET /my-courses": () => import("../../src/app/api/v1/my-courses/route"),

@@ -10,6 +10,7 @@ import {
   type ownedCoursesResponseSchema,
   type PaymentMethod,
 } from "../../contracts/commerce";
+import type { PublicPage } from "../../contracts/site-content";
 import type { Locale } from "../../i18n/locales";
 import { asSignedIn } from "../database/signed-in";
 import { ApiError } from "../http/api-error";
@@ -126,6 +127,23 @@ export async function readOrder(session: Session, orderId: string, locale: Local
     `.execute(transaction);
     if (!rows[0]) throw new ApiError("NOT_FOUND");
     return toOrder(rows[0]);
+  });
+}
+
+/**
+ * The refund terms that one of the student's own orders was made under, in the shape of the public page. They stay
+ * readable after a newer version is published, or the page is withdrawn.
+ */
+export function readRefundTerms(session: Session, orderId: string, locale: Locale): Promise<PublicPage> {
+  return asSignedIn(session, async (transaction) => {
+    const { rows } = await sql<Pick<PublicPage, "title" | "summary" | "body"> & { number: number } & Dates<"publicFrom">>`
+      select number, public_from, content -> 'title' ->> ${locale}::text as title,
+        content -> 'summary' ->> ${locale}::text as summary, content -> 'body' -> ${locale}::text as body
+      from app.my_refund_terms where order_id = ${orderId}
+    `.execute(transaction);
+    if (!rows[0]) throw new ApiError("NOT_FOUND");
+    const { number, publicFrom, ...text } = rows[0];
+    return { key: "refunds", ...text, version: number, updatedAt: publicFrom.toISOString() };
   });
 }
 

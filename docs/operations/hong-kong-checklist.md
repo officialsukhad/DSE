@@ -8,10 +8,10 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | --- | --- | --- |
 | Met | 9 | Nothing to do now |
 | Done here | 4 | Fixed or written in this change |
-| Partly met | 14 | Some of it is in place, and the row says what is missing |
+| Partly met | 16 | Some of it is in place, and the row says what is missing |
 | Client | 14 | Waits for an answer or a paper from the client |
 | Outside advice | 9 | Waits for the Education Bureau or a lawyer |
-| Sukhad | 6 | Server or data work |
+| Sukhad | 4 | Server or data work |
 | Later stage | 9 | Before that feature is switched on |
 
 ## A Seller and school status
@@ -102,7 +102,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | I2 | Exact 7 days and half | Client | The start of the 7 days is open. "Half" can be measured only after S05. |
 | I3 | No unfair terms | Outside advice | Have the final texts read by a Hong Kong lawyer. |
 | I4 | Notice of changes | Client | Decision 30. A new use of personal data needs consent first, and a new policy text is not consent. |
-| I5 | Keep the terms of each order | Sukhad | An order keeps the version number. The student cannot open that old text yet. |
+| I5 | Keep the terms of each order | Partly met | An order keeps the version number, and the server gives its student that exact text. The order page needs a link to it. |
 
 ## J Payments and records
 
@@ -129,7 +129,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | Check | Subject | State | Now |
 | --- | --- | --- | --- |
 | L1 | Permission | Done here | The choice is separate and off. It now says what we use and what for. |
-| L2 | Proof of the choice | Sukhad | The time and answer are kept. The wording that was shown is not. |
+| L2 | Proof of the choice | Partly met | The time and answer are kept. The server also keeps which text was shown and in which language, once the pages send it. |
 | L3 | Sender details | Later stage | Before the first campaign, in S13. |
 | L4 | Unsubscribe link | Later stage | Before the first campaign, in S13. It must work signed out. |
 | L5 | Young recipients | Met | Nothing is sent now, and the parent contact is never used for news. |

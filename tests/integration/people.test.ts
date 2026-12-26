@@ -76,6 +76,19 @@ describe("two learners on one reused connection", () => {
   });
 });
 
+describe("a record of consent", () => {
+  it.each([
+    ["terms without a version", "'terms', null, null, true"],
+    ["terms with a language", "'terms', '1', 'en', true"],
+    ["a marketing text without its language", "'marketing', 'account-1', null, true"],
+    ["a language without its marketing text", "'marketing', null, 'en', true"],
+    ["another language", "'marketing', 'account-1', 'fr', true"],
+  ])("cannot be %s", async (_, values) => {
+    const text = `insert into app.consents (person_id, kind, version, language, given) values ($1, ${values})`;
+    await expect(as(first, text, [first])).rejects.toMatchObject({ code: "23514" });
+  });
+});
+
 describe("the database roles", () => {
   it.each(["users", "credentials", "sessions", "registrations", "codes", "second_steps", "backup_codes", "attempts", "sent_emails"])(
     "the web app's login cannot read identity.%s",
