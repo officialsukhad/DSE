@@ -45,7 +45,8 @@ export async function wakeJobs(): Promise<void> {
 /** The entrance for the queue. A copied message does no harm, because the work is the same however often it is asked for. */
 export async function receiveWake(request: Request): Promise<void> {
   const found = queue();
-  if (!found) throw new ApiError("FEATURE_UNAVAILABLE");
+  // Then nobody can have signed it.
+  if (!found) throw new ApiError("ACTION_FORBIDDEN");
   found.check(request.headers, await readRaw(request, 1024));
   await runJobs();
 }

@@ -272,7 +272,7 @@ describe("the queue", () => {
 
   it("wakes the server with a signed message only", async () => {
     const { id } = await buy();
-    expect(await refusal(knock({}))).toBe("FEATURE_UNAVAILABLE");
+    expect(await refusal(knock({}))).toBe("ACTION_FORBIDDEN");
     const wakes = withQueue();
     try {
       expect(await refusal(knock({}))).toBe("ACTION_FORBIDDEN");

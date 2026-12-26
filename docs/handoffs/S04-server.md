@@ -136,9 +136,9 @@ These are for slice 4, which holds slices 1 to 3. Run on 26 December 2026 on Lin
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,484 passed. One failed in the first full run, because of a comment in `simulated.ts`. After the fix, that test and all server tests were run again. |
-| `db:rehearse` on a new database | All 13 migrations worked and were undone |
-| Database tests, as the restricted logins | 574 passed, run in two parts on two separate Postgres servers. 40 are for slice 1, 33 for slice 2 and 30 for slice 3. |
+| Unit tests | 1,508 passed. One failed in the first full run, because a test's list of settings lacked the new one. After the fix, that file was run again. |
+| `db:rehearse` on a new database | All 15 migrations worked and were undone |
+| Database tests, as the restricted logins | 615 passed, run in two parts on two separate Postgres servers. One failed in the first full run, because `POST /jobs` without a queue answered 503 instead of 403. After the fix, that file and the job's tests were run again. |
 | Built site against a database | 11 passed |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |

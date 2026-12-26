@@ -145,7 +145,7 @@ describe("server settings", () => {
     ["a release that is not a commit", { ...live, RELEASE_SHA: "secret-value" }],
   ])("refuses %s without printing the value", (_, source) => {
     const message = messageFor(source);
-    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|AUTH_DATABASE_URL|PAYMENTS_DATABASE_URL|AUTH_SECRET|OTEL_EXPORTER_OTLP_ENDPOINT|UPSTASH_REDIS_REST_(URL|TOKEN)|RELEASE_SHA) /);
+    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|AUTH_DATABASE_URL|PAYMENTS_DATABASE_URL|JOBS_DATABASE_URL|AUTH_SECRET|OTEL_EXPORTER_OTLP_ENDPOINT|UPSTASH_REDIS_REST_(URL|TOKEN)|RELEASE_SHA) /);
     expect(message).not.toContain("secret-value");
   });
 });
