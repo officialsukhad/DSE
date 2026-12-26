@@ -40,7 +40,7 @@ function OwnSecurity({ viewer }: { viewer: Viewer }) {
   const locale = useLocale();
   const { data: account, failure, reload } = useOwn("/account", accountResponseSchema);
   const [passwordChanges, setPasswordChanges] = useState(0);
-  // Only staff are asked for a second step at sign-in.
+  // Only staff can have a second step.
   const isStaff = viewer.workspaces.some((workspace) => workspace !== "student");
   return (
     <IdentityFrame
@@ -67,7 +67,7 @@ function OwnSecurity({ viewer }: { viewer: Viewer }) {
               />
             )}
           </Editor>
-          {(isStaff || account.secondStepOn) && (
+          {isStaff && (
             <Editor
               id="secondStep"
               title={t("secondStep")}

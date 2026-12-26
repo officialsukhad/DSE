@@ -195,7 +195,11 @@ export class IdentityServer {
       if (signedIn().account.isStaff) throw new Refusal("ACTION_FORBIDDEN");
       return sensitive().account;
     };
-    const settingUp = () => (session && this.stepOf(session) === "setUpSecondStep" ? session : sensitive());
+    const settingUp = () => {
+      if (session && this.stepOf(session) === "setUpSecondStep") return session;
+      if (!signedIn().account.isStaff) throw new Refusal("ACTION_FORBIDDEN");
+      return sensitive();
+    };
     const done = { status: 204 };
     const viewer = (current: Session): Reply => ({
       status: 200,
@@ -395,7 +399,7 @@ export class IdentityServer {
       case "POST /account/second-step": {
         settingUp();
         this.confirm(read(confirmCodeRequestSchema));
-        return { status: 200, json: secondStepSetupResponseSchema.parse({ setupKey: "MADEUPKEYFORTEST" }) };
+        return { status: 200, json: secondStepSetupResponseSchema.parse({ setupKey: "MADEUPKEYFORTEST", accountLabel: "s•••@example.invalid" }) };
       }
       case "POST /account/second-step/confirm": {
         const current = settingUp();

@@ -72,9 +72,10 @@ function OwnAccount({ viewer }: { viewer: Viewer }) {
 
 function EmailEditor({ email, onChanged }: { email: string; onChanged: () => Promise<void> }) {
   const t = useTranslations("account");
+  const language = useLocale();
   const newEmail = useStore(newEmailDraft);
   const isWaitingForCode = useStore(sentCode) !== null;
-  const request = { path: "/account/email", body: { email: newEmail.trim() } } as const;
+  const request = { path: "/account/email", body: { email: newEmail.trim(), language } } as const;
   return (
     <Editor
       id="email"

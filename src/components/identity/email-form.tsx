@@ -14,6 +14,8 @@ import { FormProblem } from "./form-problem";
 import { useStore, type Store } from "./store";
 import { useRequest } from "./use-request";
 
+const typedSchema = changeEmailRequestSchema.pick({ email: true });
+
 type EmailFormProps = {
   draft: Store<string>;
   /** Sends a code to the email in the draft. */
@@ -30,7 +32,7 @@ export function EmailForm({ draft, request, label }: EmailFormProps) {
   const { failure, isPending, waitSeconds } = sending;
 
   const submit = async () => {
-    const parsed = changeEmailRequestSchema.safeParse({ email });
+    const parsed = typedSchema.safeParse({ email });
     if (!parsed.success) return setErrors(fieldErrorWording(t, fieldErrorsOf(parsed.error, { email })));
     setErrors({});
     const result = await sending.send({ method: "POST", ...request, reply: codeChallengeSchema, isKeyed: true });

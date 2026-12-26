@@ -45,7 +45,7 @@ export const parentDraft = createStore({ name: "", phoneRegion: "HK", phoneNumbe
 /** Which part of the account pages is being changed. */
 export const openEditor = createStore<string | null>(null);
 
-type SecondStepSetup = { setupKey: string } | { backupCodes: string[]; viewer: Viewer };
+type SecondStepSetup = { setupKey: string; accountLabel: string } | { backupCodes: string[]; viewer: Viewer };
 /** Shown once by the server, so it must outlast a second look at who is signed in. */
 export const secondStepSetup = createStore<SecondStepSetup | null>(null);
 

@@ -144,6 +144,7 @@ test("an invited person sets a first password, a second step and accepts terms",
   await expect(page.getByText(en.error.codeInvalid.title)).toBeVisible();
   await enterCode(page);
   await expect(page.getByText("MADE UPKE YFOR TEST")).toBeVisible();
+  await expect(page.getByRole("link", { name: m.setUpOpenApp })).toHaveAttribute("href", /DSE%20Celestial:s.*secret=MADEUPKEYFORTEST/);
   await field(page, m.appCode).fill("111111");
   await button(page, m.confirmCode).click();
   await expect(page.getByText(m.secondStepWrong)).toBeVisible();
@@ -284,6 +285,7 @@ test("a new phone and a new email each wait for their code", async ({ page, serv
   await expect(page.getByText(en.error.codeInvalid.title)).toBeVisible();
   await expect(page.getByText(email, { exact: true })).toHaveCount(0);
   expect(account.email).toBe(email);
+  expect(server.requestsTo("/account/email")[0]?.body).toEqual({ email: "new@example.invalid", language: "en" });
   await enterCode(page);
   await expect(section(page, a.email)).toContainText("new@example.invalid");
   await expect(button(page, a.changeEmail)).toBeFocused();

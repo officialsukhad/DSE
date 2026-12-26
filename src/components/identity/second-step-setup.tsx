@@ -35,7 +35,7 @@ export function SecondStepSetup({ onDone }: SecondStepSetupProps) {
       />
     );
   }
-  if ("setupKey" in setup) return <AppStep setupKey={setup.setupKey} />;
+  if ("setupKey" in setup) return <AppStep {...setup} />;
   return (
     <BackupCodes
       codes={setup.backupCodes}
@@ -47,7 +47,7 @@ export function SecondStepSetup({ onDone }: SecondStepSetupProps) {
   );
 }
 
-function AppStep({ setupKey }: { setupKey: string }) {
+function AppStep({ setupKey, accountLabel }: { setupKey: string; accountLabel: string }) {
   const t = useTranslations();
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -78,7 +78,7 @@ function AppStep({ setupKey }: { setupKey: string }) {
           {t("identity.setUpKey")}
           <code className={styles.secret}>{setupKey.match(/.{1,4}/g)!.join(" ")}</code>
           {/* On a phone this opens the authenticator app with the key filled in. */}
-          <a href={`otpauth://totp/${issuer}?secret=${setupKey}&issuer=${issuer}`}>{t("identity.setUpOpenApp")}</a>
+          <a href={`otpauth://totp/${issuer}:${encodeURIComponent(accountLabel)}?secret=${setupKey}&issuer=${issuer}`}>{t("identity.setUpOpenApp")}</a>
         </li>
         <li>{t("identity.setUpCode")}</li>
       </ol>
