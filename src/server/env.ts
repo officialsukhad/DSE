@@ -23,6 +23,9 @@ const schema = z
         abort: true,
       }),
     ),
+    OTEL_EXPORTER_OTLP_ENDPOINT: optional(
+      z.string().refine(isTraceAddress, { error: "must be an https address, or http on this computer" }),
+    ),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })
   .superRefine(({ APP_ENV, APP_ORIGIN, DATABASE_URL }, context) => {
@@ -69,6 +72,11 @@ function isRequestRoleUrl(value: string): boolean {
     url.search === "" &&
     url.hash === ""
   );
+}
+
+function isTraceAddress(value: string): boolean {
+  const url = URL.parse(value);
+  return url !== null && (url.protocol === "https:" || (url.protocol === "http:" && localHosts.includes(url.hostname)));
 }
 
 function isOrigin(value: string): boolean {

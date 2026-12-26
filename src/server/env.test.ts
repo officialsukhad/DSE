@@ -28,8 +28,13 @@ describe("server settings", () => {
     expect(readEnv(source)).toEqual(source);
   });
 
+  it.each(["https://traces.example/otlp", "http://localhost:4318"])("accepts traces going to %s", (address) => {
+    const source = { ...local, OTEL_EXPORTER_OTLP_ENDPOINT: address };
+    expect(readEnv(source)).toEqual(source);
+  });
+
   it("treats a blank optional setting as unset", () => {
-    expect(readEnv({ ...local, DATABASE_URL: "", RELEASE_SHA: "" })).toEqual(local);
+    expect(readEnv({ ...local, DATABASE_URL: "", OTEL_EXPORTER_OTLP_ENDPOINT: "", RELEASE_SHA: "" })).toEqual(local);
   });
 
   it.each([
@@ -68,10 +73,11 @@ describe("server settings", () => {
     ["an option that weakens encryption", { ...live, DATABASE_URL: `${live.DATABASE_URL}?sslmode=secret-value` }],
     ["a remote database in development", { ...local, DATABASE_URL: "postgres://dse_request:x@secret-value.example/dse" }],
     ["a local database in production", { ...live, DATABASE_URL: "postgres://dse_request:secret-value@localhost/dse" }],
+    ["traces sent without encryption", { ...live, OTEL_EXPORTER_OTLP_ENDPOINT: "http://secret-value.example" }],
     ["a release that is not a commit", { ...live, RELEASE_SHA: "secret-value" }],
   ])("refuses %s without printing the value", (_, source) => {
     const message = messageFor(source);
-    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|RELEASE_SHA) /);
+    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|OTEL_EXPORTER_OTLP_ENDPOINT|RELEASE_SHA) /);
     expect(message).not.toContain("secret-value");
   });
 });

@@ -1,4 +1,5 @@
 import "server-only";
+import { trace } from "@opentelemetry/api";
 import type { ErrorCode } from "../contracts/errors";
 
 /**
@@ -29,6 +30,7 @@ export function log(
     event,
     environment: process.env.APP_ENV,
     release: process.env.RELEASE_SHA || undefined,
+    traceId: trace.getActiveSpan()?.spanContext().traceId,
     ...Object.fromEntries(fieldNames.map((name) => [name, fields[name]])),
     error: error === undefined ? undefined : describeError(error),
   };
@@ -43,7 +45,7 @@ interface ErrorDescription {
 }
 
 /** What failed and where. It leaves out the message, because databases and providers put people's data in it. */
-function describeError(error: unknown, depth = 0): ErrorDescription {
+export function describeError(error: unknown, depth = 0): ErrorDescription {
   if (!(error instanceof Error)) return { name: "NotAnError" };
   const { code } = error as { code?: unknown };
   return {
