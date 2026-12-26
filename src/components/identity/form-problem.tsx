@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { Failure } from "./api-client";
-import { failureWording } from "./failure-wording";
+import { failureWording, waitWording } from "./failure-wording";
 import styles from "./identity.module.css";
 
 type FormProblemProps = {
@@ -28,7 +28,7 @@ export function FormProblem({ failure, waitSeconds, action }: FormProblemProps) 
           </>
         )}
       </div>
-      {wording && isWaiting && <p>{t("error.rateLimited.message", { seconds: waitSeconds })}</p>}
+      {wording && isWaiting && <p>{waitWording(t, waitSeconds)}</p>}
       {wording && action}
     </div>
   );

@@ -103,7 +103,7 @@ export function CodeStep<T = undefined>({
   };
 
   const isAtField = confirming.failure?.code === "CODE_INVALID";
-  // A code went out less than a minute ago, perhaps to a number that was corrected since. Nobody did anything wrong.
+  // A code went out less than a minute ago, perhaps from another page. Nobody did anything wrong.
   const isShortWait =
     sending.failure?.code === "RATE_LIMITED" && (sending.failure.retryAfterSeconds ?? Infinity) <= shortWaitSeconds;
   const waitSeconds = Math.max(resendSeconds, isShortWait ? sending.waitSeconds : 0);

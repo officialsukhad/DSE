@@ -58,7 +58,6 @@ type Account = {
   lastName: string | null;
   phone: string | null;
   isEmailVerified: boolean;
-  isPhoneVerified: boolean;
   hasAcceptedTerms: boolean;
   isStaff: boolean;
   /** Leave out for a student, or a tutor if `isStaff`. */
@@ -79,8 +78,7 @@ type Session = {
   hasDoneSecondStep: boolean;
   /** At sign-in the second step is asked once, and later only before a sensitive change. */
   hasPassedSecondStep: boolean;
-  /** Waits for its code. Until then the old number stays. */
-  newPhone?: string;
+  /** Waits for its code. Until then the old email stays. */
   newEmail?: string;
 };
 type Reply = { status: number; json?: unknown };
@@ -127,7 +125,6 @@ export class IdentityServer {
       lastName: "Chan",
       phone: "+85200000000",
       isEmailVerified: true,
-      isPhoneVerified: true,
       hasAcceptedTerms: true,
       isStaff: false,
       version: 1,
@@ -240,7 +237,7 @@ export class IdentityServer {
           json: availabilityResponseSchema.parse({
             registration: this.isRegistrationOpen,
             recovery: this.isRecoveryOpen,
-            phoneCodes: true,
+            phoneCodes: false,
             currentTerms: this.terms,
           }),
         };
@@ -295,7 +292,7 @@ export class IdentityServer {
       }
       case "PUT /account/details": {
         const step = session && this.stepOf(session);
-        const current = step === null ? sensitive() : session && step === "verifyPhone" ? session : at("confirmDetails");
+        const current = step === null ? sensitive() : at("confirmDetails");
         const { account } = current;
         const body = read(detailsRequestSchema);
         const differentFields = (["firstName", "lastName", "phone"] as const).filter(
@@ -304,39 +301,12 @@ export class IdentityServer {
         if (differentFields.length > 0 && !body.confirmChanges) {
           return { status: 200, json: detailsResponseSchema.parse({ outcome: "needsConfirmation", differentFields }) };
         }
-        if (step === null && account.phone !== body.phone) {
-          current.newPhone = body.phone;
-          Object.assign(account, { firstName: body.firstName, lastName: body.lastName });
-          return {
-            status: 200,
-            json: detailsResponseSchema.parse({ outcome: "saved", viewer: this.viewerOf(current), phoneCodeRequired: true }),
-          };
-        }
-        if (account.phone !== body.phone) {
-          account.isPhoneVerified = false;
-          // A code sent to the old number stops working.
-          for (const [id, sent] of this.challenges) if (sent.account === account) this.challenges.delete(id);
-        }
         Object.assign(account, { firstName: body.firstName, lastName: body.lastName, phone: body.phone });
         current.hasGivenDetails = true;
-        const phoneCodeRequired = !account.isPhoneVerified;
         return {
           status: 200,
-          json: detailsResponseSchema.parse({ outcome: "saved", viewer: this.viewerOf(current), phoneCodeRequired }),
+          json: detailsResponseSchema.parse({ outcome: "saved", viewer: this.viewerOf(current), phoneCodeRequired: false }),
         };
-      }
-      case "POST /account/phone-code": {
-        mustHaveKey();
-        read(sendCodeRequestSchema);
-        return this.challenge((session && !this.stepOf(session) ? session : at("verifyPhone")).account, "+852 •••• ••00");
-      }
-      case "POST /account/phone-code/confirm": {
-        const current = session?.newPhone ? session : at("verifyPhone");
-        const { account } = current;
-        this.confirm(read(confirmCodeRequestSchema)).isPhoneVerified = true;
-        if (current.newPhone) account.phone = current.newPhone;
-        delete current.newPhone;
-        return viewer(current);
       }
       case "POST /auth/second-step": {
         if (!session) throw new Refusal("UNAUTHENTICATED");
@@ -528,7 +498,6 @@ export class IdentityServer {
       lastName,
       phone,
       isEmailVerified: false,
-      isPhoneVerified: false,
       hasAcceptedTerms: true,
       isStaff: false,
       version: 1,
@@ -580,16 +549,16 @@ export class IdentityServer {
     if (account.isStaff && !hasPassedSecondStep) return "secondStep";
     if (!account.hasAcceptedTerms) return "acceptTerms";
     if (!hasGivenDetails) return "confirmDetails";
-    return account.isPhoneVerified ? null : "verifyPhone";
+    return null;
   }
 
   private viewerOf(session: Session): Viewer {
-    const { email, firstName, lastName, isPhoneVerified } = session.account;
+    const { email, firstName, lastName } = session.account;
     const nextStep = this.stepOf(session);
     return {
       id: idOf(email),
       displayName: nextStep ? null : shownName(firstName!, lastName),
-      profileComplete: firstName !== null && isPhoneVerified,
+      profileComplete: session.account.isEmailVerified && firstName !== null,
       nextStep,
       workspaces: nextStep ? [] : workspacesOf(session.account),
       permissions: !nextStep && workspacesOf(session.account).includes("admin") ? ["role.grant"] : [],

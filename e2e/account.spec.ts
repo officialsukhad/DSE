@@ -125,7 +125,6 @@ test("an invited person sets a first password, a second step and accepts terms",
     firstName: null,
     lastName: null,
     phone: null,
-    isPhoneVerified: false,
   });
   await page.goto("/en/recover");
   await field(page, m.email).fill(email);
@@ -269,17 +268,13 @@ test("staff see no parent contact, and confirm with the password and then the ap
   await expect(section(page, a.parent)).toHaveCount(0);
 });
 
-test("a new phone and a new email each wait for their code", async ({ page, server }) => {
+test("a new phone is saved at once, and a new email waits for its code", async ({ page, server }) => {
   const account = server.addAccount({ email });
   await openSignedIn(page, "/en/account");
   await button(page, a.changePerson).click();
   await expect(field(page, m.firstName)).toHaveValue("Tai Man");
   await field(page, m.phone).fill("0000 0002");
   await button(page, en.action.save).click();
-  await expect(page.getByText(a.phoneCode)).toBeVisible();
-  expect(account.phone).toBe("+85200000000");
-  await button(page, m.sendCode).click();
-  await enterCode(page);
   await expect(section(page, a.person)).toContainText("+85200000002");
 
   await button(page, a.changeEmail).click();

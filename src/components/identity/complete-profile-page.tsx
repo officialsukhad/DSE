@@ -8,10 +8,8 @@ import type { legalVersionsSchema } from "../../contracts/identity";
 import { viewerResponseSchema, type SignInStep, type Viewer } from "../../contracts/viewer";
 import { Button } from "../controls/button";
 import { Form } from "../controls/form";
-import { StateMessage } from "../states/state-message";
 import { AcceptTerms } from "./accept-terms";
 import type { Failure } from "./api-client";
-import { CodeStep } from "./code-step";
 import { useSignInDrafts, type PersonDraft } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
@@ -28,13 +26,12 @@ import { useRequest } from "./use-request";
 const stepWording = {
   acceptTerms: { title: "identity.termsTitle", intro: "identity.termsIntro" },
   confirmDetails: { title: "identity.detailsTitle", intro: "identity.detailsIntro" },
-  verifyPhone: { title: "identity.phoneCodeTitle", intro: "identity.phoneCodeIntro" },
 } as const satisfies Partial<Record<SignInStep, { title: string; intro: string }>>;
 
 const hasWording = (step: SignInStep | null | undefined): step is keyof typeof stepWording =>
   step != null && step in stepWording;
 
-/** Steps 4 to 6 of signing in. */
+/** Steps 4 and 5 of signing in. */
 export function CompleteProfilePage() {
   const t = useTranslations("action");
   const { viewer, failure, isLoading } = usePlace("completeProfile");
@@ -58,18 +55,12 @@ type ProfileStepsProps = {
 
 export function ProfileSteps({ viewer, failure, isLoading, leave }: ProfileStepsProps) {
   const t = useTranslations();
-  const locale = useLocale();
-  const { sentCode } = useSignInDrafts();
   const availability = useResource(availabilityResource);
   const step = hasWording(viewer?.nextStep) ? viewer.nextStep : null;
-  const [wantsToCorrect, setWantsToCorrect] = useState(false);
-  const isCorrecting = wantsToCorrect && step === "verifyPhone";
   return (
     <IdentityFrame
-      title={t(
-        isCorrecting ? "identity.detailsTitle" : step ? stepWording[step].title : "action.completeProfile",
-      )}
-      {...(step && { intro: t(isCorrecting ? "identity.correctPhoneIntro" : stepWording[step].intro) })}
+      title={t(step ? stepWording[step].title : "action.completeProfile")}
+      {...(step && { intro: t(stepWording[step].intro) })}
       isLoading={isLoading || (!availability.data && !availability.failure)}
       failure={failure ?? availability.failure}
       onRetry={() => {
@@ -79,42 +70,6 @@ export function ProfileSteps({ viewer, failure, isLoading, leave }: ProfileSteps
     >
       {step === "acceptTerms" && availability.data && <TermsStep currentTerms={availability.data.currentTerms} />}
       {step === "confirmDetails" && viewer && <DetailsStep asksNameOrder={!viewer.profileComplete} />}
-      {isCorrecting && (
-        <>
-          <DetailsStep
-            asksNameOrder={false}
-            onSaved={() => {
-              // The new number cancels the code sent to the old one.
-              sentCode.reset();
-              setWantsToCorrect(false);
-            }}
-          />
-          <div>
-            <Button onPress={() => setWantsToCorrect(false)}>{t("action.cancel")}</Button>
-          </div>
-        </>
-      )}
-      {step === "verifyPhone" &&
-        !isCorrecting &&
-        (availability.data?.phoneCodes ? (
-          <>
-            <CodeStep
-              request={() => ({ path: "/account/phone-code", body: { language: locale } })}
-              confirmPath="/account/phone-code/confirm"
-              reply={viewerResponseSchema}
-              onConfirmed={({ viewer }) => setViewer(viewer)}
-            />
-            <div>
-              <Button onPress={() => setWantsToCorrect(true)}>{t("identity.correctPhone")}</Button>
-            </div>
-          </>
-        ) : (
-          <StateMessage
-            kind="unavailable"
-            title={t("state.unavailableTitle")}
-            message={t("identity.phoneCodesClosed")}
-          />
-        ))}
       {leave}
     </IdentityFrame>
   );
@@ -161,7 +116,7 @@ function TermsStep({ currentTerms }: { currentTerms: z.infer<typeof legalVersion
 
 type Difference = { draft: PersonDraft; fields: ("firstName" | "lastName" | "phone")[] };
 
-function DetailsStep({ asksNameOrder, onSaved }: { asksNameOrder: boolean; onSaved?: () => void }) {
+function DetailsStep({ asksNameOrder }: { asksNameOrder: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
   const { detailsDraft } = useSignInDrafts();
@@ -191,7 +146,6 @@ function DetailsStep({ asksNameOrder, onSaved }: { asksNameOrder: boolean; onSav
       if (result.failure.code === "VALIDATION_FAILED") setErrors(fieldErrorWording(t, result.failure.fields));
     } else if (result.data.outcome === "saved") {
       setViewer(result.data.viewer);
-      onSaved?.();
     } else {
       setDifference({ draft, fields: result.data.differentFields });
     }

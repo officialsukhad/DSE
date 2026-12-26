@@ -58,7 +58,7 @@ export function PersonFields({ value, onChange, asksNameOrder }: PersonFieldsPro
           onChange={(nameOrder) => onChange({ nameOrder: nameOrder as PersonDraft["nameOrder"] })}
         />
       )}
-      <PhoneFields value={value} onChange={onChange} autoComplete="tel-national" help={t("phoneHelp")} />
+      <PhoneFields value={value} onChange={onChange} autoComplete="tel-national" />
     </>
   );
 }
@@ -68,11 +68,10 @@ type PhoneFieldsProps = {
   onChange: (change: Partial<PhoneDraft>) => void;
   /** Off for a phone that is not the person's own. */
   autoComplete: "tel-national" | "off";
-  help?: string;
 };
 
 /** A country and a number. */
-export function PhoneFields({ value, onChange, autoComplete, help }: PhoneFieldsProps) {
+export function PhoneFields({ value, onChange, autoComplete }: PhoneFieldsProps) {
   const t = useTranslations("identity");
   const select = useTranslations("action")("select");
   const locale = useLocale();
@@ -90,7 +89,6 @@ export function PhoneFields({ value, onChange, autoComplete, help }: PhoneFields
       <TextField
         name="phone"
         label={t("phone")}
-        {...(help && { help })}
         type="tel"
         autoComplete={autoComplete}
         isRequired

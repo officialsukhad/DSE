@@ -13,6 +13,7 @@ const stepPages: Readonly<Record<SignInStep, StepPage>> = {
   secondStep: "signIn",
   acceptTerms: "completeProfile",
   confirmDetails: "completeProfile",
+  // The server no longer asks for this step. It goes from the contract next.
   verifyPhone: "completeProfile",
 };
 

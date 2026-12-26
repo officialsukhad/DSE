@@ -238,7 +238,6 @@ export const en = {
     lastNameFirst: "Last name first, such as Chan Tai Man",
     phoneRegion: "Country or region of the phone",
     phone: "Phone number",
-    phoneHelp: "We may send a code to this number by SMS.",
     acceptTerms: "I accept the terms of use and the privacy policy",
     acceptTermsHelp: "Draft for testing, version {terms} and {privacy}. The final text is not published yet.",
     acceptRequired: "Accept these to continue",
@@ -247,13 +246,8 @@ export const en = {
     registrationClosed: "New accounts can't be created at the moment. If you already have one, you can sign in.",
     mayBeRegistered: "Your account may be ready although we couldn't show it. Try signing in before you enter the code again.",
     registrationEnded: "This registration has ended. Check your details and send them again.",
-    phoneCodesClosed: "We can't send codes by SMS at the moment. Sign out and try again later.",
     emailCodeTitle: "Check your email",
     emailCodeIntro: "We need to check that this email is yours.",
-    phoneCodeTitle: "Verify your phone number",
-    phoneCodeIntro: "We need to check that the number you gave is yours.",
-    correctPhone: "Correct my number",
-    correctPhoneIntro: "Give your name and the right number. A code already sent to the old number then stops working.",
     changeEmail: "Change my details",
     sendCode: "Send the code",
     sendNewCode: "Send a new code",
@@ -308,7 +302,6 @@ export const en = {
     intro: "Only you can change these details.",
     person: "Name and phone",
     changePerson: "Change name or phone",
-    phoneCode: "We sent nothing yet. Your old number stays until you confirm the new one with a code.",
     email: "Email",
     changeEmail: "Change email",
     newEmail: "New email",
@@ -427,7 +420,7 @@ export const en = {
     },
     profileIncomplete: {
       title: "Complete your profile",
-      message: "Add your name and verify your phone number to continue.",
+      message: "Give your name and phone number to continue.",
     },
     forbidden: {
       title: "You don't have access to this page",
@@ -452,6 +445,8 @@ export const en = {
     rateLimited: {
       title: "Too many attempts",
       message: "Try again in {seconds, plural, one {# second} other {# seconds}}.",
+      messageMinutes: "Try again in about {minutes} minutes.",
+      messageHours: "Try again in about {hours} hours.",
       messageWithoutSeconds: "Wait a few minutes, then try again.",
     },
     featureUnavailable: {
