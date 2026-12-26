@@ -14,4 +14,4 @@ Put each provider behind an interface with a fake for local use. A feature whose
 
 - A release guard rejects fakes for enabled features in production.
 - Test results must say whether a vendor was mocked or really called.
-- Payment, mail, SMS and AI vendors remain open.
+- Resend sends the email, and there is no SMS (decision 7). Payment and AI vendors remain open.

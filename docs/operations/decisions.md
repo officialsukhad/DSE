@@ -8,9 +8,9 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 2 | Who is the partner? The briefs never name them. **Confirmed 26 December 2026: Sukhad Sahay.** | Sukhad leads platform and data. See `docs/ownership.md`. | Eshan | S00 | Decided |
 | 3 | Which licence covers the repository? **Chosen by Eshan, 26 December 2026: all rights reserved, replacing MIT.** | `LICENSE` keeps Sukhad Sahay as copyright holder, as before. Sukhad accepted this on 26 December 2026. Whether the client or both developers should hold the rights is still open, and needs a written agreement. | Sukhad, as copyright holder, and the client | S01 | Licence decided; holder open |
 | 4 | Which GitHub plan? Branch protection and rulesets are unavailable for this private repository on its current plan. | Upgrade the owning account. Until then, use recorded human review and accept that direct pushes cannot be blocked. | Repository owner | Before first production release | Open |
-| 5 | Where is the site hosted, and on which plan? **Chosen by Eshan, 26 December 2026: Cloudflare Workers, replacing Vercel.** | A client-owned Cloudflare account with both developers as members. Start on the free plan, and expect to need the paid one for sign-in. The client still has to confirm, because their brief names Vercel. See record 0012. | Client | First preview in S01 | Host chosen; client confirmation and account open |
+| 5 | Where is the site hosted, and on which plan? **Chosen by Eshan, 26 December 2026: Cloudflare Workers, replacing Vercel, on the free plan until sign-in goes online, then paid.** | A client-owned Cloudflare account with both developers as members. The free plan is for a private preview, because it cannot run sign-in. See "Free plan" in record 0012. The client still has to confirm the host, because their brief names Vercel. | Client | First preview in S01 | Host chosen; client confirmation and account open |
 | 6 | Must returning users retype first name, last name and phone at every login? **Yes, answered by Eshan on 26 December 2026.** | All three are entered at every sign-in, as the brief says. Ordinary session refresh never asks. | Client | S02 | Decided |
-| 7 | Which SMS and mail providers? | Build against a fake transport first. Choose before staging tests. | Client | End of S02 | Open |
+| 7 | Which SMS and mail providers? **Decided by Eshan, 26 December 2026: no SMS at all, and Resend for email.** | A phone number is still required and typed at every sign-in, but no code checks it. The email is what we verify. See "No SMS" below. | Eshan | S02 | Decided |
 | 8 | Which payment provider, and which of the nine methods? | Request merchant terms now. No provider's coverage of FPS, PayMe and AlipayHK has been verified. | Client and finance | S04 | Open |
 | 9 | Who sees the global thread? | Signed-in eligible members only. The public reads approved DSE Insights articles. | Content and moderation leads | S09 | Open |
 | 10 | How does the daily game grant access? | A separate paid game entitlement, so a single-subject learner never receives another subject's premium questions. | Client and academic lead | S10 | Open |
@@ -23,11 +23,13 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 17 | AI provider and data use | AI features stay disabled; human support works | Client and privacy lead | S12 | Open |
 | 18 | Does the product have a parent side? **Decided by the client, reported by Eshan on 26 December 2026: no.** | Remove the parent role, accounts, dashboard, links, reports and monitoring from every stage. See "Client decision: no parent side" below. | Client | S02 | Decided |
 | 19 | How do people get an account? **Decided by the client, reported by Eshan on 26 December 2026.** | Everyone who registers becomes a Student, with full name, phone and email on their account. Staff get in only by an invitation or a grant from the Super admin dashboard. | Client | S02 | Decided |
-| 20 | How do learners under 18 agree to the terms, with no parent account? **Eshan answered on 26 December 2026 that they may register themselves and that this is legal.** | Build it that way. No written legal advice has been seen, so a written confirmation is a check before real registration opens. | Client | S16, not building | Decided, confirmation pending |
+| 20 | How do learners under 18 agree to the terms, with no parent account? **Decided by Eshan on 26 December 2026: they may register themselves, because this is an education platform.** | Build it that way. This is Eshan's decision, not legal advice, and nobody here has seen any. See the risk about minors in [risks.md](risks.md). | Eshan | S16 | Decided |
 | 21 | May a parent pay for a learner's course? **Yes, answered by Eshan on 26 December 2026.** | The learner's own account buys, and a parent's payment app can be the way to pay. The parent needs no account. Checkout must not require the payer's name to match the learner's. | Client | S04 | Decided |
 | 22 | Whose name goes on the receipt when a parent pays? **The student's, answered by Eshan on 26 December 2026.** | Receipts always carry the student's name and details, whoever pays. | Client | S04 | Decided |
 | 23 | How do staff recognise a parent who contacts support? **Answered by Eshan on 26 December 2026: the student's dashboard holds a parent's name and phone.** | Staff compare the caller with that saved contact. It is a detail on the student's account, not a parent account or link. The contract is in `docs/contracts/s02-web-proposal.md`. | Client | S02 to save it, S04 for support | Decided |
 | 24 | What are the rules for the parent contact? **Proposed to Eshan, who agreed on 26 December 2026 and asked that it be safe from scams.** | Optional, filled in by the student, and its phone is not checked by a code. After calling back the saved number, staff may discuss orders, refunds and course access. They never discuss marks, private messages or sign-in details. The safeguards are in "Parent contact" in the S02 web contract. | Eshan | S02 to save it, S04 for support | Decided |
+| 25 | Which hosted database? **Decided by Eshan, 26 December 2026: Supabase.** | As the briefs say. Separate projects for staging and production. The free plan [pauses a quiet project after a week](https://supabase.com/docs/guides/platform/free-project-pausing) and [has no automatic backups](https://supabase.com/pricing), so use it for made-up data only. | Eshan | S02 hosted checks | Decided |
+| 26 | Who checks the Traditional Chinese? **Eshan has a native reader, 26 December 2026.** | They read every page before launch, starting with sign-in and staff access. | Eshan | S16 | Reader arranged, reading not started |
 
 ## Client decision: no parent side
 
@@ -40,10 +42,28 @@ The briefs and the demo are not edited, so this decision overrides them wherever
 
 The ten experiences in the briefs become nine, and the ten-role access test becomes a nine-role test. Teaching staff still record a learner's attendance, and learners still see their own performance.
 
+## No SMS
+
+Eshan decided on 26 December 2026 that the site sends email only. This overrides the briefs wherever they ask for a verified phone or an SMS code, mainly D01 and section B2 of DSC-02.
+
+What stays the same: names and phone are required and typed at every sign-in, recovery is by email, and staff use an authenticator app. None of these ever used SMS.
+
+What is lost:
+
+| Lost | Effect | What still protects us |
+| --- | --- | --- |
+| Proof that a phone is real | Someone can type any number that could exist, or a stranger's | The format is checked. Nothing may treat the number as proof of who someone is. |
+| A cost for making many accounts | One person can open several accounts with several emails | Limits on each email and network. Watch for abuse of offers in S04. |
+| A second way to reach someone who lost their email | Support cannot use the phone to give an account back | Support checks the person another way. S04 must write those rules. |
+| A checked number for calling the student | A call may reach a stranger | Staff write to the verified email, and never discuss an account on a call to the student's number |
+
+The parent's number was never checked by a code, so calling it back proves only that someone signed in to the account typed it. The 7-day wait, the email to the student and the limits on what staff may discuss now matter more. They are in "Parent contact" in the S02 web contract.
+
 ## Conflicts with the briefs
 
 | Conflict | Proposed resolution |
 | --- | --- |
+| The briefs require a verified phone. | Decision 7: the phone is required but not verified. The email is. |
 | The briefs host the site on Vercel. | Decision 5: use Cloudflare. Record 0012 says how to read each mention. |
 | The briefs call the repository `DSC`. It is `DSE`. | Keep `DSE`. Record the mapping in `CLAUDE.md` and use the real name in every command. |
 | The briefs assume `main` holds the baseline. It does not. | Decision 1. |

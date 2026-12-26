@@ -37,7 +37,7 @@ No provider account has been seen or verified. Request the slow ones early.
 | Cloudflare | S01 | Client-owned account, both developers as members, Access for staging | Low |
 | Supabase | S01 for staging | Separate staging and production projects | Low. Daily backups cover the database only, so files need their own backup. |
 | Upstash | S03, for public data | Separate Redis and queue per environment | Low. Attempt limits no longer need it. |
-| SMS and mail | S02 staging | Sender registration and test recipients | Medium |
+| Resend, for email | S02 staging | A domain we own, verified in Resend, and test recipients | Low. There is no SMS. |
 | Payments | S04 | Merchant account, HKD methods, sandbox keys | High. Start now. |
 | Bunny Stream | S05 | Test library with signed playback | Low |
 | Zoom | S11 | App with Meeting SDK credentials | High. Confirm review and host licence rules in S05. |
