@@ -33,15 +33,16 @@ Source: DSC-02 sections D to H.
 | P02 | Navigation and accessibility: icons, real URLs, history, focus, breadcrumbs, WCAG 2.2 AA | Partial | S01, then every stage | Eshan | S00 | Keyboard, screen reader and 200% zoom | `docs/handoffs/S01.3c.md` | In progress |
 | P03 | English and zh-HK everywhere, including mail, PDFs and captions | Partial | S01, then every stage | Eshan | S00 | Missing-key check; drafts survive a language switch | `docs/handoffs/S01.3c.md` | In progress |
 | P04a | Home, subjects, tutors, FAQs, About, Contact, policies | Working | S03 | Eshan | S02 | Both languages publish and withdraw | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
-| P04b | Upcoming batches, reviews carousel | Working | S03 | Eshan | S02 | Nearest three batches; keyboard, swipe and pause | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
+| P04b | Reviews carousel | Working | S03 | Eshan | S02 | Keyboard, swipe and pause | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P04c | DSE Insights articles | Partial | S03 | Eshan | S02 | Schedule, publish and withdraw | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
+| P04d | Upcoming batches with class dates | Working | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S03, now hidden | Superseded |
 | P05 | Taxonomy: 12 subjects, forms, result scales, 12 course types | Working | S03 | Partner | S02; academic review | Academic review of configurable scales | `docs/handoffs/S03-server.md`, server; academic review missing; pages in pull request 39 | In progress |
 | P06a | Search, filters, sorting, paging | Partial | S03 | Partner | S02 | Stable order; Chinese input works | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P06b | Course page, wishlist, compare, recommendations, waitlist | Partial | S03 | Eshan | S02 | Right action for each ownership state | `docs/handoffs/S03-server.md`, server; pages in pull request 39; buying is S04 | In progress |
 | P06c | No free learning content by any route | Partial | S03 to S05 | Partner | S02 | Search, direct link and zero-price attempts fail | `docs/handoffs/S03-server.md`, public replies hold titles only; orders and files come in S04 and S05 | In progress |
 | P07a | Cart, coupons, save for later, repricing | Simulated | S04 | Partner | S03 | Stale cart asks for confirmation | None | Unstarted |
 | P07b | Gifts, group seats, school licences | Simulated | S04 | Partner | S03 | Payer and learner stay separate | None | Unstarted |
-| P07c | Seat reservation and expiry | Missing | S04 | Partner | S03 | Last-seat race has one winner | None | Unstarted |
+| P07c | Seat reservation and expiry | Missing | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S04, now unused | Superseded |
 | P07d | Referrals and subscriptions | Simulated | S13 | Partner | S04, S09; client policy | Client-approved policy recorded | None | Unstarted |
 | P08a | Nine payment methods, each enabled only when verified | Simulated | S04 | Partner | S03; merchant account | Capability table with sandbox evidence | None | Unstarted |
 | P08b | Signed events, order and payment states, status polling | Missing | S04 | Partner | S03; merchant sandbox | Duplicate, late and out-of-order events | None | Unstarted |
@@ -49,10 +50,10 @@ Source: DSC-02 sections D to H.
 | P09b | Refund request, review, second approval | Simulated | S04 | Partner | S03; P08b | Never exceeds the captured amount | None | Unstarted |
 | P09c | Settlement, disputes, compensation, reports, CSV export | Simulated | S13 | Partner | S04, S09 | Defined metrics reconcile to the ledger | None | Unstarted |
 | P10 | Shopify: dry run, mapping, exceptions, resume, reversal, late changes | Simulated | S14 | Partner | S04, S05; Shopify export or read access | Rerun adds nothing; totals balance | None | Unstarted |
-| P11a | Student dashboard: countdown, continue, assignments, next class | Working | S05 | Eshan | S04 | Clear action in every course state | None | Unstarted |
+| P11a | Student dashboard: countdown, continue, assignments | Working | S05 | Eshan | S04 | Clear action in every course state | None | Unstarted |
 | P11b | Certificates and achievements | Simulated | S08 | Partner | S05, S06 | A certificate can be verified and revoked | None | Unstarted |
 | P12a | Drafts, revisions, review, approval, scheduled publishing | Partial | S03 | Partner | S02 | Approved version stays live during review | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
-| P12b | Modules, reordering, pricing proposals, capacity, bundles | Partial | S03 | Eshan | S02 | Reorder without dragging | `docs/handoffs/S03-server.md`, server; pages in pull request 39; places are held in S04 | In progress |
+| P12b | Modules, reordering, pricing proposals, bundles | Partial | S03 | Eshan | S02 | Reorder without dragging | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P12c | Tutor and assistant workspaces | Partial | S07 | Eshan | S05 | Assigned learners only | None | Unstarted |
 | P12d | Tutor earnings and analytical reports | Simulated | S13 | Partner | S04, S09 | Matches approved compensation rules | None | Unstarted |
 | P13a | Video upload, processing states, captions, replacement | Simulated | S05 | Partner | S04; Bunny test library | Failed and withdrawn media stay hidden | None | Unstarted |
@@ -69,9 +70,9 @@ Source: DSC-02 sections D to H.
 | P19 | Study Planner: capacity, views, catch-up, reminders, timer | Partial | S08 | Eshan | S05, S06 | Manual edits survive recalculation | None | Unstarted |
 | P20a | Performance metrics, weekly and monthly reports | Partial | S08 | Partner | S05, S06 | Small samples say insufficient data | None | Unstarted |
 | P20b | JUPAS search, scenarios, comparison, checklist | Simulated | S08 | Partner | S05, S06; reviewed official sources | Dated sources and stated year | None | Unstarted |
-| P21a | Zoom scheduling, joining, hosting, office hours | Missing | S11 | Partner | S04, S05, S08; Zoom app | Learner cannot obtain host rights | None | Unstarted |
-| P21b | Hand raise, chat, polls, materials, feedback | Simulated | S11 | Eshan | S04, S05, S08 | App alternative where Zoom lacks a control | None | Unstarted |
-| P21c | Attendance, recording consent, replay | Simulated | S11 | Partner | S04, S05, S08; Zoom app, Bunny | Reconnect counts once | None | Unstarted |
+| P21a | Zoom scheduling, joining, hosting, office hours | Missing | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
+| P21b | Hand raise, chat, polls, materials, feedback | Simulated | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
+| P21c | Attendance, recording consent, replay | Simulated | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
 | P22 | Daily game (see D03) | Missing | S10 | Both | S04, S06 | See D03 | None | Unstarted |
 | P23 | Global blog and threads (see D04) | Partial | S09 | Both | S04, S05 | See D04 | None | Unstarted |
 | P24 | Questions at a timestamp or page, tutor queue, escalation | Partial | S05 | Eshan | S04 | Reply opens the exact lesson version | None | Unstarted |
@@ -172,6 +173,6 @@ Source: DSC-02 section K. Use separate logged-in browsers.
 | W07 | Chat to ticket, reply, reopen | Not run | S12 | Eshan browser test, Partner data evidence | S09 tickets | Success and failure proof in section K | None | Unstarted |
 | W08 | Shopify dry run, fix, import | Not run | S14 | Eshan browser test, Partner data evidence | S04 grants | Success and failure proof in section K | None | Unstarted |
 | W09 | Refund and remaining access | Not run | S04 | Eshan browser test, Partner data evidence | Payment sandbox | Success and failure proof in section K | None | Unstarted |
-| W10 | Zoom class, poll, attendance, replay | Not run | S11 | Eshan browser test, Partner data evidence | Bunny | Success and failure proof in section K | None | Unstarted |
+| W10 | Zoom class, poll, attendance, replay | Not run | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
 | W11 | Plan, miss, reschedule | Not run | S08 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | None | Unstarted |
 | W12 | Essay, report, revision | Not run | S07 | Eshan browser test, Partner data evidence | D02 | Success and failure proof in section K | None | Unstarted |

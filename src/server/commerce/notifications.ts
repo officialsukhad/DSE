@@ -2,23 +2,24 @@ import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
 import type { Notification, notificationsResponseSchema, ordersQuerySchema } from "../../contracts/commerce";
+import type { Locale } from "../../i18n/locales";
 import { asSignedIn } from "../database/signed-in";
 import { pageCursors } from "../http/page-cursor";
 import type { Session } from "../identity/session";
 
-interface Row {
-  readonly id: string;
-  readonly createdAt: Date;
-  readonly readAt: Date | null;
-  readonly kind: "orderPaid" | "orderUnderReview" | "orderExpired" | "refundPaid" | "refundRefused";
-  readonly orderId: string;
-  readonly orderNumber: string;
-}
+type Notice = Notification["notice"];
+
+/** Only the columns that belong to its kind have a value. The database checks that. */
+type Row = { readonly id: string; readonly createdAt: Date; readonly readAt: Date | null } & (
+  | Extract<Notice, { orderId: string }>
+  | Extract<Notice, { ticketId: string }>
+  | { readonly kind: "enrolmentOpen"; readonly slug: string; readonly title: Readonly<Record<Locale, string>> }
+);
 
 /** A person's own, newest first, with how many are unread in all. */
 export function listNotifications(
   session: Session,
-  { cursor, limit }: z.infer<typeof ordersQuerySchema>,
+  { locale, cursor, limit }: z.infer<typeof ordersQuerySchema>,
 ): Promise<z.infer<typeof notificationsResponseSchema>> {
   const cursors = pageCursors("notifications");
   const after = cursors.read(cursor);
@@ -32,17 +33,28 @@ export function listNotifications(
     const { rows: unread } = await sql<{ count: number }>`
       select count(*)::int as count from app.my_notifications where read_at is null
     `.execute(transaction);
-    const page = cursors.page(rows, limit, ({ createdAt, id }) => ({ value: createdAt.getTime(), id }), toNotification);
+    const page = cursors.page(rows, limit, ({ createdAt, id }) => ({ value: createdAt.getTime(), id }), (row) => toNotification(row, locale));
     return { ...page, unreadCount: unread[0]!.count };
   });
 }
 
-const toNotification = ({ id, createdAt, readAt, ...notice }: Row): Notification => ({
-  id,
-  at: createdAt.toISOString(),
-  isRead: readAt !== null,
-  notice,
+const toNotification = (row: Row, locale: Locale): Notification => ({
+  id: row.id,
+  at: row.createdAt.toISOString(),
+  isRead: row.readAt !== null,
+  notice: toNotice(row, locale),
 });
+
+function toNotice(row: Row, locale: Locale): Notice {
+  switch (row.kind) {
+    case "ticketReply":
+      return { kind: row.kind, ticketId: row.ticketId, ticketNumber: row.ticketNumber };
+    case "enrolmentOpen":
+      return { kind: row.kind, slug: row.slug, title: row.title[locale] };
+    default:
+      return { kind: row.kind, orderId: row.orderId, orderNumber: row.orderNumber };
+  }
+}
 
 /** Those that are not theirs are ignored, so the reply says nothing about them. */
 export async function markRead(session: Session, ids: readonly string[]): Promise<void> {

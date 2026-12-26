@@ -61,14 +61,13 @@ const staffPages: Partial<Record<SignedInWorkspace, (keyof typeof en.nav)[]>> = 
     "refunds",
     "coupons",
     "supportTickets",
-    "upcomingBatches",
     "studentReviews",
     "website",
   ],
   finance: ["payments", "orders", "refunds"],
   marketing: ["coupons"],
   support: ["supportTickets"],
-  content: ["website", "insights", "faqs", "upcomingBatches", "studentReviews"],
+  content: ["website", "insights", "faqs", "studentReviews"],
 };
 
 for (const workspace of signedInWorkspaces) {

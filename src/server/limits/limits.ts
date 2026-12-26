@@ -29,6 +29,9 @@ const limits = {
   paymentPages: { most: 30, seconds: hour },
   refundsAsked: { most: 20, seconds: hour },
   coupons: { most: 20, seconds: hour },
+  // Each is read by a person.
+  ticketsOpened: { most: 10, seconds: hour },
+  ticketMessages: { most: 60, seconds: hour },
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
@@ -88,6 +91,10 @@ export const staffSearches = (personId: string): AttemptCount[] => [count("staff
 
 /** Requests for a refund, by one student. */
 export const refundsAsked = (personId: string): AttemptCount[] => [count("refundsAsked", personId)];
+
+/** New tickets, and messages in them, by one student. */
+export const ticketsOpened = (personId: string): AttemptCount[] => [count("ticketsOpened", personId)];
+export const ticketMessages = (personId: string): AttemptCount[] => [count("ticketMessages", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

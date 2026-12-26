@@ -53,6 +53,38 @@ test.describe("the course page", () => {
     await expect(heading(page)).toHaveText(cart.title);
   });
 
+  for (const [locale, words] of [["en", en], ["zh-HK", zh]] as const) {
+    test(`sells a course that has no class, and never mentions one, in ${locale}`, async ({ page, site, signedInAs }) => {
+      signedInAs("student");
+      site.hasClasses = false;
+      site.enrolment = { ...exampleEnrolment, batches: [] };
+      const detail = site.detail;
+      site.detail = (slug, asked) => {
+        const course = detail(slug, asked);
+        return course && { ...course, batches: [] };
+      };
+      const expectNoClass = async () => {
+        for (const text of [words.buying.batch, words.coursePage.batches, words.buying.chooseBatch, words.cart.problem.batchNeeded]) {
+          await expect(page.getByRole("main").getByText(text, { exact: true })).toHaveCount(0);
+        }
+      };
+      await playPaymentCompany(page);
+      await page.goto(`/${locale}/courses/example-algebra-s6`);
+      await button(page, words.buying.addToCart).click();
+      await expect(said(page, words.buying.added)).toBeVisible();
+      expect(site.inCart).toEqual([{ courseId: exampleIds.algebra, list: "items", batchId: null }]);
+      await expectNoClass();
+      await page.getByRole("link", { name: words.buying.goToCart }).click();
+      await expect(heading(page)).toHaveText(words.cart.title);
+      await expectNoClass();
+      await page.getByRole("link", { name: words.cart.checkout }).click();
+      await expect(page.getByText(words.checkout.accessFrom)).toBeVisible();
+      await expectNoClass();
+      await page.getByRole("main").getByRole("button", { name: /HK\$630/ }).click();
+      await page.waitForURL(examplePaymentUrl);
+    });
+  }
+
   test("keeps the classes chosen in the cart when a bundle is added again", async ({ page, site, signedInAs }) => {
     signedInAs("student");
     fillCart(site);
@@ -383,7 +415,7 @@ test.describe("purchases", () => {
     await button(page, refund.send).click();
     await expect(page.getByText(refund.chooseCourse)).toBeVisible();
     await page.getByRole("group", { name: refund.courses }).getByText("Algebra").click();
-    await choose(page, refund.reason, refund.reasons.timetable);
+    await choose(page, refund.reason, refund.reasons.wrongCourse);
     await expectAccessible(page);
     await button(page, refund.send).click();
     await expect(said(page, refund.sent)).toBeFocused();

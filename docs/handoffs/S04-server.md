@@ -9,6 +9,7 @@
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
 | Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
 | Slice 5 | `feat/s04-5-refunds-final`, on `staging` at `3115021`. **Reviewed alone.** |
+| Slice 6 | `feat/s04-6-tickets-review-2`, on `staging` at `1010418` |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -175,18 +176,52 @@ In a throwaway copy, joined with `staging` 18fa545 and slices 3 and 4: a student
 
 **For Eshan:** a finished refund still says "Paid HK$1,200, and HK$1,200 can still be paid back". The server's `leftCents` follows the agreement: it is what is left *without this refund*. The page could show that sentence only while a decision is still open.
 
+## Slice 6: tickets, the coupon page and the waitlist
+
+`/tickets`, `/managed-tickets` and `/coupons` work as agreed, and so do the notifications and emails `ticketReply`, `parentCall` and `enrolmentOpen`.
+
+| Table | Holds |
+| --- | --- |
+| `tickets`, `ticket_messages` | A ticket, and what was written in it. A private note is a message that no view for students can show. |
+| `waitlist_openings` | When a course opened, so that each person is told once for each opening |
+
+### What the database refuses, whoever asks
+
+- **A private note to a student.** Their view leaves notes out, and their list does not move when one is written.
+- **An order, access or a parent contact** to anyone who has not taken that ticket. It ends when they give it back, when it is closed, and when they lose the permission.
+- **Anything on one's own ticket**, for staff who also buy courses.
+- **A look at a parent contact without its audit record.** They are saved together. The phone number is shown only 7 days after it was saved, as agreed.
+
+### The waitlist
+
+The job that sends emails also looks for courses that opened. It writes to whoever has waited longest first, after every other email, and uses at most a quarter of the day's emails. The rest follow on the next days. Nobody is told who has left the list, who has the course, or whose course closed again before the email went.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| Staff do not see the private notes on their own ticket | They are the student there |
+| A Super admin can give back a ticket that someone else took, and do nothing else to it | To answer it, they take it first, so that the history says who did |
+| Someone in Finance who also buys courses no longer sees colleagues' notes on their own refund | Eshan's review of slice 5 found this. They see what was decided, and by whom. |
+| Every look at a parent contact is recorded, also a repeated one | The agreement asks for each view |
+| A call cannot be saved before the 7 days are over | Nobody can have seen the number yet |
+| A place that is free only because a hold ended is told at the next job, not at once | There is no timer. The next order, ticket or publication starts a job. |
+| Changing the code of a coupon that was used is `CONFLICT` | The page shows the field as fixed, so this happens only when it was used in between |
+| A coupon that is both paused and past its end shows `ended` | Starting it again would change nothing |
+| A student can open 10 tickets and write 60 messages an hour | Enough for a person, and it keeps the list usable |
+
 ## Checks
 
-These are for slice 5 on `staging` at `3115021`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 6 on `staging` at `1010418`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 2,019 passed |
-| `db:rehearse` on a new database | All 17 migrations worked and were undone |
-| Database tests, as the restricted logins | 689 passed, run in two parts on two separate Postgres servers |
+| Unit tests | 2,025 passed |
+| `db:rehearse` on a new database | All 18 migrations worked and were undone |
+| Database tests, as the restricted logins | 729 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
-| Browser tests | 245 passed, with the two that buy a course on the real server. A throwaway test of W09 (refunds) on the real server passed too, in English. |
+| Browser tests | 245 passed, with the two that buy a course on the real server. Three throwaway tests on the real server passed too, in English: W09 (refunds), a ticket with a private note and a parent call, and a coupon that Marketing makes and a student uses. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
@@ -205,6 +240,7 @@ Slice 3 was merged with the pages at `84a9c4f` in a copy that was thrown away. T
 - Slice 3: one migration, `20261227120000_payments.sql`, a new login `dse_payments` and a new setting `PAYMENTS_DATABASE_URL`.
 - Slice 4: one migration, `20261227130000_jobs.sql`, a new login `dse_jobs`, and new settings `JOBS_DATABASE_URL`, `QSTASH_…` and `RECEIPT_ISSUER`.
 - Slice 5: one migration, `20261227140000_refunds.sql`. No new login or setting.
+- Slice 6: one migration, `20261227150000_tickets.sql`. No new login or setting. The email provider needs templates for `ticketReply`, `parentCall` and `enrolmentOpen`.
 - **Both computers, after slices 3 and 4:** add `PAYMENTS_DATABASE_URL` and `JOBS_DATABASE_URL` to `.env.local` from `.env.example`, then run `pnpm run db:bootstrap` and `pnpm run db:migrate`, in that order. The migrations fail without the new logins. Without the setting, the site works and the checkout is closed.
 - A hosted database needs both logins before these migrations.
 - To undo slice 1, revert the pull request. The empty tables can stay. To undo slice 2, a new migration must also bring the two old functions back.
@@ -217,7 +253,8 @@ Slice 3 was merged with the pages at `84a9c4f` in a copy that was thrown away. T
 4. Slice 3 is reviewed alone. Please look hardest at `apply_payment_report`, `can_give` and `simulated.ts`.
 5. Slice 4 is next. Please look hardest at `take_job`, `check_receipt_at_end` and `queue.ts`.
 6. Slice 5 is reviewed alone. Please look hardest at `act_on_refund`, `apply_refund_report`, `finish_refund` and `payments/refunds.ts`.
-7. Slice 6 follows: tickets, the coupon page's requests and the waitlist emails.
+7. Slice 6 is last. Please look hardest at `has_taken`, `see_parent_contact`, `tell_waitlist` and the view `my_ticket_messages`.
+8. Then the pages run W01 and W09 against this server.
 
 ## Proposed changes to shared files
 

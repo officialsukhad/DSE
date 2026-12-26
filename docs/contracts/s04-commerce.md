@@ -100,7 +100,7 @@ This replaces what S03 says about `notOpenYet`.
 - **One unpaid order for each student.** A new checkout cancels the earlier one. If its payment is `processing`, the new checkout is a `CONFLICT`, and `unpaidOrderId` says which order it is.
 - **The cart is emptied of what was bought** when the payment is confirmed, not before.
 - **The checkout is open** only when a payment company is set, the seller's details are set, and the `refunds` page is published. Otherwise the reply is `FEATURE_UNAVAILABLE` and `isOpen` is false. Outside production, the made-up service and made-up details count.
-- **`methods`** are those tested with the payment company. With the made-up service it can be any of the nine.
+- **`methods`** are those tested with the payment company. With the made-up service it can be any of the ten. **The client chose four for the launch, on 27 December 2026:** AlipayHK, Visa, Mastercard and American Express.
 
 ### Order states
 
@@ -172,7 +172,7 @@ These two entrances are Sukhad's to design. They have no page and no schema here
 From the client on 26 December 2026. They may change it.
 
 - **Within 7 days, and with no more than half of the course watched**, the student gets the whole price back.
-- **After that, or with more watched**, they can still ask while the access lasts. An admin decides after seeing how much of the course they used.
+- **After that, or with more watched**, they can still ask while the access lasts. Finance or a Super admin decides after seeing how much of the course they used. The client confirmed on 27 December 2026 that both may.
 - **`canAskRefund` does not change**, and nothing is paid back by itself. Staff approve every refund.
 - **What staff can see to decide:** in S04, `payment.paidAt` and `requestedAt` on the refund, and when the access starts and ends on the order. S04 has no lessons, so nobody can have watched anything. S05 adds how much was watched, and the student's full report comes with the reports in a later stage.
 - **The rule is for a change of mind.** `duplicate`, `notGiven` and `notAsDescribed` are about something that went wrong on our side, so the time limit and the use of the course do not decide them. Staff look at what happened.
@@ -183,7 +183,6 @@ From the client on 26 December 2026. They may change it.
 | Question | What it changes |
 | --- | --- |
 | When do the 7 days start: at the payment, or at the start of the class if that is later? | One setting and one date, which the pages can then show |
-| Who is "an admin": Finance and Super admins, or Super admins only? | Who has `refund.approve`. Until then it stays with both, as built. |
 | What does a student get when we cancel or stop a course? | Until then, staff decide each case and start the refund themselves |
 
 ## Receipts

@@ -25,7 +25,7 @@ export const currencySchema = z.literal("HKD");
 export const messageSchema = (max: number) =>
   z.string().normalize("NFC").trim().min(1).max(max).regex(/^(?:[^\p{Cc}\p{Cs}]|\n)*$/u);
 
-/** The nine in the brief. One is offered only after it has been tested with the payment company. */
+/** The nine in the brief, and American Express, which the client added. One is offered only after it has been tested with the payment company. */
 export const paymentMethods = [
   "alipayHk",
   "fps",
@@ -33,6 +33,7 @@ export const paymentMethods = [
   "payMe",
   "visa",
   "mastercard",
+  "americanExpress",
   "applePay",
   "googlePay",
   "alipay",
