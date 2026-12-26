@@ -55,7 +55,7 @@ So the free plan can probably show the pages, but nobody can register, sign in o
 | Option | For | Against |
 | --- | --- | --- |
 | Free for a private preview, and paid from the day sign-in goes online. **Chosen by Eshan, 26 December 2026.** | Costs nothing until it is needed | Sign-in cannot be tested online before then |
-| Paid now | The hosted checks of S02 can start once Supabase and Resend are connected | $5 a month earlier |
+| Paid now | The hosted checks of S02 can start once Neon and email are connected | $5 a month earlier |
 | Move the password check into a [Durable Object](https://developers.cloudflare.com/durable-objects/platform/limits/), which is on the free plan and lists 30 seconds per request | Stays free | More code around the most sensitive step, and Cloudflare's pages do not say plainly that the free plan gets those 30 seconds. Every other request still has 10 ms, so sign-in could still fail. |
 
 ## Sources

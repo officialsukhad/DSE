@@ -73,7 +73,7 @@ These are agreed when Eshan approves the pull request that adds them. No schema 
 
 ## Without SMS
 
-Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operations/decisions.md): no SMS, and Resend for email. Agreed when Sukhad approves the pull request that adds it. **Where the rest of this document says otherwise, this section wins.** The code still sends simulated SMS codes until both sides below are built.
+Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operations/decisions.md): email only. Agreed when Sukhad approves the pull request that adds it. **Where the rest of this document says otherwise, this section wins.** The code still sends simulated SMS codes until both sides below are built.
 
 | # | Now | Change |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operat
 
 **Unchanged:** typing names and phone at every sign-in, comparing them with the saved ones, the limit on wrong details, shared phones, the check that a number can exist, recovery, the staff second step, and the parent contact.
 
-**The daily email total.** Resend's free plan sends 100 emails a day and then refuses. Proposed:
+**The daily email total.** Every email service has a daily limit. Cloudflare's for a new account is not published, so the number is a setting (record 0013). Proposed:
 
 - The server counts every email it sends in a day, in Postgres, with the most allowed in a setting.
 - The last part of the day's total is kept for people who already have an account, so registrations cannot use up everything.
@@ -101,7 +101,7 @@ Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operat
 2. **Eshan, pages:** remove the phone code step, its wording and its tests, in both languages.
 3. **Sukhad, clean-up:** remove the two requests, the two fields, the step name, the SMS messages, limits and setting.
 
-Connecting Resend is separate and can happen at any time.
+Connecting the email service is separate and can happen at any time.
 
 ## Defaults
 

@@ -14,4 +14,4 @@ Put each provider behind an interface with a fake for local use. A feature whose
 
 - A release guard rejects fakes for enabled features in production.
 - Test results must say whether a vendor was mocked or really called.
-- Resend sends the email, and there is no SMS (decision 7). Payment and AI vendors remain open.
+- Cloudflare sends the email, and there is no SMS (decision 7 and record 0013). Payment and AI vendors remain open.

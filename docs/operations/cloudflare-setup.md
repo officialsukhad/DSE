@@ -43,11 +43,11 @@ Do not start this until all four are ready:
 | Needed | Owner | Why |
 | --- | --- | --- |
 | Workers Paid, from $5 a month | Eshan | One password check needs 100 to 150 ms. The free plan allows 10 ms. The site stays on the free plan until then. |
-| A Resend account with the site's own domain verified (decision 7) | Eshan, then Sukhad connects it | Registration is off online until codes can be sent. Without a verified domain, Resend [sends only to the account's own address](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain). |
+| The site's own domain on Cloudflare DNS, added to Email Sending (decision 7) | Eshan, then Sukhad connects it | Registration is off online until codes can be sent. Email to anyone outside the account also needs Workers Paid. Do the check in record 0013 first. |
 | A way to prepare a hosted database | Sukhad | `db:bootstrap` and `db:migrate` refuse any database that is not on your own computer. |
 | A tested encrypted connection from a Worker, with or without Hyperdrive | Sukhad | Only local connections were tested. If Hyperdrive is used, turn its caching off. |
 
-The Postgres on each PC cannot be used, because Cloudflare cannot reach it. Create a separate Supabase project for staging, in the region nearest Hong Kong, with made-up data only (decision 25).
+The Postgres on each PC cannot be used, because Cloudflare cannot reach it. Create a separate Neon project for staging, with Postgres 17 in Singapore and made-up data only (decision 25). Make the three roles with SQL, never in the console, because roles made there can ignore row policies.
 
 Then **Sukhad** adds these in the Worker, under Settings, Variables and Secrets, each with the type Secret:
 
