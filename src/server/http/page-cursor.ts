@@ -9,7 +9,9 @@ export interface Position {
   readonly id: string;
 }
 
-const cursorSchema = z.tuple([z.number(), z.uuid(), z.string()]);
+/** Anyone can write a cursor by hand, so the value has to be one that the database can compare: a count, or a time after the year 68. */
+const valueSchema = z.int().min(-6e13).max(8.64e15);
+const cursorSchema = z.tuple([valueSchema, z.uuid(), z.string()]);
 
 /**
  * The cursors of one list. `filters` is everything that decides what is in it and in which order.

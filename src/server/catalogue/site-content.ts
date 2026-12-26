@@ -110,7 +110,7 @@ async function listInOrder<Row extends object, Item>(
       select items.id, items.sort_order, ${columns}
       from app.public_content items
       where items.kind = ${kind} and ${filter.where}
-        and ${after ? sql`(items.sort_order, items.id) > (${after.value}, ${after.id})` : sql`true`}
+        and ${after ? sql`(items.sort_order, items.id) > (${after.value}::bigint, ${after.id})` : sql`true`}
       order by items.sort_order, items.id
       limit ${limit + 1}
     `.execute(database),

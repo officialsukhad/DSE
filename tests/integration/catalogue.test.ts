@@ -111,6 +111,18 @@ describe("the list of courses", () => {
     expect(await refusal(other)).toBe("VALIDATION_FAILED, cursor INVALID_FORMAT");
   });
 
+  it("never fails on a cursor written by hand", async () => {
+    for (const sort of ["newest", "priceLowest"]) {
+      const { nextCursor } = await list(`&sort=${sort}&limit=1`);
+      const [, id, mark] = JSON.parse(Buffer.from(nextCursor!, "base64url").toString()) as unknown[];
+      for (const value of [-6e13, 0, 8.64e15, 0.5, 1e30, -1e15, "1", null]) {
+        const cursor = Buffer.from(JSON.stringify([value, id, mark])).toString("base64url");
+        const { status } = await visitor.send("GET /courses", undefined, { query: `?locale=en&sort=${sort}&limit=1&cursor=${cursor}` });
+        expect(status, String(value)).toBe(Number.isInteger(value) && Math.abs(value as number) < 1e16 && value !== -1e15 ? 200 : 422);
+      }
+    }
+  });
+
   it.each(["", "?locale=fr", "?locale=en&limit=101", "?locale=en&minCents=-1", "?locale=en&q=%00", "?locale=en&q=", "?locale=en&sort=popular"])(
     "refuses the query %s",
     async (query) => {

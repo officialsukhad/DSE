@@ -74,7 +74,7 @@ async function findCourses(query: CourseQuery): Promise<z.infer<typeof coursesRe
     `);
   }
   if (after) {
-    const value = sort === "newest" ? new Date(after.value) : after.value;
+    const value = sort === "newest" ? sql`${new Date(after.value)}::timestamptz` : sql`${after.value}::bigint`;
     conditions.push(sql`(${column}, c.id) ${isAfter} (${value}, ${after.id})`);
   }
   const rows = await asVisitor(async (database) => {

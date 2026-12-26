@@ -272,7 +272,7 @@ export function listContentHistory(
     const { rows } = await sql<Row>`
       select number, public_from, by_name, ${titleOf} as title
       from app.managed_content_history
-      where item_id = ${id} and (${after?.value ?? null}::integer is null or number < ${after?.value ?? null})
+      where item_id = ${id} and (${after?.value ?? null}::bigint is null or number < ${after?.value ?? null}::bigint)
       order by number desc
       limit ${limit + 1}
     `.execute(transaction);
