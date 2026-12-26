@@ -25,6 +25,7 @@ describe("the shared examples", () => {
       [staff.managedPaymentSchema, examples.exampleManagedPayment],
       [staff.managedRefundSchema, examples.exampleManagedRefund],
       [staff.couponSchema, exampleCoupon],
+      [staff.failedEmailSchema, examples.exampleFailedEmail],
       [tickets.ticketSchema, examples.exampleTicket],
       [tickets.managedTicketSchema, examples.exampleManagedTicket],
       [tickets.managedTicketSchema, examples.takenTicket],
@@ -186,5 +187,16 @@ describe("a ticket", () => {
     const view = { state: "tooNew", usableFrom: "2027-01-10T00:00:00.000Z" };
     expect(accepts(tickets.parentContactViewSchema, view)).toBe(true);
     expect(accepts(tickets.parentContactViewSchema, { ...view, phone: "+85200000000" })).toBe(false);
+  });
+});
+
+describe("an email that could not be sent", () => {
+  it("never says who it is for", () => {
+    expect(accepts(staff.failedEmailSchema, { ...examples.exampleFailedEmail, to: "student@example.test" })).toBe(false);
+  });
+
+  it("needs a note before it is sent again", () => {
+    expect(accepts(staff.retryEmailRequestSchema, { note: "The email service works again." })).toBe(true);
+    expect(accepts(staff.retryEmailRequestSchema, { note: "" })).toBe(false);
   });
 });
