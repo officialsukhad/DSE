@@ -36,6 +36,12 @@ describe("server settings", () => {
     expect(readEnv(source)).toEqual(source);
   });
 
+  it("needs both cache settings or neither", () => {
+    const both = { UPSTASH_REDIS_REST_URL: "https://cache.example", UPSTASH_REDIS_REST_TOKEN: "made-up-token" };
+    expect(readEnv({ ...live, ...both })).toEqual({ ...live, ...both });
+    for (const name of Object.keys(both)) expect(messageFor({ ...live, ...both, [name]: "" })).toContain(`- ${name} is missing`);
+  });
+
   it("reads EMAIL_DAILY_LIMIT as a number, and refuses anything else", () => {
     const withLimit = (EMAIL_DAILY_LIMIT: string) => ({ ...local, EMAIL_DAILY_LIMIT });
     expect(readEnv(withLimit("0"))).toEqual({ ...local, EMAIL_DAILY_LIMIT: 0 });
@@ -102,10 +108,12 @@ describe("server settings", () => {
     ["a login that only starts like ours", { ...live, AUTH_DATABASE_URL: "postgres://dse_authx:secret-value@db.example/dse" }],
     ["a short secret", { ...live, AUTH_SECRET: "secret-value" }],
     ["traces sent without encryption", { ...live, OTEL_EXPORTER_OTLP_ENDPOINT: "http://secret-value.example" }],
+    ["a cache without encryption", { ...live, UPSTASH_REDIS_REST_URL: "http://secret-value.example", UPSTASH_REDIS_REST_TOKEN: "x" }],
+    ["a cache token with a line break", { ...live, UPSTASH_REDIS_REST_URL: "https://cache.example", UPSTASH_REDIS_REST_TOKEN: "secret-value\nx" }],
     ["a release that is not a commit", { ...live, RELEASE_SHA: "secret-value" }],
   ])("refuses %s without printing the value", (_, source) => {
     const message = messageFor(source);
-    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|AUTH_DATABASE_URL|AUTH_SECRET|OTEL_EXPORTER_OTLP_ENDPOINT|RELEASE_SHA) /);
+    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|AUTH_DATABASE_URL|AUTH_SECRET|OTEL_EXPORTER_OTLP_ENDPOINT|UPSTASH_REDIS_REST_(URL|TOKEN)|RELEASE_SHA) /);
     expect(message).not.toContain("secret-value");
   });
 });

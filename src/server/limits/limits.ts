@@ -21,6 +21,8 @@ const limits = {
   emailsByNetwork: { most: 100, seconds: hour },
   repeatedRegistrations: { most: 300, seconds: 15 * minute },
   differentDetails: { most: 10, seconds: hour },
+  // High, because a whole class can share one connection. Search is the most work a visitor can ask of the database.
+  searches: { most: 300, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
 } as const;
 
@@ -60,6 +62,9 @@ export const differentDetails = (personId: string): AttemptCount[] => [count("di
 
 /** Invitations by one Super admin. The reply can show whose account an email is, so asking counts too. */
 export const staffInvitations = (personId: string): AttemptCount[] => [count("staffInvitations", personId)];
+
+/** Searches by visitors, who have no account to count by. */
+export const searches = (network: string): AttemptCount[] => [count("searches", network)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];
