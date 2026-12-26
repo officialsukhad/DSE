@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# Keep the reference demo exactly as it was committed.
+docs/reference/** -text

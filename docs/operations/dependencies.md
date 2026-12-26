@@ -2,21 +2,23 @@
 
 ### Packages
 
-The repository has no packages today. These are the proposed starting points, using versions published on npm on 26 December 2026. Nothing has been installed, and S01.1 confirms and pins them.
+S01.1 installed and pinned the rows marked Installed. The others are proposed starting points, using versions published on npm on 26 December 2026, and the issue that first needs one installs it.
 
 | Purpose | Package | Note |
 | --- | --- | --- |
-| Runtime | Node 24 LTS (24.24.0) | Node 26 is also LTS. Node 24 has the longer track record with native modules such as Argon2. |
-| Package manager | pnpm 12.31.0 | One lockfile, one owner per change |
-| Framework | next 16.5.3, react 19.3.1 |  |
-| Language | typescript 6.0.3 | Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
+| Runtime | Node 24 LTS (24.24.0) | Installed, pinned in `.nvmrc`. Node 26 is also LTS. Node 24 has the longer track record with native modules such as Argon2. |
+| Package manager | pnpm 12.31.0 | Installed. One lockfile, one owner per change |
+| Framework | next 16.5.3, react 19.3.1, server-only 0.0.1 | Installed |
+| Language | typescript 6.0.3 | Installed. Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
 | Identity | better-auth 1.7.32, @node-rs/argon2 2.2.2 | Accepts custom hash and verify functions |
 | Database | pg 8.23.1, kysely 0.29.10 | Typed SQL. Migrations stay as plain SQL files. |
-| Validation | zod 4.6.7 | Source of the contract types |
+| Lint | eslint 10.17.0, eslint-config-next 16.5.3 | Installed. ESLint 9 reached end of life in August 2026. Three plugins do not declare ESLint 10 yet, so `pnpm-workspace.yaml` allows them by name. |
+| Validation | zod 4.6.7 | Installed. Source of the contract types |
 | Cache and jobs | @upstash/redis 1.41.1, @upstash/ratelimit 2.2.4, @upstash/qstash 2.13.0 |  |
 | Translation | next-intl 4.17.5 | English and zh-HK, with missing-key checks |
 | Accessible controls | react-aria-components 1.23.0 | Menus, tabs, dialogs and keyboard drag |
-| Tests | vitest 5.1.2, @playwright/test 1.66.1, @axe-core/playwright 4.14.1 |  |
+| Tests | vitest 5.1.2, @playwright/test 1.66.1 | Installed |
+| Accessibility tests | @axe-core/playwright 4.14.1 |  |
 | Tracing | @vercel/otel 2.3.0 |  |
 | Added later | pdfjs-dist 6.5.438 in S05, @zoom/meetingsdk 6.10.5 in S11 | Not installed before they are needed |
 
