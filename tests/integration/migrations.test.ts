@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,24 +9,27 @@ import { createTestDatabase, type TestDatabase } from "./test-database";
 const first = "20260101000000_first.sql";
 const second = "20260102000000_second.sql";
 
-let database: TestDatabase;
-let directory: string;
+let database: TestDatabase | undefined;
+let directory: string | undefined;
 
 beforeEach(async () => {
-  database = await createTestDatabase();
   directory = mkdtempSync(join(tmpdir(), "dse-migrations-"));
+  database = await createTestDatabase();
   write(first, "create schema test; create table test.one (id int);");
 });
 afterEach(async () => {
-  rmSync(directory, { recursive: true });
-  await database.remove();
+  // Either is missing if the start above failed, and that failure is the one to show.
+  if (directory) rmSync(directory, { recursive: true });
+  await database?.remove();
+  directory = undefined;
+  database = undefined;
 });
 
-const write = (name: string, sql: string) => writeFileSync(join(directory, name), sql);
-const run = (rehearse = false) => migrate(database.migration, { directory, rehearse });
+const write = (name: string, sql: string) => writeFileSync(join(directory!, name), sql);
+const run = (rehearse = false) => migrate(database!.migration, { directory, rehearse });
 
 async function tables(): Promise<string[]> {
-  const { rows } = await withClient(database.migration, (client) =>
+  const { rows } = await withClient(database!.migration, (client) =>
     client.query<{ name: string }>(
       "select schemaname || '.' || tablename as name from pg_tables where schemaname in ('test', 'migrations') order by 1",
     ),
@@ -71,7 +74,7 @@ describe("migrations", () => {
     await run();
     write("20250101000000_late.sql", "select 1;");
     await expect(run()).rejects.toThrow("Give it a newer timestamp");
-    rmSync(join(directory, first));
+    rmSync(join(directory!, first));
     await expect(run()).rejects.toThrow("its file is missing");
   });
 
@@ -98,6 +101,16 @@ describe("migrations", () => {
        insert into test.two select test.count_two();`,
     );
     expect(await run()).toEqual([first, second]);
+  });
+
+  it("add S02.1 to a database that stopped at S01.4", async () => {
+    const real = "supabase/migrations";
+    const [s01, ...later] = readdirSync(real).sort();
+    rmSync(join(directory!, first));
+    write(s01!, readFileSync(join(real, s01!), "utf8"));
+    expect(await run()).toEqual([s01]);
+    expect(await migrate(database!.migration)).toEqual(later);
+    expect(await migrate(database!.migration)).toEqual([]);
   });
 
   it("refuse a badly named file", async () => {
