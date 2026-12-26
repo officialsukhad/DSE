@@ -3,7 +3,7 @@ import { CamelCasePlugin, Kysely, PostgresDialect, sql, type Transaction } from 
 import type { Pool } from "pg";
 import { keptWhileSafe } from "../cloudflare";
 import { traced } from "../tracing";
-import { database, paymentsPool, signInPool } from "./pool";
+import { database, jobsPool, paymentsPool, signInPool } from "./pool";
 import type { PersonTables, SignInTables } from "./tables";
 
 function connect<Tables>(pool: Pool): Kysely<Tables> {
@@ -43,6 +43,9 @@ export const signInDatabase = keptWhileSafe(() => connect<SignInTables & PersonT
 
 /** What the payment company said. It can only call the two functions that record it, so only `src/server/payments/` uses it. */
 export const paymentsDatabase = keptWhileSafe(() => connect<object>(paymentsPool()));
+
+/** The emails that are still to be sent. It can only call the functions for that, so only `src/server/jobs/` uses it. */
+export const jobsDatabase = keptWhileSafe(() => connect<object>(jobsPool()));
 
 /** True when the database could not be reached, stopped answering or was too busy, as opposed to refusing a query. */
 export function isDatabaseDown(error: unknown, depth = 0): boolean {

@@ -4,6 +4,7 @@ import type { z } from "zod";
 import type {
   Account,
   changeEmailRequestSchema,
+  marketingConsentRequestSchema,
   parentContactRequestSchema,
   parentContactSchema,
 } from "../../contracts/account";
@@ -19,6 +20,7 @@ import { sendMessage } from "../messages/messages";
 import { recordChange } from "./audit";
 import { consumeCode, createCode, endCodes, findRepeat, fingerprint, requestKey, toChallenge } from "./codes";
 import { checkContact } from "./details";
+import { checkMarketingShown } from "./marketing";
 import { tellOwner } from "./owner";
 import { hashPassword, isTooCommon, verifyPassword } from "./passwords";
 import { isDuplicate } from "./registration";
@@ -69,8 +71,13 @@ const toContact = ({ name, phone, changedAt }: { name: string; phone: string; ch
   changedAt: changedAt.toISOString(),
 });
 
-/** Every change is a new row. Choosing the same again adds none. */
-export async function saveMarketingConsent({ personId }: Session, given: boolean): Promise<void> {
+/** Every change is a new row, with the text that was shown. Choosing the same again adds none. */
+export async function saveMarketingConsent(
+  { personId }: Session,
+  { marketingConsent: given, marketingShown: shown }: z.infer<typeof marketingConsentRequestSchema>,
+): Promise<void> {
+  const fields = checkMarketingShown(shown);
+  if (fields.length > 0) throw new ApiError("VALIDATION_FAILED", { fields });
   await asPerson(personId, async (transaction) => {
     // Two requests at once wait here, so that the second sees the first one's choice.
     await transaction.selectFrom("app.profiles").select("personId").forUpdate().execute();
@@ -83,7 +90,10 @@ export async function saveMarketingConsent({ personId }: Session, given: boolean
       .limit(1)
       .executeTakeFirst();
     if ((last?.given ?? false) === given) return;
-    await transaction.insertInto("app.consents").values({ personId, kind: "marketing", version: null, given }).execute();
+    await transaction
+      .insertInto("app.consents")
+      .values({ personId, kind: "marketing", version: shown?.wording ?? null, language: shown?.language ?? null, given })
+      .execute();
   });
 }
 

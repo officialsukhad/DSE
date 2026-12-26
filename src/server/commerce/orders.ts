@@ -10,6 +10,7 @@ import {
   type ownedCoursesResponseSchema,
   type PaymentMethod,
 } from "../../contracts/commerce";
+import type { PublicPage } from "../../contracts/site-content";
 import type { Locale } from "../../i18n/locales";
 import { asSignedIn } from "../database/signed-in";
 import { ApiError } from "../http/api-error";
@@ -33,6 +34,7 @@ type OrderRow = SummaryRow &
     readonly isProcessing: boolean;
     readonly hasPage: boolean;
     readonly hasTime: boolean;
+    readonly receipts: Order["receipts"];
     readonly lines: readonly (Omit<Order["lines"][number], "refundedCents" | "canAskRefund">)[];
   };
 
@@ -96,6 +98,10 @@ export async function readOrder(session: Session, orderId: string, locale: Local
         coalesce(payment.state = 'processing', false) as is_processing,
         coalesce(payment.state = 'pending' and payment.closes_at > clock_timestamp(), false) as has_page,
         case when payment.id is not null then jsonb_build_object('state', payment.state, 'method', payment.method) end as payment,
+        coalesce((
+          select jsonb_agg(jsonb_build_object('id', id, 'number', number, 'kind', kind, 'issuedAt', issued_at) order by issued_at, id)
+          from app.my_receipts receipts where receipts.order_id = orders.id
+        ), '[]') as receipts,
         (
           select jsonb_agg(jsonb_build_object(
             'id', lines.id,
@@ -129,6 +135,23 @@ export async function readOrder(session: Session, orderId: string, locale: Local
   });
 }
 
+/**
+ * The refund terms that one of the student's own orders was made under, in the shape of the public page. They stay
+ * readable after a newer version is published, or the page is withdrawn.
+ */
+export function readRefundTerms(session: Session, orderId: string, locale: Locale): Promise<PublicPage> {
+  return asSignedIn(session, async (transaction) => {
+    const { rows } = await sql<Pick<PublicPage, "title" | "summary" | "body"> & { number: number } & Dates<"publicFrom">>`
+      select number, public_from, content -> 'title' ->> ${locale}::text as title,
+        content -> 'summary' ->> ${locale}::text as summary, content -> 'body' -> ${locale}::text as body
+      from app.my_refund_terms where order_id = ${orderId}
+    `.execute(transaction);
+    if (!rows[0]) throw new ApiError("NOT_FOUND");
+    const { number, publicFrom, ...text } = rows[0];
+    return { key: "refunds", ...text, version: number, updatedAt: publicFrom.toISOString() };
+  });
+}
+
 function toOrder(row: OrderRow): Order {
   const isWaiting = row.state === "awaitingPayment";
   return {
@@ -144,12 +167,12 @@ function toOrder(row: OrderRow): Order {
     payment: row.payment && { state: row.payment.state, method: knownMethod(row.payment.method) },
     canPay: isWaiting && !row.isProcessing && (row.hasPage || row.hasTime),
     canCancel: isWaiting && !row.isProcessing,
-    receipts: [],
+    receipts: row.receipts.map((receipt) => ({ ...receipt, issuedAt: new Date(receipt.issuedAt).toISOString() })),
     refunds: [],
   };
 }
 
-const knownMethod = (method: string | null): PaymentMethod | null => paymentMethods.find((known) => known === method) ?? null;
+export const knownMethod = (method: string | null): PaymentMethod | null => paymentMethods.find((known) => known === method) ?? null;
 
 interface OwnedRow extends Dates<"startsAt" | "endsAt"> {
   readonly courseId: string;

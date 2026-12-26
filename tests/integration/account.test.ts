@@ -74,6 +74,33 @@ describe("the account", () => {
     );
     expect(rows).toEqual([{ given: false }, { given: true }, { given: false }]);
   });
+
+  it("keeps which text was shown beside the marketing choice, and its language", async () => {
+    const choices = () =>
+      server.sql(
+        "select given, version, app.consents.language from app.consents join identity.users u on u.id = person_id where email = $1 and kind = 'marketing' order by app.consents.id",
+        [email],
+      );
+    const choose = (marketingConsent: boolean, wording: string, language: string) =>
+      browser.send("PUT /account/marketing-consent", { marketingConsent, marketingShown: { wording, language } });
+    // Registered without saying what was shown, as before.
+    const before = { given: false, version: null, language: null };
+    const refused = await errorOf(await choose(true, "account-999", "en"));
+    expect(refused).toMatchObject({ code: "VALIDATION_FAILED", fields: [{ path: "marketingShown.wording", code: "INVALID_FORMAT" }] });
+    expect((await errorOf(await choose(true, "registration-1", "en"))).code).toBe("VALIDATION_FAILED");
+    expect(await choices()).toEqual([before]);
+
+    expect((await choose(true, "account-1", "zh-HK")).status).toBe(204);
+    // The first answer stays the proof.
+    expect((await choose(true, "account-1", "en")).status).toBe(204);
+    expect((await choose(false, "account-1", "en")).status).toBe(204);
+    expect(await choices()).toEqual([
+      before,
+      { given: true, version: "account-1", language: "zh-HK" },
+      { given: false, version: "account-1", language: "en" },
+    ]);
+    expect(await account()).toMatchObject({ marketingConsent: false, acceptedTerms: { terms: "draft-2026-12-26" } });
+  });
 });
 
 describe("sensitive changes", () => {

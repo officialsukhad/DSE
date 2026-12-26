@@ -4,6 +4,7 @@ import type { ContentDraft, CourseDraft } from "../../src/contracts/publishing";
 import { withClient } from "../../scripts/db/bootstrap";
 import type { TestServer } from "./browser";
 import { contentDrafts } from "../support/catalogue-examples";
+import { exampleReceipt } from "../support/commerce-examples";
 import { courseLike } from "./publishing-people";
 
 /** Arranges orders and payments as the owner of the tables, before any request can make one. */
@@ -14,6 +15,7 @@ export function together<Result>(server: TestServer, work: (client: Client) => P
   inside.pathname = server.database.migration.pathname;
   return withClient(inside, async (client) => {
     await client.query("begin");
+    await client.query("select set_config('app.receipt_issuer', $1, true)", [JSON.stringify(exampleReceipt.issuer)]);
     const result = await work(client);
     await client.query("commit");
     return result;

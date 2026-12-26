@@ -7,7 +7,6 @@ import { requireReady } from "@/server/identity/session";
 
 export const PUT = apiRoute("PUT /api/v1/account/marketing-consent", async (request) => {
   const session = await requireReady(request);
-  const { marketingConsent } = await readBody(request, marketingConsentRequestSchema);
-  await saveMarketingConsent(session, marketingConsent);
+  await saveMarketingConsent(session, await readBody(request, marketingConsentRequestSchema));
   return reply(null, { session });
 });
