@@ -3,15 +3,24 @@ import type { z } from "zod";
 import { idempotencyHeader, idempotencyKeySchema, type FieldError } from "../../contracts/api";
 import { ApiError } from "./api-error";
 
-const maximumBytes = 16 * 1024;
+const usualBytes = 16 * 1024;
+
+interface Options {
+  /** Only for a request whose contract allows a larger body. */
+  readonly maximumBytes?: number;
+}
 
 /** Reads a JSON body and checks it against its contract. Throws the agreed error for anything else. */
-export async function readBody<Schema extends z.ZodType>(request: Request, schema: Schema): Promise<z.infer<Schema>> {
+export async function readBody<Schema extends z.ZodType>(
+  request: Request,
+  schema: Schema,
+  { maximumBytes = usualBytes }: Options = {},
+): Promise<z.infer<Schema>> {
   let body: unknown;
   try {
     // Another site can send a form without asking the browser first, but not JSON.
     if (!/^application\/json\b/i.test(request.headers.get("Content-Type") ?? "")) throw new SyntaxError();
-    body = JSON.parse(await readText(request));
+    body = JSON.parse(await readText(request, maximumBytes));
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     throw new ApiError("VALIDATION_FAILED", { fields: [{ path: "body", code: "INVALID_FORMAT" }] });
@@ -36,7 +45,7 @@ export function readIdempotencyKey(request: Request): string {
   throw new ApiError("VALIDATION_FAILED", { fields: [{ path: idempotencyHeader, code: "REQUIRED" }] });
 }
 
-async function readText(request: Request): Promise<string> {
+async function readText(request: Request, maximumBytes: number): Promise<string> {
   const chunks: Uint8Array[] = [];
   let bytes = 0;
   // Counts what arrives, because the length a sender claims can be wrong.

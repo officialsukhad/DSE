@@ -114,5 +114,14 @@ export interface PersonTables {
     fingerprint: ColumnType<string, never, never>;
     outcome: ColumnType<"invited" | "granted", never, never>;
   };
+  /** What a publishing request made. The rest of publishing is behind the views and functions of the database. */
+  "app.publishingRequests": {
+    key: string;
+    personId: string;
+    fingerprint: string;
+    recordId: string | null;
+    createdAt: AddedAt;
+  };
+  "app.savedCourses": { personId: string; list: "wishlist" | "waitlist"; courseId: string; savedAt: AddedAt };
   "app.workspaceAccess": { personId: string; workspace: SignedInWorkspace; grantedAt: AddedAt };
 }

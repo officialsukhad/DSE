@@ -50,6 +50,14 @@ const routes = {
   "POST /admin/staff/invitations": () => import("../../src/app/api/v1/admin/staff/invitations/route"),
   "DELETE /admin/staff/invitations/[id]": () => import("../../src/app/api/v1/admin/staff/invitations/[id]/route"),
   "PUT /admin/staff/[id]/workspaces": () => import("../../src/app/api/v1/admin/staff/[id]/workspaces/route"),
+  "GET /managed-courses": () => import("../../src/app/api/v1/managed-courses/route"),
+  "POST /managed-courses": () => import("../../src/app/api/v1/managed-courses/route"),
+  "GET /managed-courses/[id]": () => import("../../src/app/api/v1/managed-courses/[id]/route"),
+  "PUT /managed-courses/[id]/draft": () => import("../../src/app/api/v1/managed-courses/[id]/draft/route"),
+  "GET /managed-courses/[id]/preview": () => import("../../src/app/api/v1/managed-courses/[id]/preview/route"),
+  "POST /managed-courses/[id]/actions": () => import("../../src/app/api/v1/managed-courses/[id]/actions/route"),
+  "GET /admin/subjects": () => import("../../src/app/api/v1/admin/subjects/route"),
+  "PUT /admin/subjects/[key]": () => import("../../src/app/api/v1/admin/subjects/[key]/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];
@@ -113,6 +121,8 @@ interface Options {
   readonly headers?: Record<string, string>;
   /** Replaces the `[id]` in the address. */
   readonly id?: string;
+  /** Replaces the other parts in brackets, such as `[kind]`. */
+  readonly parts?: Record<string, string>;
   /** Such as `?limit=1`. */
   readonly query?: string;
 }
@@ -127,12 +137,12 @@ export class Browser {
   async send(
     address: Address,
     body?: unknown,
-    { key = randomUUID(), headers = {}, id = "made-up", query = "" }: Options = {},
+    { key = randomUUID(), headers = {}, id = "made-up", parts = {}, query = "" }: Options = {},
   ): Promise<Response> {
     const [method = "", path] = address.split(" ");
     const handlers = (await routes[address]()) as unknown as Record<string, Handler>;
     const response = await handlers[method]!(
-      new Request(`${origin}/api/v1${path!.replace("[id]", id)}${query}`, {
+      new Request(`${origin}/api/v1${path!.replace(/\[(\w+)\]/g, (_, name: string) => parts[name] ?? id)}${query}`, {
         method,
         body: body === undefined ? undefined : JSON.stringify(body),
         headers: {

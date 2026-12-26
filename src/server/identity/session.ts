@@ -197,12 +197,17 @@ export async function requireReady(request: Request): Promise<Session> {
   return session;
 }
 
-/** For staff requests: the person, if they may do this. Access is read again each time, so a removal counts at once. */
-export async function requirePermission(request: Request, permission: Permission): Promise<Session> {
+/**
+ * For staff requests: the person, if they may do this, or any one of several things. Access is read again each time,
+ * so a removal counts at once.
+ */
+export async function requirePermission(request: Request, ...anyOf: [Permission, ...Permission[]]): Promise<Session> {
   const session = await requireReady(request);
-  if (!session.viewer.permissions.includes(permission)) throw new ApiError("FORBIDDEN");
+  if (!anyOf.some((permission) => holds(session, permission))) throw new ApiError("FORBIDDEN");
   return session;
 }
+
+export const holds = ({ viewer }: Session, permission: Permission): boolean => viewer.permissions.includes(permission);
 
 /**
  * Before a sensitive change: the password, and for staff the second step, typed in the last 10 minutes.
@@ -213,6 +218,17 @@ export function requireProof(session: Session, { replacing = false } = {}): void
   if (!isRecent(session.passwordConfirmedAt)) throw new ApiError("PASSWORD_REQUIRED");
   const needsSecondStep = session.isStaff && (session.hasSecondStep || !replacing);
   if (needsSecondStep && !isRecent(session.secondStepConfirmedAt)) throw new ApiError("SECOND_STEP_REQUIRED");
+}
+
+/** Whether `requireProof` would let them through. */
+export function hasProof(session: Session): boolean {
+  try {
+    requireProof(session);
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError) return false;
+    throw error;
+  }
 }
 
 export async function requireSession(request: Request): Promise<Session> {

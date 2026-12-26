@@ -30,6 +30,14 @@ export function asPerson<Result>(
   );
 }
 
+/**
+ * Runs queries as nobody, for what any visitor may read. The database then shows only what is public.
+ * The reply never depends on who asks, so a shared cache may keep it.
+ */
+export function asVisitor<Result>(work: (database: Kysely<PersonTables>) => Promise<Result>): Promise<Result> {
+  return traced("database.asVisitor", () => work(forPeople()));
+}
+
 /** Accounts, sessions and codes. Row rules do not narrow this one, so only `src/server/identity/` uses it. */
 export const signInDatabase = keptWhileSafe(() => connect<SignInTables & PersonTables>(signInPool()));
 
