@@ -68,12 +68,15 @@ describe("GET /api/v1/health", () => {
   it("recovers after the database drops every connection", async () => {
     const check = await serverWith(database.runtime.href);
     await check();
-    await withClient(database.admin, (client) =>
+    const { rowCount: dropped } = await withClient(database.admin, (client) =>
       client.query("select pg_terminate_backend(pid) from pg_stat_activity where datname = $1", [
         database.runtime.pathname.slice(1),
       ]),
     );
-    await vi.waitFor(() => expect(lines.join()).toContain("database.connectionLost"));
+    // Earlier tests leave connections open, so wait until this server has noticed its own loss too.
+    await vi.waitFor(() =>
+      expect(lines.filter((line) => line.includes("database.connectionLost"))).toHaveLength(dropped!),
+    );
     expect((await check()).status).toBe(200);
   });
 
