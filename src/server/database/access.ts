@@ -3,7 +3,7 @@ import { CamelCasePlugin, Kysely, PostgresDialect, sql, type Transaction } from 
 import type { Pool } from "pg";
 import { keptWhileSafe } from "../cloudflare";
 import { traced } from "../tracing";
-import { database, signInPool } from "./pool";
+import { database, paymentsPool, signInPool } from "./pool";
 import type { PersonTables, SignInTables } from "./tables";
 
 function connect<Tables>(pool: Pool): Kysely<Tables> {
@@ -40,6 +40,9 @@ export function asVisitor<Result>(work: (database: Kysely<PersonTables>) => Prom
 
 /** Accounts, sessions and codes. Row rules do not narrow this one, so only `src/server/identity/` uses it. */
 export const signInDatabase = keptWhileSafe(() => connect<SignInTables & PersonTables>(signInPool()));
+
+/** What the payment company said. It can only call the two functions that record it, so only `src/server/payments/` uses it. */
+export const paymentsDatabase = keptWhileSafe(() => connect<object>(paymentsPool()));
 
 /** True when the database could not be reached or stopped answering, as opposed to refusing a query. */
 export function isDatabaseDown(error: unknown, depth = 0): boolean {
