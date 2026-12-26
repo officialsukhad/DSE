@@ -14,6 +14,7 @@ import {
   signIn,
 } from "./support/identity-pages";
 import { backupCode, commonPassword, goodCode, IdentityServer, password } from "./support/identity-server";
+import { expectAccessible } from "./support/site-test";
 
 const a = en.account;
 const newPassword = "other made-up words for testing";
@@ -456,5 +457,21 @@ for (const [locale, { identity, account: wording, action }] of [["en", en], ["zh
     await page.goto(`/${locale}/account`);
     await button(page, wording.changeParent).click();
     await check();
+  });
+}
+
+for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
+  test(`${locale} account says what news uses and how to ask about one's data`, async ({ page, server }) => {
+    server.addAccount({ email });
+    await openSignedIn(page, "/en/account");
+    await page.goto(`/${locale}/account`);
+    const words = messages.account;
+    await expect(page.getByRole("switch", { name: words.marketing })).toHaveAccessibleDescription(words.marketingUse);
+    const data = page.getByRole("region", { name: words.ownData, exact: true });
+    await expect(data).toContainText(words.ownDataRights);
+    await expect(data.getByRole("link", { name: words.ownDataAsk })).toHaveAttribute("href", `/${locale}/student/tickets`);
+    await button(page, words.addParent).click();
+    await expect(page.getByText(words.parentTell)).toBeVisible();
+    await expectAccessible(page);
   });
 }

@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { accountResponseSchema, type Account } from "../../contracts/account";
 import { linkedPagePath } from "../../contracts/routes";
 import type { Viewer } from "../../contracts/viewer";
@@ -14,12 +14,14 @@ import { FocusStart } from "../identity/focus-start";
 import { FormProblem } from "../identity/form-problem";
 import { StateMessage } from "../states/state-message";
 import { IdentityFrame } from "../identity/identity-frame";
+import styles from "../identity/identity.module.css";
 import { viewerResource } from "../identity/resource";
 import { useStore } from "../identity/store";
 import { useSignedIn } from "../identity/use-place";
 import { useRequest } from "../identity/use-request";
 import { shownDate } from "./dates";
 import { Editor } from "./editor";
+import { OwnData } from "./own-data";
 import { ParentContact } from "./parent-contact";
 import { PersonEditor } from "./person-editor";
 import { Section } from "./section";
@@ -65,6 +67,7 @@ function OwnAccount({ viewer }: { viewer: Viewer }) {
             <ParentContact contact={account.parentContact} onChanged={reload} />
           )}
           <Consents account={account} onChanged={reload} />
+          <OwnData isStudent={viewer.workspaces.includes("student")} />
           <p>
             <Link href={linkedPagePath(locale, "accountSecurity")}>{t("securityTitle")}</Link>
           </p>
@@ -112,6 +115,7 @@ function Consents({ account, onChanged }: { account: Account; onChanged: () => P
   const t = useTranslations("account");
   const locale = useLocale();
   const { acceptedAt, terms, privacy } = account.acceptedTerms;
+  const usesId = useId();
   const [chosen, setChosen] = useState<boolean | null>(null);
   const { send, isPending, failure, waitSeconds } = useRequest();
 
@@ -126,9 +130,17 @@ function Consents({ account, onChanged }: { account: Account; onChanged: () => P
     <Section title={t("consents")}>
       <p>{t("acceptedTerms", { terms, privacy, date: shownDate(locale, acceptedAt) })}</p>
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
-      <Switch isSelected={chosen ?? account.marketingConsent} isReadOnly={isPending} onChange={(isOn) => void change(isOn)}>
+      <Switch
+        aria-describedby={usesId}
+        isSelected={chosen ?? account.marketingConsent}
+        isReadOnly={isPending}
+        onChange={(isOn) => void change(isOn)}
+      >
         {t("marketing")}
       </Switch>
+      <p id={usesId} className={styles.note}>
+        {t("marketingUse")}
+      </p>
     </Section>
   );
 }

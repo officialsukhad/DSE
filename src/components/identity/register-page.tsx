@@ -16,6 +16,7 @@ import { TextField } from "../controls/text-field";
 import { StateMessage } from "../states/state-message";
 import { AcceptTerms } from "./accept-terms";
 import { CodeStep } from "./code-step";
+import { DataNotice } from "./data-notice";
 import { registrationDraft, sentCode, sentNow } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
@@ -164,9 +165,11 @@ function RegistrationForm({ locale, currentTerms }: RegistrationFormProps) {
           onChange={(email) => change({ email })}
         />
         <NewPasswordField name="password" label={t("identity.password")} value={password} onChange={setPassword} />
+        <DataNotice />
         <AcceptTerms versions={currentTerms} isAccepted={hasAccepted} onChange={setHasAccepted} />
         <Checkbox
           label={t("identity.marketing")}
+          help={t("identity.marketingUse")}
           isSelected={draft.marketingConsent}
           onChange={(marketingConsent) => change({ marketingConsent })}
         />

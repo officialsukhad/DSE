@@ -57,6 +57,7 @@ export function ParentContact({ contact, onChanged }: ParentContactProps) {
     >
       {(close) => (
         <>
+          <p>{t("parentTell")}</p>
           <p>{t("parentSafety")}</p>
           <ParentForm onSaved={() => close(t("saved"))} />
           {contact && <RemoveParent onRemoved={() => close(t("removed"))} />}
