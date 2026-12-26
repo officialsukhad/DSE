@@ -1,48 +1,61 @@
 import "server-only";
-import { sql, type Transaction } from "kysely";
+import { sql, type Kysely } from "kysely";
 import { signInDatabase } from "../database/access";
 import type { SignInTables } from "../database/tables";
-import type { AttemptStore } from "./attempts";
+import type { AttemptCount, AttemptStore } from "./attempts";
 
-/** Undoes the transaction, so that a refused attempt adds to no count. */
-class CountIsFull extends Error {
-  constructor(readonly waitSeconds: number) {
-    super();
-  }
-}
+/**
+ * Adds one to every count, or to none if one is full, and then returns only when that one ends.
+ * It is one statement, so its locks end inside the database. In a transaction they would last until this server sends
+ * the next step, and a few password checks at once can keep it from that for longer than others may wait.
+ */
+const addOne = (counts: readonly AttemptCount[], now: Date) => sql<{
+  key: string | null;
+  hits: number | null;
+  windowEndsAt: Date;
+}>`
+  with wanted as (
+    select * from unnest(
+      ${counts.map(({ key }) => key)}::text[],
+      ${counts.map(({ most }) => most)}::integer[],
+      ${counts.map(({ endsAt }) => endsAt.toISOString())}::timestamptz[]
+    ) as wanted (key, most, ends_at)
+  ),
+  -- This takes no locks. Locking the old rows here and the new ones below could make two requests wait for each other.
+  used_up as (
+    select max(attempts.window_ends_at) as ends_at from identity.attempts join wanted using (key)
+    where attempts.window_ends_at > ${now} and attempts.hits >= wanted.most
+  ),
+  added as (
+    -- Always in the same order, for the same reason.
+    insert into identity.attempts (key, hits, window_ends_at)
+    select key, 1, ends_at from wanted where (select ends_at from used_up) is null order by key
+    on conflict (key) do update set
+      hits = case when attempts.window_ends_at <= ${now} then 1 else attempts.hits + 1 end,
+      window_ends_at = case when attempts.window_ends_at <= ${now} then excluded.window_ends_at else attempts.window_ends_at end
+    returning key, hits, window_ends_at
+  )
+  select key, hits, window_ends_at from added
+  union all
+  select null, null, ends_at from used_up where ends_at is not null
+`;
 
 /** Counts in our own database, which every copy of the server shares. */
 export const attemptsInPostgres: AttemptStore = {
   async take(counts) {
     const now = new Date();
-    try {
-      return await signInDatabase()
-        .transaction()
-        .execute(async (transaction) => {
-          const rows = await transaction
-            .insertInto("identity.attempts")
-            // Always in the same order, so that two requests never wait for each other.
-            .values(inOrder(counts).map(({ key, endsAt }) => ({ key, hits: 1, windowEndsAt: endsAt })))
-            .onConflict((conflict) =>
-              conflict.column("key").doUpdateSet({
-                hits: sql`case when attempts.window_ends_at <= ${now} then 1 else attempts.hits + 1 end`,
-                windowEndsAt: sql`case when attempts.window_ends_at <= ${now} then excluded.window_ends_at else attempts.window_ends_at end`,
-              }),
-            )
-            .returning(["key", "hits", "windowEndsAt"])
-            .execute();
-          const mostOf = new Map(counts.map(({ key, most }) => [key, most]));
-          const waits = rows
-            .filter(({ key, hits }) => hits > mostOf.get(key)!)
-            .map(({ windowEndsAt }) => Math.max(1, Math.ceil((windowEndsAt.getTime() - now.getTime()) / 1000)));
-          if (waits.length > 0) throw new CountIsFull(Math.max(...waits));
-          await removeSomeOld(transaction, now);
-          return { isLast: rows.some(({ key, hits }) => hits === mostOf.get(key)) };
-        });
-    } catch (error) {
-      if (error instanceof CountIsFull) return { waitSeconds: error.waitSeconds };
-      throw error;
+    const database = signInDatabase();
+    const { rows } = await addOne(counts, now).execute(database);
+    const mostOf = new Map(counts.map(({ key, most }) => [key, most]));
+    const full = rows.filter(({ key, hits }) => key === null || hits! > mostOf.get(key)!);
+    if (full.length > 0) {
+      // Attempts at the same moment do not see each other in the first check, so the count itself decides.
+      if (full.some(({ key }) => key !== null)) await attemptsInPostgres.giveBack(counts);
+      const waits = full.map(({ windowEndsAt }) => Math.ceil((windowEndsAt.getTime() - now.getTime()) / 1000));
+      return { waitSeconds: Math.max(1, ...waits) };
     }
+    await removeSomeOld(database, now);
+    return { isLast: rows.some(({ key, hits }) => hits === mostOf.get(key!)) };
   },
 
   async giveBack(counts) {
@@ -70,12 +83,9 @@ export const attemptsInPostgres: AttemptStore = {
   },
 };
 
-const inOrder = <Item extends { readonly key: string }>(items: readonly Item[]) =>
-  items.toSorted((one, other) => (one.key < other.key ? -1 : 1));
-
 /** Each attempt adds a few rows and removes more old ones, so the table stays small without a scheduled job. */
-async function removeSomeOld(transaction: Transaction<SignInTables>, now: Date): Promise<void> {
-  await transaction
+async function removeSomeOld(database: Kysely<SignInTables>, now: Date): Promise<void> {
+  await database
     .deleteFrom("identity.attempts")
     .where("key", "in", (query) =>
       query.selectFrom("identity.attempts").select("key").where("windowEndsAt", "<=", now).limit(10).forUpdate().skipLocked(),

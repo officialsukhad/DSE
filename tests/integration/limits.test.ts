@@ -46,8 +46,10 @@ describe("guessing a password", () => {
     const replies = [];
     for (const email of [known, "nobody@example.invalid"]) {
       const statuses = (await Promise.all(Array.from({ length: 10 }, () => signIn(email, "wrong")))).map(({ status }) => status);
+      expect(statuses).toEqual(Array(10).fill(401));
       // Even the right password must wait now.
       const refused = await signIn(email, password);
+      expect(refused.status).toBe(429);
       const { code, retryAfterSeconds } = await errorOf(refused);
       expect(retryAfterSeconds).toBeGreaterThan(14 * 60);
       expect(retryAfterSeconds).toBeLessThanOrEqual(15 * 60);
@@ -63,6 +65,46 @@ describe("guessing a password", () => {
     const statuses = (await Promise.all(Array.from({ length: 30 }, () => signIn(known, "wrong")))).map(({ status }) => status);
     expect(statuses.filter((status) => status === 401)).toHaveLength(10);
     expect(statuses.filter((status) => status === 429)).toHaveLength(20);
+  });
+
+  it("still counts when password checks stop the server for longer than the database waits", async () => {
+    // Opens the connections first, so that both guesses below ask for the same rows at once.
+    await Promise.all([signIn(known, "wrong"), signIn(known, "wrong"), signIn(known, "wrong")]);
+    const { Client } = await import("pg");
+    const send = Client.prototype.query as (...sent: unknown[]) => unknown;
+    let counting = 0;
+    const spy = vi.spyOn(Client.prototype, "query").mockImplementation(function (this: unknown, ...sent: unknown[]) {
+      const result = send.apply(this, sent);
+      const [first] = sent as [string | { text?: string }];
+      const text = typeof first === "string" ? first : (first.text ?? "");
+      // Both have asked for the row by now. The 3 seconds are the role's own `lock_timeout`.
+      if (/insert into "?identity"?\."?attempts/.test(text) && ++counting === 2) {
+        setImmediate(() => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3500));
+      }
+      return result;
+    });
+    try {
+      const statuses = (await Promise.all([signIn(known, "wrong"), signIn(known, "wrong")])).map(({ status }) => status);
+      expect(statuses).toEqual([401, 401]);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(counting).toBe(2);
+    expect(await hits()).toEqual([5, 5, 5]);
+  });
+
+  it("allows exactly ten at once when only some of the counts exist yet", async () => {
+    const { attemptsInPostgres } = await import("../../src/server/limits/postgres");
+    const { passwordAttempts } = await import("../../src/server/limits/limits");
+    // Another email each time, and one network, so new rows and an old one are counted together in every order.
+    for (let round = 0; round < 25; round++) {
+      const counts = passwordAttempts(`new${round}@example.invalid`, "192.0.2.50");
+      const results = await Promise.all(Array.from({ length: 20 }, () => attemptsInPostgres.take(counts)));
+      expect(results.filter((result) => "isLast" in result)).toHaveLength(10);
+      expect(results.filter((result) => "isLast" in result && result.isLast)).toHaveLength(1);
+    }
+    // The refused ones added nothing.
+    expect((await hits()).at(-1)).toBe(250);
   });
 
   it("counts nothing for a right password", async () => {
