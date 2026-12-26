@@ -14,8 +14,49 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  already-passed:
+    name: Look for the same files in a passed pull request
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      passed: ${{ steps.look.outputs.passed }}
+    steps:
+      # Any doubt or error leaves `passed` empty, and then every check runs.
+      - id: look
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          head=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.merged_at and .merge_commit_sha == env.SHA) | .head.sha')
+          if [ -z "$head" ]; then echo "No merged pull request found. Running every check."; exit 0; fi
+
+          merged_files=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
+          tested_files=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
+          # Pull request checks test the branch merged with staging. That is the branch itself only if it held all of staging.
+          behind=$(gh api "repos/$REPO/compare/$BEFORE...$head" --jq .behind_by)
+          passes=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha=$head" --jq .total_count)
+
+          if [ "$merged_files" = "$tested_files" ] && [ "$behind" = 0 ] && [ "$passes" -gt 0 ]; then
+            echo "The same files passed every check in pull request commit $head."
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "These files have not passed yet. Running every check."
+          fi
+
   checks:
     name: Checks (${{ matrix.os }})
+    needs: already-passed
+    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -50,6 +91,8 @@ jobs:
 
   cloudflare:
     name: Cloudflare build
+    needs: already-passed
+    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: ubuntu-latest # The Cloudflare tools do not fully support Windows.
     timeout-minutes: 10
     env:
@@ -71,6 +114,8 @@ jobs:
 
   database:
     name: Database tests
+    needs: already-passed
+    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: ubuntu-latest # Windows runners cannot run the Postgres container.
     timeout-minutes: 20
     services:
@@ -111,7 +156,7 @@ jobs:
       - name: Browser tests with a database
         run: pnpm run test:e2e
 
-  security:
+  security: # Always runs, because new warnings can appear for unchanged files.
     name: Dependencies and secrets
     runs-on: ubuntu-latest
     timeout-minutes: 10
