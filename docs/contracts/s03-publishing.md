@@ -100,11 +100,30 @@ Pages, articles, FAQs, tutor profiles, batches and reviews all work in the same 
 - **`withdraw`** and publishing again work as for a course.
 - **Pages** are the fixed list `pageKeys`. They cannot be created, archived or given another key. Every page but `home` and `announcement` needs a body in both languages to publish.
 - **Legal pages** (`legalPageKeys`) can be written by anyone with `page.edit`. Only a Super admin may publish or withdraw them, with `policy.publish`. Publishing also needs `requireProof`. The client must have approved the text first.
-- **`terms` and `privacy` cannot be published in S03.** `publish` answers `FEATURE_UNAVAILABLE`, and `actions` never offers it. The version people accept when they register is fixed in `src/server/identity/terms.ts`, so a published page could say something else. They open when publishing a version also makes it the version to accept. That is needed before launch, and is not in S03.
+- **`terms` and `privacy` cannot be published until "Versions of the terms" below is built.** Until then `publish` answers `FEATURE_UNAVAILABLE`, and `actions` never offers it.
 - **Batches** close no later than they start. A batch is public only while its course is. It leaves the public lists when it starts.
 - **Reviews** need `permission`, which says how the person agreed. It is for staff and never public. A review of a course that is not public shows without the course. A review's words stay in their own language.
 - **Order** applies to FAQs, tutors and reviews. A new item goes last. A change of order sends the order last read too, and is a `CONFLICT` if that is no longer the order.
 - **Lists and histories have titles, not texts.** One long article can be 240 KB. One item sends its text, and `restore` brings back the text of an earlier version.
+
+## Versions of the terms
+
+Publishing `terms` or `privacy` also makes that version the one to accept, so a page and an acceptance can never say different things. Issue 38 has the reasons.
+
+- **The version is the published version's `number`**, the one its history shows, written as text in `currentTerms`, such as `"3"`. The number covers both languages. A scheduled version counts from the moment it is public.
+- **The server reads it from the database for each check**, never from a cached copy. If it cannot, the request fails with `PROVIDER_UNAVAILABLE`. A failed read never counts as "not published".
+- **While a page is not published, the draft version stays the one to accept.** So the first Super admin can sign in and publish it.
+- **Accepting an old version is a `CONFLICT`**, as now, also when a new one is published at the same moment. Someone who registered with a version that was replaced before they typed their code gets their account, and is asked for the new version as their next step.
+- **Everyone else is asked at their next sign-in**, never during a session. Every new version asks everyone again, a small correction too.
+- **These two pages can be replaced, never withdrawn.** `withdraw` answers `ACTION_FORBIDDEN`, and `actions` never offers it. `restore` brings an earlier text back as a draft, and publishing that is a new version.
+- **`publicPageSchema` gains `version: z.int().min(1)`**, the same number, for every page. The server's pull request adds it, with the example, so that no reply is ever missing it.
+- **Registration in production needs three things:** both pages published, and a new setting, `REGISTRATION_OPEN`, set to `true`. It is off when missing. Everywhere else, registration works without them.
+- **The first Super admin in production** needs an account before registration opens. How they get one is decided in the server's pull request, without opening registration to anyone else.
+
+| Who | Builds |
+| --- | --- |
+| Sukhad | The rules above, the setting and the `version` field |
+| Eshan | Links from sign-up and sign-in to both pages, the version and date on each page, the draft wording only while a draft is in use, and a warning to staff that publishing asks everyone to accept again |
 
 ## When enrolment is closed
 
