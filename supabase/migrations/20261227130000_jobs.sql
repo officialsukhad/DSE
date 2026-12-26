@@ -231,7 +231,8 @@ create function app.plan_wake(p_least interval) returns integer
 
 -- For Super admins, who hold `integration.manage`. No name and no email.
 create view app.managed_jobs with (security_barrier) as
-  select outbox.id, outbox.kind, outbox.created_at, outbox.set_aside_at, outbox.attempts, outbox.problem,
+  select outbox.id, case outbox.kind when 'paymentReview' then 'orderUnderReview' else outbox.kind end as kind,
+    outbox.created_at, outbox.set_aside_at, outbox.attempts, outbox.problem,
     orders.id as order_id, orders.number as order_number
   from app.outbox join app.payments on payments.id = outbox.payment_id join app.orders on orders.id = payments.order_id
   where outbox.set_aside_at is not null and (select app.holds('admin'));
@@ -240,6 +241,11 @@ create view app.managed_jobs with (security_barrier) as
 alter table app.audit_events drop constraint audit_events_action_check;
 alter table app.audit_events add constraint audit_events_action_check
   check (action ~ '^(staff|account|course|content|subject|commerce)\.[a-zA-Z]+$');
+-- A note of staff can be this long, and it is the reason in the audit log.
+alter table app.audit_events drop constraint audit_events_reason_check;
+alter table app.audit_events add constraint audit_events_reason_check check (char_length(reason) between 1 and 1000);
+
+-- One that waits already, or was sent since, needs nothing more.
 
 create function app.retry_job(p_job uuid, p_reason text, p_proved boolean, p_request text) returns void
   language plpgsql security definer set search_path = ''
@@ -250,7 +256,7 @@ begin
   perform from app.outbox where id = p_job for update;
   if not found then raise exception 'no such job' using errcode = 'DS404'; end if;
   update app.outbox set set_aside_at = null, attempts = 0, due_at = clock_timestamp() where id = p_job and set_aside_at is not null;
-  if not found then raise exception 'it is not set aside' using errcode = 'DS409'; end if;
+  if not found then return; end if;
   insert into app.audit_events (actor_id, action, record_id, reason, request_id)
     values (app.current_person(), 'commerce.jobRetried', p_job, p_reason, p_request);
 end $$;

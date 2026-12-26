@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationsResponseSchema, orderSchema, receiptSchema } from "../../src/contracts/commerce";
+import { failedEmailsResponseSchema } from "../../src/contracts/commerce-staff";
 import type { Message } from "../../src/server/messages/messages";
 import { exampleReceipt } from "../support/commerce-examples";
 import { readSimulatedMessages } from "../support/simulated-messages";
@@ -184,20 +185,38 @@ describe("the job", () => {
     expect(logLines.filter((line) => line.includes("job.setAside"))).toHaveLength(1);
     expect(logLines.join("\n")).not.toContain("buyer@example.invalid");
 
-    const admin = await idOf(server, "receipt-admin@example.invalid");
-    const finance = await idOf(server, "receipt-finance@example.invalid");
-    const see = "select id, kind, attempts, problem, order_id from app.managed_jobs";
-    const [job] = (await as(admin, see)) as { id: string }[];
-    expect(job).toMatchObject({ kind: "orderPaid", attempts: 5, problem: "sendFailed", order_id: id });
-    for (const someone of [finance, person]) {
-      expect(await as(someone, see)).toEqual([]);
-      await expect(as(someone, "select app.retry_job($1, 'Made up', true, null)", [job!.id])).rejects.toMatchObject({ code: "DS403" });
+    const admin = await staffMember(server, "failed-admin@example.invalid", "admin");
+    const finance = await staffMember(server, "failed-finance@example.invalid", "finance", "support");
+    const list = async () => (await read(failedEmailsResponseSchema, admin.browser, "GET /failed-emails")).items;
+    const retry = (browser: Browser, job: string, key?: string) =>
+      browser.send("POST /failed-emails/[id]/retry", { note: "The provider works again" }, { id: job, key });
+    const [failed] = await list();
+    expect(failed).toMatchObject({ kind: "orderPaid", attempts: 5, problem: "sendFailed", order: { id } });
+    expect(JSON.stringify(failed)).not.toContain("buyer");
+    const job = failed!.id;
+    for (const browser of [finance.browser, student]) {
+      expect(await refusal(browser.send("GET /failed-emails"))).toBe("FORBIDDEN");
+      expect(await refusal(retry(browser, job))).toBe("FORBIDDEN");
     }
-    await expect(as(admin, "select app.retry_job($1, 'Made up', false, null)", [job!.id])).rejects.toMatchObject({ code: "DS401" });
-    await as(admin, "select app.retry_job($1, 'The provider works again', true, 'req_made-up')", [job!.id]);
-    await expect(as(admin, "select app.retry_job($1, 'Made up', true, null)", [job!.id])).rejects.toMatchObject({ code: "DS409" });
-    expect(await server.sql("select actor_id, action, reason from app.audit_events where record_id = $1", [job!.id])).toEqual([{ actor_id: admin, action: "commerce.jobRetried", reason: "The provider works again" }]);
+    // The database refuses them too, whatever the server asks for.
+    expect(await as(finance.id, "select id from app.managed_jobs")).toEqual([]);
+    await expect(as(finance.id, "select app.retry_job($1, 'Made up', true, null)", [job])).rejects.toMatchObject({ code: "DS403" });
+    expect(await refusal(retry(admin.browser, randomUUID()))).toBe("NOT_FOUND");
+    await server.sql("update identity.sessions set password_confirmed_at = now() - interval '11 minutes' where user_id = $1", [admin.id]);
+    expect(await refusal(retry(admin.browser, job))).toBe("PASSWORD_REQUIRED");
+    await server.sql("update identity.sessions set password_confirmed_at = now() where user_id = $1", [admin.id]);
+    expect(await list()).toHaveLength(1);
+
     provider.fails = null;
+    const key = randomUUID();
+    for (const same of [key, key, randomUUID()]) expect((await retry(admin.browser, job, same)).status).toBe(204);
+    // Asking starts the job too, after the reply.
+    await vi.waitFor(async () => expect(await jobs()).toMatchObject([{ done: true, aside: false, problem: null }]), 5000);
+    expect((await retry(admin.browser, job)).status).toBe(204);
+    expect(await list()).toEqual([]);
+    expect(await server.sql("select actor_id, action, reason from app.audit_events where record_id = $1", [job])).toEqual([
+      { actor_id: admin.id, action: "commerce.jobRetried", reason: "The provider works again" },
+    ]);
     await run();
     expect(about(id)).toHaveLength(1);
   });
