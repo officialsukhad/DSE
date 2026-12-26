@@ -6,14 +6,14 @@ import type { z } from "zod";
 import type { Answer, paperPartSchema, QuestionContent } from "../../contracts/assessment";
 import { Button } from "../controls/button";
 import { TextField } from "../controls/text-field";
+import { optionLetter } from "./option-letter";
 import { QuestionText } from "./question-text";
 import styles from "./question.module.css";
 import { cleanWords } from "./words";
 
 export type PaperPart = z.infer<typeof paperPartSchema>;
 
-/** A, B, C for the options, and a, b, c for the parts. */
-export const optionLetter = (index: number) => String.fromCharCode(65 + index);
+export { optionLetter };
 export const partLetter = (index: number) => `(${String.fromCharCode(97 + index)})`;
 
 type PartFrameProps = {

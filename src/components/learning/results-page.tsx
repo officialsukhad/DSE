@@ -15,13 +15,14 @@ import { Button } from "../controls/button";
 import { Select } from "../controls/select";
 import { FormProblem } from "../identity/form-problem";
 import { useRequest } from "../identity/use-request";
-import { GivenAnswer } from "./given-answer";
 import { useAll } from "../publishing/use-all";
 import styles from "./learning.module.css";
-import { optionLetter, PartFrame } from "./paper";
+import { PartFrame } from "./paper";
+import { PartWithAnswer } from "./part-with-answer";
 import { ProgressBar } from "./progress";
 import { QuestionText } from "./question-text";
 import question from "./question.module.css";
+import { PlanRevision } from "./revision-tasks";
 import { StartTest } from "./start-test";
 import { StudentFrame } from "./student-frame";
 import { shownTime } from "./time";
@@ -86,6 +87,7 @@ function Results({ result, onChanged }: { result: Result; onChanged: (result: Re
           {hasMistakes && <Link href={destinationPath(locale, "student", "mistakeBook")}>{t("toMistakes")}</Link>}
           {canRetry && testId && <Retry testId={testId} title={title} />}
         </div>
+        <PlanRevision from={`attempt ${attemptId}`} start={{ title, about: { kind: "attempt", attemptId } }} />
       </div>
       {topics.length > 1 && (
         <Section title={t("byTopic")}>
@@ -158,65 +160,6 @@ function ResultPart({ attemptId, index, total, part: found, lang, onChanged }: R
         <SelfMark attemptId={attemptId} found={found} onChanged={onChanged} />
       )}
     </PartFrame>
-  );
-}
-
-/** What was asked and answered, and what is right. Also in the Mistake Book. */
-export function PartWithAnswer({ found: { part, answer, right, explanation, guide, comment }, lang }: { found: Part; lang: string }) {
-  const t = useTranslations("paper");
-  return (
-    <>
-      <QuestionText blocks={part.prompt} lang={lang} />
-      {part.kind === "choice" ? (
-        <ul className={question.options}>
-          {part.options.map(({ id, content }, place) => {
-            const isChosen = answer?.kind === "choice" && answer.optionIds.includes(id);
-            const isRight = right?.optionIds.includes(id);
-            return (
-              <li key={id} className={question.option} data-chosen={isChosen || undefined}>
-                <span className={question.letter}>{optionLetter(place)}</span>
-                <span />
-                <span>
-                  <QuestionText blocks={content} lang={lang} />
-                  {isRight && <span className={question.right}>{t("rightAnswer")}</span>}
-                  {isChosen && <span className={question.chosen}>{t("answer")}</span>}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <div className={question.answer}>
-          <strong>{t("answer")}</strong>
-          <GivenAnswer part={part} lang={lang} answer={answer} />
-        </div>
-      )}
-      {part.kind === "choice" && !answer && <p className={commerce.note}>{t("noAnswer")}</p>}
-      {right?.value != null && (
-        <div className={question.answer}>
-          <strong>{t("rightAnswer")}</strong>
-          <p>{[right.value, part.kind === "number" && part.unit].filter(Boolean).join(" ")}</p>
-        </div>
-      )}
-      {guide && guide.length > 0 && (
-        <div className={question.answer}>
-          <strong>{t("guide")}</strong>
-          <QuestionText blocks={guide} lang={lang} />
-        </div>
-      )}
-      {explanation.length > 0 && (
-        <div className={question.answer}>
-          <strong>{t("explanation")}</strong>
-          <QuestionText blocks={explanation} lang={lang} />
-        </div>
-      )}
-      {comment && (
-        <div className={question.answer}>
-          <strong>{t("comment")}</strong>
-          <p className={question.words}>{comment}</p>
-        </div>
-      )}
-    </>
   );
 }
 

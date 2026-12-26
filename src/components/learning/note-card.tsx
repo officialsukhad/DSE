@@ -8,6 +8,9 @@ import { Confirm } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { FormProblem } from "../identity/form-problem";
 import { useRequest } from "../identity/use-request";
+import { emptyCard } from "./card-form";
+import { cardLength } from "./card-text";
+import { MakeCard } from "./make-card";
 import { NoteForm, notePath } from "./note-form";
 import styles from "./notes.module.css";
 
@@ -55,6 +58,9 @@ export function NoteCard({ note, children, isCurrent = false, onChanged, onDelet
               onYes={() => void remove()}
             />
           </div>
+          {note.kind !== "bookmark" && (note.text || quote) && (
+            <MakeCard from={`note ${note.id}`} start={{ ...emptyCard, back: (note.text ?? quote ?? "").slice(0, cardLength), noteId: note.id }} />
+          )}
         </>
       )}
     </li>

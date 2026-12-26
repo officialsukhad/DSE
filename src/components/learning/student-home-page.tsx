@@ -13,7 +13,7 @@ import { useWorkspaceViewer } from "../shell/workspace-frame";
 import { StateMessage } from "../states/state-message";
 import styles from "./learning.module.css";
 import { ProgressBar } from "./progress";
-import { shownTime } from "./time";
+import { momentOf, shownTime } from "./time";
 
 /** P07. What the student can go on with. Every number is counted by the server. */
 export function StudentHomePage() {
@@ -123,7 +123,7 @@ function Home({ home }: { home: StudentHome }) {
               {revisionTasks.map(({ id, title, dueOn }) => (
                 <li key={id}>
                   <Link href={page("mistakeBook")}>{title}</Link>
-                  <span className={commerce.note}>{dueOn ? t("revisionOn", { date: shownDay(locale, `${dueOn}T00:00:00+08:00`) }) : t("revision")}</span>
+                  <span className={commerce.note}>{dueOn ? t("revisionOn", { date: shownDay(locale, momentOf(dueOn)) }) : t("revision")}</span>
                 </li>
               ))}
               {today.map(({ key, href, text }) => (

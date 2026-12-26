@@ -13,6 +13,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 | E4 | My Notebook with folders and search, Saved Resources, Digital Notes for students, notes at a moment of a video, and how much was used on the refund page. |
 | E5 | Question Bank with formulas and pictures, the preview as a student sees it, repairing a wrong answer, CSV import with its report, the test builder, and tests with answers for the approver. |
 | E6 | Mock Tests and Practice for students, the exam page with its clock, flags and saving, handing in, and results with explanations and self-marking. |
+| E7 | Mistake Book with reasons and trying again, revision tasks, and flashcards that are written by hand or made from a note or a mistake. |
 
 ## Choices to review
 
@@ -39,6 +40,10 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **When the time is up**, the page hands the test in by itself. What did not arrive within 10 seconds of the end is lost, and the page says how many answers that is.
 - **Handing in waits** while an answer is not saved, or while the student still has to choose between two answers.
 - **Self-marking** offers half marks.
+- **The revision tasks are on the Mistake Book page**, because the menu has no entry for them before S08.
+- **"Try these again"** takes the chosen mistakes, or the first 50 that are shown when none is chosen.
+- **A card for "Not at all"** comes back at the end of the same round.
+- **After a `CONFLICT`** on a mistake, a revision task or a card, the page looks for the newest version in its list, because there is no request for a single one.
 
 ## Known limits
 

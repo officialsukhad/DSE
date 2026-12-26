@@ -80,7 +80,7 @@ for (const workspace of signedInWorkspaces) {
     const links = menu(page, workspace).getByRole("link");
     await expect(links).toHaveText(
       workspace === "student"
-        ? [en.nav.home, en.nav.myCourses, en.nav.exploreCourses, en.nav.practice, en.nav.mockTests, en.nav.digitalNotes, en.nav.notebook, en.nav.savedResources, en.nav.purchases, en.nav.notifications, en.nav.helpCentre]
+        ? [en.nav.home, en.nav.myCourses, en.nav.exploreCourses, en.nav.practice, en.nav.mockTests, en.nav.digitalNotes, en.nav.notebook, en.nav.flashcards, en.nav.mistakeBook, en.nav.savedResources, en.nav.purchases, en.nav.notifications, en.nav.helpCentre]
         : [en.nav.overview, ...(staffPages[workspace] ?? []).map((page) => en.nav[page])],
     );
     await expect(button(page, en.workspacePage.switch)).toHaveCount(0);
