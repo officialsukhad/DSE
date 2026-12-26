@@ -80,9 +80,9 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | --- | --- | --- | --- |
 | G1 | True claims | Partly met | No invented reviews or results in the app. Each course needs its own check when written. |
 | G2 | Seller's name and address beside a price | Client | The address has a road and a district, but no building, street number or unit. Customs asks for the usual place of business. |
-| G3 | Terms before paying | Met | Price, access, class dates and the refund policy are shown before paying. |
+| G3 | Terms before paying | Met | Price, access and the refund policy are shown before paying. |
 | G4 | No false pressure | Met | Places left come from the server. There is no countdown. |
-| G5 | Sell only what can be delivered | Partly met | Full and closed classes cannot be bought. Tutor and marking capacity is the client's to check. |
+| G5 | Sell only what can be delivered | Partly met | A full or closed course cannot be bought. Tutor and marking capacity is the client's to check. |
 
 ## H School fee rules, only if A1 says that we are a school
 
@@ -172,7 +172,7 @@ The client said on 27 December 2026 that neither registration is needed, because
 | Office | Question |
 | --- | --- |
 | Business Registration Office, Inland Revenue Department | We sell access to online study videos, notes and tests from an address in Hong Kong. Who must register, in what name, and from which day? |
-| School Registration and Compliance Section, Education Bureau, 2186 6420 or [sr@edb.gov.hk](mailto:sr@edb.gov.hk) | We sell online HKDSE courses: recorded videos, notes, tests and marked essays, with no classroom and no live lessons. More than 20 students may use it in a day. Is this a school under the Education Ordinance (Cap. 279)? Does it change if we leave out the marking or the tutors' answers? Please answer in writing. |
+| School Registration and Compliance Section, Education Bureau, 2186 6420 or [sr@edb.gov.hk](mailto:sr@edb.gov.hk) | We sell online HKDSE courses: recorded videos, notes and tests. Tutors mark essays and answer students' questions in writing, and an AI tutor also answers. There is no classroom and no live lesson. More than 20 students may use it in a day. Is this a school under the Education Ordinance (Cap. 279)? Does it change if we leave out the marking, the tutors' answers or the AI tutor? Please answer in writing. |
 
 ## What we checked in the sources
 
