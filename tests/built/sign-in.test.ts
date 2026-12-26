@@ -88,6 +88,7 @@ describe("the built site", () => {
       phone,
       acceptedTerms: { terms: "draft-2026-12-26", privacy: "draft-2026-12-26" },
       marketingConsent: false,
+      marketingShown: { wording: "registration-1", language: "en" },
       language: "en",
     });
     expect(registered.status).toBe(202);

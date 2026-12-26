@@ -158,7 +158,7 @@ describe("the steps", () => {
   const bodies: Partial<Record<Address, unknown>> = {
     "PUT /account/details": details,
     "POST /account/terms": { terms: "draft-2026-12-26", privacy: "draft-2026-12-26" },
-    "PUT /account/marketing-consent": { marketingConsent: true },
+    "PUT /account/marketing-consent": { marketingConsent: true, marketingShown: { wording: "account-1", language: "en" } },
     "PUT /account/parent-contact": { name: "Made Up", phone },
     "POST /account/confirm-password": { password },
     "PUT /account/password": { newPassword: password },
@@ -295,7 +295,7 @@ describe("an account with something missing", () => {
     expect(await signIn()).toMatchObject(waiting);
     for (const [address, body] of [
       ["GET /account"],
-      ["PUT /account/marketing-consent", { marketingConsent: true }],
+      ["PUT /account/marketing-consent", { marketingConsent: true, marketingShown: { wording: "account-1", language: "en" } }],
       ["PUT /account/parent-contact", { name: "Made Up", phone }],
     ] as [Address, unknown?][]) {
       expect((await errorOf(await browser.send(address, body))).code).toBe("PROFILE_INCOMPLETE");

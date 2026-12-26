@@ -2,7 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Locale } from "../../i18n/locales";
+import { locales, type Locale } from "../../i18n/locales";
+import { receiptIssuer } from "../commerce/rules";
 import { readEnv } from "../env";
 import { ApiError } from "../http/api-error";
 import { traced } from "../tracing";
@@ -53,7 +54,10 @@ export type Message = Content & {
   readonly key?: string;
 };
 
-type Send = (message: Message) => Promise<void>;
+/** Each email ends with the seller's name, once for each language it is in. Empty in production until the details are set. */
+export type SentMessage = Message & { readonly sellerNames: readonly string[] };
+
+type Send = (message: SentMessage) => Promise<void>;
 
 /**
  * Null when this server cannot send messages, so whatever needs one is switched off.
@@ -71,11 +75,17 @@ export function canSendMessages(): boolean {
 export async function sendMessage(message: Message): Promise<void> {
   const send = sender();
   if (!send) throw new ApiError("PROVIDER_UNAVAILABLE");
-  await traced("messages.email", () => send(message));
+  await traced("messages.email", () => send({ ...message, sellerNames: sellerNames(message.language) }));
+}
+
+export function sellerNames(language: Message["language"]): string[] {
+  const name = receiptIssuer()?.name;
+  if (!name) return [];
+  return (language === "both" ? locales : [language]).map((locale) => name[locale]);
 }
 
 /** Development and test only: `readEnv` refuses this setting anywhere else. Tests read the files. */
-async function writeSimulated(directory: string, message: Message): Promise<void> {
+async function writeSimulated(directory: string, message: SentMessage): Promise<void> {
   await mkdir(directory, { recursive: true });
   const { key = randomUUID() } = message;
   if ((await readdir(directory)).some((name) => name.endsWith(`-${key}.json`))) return;

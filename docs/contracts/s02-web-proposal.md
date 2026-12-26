@@ -199,7 +199,7 @@ Proposed by Sukhad Sahay on 26 December 2026, for check L2 of the Hong Kong chec
 - **The same answer again adds no record**, as now. The first one stays the proof.
 - **A new text gives no new permission.** If it adds a use, that use covers only people who agree after it.
 - **Invited staff** are not asked when they join. They have no record, and get no news unless they turn it on in their account.
-- **Order of work:** the server accepts and saves `marketingShown`, which is built. Next the pages send it, and then it becomes required. A choice saved without it has no text, and nobody fills that in later.
+- **It is required** in both requests, since 26 December 2026. A choice saved before then has no text, and nobody fills that in later.
 
 ### Invited and imported people
 
