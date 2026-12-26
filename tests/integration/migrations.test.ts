@@ -151,6 +151,38 @@ describe("migrations", () => {
     });
   });
 
+  it("add S02.8c to a database that stopped at S02.8, and keep the phone each person typed last", async () => {
+    const real = "supabase/migrations";
+    const upTo = readdirSync(real).sort();
+    const added = upTo.splice(upTo.findIndex((name) => name.includes("one_phone")));
+    rmSync(join(directory!, first));
+    for (const name of upTo) write(name, readFileSync(join(real, name), "utf8"));
+    await run();
+    const inside = new URL(database!.admin);
+    inside.pathname = database!.migration.pathname;
+    await withClient(inside, async (client) => {
+      const [verified, waiting, both] = [1, 2, 3].map((number) => `00000000-0000-4000-8000-00000000000${number}`);
+      await client.query("insert into identity.users (id, email) values ($1, 'a@example.invalid'), ($2, 'b@example.invalid'), ($3, 'c@example.invalid')", [verified, waiting, both]);
+      await client.query(
+        `insert into app.phones (person_id, verified_number, verified_at, pending_number) values
+          ($1, '+85200000001', now(), null), ($2, null, null, '+85200000002'), ($3, '+85200000003', now(), '+85200000004')`,
+        [verified, waiting, both],
+      );
+      await client.query(
+        `insert into identity.codes (purpose, user_id, destination, code_hash, request_key, request_fingerprint, expires_at) values
+          ('phone', $1, '+85200000004', 'made-up', 'one', 'made-up', now()), ('email', $1, 'c@example.invalid', 'made-up', 'two', 'made-up', now())`,
+        [both],
+      );
+      expect(await migrate(database!.migration)).toEqual(added);
+      expect((await client.query("select person_id, number from app.phones order by number")).rows).toEqual([
+        { person_id: verified, number: "+85200000001" },
+        { person_id: waiting, number: "+85200000002" },
+        { person_id: both, number: "+85200000004" },
+      ]);
+      expect((await client.query("select purpose from identity.codes")).rows).toEqual([{ purpose: "email" }]);
+    });
+  });
+
   it("refuse a badly named file", async () => {
     write("next.sql", "select 1;");
     await expect(run()).rejects.toThrow("must be named like");

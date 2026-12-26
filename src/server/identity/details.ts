@@ -24,10 +24,6 @@ export function checkContact({ name, phone }: { readonly name: string; readonly 
 
 const canExist = (phone: string) => parsePhoneNumberFromString(phone)?.isPossible() === true;
 
-/** The person's phone. Nobody checks that it is theirs. The latest one they typed is in `pendingNumber`. */
-export const savedPhone = (phone: { readonly pendingNumber: string | null; readonly verifiedNumber: string | null }) =>
-  phone.pendingNumber ?? phone.verifiedNumber;
-
 /** Refuses a name that shows as nothing, and one that turns the text around it backwards. */
 function isReadableName(name: string): boolean {
   const visible = name.replace(/\p{Default_Ignorable_Code_Point}/gu, "");
@@ -42,10 +38,7 @@ export function displayName({ firstName, lastName }: Names, order: "firstNameFir
   return parts.join(isChinese ? "" : " ");
 }
 
-/** Enough for its owner to recognise, such as `c•••@example.com` or `+852 •••• 00`. */
-export function partlyHidden(destination: string): string {
-  const at = destination.lastIndexOf("@");
-  if (at > 0) return `${[...destination][0]}•••${destination.slice(at)}`;
-  const country = parsePhoneNumberFromString(destination)?.countryCallingCode;
-  return `${country ? `+${country} ` : ""}•••• ${destination.slice(-2)}`;
+/** Enough for its owner to recognise, such as `c•••@example.com`. */
+export function partlyHidden(email: string): string {
+  return `${[...email][0]}•••${email.slice(email.lastIndexOf("@"))}`;
 }

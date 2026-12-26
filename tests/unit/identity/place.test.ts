@@ -61,7 +61,6 @@ describe("where a person belongs", () => {
     ["secondStep", "signIn"],
     ["acceptTerms", "completeProfile"],
     ["confirmDetails", "completeProfile"],
-    ["verifyPhone", "completeProfile"],
   ] as const)("%s is on %s", (step, page) => {
     expect(placeFor(viewerOf(testUsers.unfinishedProfile, step), "en", null).page).toBe(page);
   });

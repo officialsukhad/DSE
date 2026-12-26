@@ -36,10 +36,11 @@ describe("server settings", () => {
     expect(readEnv(source)).toEqual(source);
   });
 
-  it.each(["EMAIL_DAILY_LIMIT", "SMS_DAILY_LIMIT"])("reads %s as a number, and refuses anything else", (name) => {
-    expect(readEnv({ ...local, [name]: "0" })).toEqual({ ...local, [name]: 0 });
-    expect(readEnv({ ...local, [name]: "" })).toEqual(local);
-    for (const wrong of ["many", "-1", "1.5"]) expect(messageFor({ ...local, [name]: wrong })).toContain(`${name} must be`);
+  it("reads EMAIL_DAILY_LIMIT as a number, and refuses anything else", () => {
+    const withLimit = (EMAIL_DAILY_LIMIT: string) => ({ ...local, EMAIL_DAILY_LIMIT });
+    expect(readEnv(withLimit("0"))).toEqual({ ...local, EMAIL_DAILY_LIMIT: 0 });
+    expect(readEnv(withLimit(""))).toEqual(local);
+    for (const wrong of ["many", "-1", "1.5"]) expect(messageFor(withLimit(wrong))).toContain("EMAIL_DAILY_LIMIT must be");
   });
 
   it("treats a blank optional setting as unset", () => {

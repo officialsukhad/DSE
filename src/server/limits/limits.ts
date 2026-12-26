@@ -1,5 +1,4 @@
 import "server-only";
-import { readEnv } from "../env";
 import { keyed } from "../keyed";
 import type { AttemptCount } from "./attempts";
 
@@ -20,10 +19,6 @@ const limits = {
   emailsHourly: { most: 5, seconds: hour },
   emailsDaily: { most: 10, seconds: day },
   emailsByNetwork: { most: 100, seconds: hour },
-  smsByPerson: { most: 5, seconds: day },
-  // Families share phones.
-  smsByPhone: { most: 10, seconds: day },
-  smsByNetwork: { most: 50, seconds: hour },
   repeatedRegistrations: { most: 300, seconds: 15 * minute },
   differentDetails: { most: 10, seconds: hour },
   staffInvitations: { most: 30, seconds: hour },
@@ -57,14 +52,6 @@ export const emailsSent = (email: string, network: string): AttemptCount[] => [
   count("emailsByNetwork", network),
 ];
 
-/** Codes sent by SMS, which cost money. The last one is the total for everyone. */
-export const smsSent = (personId: string, phone: string, network: string): AttemptCount[] => [
-  count("smsByPerson", personId),
-  count("smsByPhone", phone),
-  count("smsByNetwork", network),
-  { key: keyed("attempts", "smsTotal"), most: readEnv(process.env).SMS_DAILY_LIMIT ?? 200, endsAt: nextHongKongMidnight() },
-];
-
 /** The same registration sent again, because its password is compared each time. */
 export const repeatedRegistrations = (network: string): AttemptCount[] => [count("repeatedRegistrations", network)];
 
@@ -76,9 +63,3 @@ export const staffInvitations = (personId: string): AttemptCount[] => [count("st
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];
-
-/** Hong Kong is 8 hours ahead all year. */
-export function nextHongKongMidnight(now = Date.now()): Date {
-  const ahead = 8 * hour * 1000;
-  return new Date((Math.floor((now + ahead) / (day * 1000)) + 1) * day * 1000 - ahead);
-}

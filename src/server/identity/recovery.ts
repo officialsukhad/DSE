@@ -57,7 +57,7 @@ async function sendRecoveryCode(email: string, language: Locale, code: string): 
     .where("email", "=", email)
     .executeTakeFirst();
   if (owner || (await isInvited(database, email))) {
-    await sendMessage({ channel: "email", to: email, language, kind: "recoveryCode", code });
+    await sendMessage({ to: email, language, kind: "recoveryCode", code });
   }
 }
 

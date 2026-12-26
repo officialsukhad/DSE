@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { nextHongKongMidnight } from "./limits";
 import { networkOf } from "./network";
 
 const from = (address: string) => networkOf(new Headers({ "CF-Connecting-IP": address }));
@@ -20,10 +19,4 @@ describe("the visitor's network", () => {
     expect(from("::1")).toBe("0:0:0:0");
     expect(from("fe80::")).toBe("fe80:0:0:0");
   });
-});
-
-it("a day of SMS ends at midnight in Hong Kong", () => {
-  const next = (now: string) => nextHongKongMidnight(Date.parse(now)).toISOString();
-  expect(next("2026-12-26T15:59:59.999Z")).toBe("2026-12-26T16:00:00.000Z");
-  expect(next("2026-12-26T16:00:00.000Z")).toBe("2026-12-27T16:00:00.000Z");
 });

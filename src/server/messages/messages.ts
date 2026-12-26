@@ -7,10 +7,10 @@ import { readEnv } from "../env";
 import { ApiError } from "../http/api-error";
 import { traced } from "../tracing";
 
-/** What a message says. The provider's templates hold the wording. */
+/** What an email says. The provider's templates hold the wording. */
 type Content =
   | {
-      readonly kind: "registrationCode" | "emailCode" | "phoneCode" | "recoveryCode" | "newEmailCode" | "secondStepCode";
+      readonly kind: "registrationCode" | "emailCode" | "recoveryCode" | "newEmailCode" | "secondStepCode";
       readonly code: string;
     }
   | { readonly kind: Notice }
@@ -41,7 +41,6 @@ export type Notice =
   | "staffAccessRemoved";
 
 export type Message = Content & {
-  readonly channel: "email" | "sms";
   readonly to: string;
   /** `both` is for someone whose language we do not know yet. */
   readonly language: Locale | "both";
@@ -51,7 +50,7 @@ type Send = (message: Message) => Promise<void>;
 
 /**
  * Null when this server cannot send messages, so whatever needs one is switched off.
- * No real provider is chosen yet. `src/server/limits/` limits how many codes a person, phone or network can ask for.
+ * Brevo is not connected yet (record 0013). `src/server/limits/` limits how many codes a person or network can ask for.
  */
 function sender(): Send | null {
   const directory = readEnv(process.env).SIMULATED_MESSAGES_DIR;
@@ -65,7 +64,7 @@ export function canSendMessages(): boolean {
 export async function sendMessage(message: Message): Promise<void> {
   const send = sender();
   if (!send) throw new ApiError("PROVIDER_UNAVAILABLE");
-  await traced(message.channel === "sms" ? "messages.sms" : "messages.email", () => send(message));
+  await traced("messages.email", () => send(message));
 }
 
 /** Development and test only: `readEnv` refuses this setting anywhere else. Tests read the files. */

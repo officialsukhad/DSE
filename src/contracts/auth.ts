@@ -16,7 +16,6 @@ import {
 export const availabilityResponseSchema = z.strictObject({
   registration: z.boolean(),
   recovery: z.boolean(),
-  phoneCodes: z.boolean(),
   /** The versions to show, and to send back when the person accepts them. */
   currentTerms: legalVersionsSchema,
 });
@@ -46,7 +45,7 @@ export const resendCodeRequestSchema = codeChallengeSchema.pick({ challengeId: t
 /** `POST /auth/sign-in` */
 export const signInRequestSchema = z.strictObject({ email: emailSchema, password: currentPasswordSchema });
 
-/** `POST /auth/email-code` and `POST /account/phone-code`. The destination comes from the session. */
+/** `POST /auth/email-code`. The destination comes from the session. */
 export const sendCodeRequestSchema = z.strictObject({ language: languageSchema });
 
 /** `POST /auth/second-step`. An authenticator code or a backup code. The server decides which. */

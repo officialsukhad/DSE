@@ -4,7 +4,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { Message } from "../../src/server/messages/messages";
 
 /**
- * Reads the emails and SMS that a test server wrote instead of sending, oldest first.
+ * Reads the emails that a test server wrote instead of sending, oldest first.
  * Give it the server's `SIMULATED_MESSAGES_DIR`.
  */
 export function readSimulatedMessages(directory: string, to?: string): Message[] {
@@ -21,7 +21,7 @@ export function readSimulatedMessages(directory: string, to?: string): Message[]
     .filter((message) => to === undefined || message.to === to);
 }
 
-/** Waits for the newest code sent to an email or phone. Some codes are sent just after the reply. */
+/** Waits for the newest code sent to an email. Some codes are sent just after the reply. */
 export async function waitForCode(directory: string, to: string, { after = 0 } = {}): Promise<string> {
   for (let tries = 0; tries < 100; tries++) {
     const codes = readSimulatedMessages(directory, to).flatMap((message) => ("code" in message ? [message.code] : []));

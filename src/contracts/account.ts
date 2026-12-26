@@ -30,12 +30,7 @@ export const detailsRequestSchema = z.strictObject({
 
 /** `needsConfirmation` names the details that differ from the saved ones. Nothing has changed yet. */
 export const detailsResponseSchema = z.discriminatedUnion("outcome", [
-  z.strictObject({
-    outcome: z.literal("saved"),
-    viewer: viewerSchema,
-    /** True when the phone still needs a code. Until then the old number, if there is one, stays. */
-    phoneCodeRequired: z.boolean(),
-  }),
+  z.strictObject({ outcome: z.literal("saved"), viewer: viewerSchema }),
   z.strictObject({
     outcome: z.literal("needsConfirmation"),
     differentFields: z.array(z.enum(["firstName", "lastName", "phone"])).min(1),

@@ -155,7 +155,7 @@ export async function inviteStaff(
 /** Sent before the reply, so that the Super admin learns if it failed. Then nothing stays, and trying again can work. */
 async function sendInvitation(personId: string, email: string, invitationId: string): Promise<void> {
   try {
-    await sendMessage({ channel: "email", to: email, language: "both", kind: "staffInvitation" });
+    await sendMessage({ to: email, language: "both", kind: "staffInvitation" });
   } catch (error) {
     log("error", "staff.invitationFailed", {}, error);
     await call(personId, sql`select app.end_unsent_invitation(${invitationId}, ${requestId()})`);
