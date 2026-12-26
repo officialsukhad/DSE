@@ -21,8 +21,14 @@ export function safeNext(next: string | null, locale: Locale): string | null {
   if (!next?.startsWith("/")) return null;
   // Resolved as a browser would, so that "//", "\" and ".." cannot lead elsewhere.
   const site = "https://site.invalid";
-  const url = URL.parse(next, site);
-  if (!url || url.origin !== site) return null;
+  let url: URL;
+  try {
+    // `URL.parse` would be shorter, but Safari before 18 does not have it.
+    url = new URL(next, site);
+  } catch {
+    return null;
+  }
+  if (url.origin !== site) return null;
   const [, language, ...rest] = url.pathname.split("/");
   if (!isLocale(language)) return null;
   const page = `/${rest.join("/")}`;

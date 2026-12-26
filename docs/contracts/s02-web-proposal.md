@@ -85,6 +85,7 @@ Each step opens only after the one before it. The server enforces the order.
 - **Matching details** finish the step. Spaces at the ends and Unicode form are ignored when comparing.
 - **Different details** change nothing at first. The reply names the fields that differ, and the page asks the person to correct them or confirm the change.
 - **A changed phone** needs a code sent to the new number. The old number stays until that code is accepted, and the person is told by email.
+- **A wrong phone at step 6** can be corrected without signing out. The person gives their details again. A new number cancels the code sent to the old one, and the limit on phone codes counts across numbers. Asked for in S02.2 and agreed by Sukhad in pull request 21.
 - **One name only.** A checkbox, "I have only one name", removes the last name field. The name goes in `firstName`, and `lastName` is null.
 - **Name order.** The person chooses how their name is shown, such as "Tai Man Chan" or "Chan Tai Man". Neither side guesses it.
 - **Shared phones** are allowed. The page never says that a phone belongs to another account, and accounts are never merged by phone.
@@ -168,7 +169,7 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `POST /auth/second-step` | At step 3, or confirming a sensitive change | Authenticator or backup code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/sign-out` | Anyone | None | 204, even if the session had already ended | None |
 | `POST /account/terms` | At step 4 | Terms and privacy versions | `viewer` | `CONFLICT` if a version is no longer current |
-| `PUT /account/details` | Step 5, or signed in | Names, phone, whether changes are confirmed, and name order if it changes | `outcome`: `saved` with `viewer` and whether the phone needs a code, or `needsConfirmation` with the fields that differ | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
+| `PUT /account/details` | Step 5 or 6, or signed in | Names, phone, whether changes are confirmed, and name order if it changes | `outcome`: `saved` with `viewer` and whether the phone needs a code, or `needsConfirmation` with the fields that differ | `VALIDATION_FAILED`, `RATE_LIMITED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` |
 | `POST /account/phone-code` | Step 6, or changing phone | Language | 202 and a code challenge | `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` |
 | `POST /account/phone-code/confirm` | Step 6, or changing phone | Challenge, code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/recovery` | Signed out | Email, language | 202 and a code challenge | `RATE_LIMITED`, `FEATURE_UNAVAILABLE` |

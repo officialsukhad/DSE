@@ -11,7 +11,7 @@ import { Form } from "../controls/form";
 import { StateMessage } from "../states/state-message";
 import { AcceptTerms } from "./accept-terms";
 import { CodeStep } from "./code-step";
-import { detailsDraft, type PersonDraft } from "./drafts";
+import { detailsDraft, sentCode, type PersonDraft } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
 import { IdentityFrame } from "./identity-frame";
@@ -19,8 +19,9 @@ import styles from "./identity.module.css";
 import { PersonFields } from "./person-fields";
 import { personRequest, phoneErrors } from "./person-request";
 import { availabilityResource, setViewer, useResource, viewerResource } from "./resource";
+import { SignOutButton } from "./sign-out-button";
 import { useStore } from "./store";
-import { signOutToSignIn, usePlace } from "./use-place";
+import { usePlace } from "./use-place";
 import { useRequest } from "./use-request";
 
 const stepWording = {
@@ -38,10 +39,14 @@ export function CompleteProfilePage() {
   const { locale, viewer, failure, isLoading } = usePlace("completeProfile");
   const availability = useResource(availabilityResource);
   const step = hasWording(viewer?.nextStep) ? viewer.nextStep : null;
+  const [wantsToCorrect, setWantsToCorrect] = useState(false);
+  const isCorrecting = wantsToCorrect && step === "verifyPhone";
   return (
     <IdentityFrame
-      title={t(step ? stepWording[step].title : "action.completeProfile")}
-      {...(step && { intro: t(stepWording[step].intro) })}
+      title={t(
+        isCorrecting ? "identity.detailsTitle" : step ? stepWording[step].title : "action.completeProfile",
+      )}
+      {...(step && { intro: t(isCorrecting ? "identity.correctPhoneIntro" : stepWording[step].intro) })}
       isLoading={isLoading || (!availability.data && !availability.failure)}
       failure={failure ?? availability.failure}
       onRetry={() => {
@@ -51,14 +56,32 @@ export function CompleteProfilePage() {
     >
       {step === "acceptTerms" && availability.data && <TermsStep currentTerms={availability.data.currentTerms} />}
       {step === "confirmDetails" && viewer && <DetailsStep asksNameOrder={!viewer.profileComplete} />}
+      {isCorrecting && (
+        <>
+          <DetailsStep
+            asksNameOrder={false}
+            onSaved={() => {
+              // The new number cancels the code sent to the old one.
+              sentCode.reset();
+              setWantsToCorrect(false);
+            }}
+          />
+          <div>
+            <Button onPress={() => setWantsToCorrect(false)}>{t("action.cancel")}</Button>
+          </div>
+        </>
+      )}
       {step === "verifyPhone" &&
+        !isCorrecting &&
         (availability.data?.phoneCodes ? (
           <>
             <CodeStep
               request={() => ({ path: "/account/phone-code", body: { language: locale } })}
               confirmPath="/account/phone-code/confirm"
             />
-            <p className={styles.note}>{t("identity.wrongPhone")}</p>
+            <div>
+              <Button onPress={() => setWantsToCorrect(true)}>{t("identity.correctPhone")}</Button>
+            </div>
           </>
         ) : (
           <StateMessage
@@ -67,9 +90,7 @@ export function CompleteProfilePage() {
             message={t("identity.phoneCodesClosed")}
           />
         ))}
-      <div>
-        <Button onPress={() => void signOutToSignIn()}>{t("action.signOut")}</Button>
-      </div>
+      <SignOutButton>{t("action.signOut")}</SignOutButton>
     </IdentityFrame>
   );
 }
@@ -115,7 +136,7 @@ function TermsStep({ currentTerms }: { currentTerms: z.infer<typeof legalVersion
 
 type Difference = { draft: PersonDraft; fields: ("firstName" | "lastName" | "phone")[] };
 
-function DetailsStep({ asksNameOrder }: { asksNameOrder: boolean }) {
+function DetailsStep({ asksNameOrder, onSaved }: { asksNameOrder: boolean; onSaved?: () => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const draft = useStore(detailsDraft);
@@ -144,6 +165,7 @@ function DetailsStep({ asksNameOrder }: { asksNameOrder: boolean }) {
       if (result.failure.code === "VALIDATION_FAILED") setErrors(fieldErrorWording(t, result.failure.fields));
     } else if (result.data.outcome === "saved") {
       setViewer(result.data.viewer);
+      onSaved?.();
     } else {
       setDifference({ draft, fields: result.data.differentFields });
     }
@@ -157,11 +179,7 @@ function DetailsStep({ asksNameOrder }: { asksNameOrder: boolean }) {
         waitSeconds={waitSeconds}
         action={
           mustConfirmPassword && (
-            <div>
-              <Button variant="outline" onPress={() => void signOutToSignIn()}>
-                {t("identity.signInAgain")}
-              </Button>
-            </div>
+            <SignOutButton variant="outline">{t("identity.signInAgain")}</SignOutButton>
           )
         }
       />

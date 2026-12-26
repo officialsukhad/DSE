@@ -282,6 +282,37 @@ test("an unverified email is checked first, and staff wait for their second step
   await expect(field(page, m.email)).toHaveValue("");
 });
 
+test("a sign-out that fails says that the person is still signed in", async ({ page, server }) => {
+  server.addAccount({ email });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  const signOut = page.getByRole("main").getByRole("button", { name: en.action.signOut });
+  server.refuseNext("/auth/sign-out", "INTERNAL");
+  await signOut.click();
+  await expect(alert(page)).toHaveText(m.signOutFailed);
+  await signOut.click();
+  await expect(heading(page)).toHaveText(m.signInTitle);
+});
+
+test("a wrong phone is corrected at the last step, and the old code stops working", async ({ page, server }) => {
+  await page.goto("/en/register");
+  await register(page, { phone: "0000 0001" });
+  await enterCode(page);
+  await button(page, m.sendCode).click();
+  await expect(field(page, m.code)).toBeVisible();
+  await button(page, m.correctPhone).click();
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+  await giveDetails(page);
+  await button(page, m.continue).click();
+  await button(page, m.saveChanges).click();
+  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+  await expect(field(page, m.code)).toHaveCount(0);
+  expect(server.accounts.get(email)?.phone).toBe("+85200000000");
+  await button(page, m.sendCode).click();
+  await enterCode(page);
+  await expect(button(page, "Tai Man Chan")).toBeVisible();
+});
+
 test("a session that ended returns to sign-in", async ({ page, server, context }) => {
   server.addAccount({ email });
   await page.goto("/en/sign-in");

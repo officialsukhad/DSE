@@ -2,10 +2,8 @@ import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import type { Viewer } from "../../contracts/viewer";
-import { callApi } from "./api-client";
-import { clearDrafts } from "./drafts";
 import { placeFor, safeNext, type StepPage } from "./place";
-import { setViewer, useResource, viewerResource } from "./resource";
+import { useResource, viewerResource } from "./resource";
 
 /** Reads who is signed in, and moves the person on when this page is not where they belong. */
 export function usePlace(page: StepPage | "register") {
@@ -23,12 +21,4 @@ export function usePlace(page: StepPage | "register") {
   }, [moveTo, router]);
 
   return { locale, next, viewer, failure, isLoading: !failure && (!data || moveTo !== null) };
-}
-
-/** Ends the session. The page then moves to sign-in by itself. */
-export async function signOutToSignIn(): Promise<void> {
-  const result = await callApi({ method: "POST", path: "/auth/sign-out" });
-  if (!result.ok) return viewerResource.load();
-  clearDrafts();
-  setViewer(null);
 }

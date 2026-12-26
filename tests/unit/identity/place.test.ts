@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { viewerSchema, type SignInStep, type Viewer } from "../../../src/contracts/viewer";
 import { testUsers, type TestUser } from "../../support/test-users";
 import { placeFor, safeNext, withNext } from "../../../src/components/identity/place";
@@ -37,6 +37,15 @@ describe("the page to return to", () => {
     "/en/complete-profile",
   ])("ignores %j", (next) => {
     expect(safeNext(next, "en")).toBeNull();
+  });
+
+  it("works in browsers without URL.parse, such as Safari before 18", () => {
+    const parse = vi.spyOn(URL, "parse").mockImplementation(() => {
+      throw new TypeError("URL.parse is not a function");
+    });
+    expect(safeNext("/en/courses", "en")).toBe("/en/courses");
+    expect(safeNext("//[", "en")).toBeNull();
+    parse.mockRestore();
   });
 
   it("travels inside the address of the next page", () => {

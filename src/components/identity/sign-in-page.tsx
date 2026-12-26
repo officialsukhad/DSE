@@ -18,8 +18,9 @@ import { FormProblem } from "./form-problem";
 import { IdentityFrame } from "./identity-frame";
 import { withNext } from "./place";
 import { setViewer, viewerResource } from "./resource";
+import { SignOutButton } from "./sign-out-button";
 import { useStore } from "./store";
-import { signOutToSignIn, usePlace } from "./use-place";
+import { usePlace } from "./use-place";
 import { useRequest } from "./use-request";
 
 /** Steps 1 to 3 of signing in. */
@@ -58,11 +59,7 @@ export function SignInPage() {
           message={t("identity.secondStepClosed")}
         />
       )}
-      {viewer && (
-        <div>
-          <Button onPress={() => void signOutToSignIn()}>{t("action.signOut")}</Button>
-        </div>
-      )}
+      {viewer && <SignOutButton>{t("action.signOut")}</SignOutButton>}
     </IdentityFrame>
   );
 }

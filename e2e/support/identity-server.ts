@@ -197,7 +197,7 @@ export class IdentityServer {
         return viewer(current);
       }
       case "PUT /account/details": {
-        const current = at("confirmDetails");
+        const current = session && this.stepOf(session) === "verifyPhone" ? session : at("confirmDetails");
         const { account } = current;
         const body = read(detailsRequestSchema);
         const differentFields = (["firstName", "lastName", "phone"] as const).filter(
@@ -206,7 +206,11 @@ export class IdentityServer {
         if (differentFields.length > 0 && !body.confirmChanges) {
           return { status: 200, json: detailsResponseSchema.parse({ outcome: "needsConfirmation", differentFields }) };
         }
-        if (account.phone !== body.phone) account.isPhoneVerified = false;
+        if (account.phone !== body.phone) {
+          account.isPhoneVerified = false;
+          // A code sent to the old number stops working.
+          for (const [id, sent] of this.challenges) if (sent.account === account) this.challenges.delete(id);
+        }
         Object.assign(account, { firstName: body.firstName, lastName: body.lastName, phone: body.phone });
         current.hasGivenDetails = true;
         const phoneCodeRequired = !account.isPhoneVerified;
