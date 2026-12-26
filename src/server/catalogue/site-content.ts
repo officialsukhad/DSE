@@ -40,17 +40,18 @@ async function findPages(locale: Locale): Promise<z.infer<typeof publicPagesResp
 
 async function findPage(key: string, locale: Locale): Promise<PublicPage> {
   const { rows } = await asVisitor((database) =>
-    sql<{ content: ContentDraft<"pages">; publicFrom: Date }>`
-      select content, public_from from app.public_content where kind = 'pages' and slug = ${key}
+    sql<{ content: ContentDraft<"pages">; number: number; publicFrom: Date }>`
+      select content, number, public_from from app.public_content where kind = 'pages' and slug = ${key}
     `.execute(database),
   );
   if (!rows[0]) throw new ApiError("NOT_FOUND");
-  const { content, publicFrom } = rows[0];
+  const { content, number, publicFrom } = rows[0];
   return {
     key: content.key,
     title: content.title[locale],
     summary: content.summary[locale],
     body: content.body[locale],
+    version: number,
     updatedAt: publicFrom.toISOString(),
   };
 }

@@ -8,7 +8,7 @@ import { ApiError } from "../http/api-error";
 import { sessionCookie, signInLibrary } from "./better-auth";
 import { displayName } from "./details";
 import { permissionsOf } from "./permissions";
-import { currentTerms } from "./terms";
+import { currentTerms, hasAccepted } from "./terms";
 
 const minute = 60 * 1000;
 const hour = 60 * minute;
@@ -126,13 +126,12 @@ async function readAccount(id: string, { readyAt }: SessionState) {
     profile: await transaction.selectFrom("app.profiles").selectAll().executeTakeFirst(),
     phone: await transaction.selectFrom("app.phones").selectAll().executeTakeFirst(),
     access: await transaction.selectFrom("app.workspaceAccess").select("workspace").orderBy("workspace").execute(),
-    accepted: readyAt
-      ? []
-      : await transaction
-          .selectFrom("app.consents")
-          .select(["kind", "version"])
-          .where("kind", "in", ["terms", "privacy"])
-          .execute(),
+    hasAcceptedTerms:
+      readyAt !== null ||
+      hasAccepted(
+        await transaction.selectFrom("app.consents").select(["kind", "version"]).where("kind", "in", ["terms", "privacy"]).execute(),
+        await currentTerms(transaction),
+      ),
   }));
   const isStaff = account.access.some(({ workspace }) => workspace !== "student");
   const secondStep = isStaff
@@ -148,19 +147,15 @@ async function readAccount(id: string, { readyAt }: SessionState) {
 function buildViewer(
   { id, emailVerified }: { readonly id: string; readonly emailVerified: boolean },
   { detailsConfirmedAt, readyAt, secondStepConfirmedAt }: SessionState,
-  { profile, phone, access, accepted, isStaff, hasSecondStep }: Awaited<ReturnType<typeof readAccount>>,
+  { profile, phone, access, hasAcceptedTerms, isStaff, hasSecondStep }: Awaited<ReturnType<typeof readAccount>>,
 ): Viewer {
-  const hasAccepted = (["terms", "privacy"] as const).every((kind) =>
-    accepted.some((consent) => consent.kind === kind && consent.version === currentTerms[kind]),
-  );
-
   // The order of docs/contracts/s02-web-proposal.md.
   function findStep(): SignInStep | null {
     if (readyAt) return null;
     if (!emailVerified) return "verifyEmail";
     if (isStaff && !hasSecondStep) return "setUpSecondStep";
     if (isStaff && !secondStepConfirmedAt) return "secondStep";
-    if (!hasAccepted) return "acceptTerms";
+    if (!hasAcceptedTerms) return "acceptTerms";
     if (!profile || !phone || !detailsConfirmedAt) return "confirmDetails";
     return null;
   }

@@ -1,8 +1,10 @@
 /**
  * Staff commands for whoever runs the server: `first-admin` and `reset-second-step`.
- * They refuse any other computer's database.
+ * They refuse any other computer's database, apart from `first-admin <email> --hosted`, which asks for the address.
  */
+import type { Client } from "pg";
 import { withClient } from "./db/bootstrap.ts";
+import { askForHostedUrl, withHostedClient } from "./db/hosted.ts";
 import { migratorRole, readLocalUrl, targetLabel } from "./db/settings.ts";
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
@@ -21,12 +23,15 @@ function connect() {
   return url;
 }
 
-async function firstAdmin([typed]: string[]) {
+async function firstAdmin([typed, option, ...others]: string[]) {
   const email = readEmail(typed);
-  const outcome = await withClient(connect(), async (client) => {
+  const isHosted = option === "--hosted";
+  if (others.length > 0 || (option !== undefined && !isHosted)) throw new Error("Give only the email, and --hosted for the online database");
+  const create = async (client: Client) => {
     const { rows } = await client.query<{ outcome: string }>("select app.create_first_super_admin($1) as outcome", [email]);
     return rows[0]!.outcome;
-  });
+  };
+  const outcome = isHosted ? await withHostedClient(await askForHostedUrl(email), create) : await withClient(connect(), create);
   if (outcome === "exists") throw new Error("There is already a Super admin. They can invite others on the Staff page.");
   console.log(
     outcome === "granted"

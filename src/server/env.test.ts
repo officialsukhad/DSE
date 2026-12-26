@@ -49,6 +49,14 @@ describe("server settings", () => {
     for (const wrong of ["many", "-1", "1.5"]) expect(messageFor(withLimit(wrong))).toContain("EMAIL_DAILY_LIMIT must be");
   });
 
+  it("reads REGISTRATION_OPEN as true or false only", () => {
+    const withSwitch = (REGISTRATION_OPEN: string) => ({ ...live, REGISTRATION_OPEN });
+    expect(readEnv(withSwitch("true"))).toEqual({ ...live, REGISTRATION_OPEN: true });
+    expect(readEnv(withSwitch("false"))).toEqual({ ...live, REGISTRATION_OPEN: false });
+    expect(readEnv(withSwitch(""))).toEqual(live);
+    for (const wrong of ["yes", "1", "TRUE"]) expect(messageFor(withSwitch(wrong))).toContain("REGISTRATION_OPEN must be true or false");
+  });
+
   it("treats a blank optional setting as unset", () => {
     expect(readEnv({ ...local, DATABASE_URL: "", OTEL_EXPORTER_OTLP_ENDPOINT: "", RELEASE_SHA: "" })).toEqual(local);
   });

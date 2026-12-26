@@ -7,6 +7,8 @@ export const signInRole = "dse_auth";
 
 const localHosts = ["localhost", "127.0.0.1", "[::1]"];
 
+export const isLocalHost = ({ hostname }: URL): boolean => localHosts.includes(hostname);
+
 type Source = Record<string, string | undefined>;
 
 /**
@@ -20,7 +22,7 @@ export function readLocalUrl(source: Source, name: string, role?: string): URL {
   if (!url || !/^postgres(ql)?:$/.test(url.protocol) || !/^\/\w+$/.test(url.pathname) || url.search) {
     throw new Error(`${name} must look like postgres://user:password@localhost:5432/database`);
   }
-  if (!localHosts.includes(url.hostname)) {
+  if (!isLocalHost(url)) {
     throw new Error(`${name} is not on this computer. These commands only change a local database.`);
   }
   if (role && url.username !== role) throw new Error(`${name} must use the ${role} role`);

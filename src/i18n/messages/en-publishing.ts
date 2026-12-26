@@ -294,7 +294,7 @@ export const publishing = {
     },
     noBody: "This part of the home page shows only the title and summary.",
     legal: "Only a Super admin can publish this, once the client has approved the text.",
-    legalClosed: "The terms and the privacy policy can't be published yet. They have to match what people accept when they register.",
+    acceptedByAll: "Publishing this makes it the version that people accept. Everyone who already has an account is asked to accept it at their next sign-in, even after a small correction. It can be replaced later, but not taken down.",
     closesLate: "Enrolment can't close after the first class",
     noCourse: "Not about one course",
     permissionHelp: "Only staff see this. Without it the review can't be published.",

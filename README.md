@@ -8,7 +8,7 @@ You need Git and Node 24.24.0. Newer versions such as Node 26 are not supported.
 Work from `staging`. A plain clone gives you `main`, which holds approved releases only:
 
 ```sh
-git clone --branch staging https://github.com/officialsukhad/DSE.git
+git clone --branch staging https://github.com/realsukhad/DSE.git
 cd DSE
 ```
 
@@ -54,6 +54,12 @@ To register or sign in locally, open the newest file in `.simulated-messages` to
 
 ```sh
 pnpm run staff:first-admin someone@example.com
+```
+
+**The first Super admin of an online site** is made from your own computer, before registration opens. This asks for the online database's address as `dse_migrator`, shows the target, and waits for a yes. The address is not saved. It then says how that person sets their password.
+
+```sh
+pnpm run staff:first-admin someone@example.com --hosted
 ```
 
 **If registration closes on your own computer**, the site has counted 210 emails in 24 hours. Set `EMAIL_DAILY_LIMIT` in `.env.local` to a higher number. Nothing is really sent there.
