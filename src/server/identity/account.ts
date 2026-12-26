@@ -12,9 +12,10 @@ import { asPerson, signInDatabase } from "../database/access";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { limitGuesses, limitUses } from "../limits/attempts";
-import { emailsSent, passwordAttempts } from "../limits/limits";
+import { emailsSent, emailsTo, passwordAttempts } from "../limits/limits";
 import { networkOf } from "../limits/network";
 import { sendMessage } from "../messages/messages";
+import { recordChange } from "./audit";
 import { consumeCode, createCode, endCodes, findRepeat, fingerprint, requestKey, toChallenge } from "./codes";
 import { checkContact } from "./details";
 import { tellOwner } from "./owner";
@@ -117,6 +118,7 @@ export async function saveParentContact(
       )
       .returningAll()
       .executeTakeFirst();
+    if (changed) await recordChange(transaction, personId, "account.parentContactSaved");
     const saved = changed ?? (await transaction.selectFrom("app.parentContacts").selectAll().executeTakeFirstOrThrow());
     return { contact: saved, isChanged: changed !== undefined };
   });
@@ -126,10 +128,13 @@ export async function saveParentContact(
 
 export async function removeParentContact(request: Request): Promise<Session> {
   const session = await requireStudentWithProof(request);
-  const { numDeletedRows } = await asPerson(session.personId, (transaction) =>
-    transaction.deleteFrom("app.parentContacts").executeTakeFirst(),
-  );
-  if (numDeletedRows > 0) tellOwner(session.personId, "parentContactChanged");
+  const isRemoved = await asPerson(session.personId, async (transaction) => {
+    const { numDeletedRows } = await transaction.deleteFrom("app.parentContacts").executeTakeFirst();
+    if (numDeletedRows === 0n) return false;
+    await recordChange(transaction, session.personId, "account.parentContactRemoved");
+    return true;
+  });
+  if (isRemoved) tellOwner(session.personId, "parentContactChanged");
   return session;
 }
 
@@ -184,6 +189,7 @@ export async function changePassword(request: Request, newPassword: string): Pro
         .where("id", "!=", session.id)
         .execute();
       await endCodes(transaction, personId, email);
+      await recordChange(transaction, personId, "account.passwordChanged");
     });
   tellOwner(personId, "passwordChanged");
   return withNewToken(token.token);
@@ -206,7 +212,7 @@ export async function startEmailChange(
 
   const network = networkOf(request.headers);
   // Counted for the person too, so that one account cannot write to many strangers.
-  const counts = [...emailsSent(email, network), ...emailsSent(`from:${personId}`, network).slice(0, 2)];
+  const counts = [...emailsSent(email, network), ...emailsTo(`from:${personId}`)];
   const save = () =>
     database.transaction().execute(async (transaction) => {
       // Two requests at once wait here, so the second sees what the first did.
@@ -246,6 +252,7 @@ export async function confirmEmailChange(request: Request, challengeId: string, 
         .execute();
       // One sent to the old address must not open the account any more.
       await endCodes(transaction, personId, old);
+      await recordChange(transaction, personId, "account.emailChanged");
       return true;
     })
     .catch((error: unknown) => {

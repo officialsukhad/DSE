@@ -6,6 +6,7 @@ import { ApiError } from "../http/api-error";
 import { limitGuesses } from "../limits/attempts";
 import { secondStepAttempts } from "../limits/limits";
 import { decryptKey, encryptKey, hashBackupCode, newBackupCodes, newKey, timeSlotOf } from "./authenticator";
+import { recordChange } from "./audit";
 import { consumeCode, type SignInTransaction } from "./codes";
 import { partlyHidden } from "./details";
 import { tellOwner } from "./owner";
@@ -139,6 +140,7 @@ export async function confirmSecondStepSetup(
           .values(backupCodes.map((code) => ({ userId: personId, codeHash: hashBackupCode(code, personId), usedAt: null })))
           .execute();
         await markConfirmed(transaction, session, token);
+        await recordChange(transaction, personId, "account.secondStepSet");
         return true;
       });
     if (!isRight) throw new ApiError("CODE_INVALID");

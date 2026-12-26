@@ -213,7 +213,7 @@ test("an invited member of staff sets a password and an authenticator app, and u
   browser,
   baseURL,
 }) => {
-  test.skip(!process.env.ADMIN_DATABASE_URL, "needs the administrator, because no page gives staff access yet");
+  test.skip(!process.env.ADMIN_DATABASE_URL, "needs the administrator");
   const person = { email: newEmail(), phone: newPhone() };
   await asAdministrator(
     `with person as (insert into identity.users (email, email_verified, language) values ($1, false, 'en') returning id)

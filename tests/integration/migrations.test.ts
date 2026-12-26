@@ -132,6 +132,25 @@ describe("migrations", () => {
     });
   });
 
+  it("add S02.5 to a database that stopped at S02.3, and keep the staff it has", async () => {
+    const real = "supabase/migrations";
+    const upTo = readdirSync(real).sort();
+    const added = upTo.splice(upTo.findIndex((name) => name.includes("staff_access")));
+    rmSync(join(directory!, first));
+    for (const name of upTo) write(name, readFileSync(join(real, name), "utf8"));
+    await run();
+    const inside = new URL(database!.admin);
+    inside.pathname = database!.migration.pathname;
+    await withClient(inside, async (client) => {
+      const [student, tutor] = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"];
+      await client.query("insert into identity.users (id, email) values ($1, 'a@example.invalid'), ($2, 'b@example.invalid')", [student, tutor]);
+      await client.query("insert into app.workspace_access values ($1, 'student'), ($2, 'student'), ($2, 'tutor')", [student, tutor]);
+      expect(await migrate(database!.migration)).toEqual(added);
+      expect((await client.query("select person_id, version from app.staff_members")).rows).toEqual([{ person_id: tutor, version: 1 }]);
+      expect((await client.query("select from app.workspace_access")).rowCount).toBe(3);
+    });
+  });
+
   it("refuse a badly named file", async () => {
     write("next.sql", "select 1;");
     await expect(run()).rejects.toThrow("must be named like");

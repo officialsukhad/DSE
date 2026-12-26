@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Browser, type Page } from "@playwright/test";
 import { Secret, TOTP } from "otpauth";
 import { Client } from "pg";
+import type { StaffWorkspace } from "../../src/contracts/staff";
 import { en } from "../../src/i18n/messages/en";
 import { readSimulatedMessages, waitForCode } from "../../tests/support/simulated-messages";
 import { button, enterCode, field, giveDetails, heading, m, register, signIn, type Details } from "./identity-pages";
@@ -111,6 +112,43 @@ export async function signInTo(page: Page, address: string, person: Person, type
 
 export async function inNewBrowser(browser: Browser, baseURL: string) {
   return (await browser.newContext({ baseURL })).newPage();
+}
+
+/**
+ * Gives someone who has registered exactly these staff workspaces, as the administrator of the database.
+ * Only for access that a test is not about. The staff page gives it otherwise.
+ */
+export async function giveOnly({ email }: Person, workspaces: readonly StaffWorkspace[]) {
+  await asAdministrator(
+    `select app.save_staff_access(null, 'staff.changed', id, $2::text[], 'For a test', null)
+      from identity.users where email = $1`,
+    email,
+    workspaces,
+  );
+}
+
+/** Signs in someone who has just become staff, up to their name and phone. Returns the key of their app. */
+export async function signInAsNewStaff(page: Page, address: string, { email }: { email: string }) {
+  await page.goto(address);
+  await signIn(page, { email });
+  await expect(heading(page)).toHaveText(m.setUpSecondStepTitle);
+  await enterCode(page, await codeAfter(page, email, m.sendCode));
+  const key = await keyFrom(page);
+  await field(page, m.appCode).fill(appCode(key));
+  await button(page, m.confirmCode).click();
+  await button(page, m.backupCodesSaved).click();
+  return key;
+}
+
+/** Someone who registered and then became a Super admin, on the staff page. */
+export async function newSuperAdmin(page: Page) {
+  const person = await newStudent(page);
+  await giveOnly(person, ["admin"]);
+  const key = await signInAsNewStaff(page, "/en/admin/staff", person);
+  await giveDetails(page, person);
+  await button(page, m.continue).click();
+  await expect(heading(page)).toHaveText(en.staff.title);
+  return { ...person, key };
 }
 
 /** The new key for the app, from the link that opens it. */

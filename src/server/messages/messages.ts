@@ -13,7 +13,9 @@ type Content =
       readonly kind: "registrationCode" | "emailCode" | "phoneCode" | "recoveryCode" | "newEmailCode" | "secondStepCode";
       readonly code: string;
     }
-  | { readonly kind: Notice };
+  | { readonly kind: Notice }
+  /** Says that a Super admin invited them, and links to `/recover`. It holds no code or other secret. */
+  | { readonly kind: "staffInvitation" };
 
 /** Tells an account's owner what happened, in case it was someone else. It never holds a code. */
 export type Notice =
@@ -32,12 +34,17 @@ export type Notice =
   /** One of the backup codes was used, so it no longer works. */
   | "backupCodeUsed"
   /** Too many wrong second-step codes. Whoever typed them knows the password. */
-  | "secondStepRefused";
+  | "secondStepRefused"
+  /** A Super admin gave them staff access, changed it or removed all of it. */
+  | "staffAccessGiven"
+  | "staffAccessChanged"
+  | "staffAccessRemoved";
 
 export type Message = Content & {
   readonly channel: "email" | "sms";
   readonly to: string;
-  readonly language: Locale;
+  /** `both` is for someone whose language we do not know yet. */
+  readonly language: Locale | "both";
 };
 
 type Send = (message: Message) => Promise<void>;

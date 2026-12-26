@@ -7,6 +7,7 @@ import { isDatabaseDown } from "../database/access";
 import { readEnv } from "../env";
 import { log } from "../log";
 import { ApiError } from "./api-error";
+import { withRequestId } from "./request-id";
 
 /**
  * Wraps every `/api/v1` handler. It adds the request ID, writes one log line per request,
@@ -22,7 +23,7 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
     let failure: ApiError | undefined;
     try {
       refuseOtherSites(request);
-      response = await handle(request);
+      response = await withRequestId(requestId, () => handle(request));
     } catch (error) {
       failure = toApiError(error);
       response = toResponse(failure, requestId);

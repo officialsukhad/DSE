@@ -3,19 +3,17 @@ import { staffWorkspaces, type StaffWorkspace } from "../src/contracts/staff";
 import { workspaceSegments } from "../src/contracts/routes";
 import { en } from "../src/i18n/messages/en";
 import { readSimulatedMessages } from "../tests/support/simulated-messages";
-import { button, enterCode, field, giveDetails, heading, m, signIn } from "./support/identity-pages";
+import { button, field, giveDetails, heading, m } from "./support/identity-pages";
 import { password } from "./support/identity-server";
 import {
-  appCode,
-  asAdministrator,
-  codeAfter,
   forgetAttempts,
+  giveOnly,
   hasRealServer,
   inNewBrowser,
-  keyFrom,
   messages,
   newStudent,
   shownName,
+  signInAsNewStaff,
   signInTo,
   type Person,
 } from "./support/real-server";
@@ -87,30 +85,11 @@ test("another person who signs in after a session ended gets nothing that was ty
   await Promise.all([other, third].map((one) => one.context().close()));
 });
 
-/** Changes staff access as the administrator. The staff page does this once the S02.5 server is there. */
-async function giveOnly(person: Person, workspaces: readonly StaffWorkspace[]) {
-  await asAdministrator(
-    `with person as (select id from identity.users where email = $1),
-      gone as (delete from app.workspace_access where workspace <> 'student' and person_id = (select id from person)
-        and workspace <> all ($2::text[]))
-      insert into app.workspace_access (person_id, workspace) select id, unnest($2::text[]) from person on conflict do nothing`,
-    person.email,
-    workspaces,
-  );
-}
-
 test("each staff role opens only its own workspace, and a change applies on the next request", async ({ page }) => {
-  test.skip(!process.env.ADMIN_DATABASE_URL, "needs the administrator, because no page gives staff access yet");
+  test.skip(!process.env.ADMIN_DATABASE_URL, "needs the administrator");
   const person = await newStudent(page);
   await giveOnly(person, ["tutor"]);
-  await page.context().clearCookies();
-  await page.goto("/en/tutor");
-  await signIn(page, person);
-  await expect(heading(page)).toHaveText(m.setUpSecondStepTitle);
-  await enterCode(page, await codeAfter(page, person.email, m.sendCode));
-  await field(page, m.appCode).fill(appCode(await keyFrom(page)));
-  await button(page, m.confirmCode).click();
-  await button(page, m.backupCodesSaved).click();
+  await signInAsNewStaff(page, "/en/tutor", person);
   await giveDetails(page, person);
   await button(page, m.continue).click();
   await expect(page).toHaveURL(/\/en\/tutor$/);

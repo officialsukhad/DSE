@@ -219,7 +219,7 @@ export class IdentityServer {
     };
     const superAdmin = () => {
       const current = signedIn();
-      if (!workspacesOf(current.account).includes("admin")) throw new Refusal("ACTION_FORBIDDEN");
+      if (!workspacesOf(current.account).includes("admin")) throw new Refusal("FORBIDDEN");
       return current;
     };
     const done = { status: 204 };
