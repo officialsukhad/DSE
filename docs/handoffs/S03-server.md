@@ -68,6 +68,8 @@ Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 1
 - **Nothing can be sold.** Enrolment is `notOpenYet` or `closed` until S04.
 - **A course whose tutor's account is gone** cannot be edited until S13. A Super admin can still withdraw it.
 
+- **Later fix: 503 replies on a slow computer.** Password checks keep the server busy, and requests gave up after 2 seconds of waiting for a database connection. They now wait up to 6 seconds. If the database is silent, a request also takes up to 6 seconds to say so. The health check still answers after 2.
+
 ## Data, migration, queue and environment impact
 
 - Three migrations, all additions, except that the audit log accepts three more kinds of action. They add the 12 subjects and 8 empty pages, and no other content.
