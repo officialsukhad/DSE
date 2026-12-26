@@ -1,20 +1,22 @@
 # S01 web proposal
 
-Status: proposed by Eshan Jain for Sukhad Sahay's S01.2. Nothing here is agreed until Sukhad approves this pull request.
+Status: agreed. Proposed by Eshan Jain, and answered by Sukhad Sahay on 26 December 2026. The typed version is in `src/contracts/`.
 
-This is the web side of the S01 contract: page addresses, wording keys, and what each page shows while loading, when empty and when something fails. S01.2 turns it into typed contracts. It contains no code.
+This is the web side of the S01 contract: page addresses, wording keys, and what each page shows while loading, when empty and when something fails. It contains no code.
 
-It rests on two records that are still Proposed: the ownership map and [0001 Application stack](../architecture/decisions/0001-stack.md) (Next.js App Router and next-intl). A change to either may change this file.
+It rests on the ownership map and [0001 Application stack](../architecture/decisions/0001-stack.md) (Next.js App Router and next-intl), both accepted. A change to either may change this file.
 
-## Decisions for Sukhad
+## Sukhad's answers
 
-| # | Question | Proposal |
+Accepted on 26 December 2026.
+
+| # | Question | Answer |
 | --- | --- | --- |
 | 1 | Does the server send wording or codes? | Codes only. The web app translates them, so an error can never appear in the wrong language. |
-| 2 | Is a denied record 403 or 404? | 404 when the signed-in person may not know the record exists, such as another learner's essay. 403 only when a whole workspace is refused. |
-| 3 | One catalogue or one per role? | One, at `/courses`. Student and Parent menus link to it, and ownership badges load separately, so the shared page stays cacheable. |
-| 4 | Are the error codes below the right set? | Rename or add freely. The web app needs each code to have one meaning and a stated retry rule. |
-| 5 | Which permission names and test users? | S01.2 proposes these. The web app needs one test user per workspace, one with two workspaces and one with none. |
+| 2 | Is a denied record 403 or 404? | 404 when the signed-in person may not know the record exists, such as another learner's essay. 403 when a whole workspace is refused, and when staff can see a record but may not do that action, such as support viewing an order they cannot refund. The last case has its own code, `ACTION_FORBIDDEN`. |
+| 3 | One catalogue or one per role? | One, at `/courses`, the same for everyone so that it can be cached. Student and Parent menus link to it. Ownership badges load separately and never enter a shared cache. |
+| 4 | Are the error codes below the right set? | Yes, with `PAYLOAD_TOO_LARGE` added. Later stages can add their own. |
+| 5 | Which permission names and test users? | Permissions are named `thing.action`, and the server checks the permission, never the workspace name. There are 13 fictional test users: one per signed-in workspace, a second student, one with two workspaces, one with none and one with an unfinished profile. |
 
 ## Addresses
 
@@ -158,6 +160,7 @@ Identifiers are opaque and never sequential. Later stages add their own detail p
 | Profile incomplete | Redirect to `/complete-profile?next=` |
 | Workspace not granted | 403 page with a link to a workspace the person has |
 | Record missing, or not theirs | 404 page, identical in both cases |
+| Staff can see the record but may not do that action | Stay on the page and show the `ACTION_FORBIDDEN` message |
 | Session ends while typing | Stay on the page, keep the text, and ask for sign-in in place |
 | Course not purchased | The course's own page with its purchase action, never the material |
 
@@ -203,7 +206,7 @@ An empty result is a successful response with an empty list, never a 404. A plac
 
 ### Error response
 
-Proposed body for every failed `/api/v1` request:
+Body of every failed `/api/v1` request:
 
 ```json
 {
@@ -217,13 +220,14 @@ Proposed body for every failed `/api/v1` request:
 }
 ```
 
-`fields` is empty unless the code is `VALIDATION_FAILED`. No response carries stack traces, query text or provider messages.
+`fields` is empty unless the code is `VALIDATION_FAILED`. A field error also carries the limits its wording needs: `min` for `TOO_SHORT`, `max` for `TOO_LONG`, and both for `OUT_OF_RANGE`. No response carries stack traces, query text or provider messages.
 
 | Code | HTTP | Wording key | English title | Traditional Chinese title | Try again |
 | --- | --- | --- | --- | --- | --- |
 | `UNAUTHENTICATED` | 401 | `error.unauthenticated` | Please sign in again | 請重新登入 | After sign-in |
 | `PROFILE_INCOMPLETE` | 403 | `error.profileIncomplete` | Complete your profile | 請先完成個人資料 | After completion |
 | `FORBIDDEN` | 403 | `error.forbidden` | You don't have access to this page | 你沒有權限瀏覽此頁面 | No |
+| `ACTION_FORBIDDEN` | 403 | `error.actionForbidden` | You can't do this | 你沒有權限執行此操作 | No |
 | `NOT_FOUND` | 404 | `error.notFound` | We can't find that page | 找不到此頁面 | No |
 | `VALIDATION_FAILED` | 422 | `error.validationFailed` | Check the highlighted fields | 請檢查標示的欄位 | After correction |
 | `CONFLICT` | 409 | `error.conflict` | This has changed since you opened it | 內容已有更新 | After reloading |
@@ -231,6 +235,7 @@ Proposed body for every failed `/api/v1` request:
 | `FEATURE_UNAVAILABLE` | 503 | `error.featureUnavailable` | This isn't available yet | 此功能暫未開放 | No |
 | `PROVIDER_UNAVAILABLE` | 503 | `error.providerUnavailable` | This service isn't responding | 服務暫時未能回應 | Yes |
 | `TIMEOUT` | 504 | `error.timeout` | This took too long | 處理時間過長 | Yes |
+| `PAYLOAD_TOO_LARGE` | 413 | `error.payloadTooLarge` | This is too large to send | 內容過大，無法傳送 | After making it smaller |
 | `INTERNAL` | 500 | `error.internal` | Something went wrong | 發生錯誤 | Yes |
 | none, browser only | none | `error.offline` | You're offline | 你目前離線 | On reconnection |
 
@@ -240,4 +245,4 @@ Field codes needed first: `REQUIRED`, `INVALID_FORMAT`, `TOO_SHORT`, `TOO_LONG`,
 
 ## Not covered
 
-Field names, permission names, test users, database shape and provider behaviour. Later stages propose their own contracts.
+Field names, database shape and provider behaviour. Later stages propose their own contracts. Permission names are in [permissions.md](permissions.md), and test users in `tests/support/test-users.ts`.
