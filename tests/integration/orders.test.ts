@@ -51,7 +51,7 @@ const ledgerOf = async (order: string) =>
 const canOpen = async (person: string, course: string) =>
   (await as<{ open: boolean }>(person, "select app.has_course_access($1) as open", [course]))[0]!.open;
 
-const mine = ["my_orders", "my_order_lines", "my_order_courses", "my_payments", "my_access"];
+const mine = ["my_refunds", "my_receipts", "my_orders", "my_order_lines", "my_order_courses", "my_payments", "my_access"];
 const managed = ["managed_orders", "managed_order_lines", "managed_order_courses", "managed_payments", "managed_ledger", "managed_access",
   "managed_refunds", "managed_refund_lines", "managed_refund_history", "managed_reviews"];
 const tables = ["orders", "order_lines", "order_courses", "payments", "provider_events", "ledger_entries", "course_access",
@@ -79,6 +79,12 @@ describe("who sees an order", () => {
   it("and Finance and Super admins, but no other staff", async () => {
     const buyer = await student(server);
     const order = await paidOrder(server, buyer, [{ course: algebra }]);
+    await as(buyer, "select app.ask_refund($1, $2, 'timetable', null)", [order.id, order.lineIds]);
+    await together(server, async (client) => {
+      const again = await addPayment(client, order.id);
+      await receive(client, again);
+      await client.query("select app.review_payment($1, 'paidTwice')", [again]);
+    });
     for (const [workspace, sees] of [["finance", true], ["admin", true], ["support", false], ["marketing", false], ["content", false], ["tutor", false], ["teachingAssistant", false]] as const) {
       const person = await student(server);
       await server.sql("insert into app.workspace_access values ($1, $2)", [person, workspace]);

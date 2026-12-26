@@ -70,6 +70,12 @@ pnpm run staff:first-admin someone@example.com --hosted
 pnpm run payment:simulate "<address>" paid
 ```
 
+For a refund that Finance approved, copy its identifier from the address of its page, and give the amount in cents:
+
+```sh
+pnpm run payment:simulate refund <refund id> 56700 succeeded
+```
+
 **If registration closes on your own computer**, the site has counted 210 emails in 24 hours. Set `EMAIL_DAILY_LIMIT` in `.env.local` to a higher number. Nothing is really sent there.
 
 Run `db:migrate` again whenever `staging` brings a new migration. http://localhost:3000/api/v1/health says `ok` when the app can reach the database.

@@ -12,10 +12,12 @@ import type {
 } from "../../contracts/commerce-staff";
 import { asSignedIn } from "../database/signed-in";
 import type { PersonTables } from "../database/tables";
+import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
 import { displayName } from "../identity/details";
 import { hasProof, type Session } from "../identity/session";
+import { wakeJobs } from "../jobs/run";
 import { settleRefunds } from "../payments/refunds";
 import { once } from "../publishing/once";
 import { requestId } from "../http/request-id";
@@ -167,5 +169,7 @@ export async function actOnRefund(session: Session, id: string, request: RefundA
       return id;
     }),
   );
+  // Tells the student about a refusal, and makes sure that a refund on its way is looked at again.
+  afterReply("jobs.failed", wakeJobs);
   return readManagedRefund(session, id);
 }

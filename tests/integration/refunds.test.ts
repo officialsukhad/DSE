@@ -595,6 +595,15 @@ describe("a payment that bought nothing", () => {
   });
 });
 
+describe("the email about a decision", () => {
+  it("goes without anything else happening", async () => {
+    const { id, lineIds } = await buy();
+    await done(finance, await ask(id, lineIds), "refuse");
+    const about = () => readSimulatedMessages(server.messages, buyer).filter((message) => "orderId" in message && message.orderId === id && message.kind === "refundRefused");
+    await vi.waitFor(() => expect(about()).toHaveLength(1));
+  });
+});
+
 describe("who sees and decides", () => {
   it("is Finance and Super admins, with a recent proof", async () => {
     const { id, lineIds } = await buy();

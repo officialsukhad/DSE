@@ -125,7 +125,7 @@ describe("buying a course", () => {
       const batches = line!.batches.map((item) => ({ ...item, startsAt: "2027-03-06T02:00:00.000Z" }));
       return {
         ...order, id: orderId, number: page.orderNumber, createdAt: expect.any(String) as string, receipts: [],
-        lines: [{ ...line, id: expect.any(String) as string, slug: `course-${course}`, batches, canAskRefund: false }], ...changes,
+        lines: [{ ...line, id: expect.any(String) as string, slug: `course-${course}`, batches }], ...changes,
       };
     };
     for (const locale of ["en", "zh-HK"] as const) {
@@ -535,7 +535,9 @@ describe("the two database logins", () => {
     const granted = await server.sql<{ name: string }>(
       "select proname as name from pg_proc join pg_namespace on pg_namespace.oid = pronamespace where nspname in ('app', 'identity') and has_function_privilege('dse_payments', pg_proc.oid, 'execute') order by 1",
     );
-    expect(granted.map(({ name }) => name)).toEqual(["apply_payment_report", "save_payment_page"]);
+    expect(granted.map(({ name }) => name)).toEqual([
+      "apply_dispute_report", "apply_payment_report", "apply_refund_report", "note_missing", "payments_to_ask", "refunds_to_settle", "save_payment_page",
+    ]);
   });
 });
 

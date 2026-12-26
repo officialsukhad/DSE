@@ -300,8 +300,17 @@ describe("the queue", () => {
       const signature = signedByQueue(signingKey, `${origin}/api/v1/jobs`, "{}");
       for (let time = 0; time < 2; time += 1) expect((await knock({ "Upstash-Signature": signature })).status).toBe(204);
       expect(about(id)).toHaveLength(1);
-      // Nothing waits, so nothing wakes the database again.
-      expect(wakes).toEqual([]);
+      // Nothing waits, so nothing wakes the database again before the next day, when the sale is compared with the company's records.
+      expect(wakes).toHaveLength(1);
+      expect(Number.parseInt(wakes[0]!)).toBeGreaterThan(23 * 3600);
+      // Without a sale since the last comparison, nothing wakes it at all.
+      await together(server, async (client) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query("update app.payments set created_at = created_at - interval '3 days'");
+        await client.query("update app.job_clock set wake_at = null, compared_at = now()");
+      });
+      expect((await knock({ "Upstash-Signature": signature })).status).toBe(204);
+      expect(wakes).toHaveLength(1);
     } finally {
       withoutQueue();
     }

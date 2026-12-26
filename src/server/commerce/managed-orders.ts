@@ -13,9 +13,11 @@ import type {
 } from "../../contracts/commerce-staff";
 import { asSignedIn } from "../database/signed-in";
 import type { PersonTables } from "../database/tables";
+import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
 import { hasProof, type Session } from "../identity/session";
+import { wakeJobs } from "../jobs/run";
 import { settleRefunds } from "../payments/refunds";
 import { once } from "../publishing/once";
 import { requestId } from "../http/request-id";
@@ -166,14 +168,14 @@ async function findOrder(transaction: Transaction<PersonTables>, id: string): Pr
 }
 
 /** Decides about a payment that arrived and bought nothing: give the courses after all, or start paying it back. */
-export function resolveOrder(
+export async function resolveOrder(
   session: Session,
   id: string,
   request: z.infer<typeof resolveOrderRequestSchema>,
   key: string,
 ): Promise<ManagedOrder> {
   const { paymentId, decision, version, note } = request;
-  return asSignedIn(session, async (transaction) => {
+  const order = await asSignedIn(session, async (transaction) => {
     await once(transaction, { personId: session.personId, kind: "orders.resolve", key, body: [id, request] }, async () => {
       await setIssuer(transaction);
       await sql`
@@ -183,6 +185,8 @@ export function resolveOrder(
     });
     return findOrder(transaction, id);
   });
+  afterReply("jobs.failed", wakeJobs);
+  return order;
 }
 
 type PaymentRow = Omit<ManagedPayment, "order" | "studentName" | "createdAt" | "updatedAt" | "method"> &
