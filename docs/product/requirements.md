@@ -78,14 +78,14 @@ Source: DSC-02 sections D to H.
 | P25a | AI tutor: hints, sources, languages, practice creation | Simulated | S12 | Partner | S05, S09; AI provider approval | Locked content never appears in an answer | None | Unstarted |
 | P25b | Teaching assistant drafts | Simulated | S12 | Partner | S05, S09; AI provider approval | AI cannot release a grade | None | Unstarted |
 | P25c | Chat launcher and six quick topics | Working | S12 | Eshan | S05, S09 | Hidden in exams; human route always works | None | Unstarted |
-| P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen | None | Unstarted |
+| P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen; staff see the parent contact only within an assigned case | None | Unstarted |
 | P26b | Queues, notes, templates, escalation, satisfaction | Partial | S09 | Partner | S04, S05 | Internal notes never reach the customer | None | Unstarted |
 | P27 | Guardian invitation, scopes, purchases, revocation | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
 | P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | None | Unstarted |
 | P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
 | P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | None | Unstarted |
 | P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
-| P30a | Profile, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session | None | Unstarted |
+| P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | None | Unstarted |
 | P30b | Notifications: basic in S04, preferences and quiet hours later | Partial | S04, finished in S13 | Partner | S03 | One message per event and channel | None | Unstarted |
 | P30c | Data requests, deletion, health, maintenance, policies, feedback | Simulated | S13 | Both | S04, S09; client-approved policies | Client-approved policy text | None | Unstarted |
 
