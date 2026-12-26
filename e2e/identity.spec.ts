@@ -253,6 +253,8 @@ test("terms replaced since they were first read are shown at once, and accepted 
   await expect(field(page, m.firstName)).toBeVisible();
   server.terms = { terms: "2", privacy: "1" };
   await page.getByRole("main").getByRole("link", { name: m.signInLink }).click();
+  // Both pages have an email and a password.
+  await expect(heading(page)).toHaveText(m.signInTitle);
   await signIn(page);
   await expect(heading(page)).toHaveText(m.termsTitle);
   await expect(page.getByText(m.legalLink.replace("{document}", m.legalName.terms).replace("{version}", "2"))).toBeVisible();
