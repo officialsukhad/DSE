@@ -68,6 +68,7 @@ export async function runJobs(): Promise<void> {
   const database = jobsDatabase();
   await sql`select app.expire_orders(${mostAtOnce})`.execute(database);
   await sql`select app.tell_waitlist(${isSelling()})`.execute(database);
+  await sql`select app.tell_readers()`.execute(database);
   for (let count = 0; count < mostAtOnce; count += 1) {
     const { rows } = await sql<{ job: Job | null }>`
       select app.take_job(${`${leaseMinutes} minutes`}::interval, ${mostTries}) as job

@@ -14,6 +14,7 @@ type Row = { readonly id: string; readonly createdAt: Date; readonly readAt: Dat
   | Extract<Notice, { orderId: string }>
   | Extract<Notice, { ticketId: string }>
   | { readonly kind: "enrolmentOpen"; readonly slug: string; readonly title: Readonly<Record<Locale, string>> }
+  | { readonly kind: "documentUpdated"; readonly documentId: string; readonly title: Readonly<Record<Locale, string>> }
 );
 
 /** A person's own, newest first, with how many are unread in all. */
@@ -51,6 +52,8 @@ function toNotice(row: Row, locale: Locale): Notice {
       return { kind: row.kind, ticketId: row.ticketId, ticketNumber: row.ticketNumber };
     case "enrolmentOpen":
       return { kind: row.kind, slug: row.slug, title: row.title[locale] };
+    case "documentUpdated":
+      return { kind: row.kind, documentId: row.documentId, title: row.title[locale] };
     default:
       return { kind: row.kind, orderId: row.orderId, orderNumber: row.orderNumber };
   }

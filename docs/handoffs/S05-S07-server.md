@@ -75,3 +75,19 @@ The outline, a lesson, playing, reading, the first page and the usage for refund
 | A report for a playback that was replaced changes nothing and still succeeds | The last report of the old player often comes late |
 | 120 presses of play an hour for each student | Each gives a new address |
 | Downloading an older version of a document follows the setting of the newest | The tutor's latest decision |
+
+## S4: notes and folders
+
+Notes, highlights, bookmarks, folders and `documentUpdated` work as agreed.
+
+- **A note's identifier** counts for its student only. So a request about someone else's note never says that it exists.
+- **`documentUpdated`** is sent by the job, because a course can be published at a set time. The server wakes at that moment.
+- **Old and new versions:** a note stays with its version of the document, which its student can still open.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| `quote` is also null when the document is no longer in the course | It is a piece of the course, and the document does not open any more |
+| Words of the course in `quote` are searched only while the course is open | Otherwise the search would tell what they say |
+| A note may still be edited and moved to a folder after the access ends | They are the student's own words |
