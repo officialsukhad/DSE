@@ -262,8 +262,12 @@ describe("a name or phone that differs", () => {
     await send({ phone: "+85200000001", confirmChanges: true });
     const { challengeId } = await (await browser.send("POST /account/phone-code", { language: "en" })).json();
     const message = readSimulatedMessages(server.messages, "+85200000001").at(-1)!;
-    await send({ phone: "+85200000002", confirmChanges: true });
     const code = "code" in message ? message.code : "";
+    await send({ phone: "+85200000002", confirmChanges: true });
+    // The wait counts every number, so correcting it is no way to send more messages.
+    expect((await browser.send("POST /account/phone-code", { language: "en" })).status).toBe(429);
+    // Going back to the first number does not bring its code back.
+    await send({ phone: "+85200000001", confirmChanges: true });
     expect((await browser.send("POST /account/phone-code/confirm", { challengeId, code })).status).toBe(422);
     expect(await send({})).toMatchObject({ outcome: "saved", phoneCodeRequired: false, viewer: { nextStep: null } });
   });

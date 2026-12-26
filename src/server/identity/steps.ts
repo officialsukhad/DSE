@@ -202,7 +202,7 @@ export async function saveDetails(request: Request, details: Details): Promise<{
     else if (phone.pendingNumber !== pendingNumber) {
       await transaction.updateTable("app.phones").set({ pendingNumber, updatedAt }).execute();
     }
-    return { changedName: different.some((field) => field !== "phone"), phoneCodeRequired: pendingNumber !== null };
+    return { changedName: different.some((field) => field !== "phone"), pendingNumber };
   });
   if ("differentFields" in result) {
     return { body: { outcome: "needsConfirmation", differentFields: result.differentFields! }, session };
@@ -210,6 +210,7 @@ export async function saveDetails(request: Request, details: Details): Promise<{
 
   if (result.changedName) tellOwner(personId);
   if (nextStep !== null) {
+    await endOtherPhoneCodes(personId, result.pendingNumber!);
     await signInDatabase()
       .updateTable("identity.sessions")
       .set({ detailsConfirmedAt: new Date() })
@@ -218,9 +219,21 @@ export async function saveDetails(request: Request, details: Details): Promise<{
   }
   const next = await refreshed(request, session);
   return {
-    body: { outcome: "saved", viewer: next.viewer, phoneCodeRequired: result.phoneCodeRequired! },
+    body: { outcome: "saved", viewer: next.viewer, phoneCodeRequired: result.pendingNumber !== null },
     session: next,
   };
+}
+
+/** Ends codes sent to any number but this one. The wait before the next code still counts them. */
+async function endOtherPhoneCodes(personId: string, number: string | null): Promise<void> {
+  await signInDatabase()
+    .updateTable("identity.codes")
+    .set({ endedAt: new Date() })
+    .where("userId", "=", personId)
+    .where("purpose", "=", "phone")
+    .where("endedAt", "is", null)
+    .$if(number !== null, (query) => query.where("destination", "!=", number!))
+    .execute();
 }
 
 /** Warns the account's owner by email, in case someone else made the change. */
