@@ -6,9 +6,9 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 
 | State | Checks | Meaning |
 | --- | --- | --- |
-| Met | 9 | Nothing to do now |
+| Met | 10 | Nothing to do now |
 | Done here | 4 | Fixed or written in this change |
-| Partly met | 16 | Some of it is in place, and the row says what is missing |
+| Partly met | 15 | Some of it is in place, and the row says what is missing |
 | Client | 14 | Waits for an answer or a paper from the client |
 | Outside advice | 9 | Waits for the Education Bureau or a lawyer |
 | Sukhad | 4 | Server or data work |
@@ -129,7 +129,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | Check | Subject | State | Now |
 | --- | --- | --- | --- |
 | L1 | Permission | Done here | The choice is separate and off. It now says what we use and what for. |
-| L2 | Proof of the choice | Partly met | The time and answer are kept. The server also keeps which text was shown and in which language, once the pages send it. |
+| L2 | Proof of the choice | Met | We keep the answer, the time, which text was shown and in which language. The rows from before this change have no text. |
 | L3 | Sender details | Later stage | Before the first campaign, in S13. |
 | L4 | Unsubscribe link | Later stage | Before the first campaign, in S13. It must work signed out. |
 | L5 | Young recipients | Met | Nothing is sent now, and the parent contact is never used for news. |

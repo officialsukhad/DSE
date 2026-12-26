@@ -13,6 +13,7 @@
 - **The account page** has "Your data": how to ask for a copy, a correction or a deletion.
 - **[hong-kong-checklist.md](../operations/hong-kong-checklist.md)** sorts all 65 checks.
 - **[privacy-and-incidents.md](../operations/privacy-and-incidents.md)** has the steps for privacy requests, data leaks and a student in danger.
+- **Registration and the account** send `marketingShown`: the name of the text about news that was shown, from `currentMarketingWording`, and the page's language. This is the pages' half of check L2, after Sukhad's pull request 66. The next step in the contract is that the server requires it.
 
 ## Limits
 
