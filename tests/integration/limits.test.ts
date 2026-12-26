@@ -46,8 +46,10 @@ describe("guessing a password", () => {
     const replies = [];
     for (const email of [known, "nobody@example.invalid"]) {
       const statuses = (await Promise.all(Array.from({ length: 10 }, () => signIn(email, "wrong")))).map(({ status }) => status);
+      expect(statuses).toEqual(Array(10).fill(401));
       // Even the right password must wait now.
       const refused = await signIn(email, password);
+      expect(refused.status).toBe(429);
       const { code, retryAfterSeconds } = await errorOf(refused);
       expect(retryAfterSeconds).toBeGreaterThan(14 * 60);
       expect(retryAfterSeconds).toBeLessThanOrEqual(15 * 60);
