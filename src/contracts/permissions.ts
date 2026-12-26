@@ -52,6 +52,7 @@ export const permissions = [
   "role.grant",
   "audit.view",
   "analytics.view",
+  "category.manage",
   "setting.edit",
   "integration.manage",
   "migration.run",

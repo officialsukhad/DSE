@@ -56,6 +56,8 @@ The partner's load is heaviest in S02, S04 and S06. In those stages Eshan also w
 
 ## Contract review
 
+A stage built in batches also follows [record 0014](architecture/decisions/0014-stage-batches.md).
+
 1. Agree on the contract in its own small pull request, approved by both.
 2. Branch the web and server work from that merge.
 3. Propose any later contract change separately. Do not include it in a feature pull request.
