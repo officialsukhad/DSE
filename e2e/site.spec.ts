@@ -68,6 +68,18 @@ test("a published page joins the menu and the footer", async ({ page, site }) =>
   await expect(heading(page)).toHaveText("Made-up refunds");
 });
 
+for (const [locale, words] of [["en", en.site], ["zh-HK", zhHK.site]] as const) {
+  test(`${locale} terms show the version that people accept, and other policies only their date`, async ({ page, site }) => {
+    site.pages = (locale) => (["terms", "refunds"] as const).map((key) => ({ ...examplePage(locale), key, version: 3 }));
+    const beforeDate = (text: string) => text.split("{date}")[0]!;
+    await page.goto(`/${locale}/policies/terms`);
+    await expect(page.getByText(beforeDate(words.updatedVersion).replace("{version}", "3"))).toBeVisible();
+    await page.goto(`/${locale}/policies/refunds`);
+    await expect(page.getByText(beforeDate(words.updated))).toBeVisible();
+    await expect(page.getByText(beforeDate(words.updatedVersion).replace("{version}", "3"))).toHaveCount(0);
+  });
+}
+
 test("the reviews move by themselves only while nobody needs them still", async ({ page, site }) => {
   await page.clock.install();
   site.reviews = reviews;

@@ -58,7 +58,7 @@ pnpm run test:e2e
 - Start a request that needs a signed-in person with `requireReady`, and read their data inside `asPerson`. A page uses `currentViewer`.
 - Guard a staff request with `requirePermission`, never with a workspace name. Who holds what is in `src/server/identity/permissions.ts`.
 - Record a sensitive change with `recordChange`, in the same transaction. Staff access changes only through the functions in the database.
-- `staff:first-admin <email>` makes the first Super admin. `staff:reset-second-step <email> <reason>` helps staff who lost their app and backup codes.
+- `staff:first-admin <email>` makes the first Super admin. Adding `--hosted` asks for an online database, so only a person runs that. `staff:reset-second-step <email> <reason>` helps staff who lost their app and backup codes.
 - Before a sensitive change, also call `requireProof`. Tell the owner with `tellOwner`.
 - Limit guesses with `limitGuesses` and messages with `limitUses`. Those limits are in `src/server/limits/limits.ts`.
 - Send every email inside `countEmail` from `src/server/limits/emails.ts`, which keeps the whole site below the provider's daily limit.

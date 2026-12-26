@@ -246,6 +246,23 @@ test("a step finished in another tab moves this one on", async ({ page, server }
   await expect(heading(page)).toHaveText(m.detailsTitle);
 });
 
+test("terms replaced since they were first read are shown at once, and accepted the first time", async ({ page, server }) => {
+  server.terms = { terms: "1", privacy: "1" };
+  server.addAccount({ email, hasAcceptedTerms: false });
+  await page.goto("/en/register");
+  await expect(field(page, m.firstName)).toBeVisible();
+  server.terms = { terms: "2", privacy: "1" };
+  await page.getByRole("main").getByRole("link", { name: m.signInLink }).click();
+  // Both pages have an email and a password.
+  await expect(heading(page)).toHaveText(m.signInTitle);
+  await signIn(page);
+  await expect(heading(page)).toHaveText(m.termsTitle);
+  await expect(page.getByText(m.legalLink.replace("{document}", m.legalName.terms).replace("{version}", "2"))).toBeVisible();
+  await page.getByText(m.acceptTerms).click();
+  await button(page, m.continue).click();
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+});
+
 test("changing language keeps the step and typed text, but not the password", async ({ page, server }) => {
   server.addAccount({ email });
   await page.goto("/en/register");

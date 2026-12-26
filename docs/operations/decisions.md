@@ -33,6 +33,7 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 27 | When are gifts, group places and school licences built? **Decided by Eshan, who approved the S04 plan on 26 December 2026: last in S04.** | They get their own small agreement, after one student can buy and be refunded. | Eshan | S04 | Decided |
 | 28 | When does a refund need a second person, and what happens to the access? | A second person above HK$1,000 for one order. A full refund ends the access from that order, and a part refund keeps it. Built as settings, with the other defaults in the S04 contract. | Client and finance | First real sale | Open |
 | 29 | How does a student who lost their email get their account back? | Nobody gives an account back until the rules are agreed, because the phone and the parent contact were never proven. | Client | S16 | Open |
+| 30 | Should a small correction to the terms or the privacy policy ask everyone to accept again? Is asking at the next sign-in soon enough? Must people get notice before new terms start, and which language wins if the two differ? | Yes to the first two, which is how it is built. The third needs legal advice: a version can be scheduled, but no notice is sent. | Client | Before launch | Open |
 
 ## Client decision: no parent side
 

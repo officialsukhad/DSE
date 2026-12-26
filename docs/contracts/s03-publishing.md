@@ -100,7 +100,6 @@ Pages, articles, FAQs, tutor profiles, batches and reviews all work in the same 
 - **`withdraw`** and publishing again work as for a course.
 - **Pages** are the fixed list `pageKeys`. They cannot be created, archived or given another key. Every page but `home` and `announcement` needs a body in both languages to publish.
 - **Legal pages** (`legalPageKeys`) can be written by anyone with `page.edit`. Only a Super admin may publish or withdraw them, with `policy.publish`. Publishing also needs `requireProof`. The client must have approved the text first.
-- **`terms` and `privacy` cannot be published until "Versions of the terms" below is built.** Until then `publish` answers `FEATURE_UNAVAILABLE`, and `actions` never offers it.
 - **Batches** close no later than they start. A batch is public only while its course is. It leaves the public lists when it starts.
 - **Reviews** need `permission`, which says how the person agreed. It is for staff and never public. A review of a course that is not public shows without the course. A review's words stay in their own language.
 - **Order** applies to FAQs, tutors and reviews. A new item goes last. A change of order sends the order last read too, and is a `CONFLICT` if that is no longer the order.
