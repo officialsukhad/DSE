@@ -92,7 +92,7 @@ export async function saveMarketingConsent(
     if ((last?.given ?? false) === given) return;
     await transaction
       .insertInto("app.consents")
-      .values({ personId, kind: "marketing", version: shown?.wording ?? null, language: shown?.language ?? null, given })
+      .values({ personId, kind: "marketing", version: shown.wording, language: shown.language, given })
       .execute();
   });
 }

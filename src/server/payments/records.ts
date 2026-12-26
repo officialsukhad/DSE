@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { sql } from "kysely";
-import { processingHours, receiptIssuer } from "../commerce/rules";
+import { sql, type RawBuilder } from "kysely";
+import { processingHours, setIssuer } from "../commerce/rules";
 import { paymentsDatabase } from "../database/access";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
@@ -9,7 +9,7 @@ import { readRaw } from "../http/read-body";
 import { wakeJobs } from "../jobs/run";
 import { log } from "../log";
 import { traced } from "../tracing";
-import { paymentCompany, type PaymentReport } from "./company";
+import { paymentCompany, type DisputeReport, type PaymentReport, type RefundReport } from "./company";
 
 /** Far more than any message about one payment needs. */
 const maximumBytes = 64 * 1024;
@@ -17,34 +17,66 @@ const maximumBytes = 64 * 1024;
 /** `contradicts` and `unknown` changed nothing, and a person has to look. */
 type Outcome = "applied" | "late" | "repeated" | "contradicts" | "unknown";
 
-/**
- * Applies what the company said, all of it or none. The database decides what it means, and gives the courses.
- * This is the only way that an order becomes paid.
- */
-async function applyReport(
-  company: string,
-  { paymentId, reference, state, currency, amountCents, method }: PaymentReport,
-  message: { readonly key: string; readonly bodyHash: string; readonly happenedAt: Date } | null,
-): Promise<void> {
+/** Where a report came from. The database keeps each of these once. Null for the answer to a question of ours. */
+interface Source {
+  readonly key: string;
+  readonly bodyHash: string;
+  readonly happenedAt: Date;
+}
+
+/** All of what a report changes is saved, or none of it. The database decides what it means. */
+async function apply(event: "payment" | "refund" | "dispute", call: RawBuilder<{ outcome: Outcome }>): Promise<void> {
   const { rows } = await traced("payments.apply", () =>
     paymentsDatabase()
       .transaction()
       .execute(async (transaction) => {
-        // Only for this transaction. A receipt keeps the details of the day it was issued.
-        const issuer = receiptIssuer();
-        await sql`select set_config('app.receipt_issuer', ${issuer ? JSON.stringify(issuer) : ""}, true)`.execute(transaction);
-        return sql<{ outcome: Outcome }>`
-          select app.apply_payment_report(
-            ${company}, ${paymentId}::uuid, ${reference}, ${state}, ${currency}, ${amountCents}, ${method},
-            ${message?.key ?? null}, ${message?.bodyHash ?? null}, ${message?.happenedAt ?? null}, ${`${processingHours} hours`}::interval
-          ) as outcome
-        `.execute(transaction);
+        await setIssuer(transaction);
+        return call.execute(transaction);
       }),
   );
   const { outcome } = rows[0]!;
-  if (outcome === "contradicts" || outcome === "unknown") log("error", `payment.${outcome}`);
-  if (outcome === "applied") afterReply("jobs.failed", wakeJobs);
+  if (outcome === "contradicts" || outcome === "unknown") log("error", `${event}.${outcome}`);
+  if (outcome !== "applied") return;
+  // Finance finds it with the filter for disputes. S13 has the work on it.
+  if (event === "dispute") log("error", "payment.disputed");
+  else afterReply("jobs.failed", wakeJobs);
 }
+
+/** The only way that an order becomes paid by what the company says. */
+export const applyPayment = (
+  company: string,
+  { paymentId, reference, state, currency, amountCents, method }: PaymentReport,
+  source: Source | null,
+): Promise<void> =>
+  apply(
+    "payment",
+    sql`select app.apply_payment_report(
+      ${company}, ${paymentId}::uuid, ${reference}, ${state}, ${currency}, ${amountCents}, ${method},
+      ${source?.key ?? null}, ${source?.bodyHash ?? null}, ${source?.happenedAt ?? null}, ${`${processingHours} hours`}::interval
+    ) as outcome`,
+  );
+
+/** The only way that money goes back, a credit note is issued, or a refund ends an access. */
+export const applyRefund = (
+  company: string,
+  { refundId, try: number, reference, state, currency, amountCents }: RefundReport,
+  source: Source | null,
+): Promise<void> =>
+  apply(
+    "refund",
+    sql`select app.apply_refund_report(
+      ${company}, ${refundId}::uuid, ${number}, ${reference}, ${state}, ${currency}, ${amountCents},
+      ${source?.key ?? null}, ${source?.bodyHash ?? null}, ${source?.happenedAt ?? null}
+    ) as outcome`,
+  );
+
+const applyDispute = (company: string, { paymentId, paymentReference, reference, state }: DisputeReport, source: Source): Promise<void> =>
+  apply(
+    "dispute",
+    sql`select app.apply_dispute_report(
+      ${company}, ${paymentId}::uuid, ${paymentReference}, ${reference}, ${state}, ${source.key}, ${source.bodyHash}, ${source.happenedAt}
+    ) as outcome`,
+  );
 
 /** The entrance for the company's messages. Nothing is read before the signature is checked. */
 export async function receiveMessage(request: Request): Promise<void> {
@@ -53,8 +85,10 @@ export async function receiveMessage(request: Request): Promise<void> {
   const body = await readRaw(request, maximumBytes);
   const message = company.readMessage(request.headers, body);
   if (!message) return;
-  const bodyHash = createHash("sha256").update(body).digest("hex");
-  await applyReport(company.name, message.report, { key: message.key, bodyHash, happenedAt: message.happenedAt });
+  const source = { key: message.key, bodyHash: createHash("sha256").update(body).digest("hex"), happenedAt: message.happenedAt };
+  if (message.kind === "payment") await applyPayment(company.name, message.report, source);
+  else if (message.kind === "refund") await applyRefund(company.name, message.report, source);
+  else await applyDispute(company.name, message.report, source);
 }
 
 /** Asks the company about a payment and applies the answer. No answer changes nothing, and is asked for again later. */
@@ -63,7 +97,7 @@ export async function askAbout(payment: { readonly paymentId: string; readonly r
   if (!company) return;
   try {
     const report = await traced("payments.find", () => company.findPayment(payment));
-    if (report) await applyReport(company.name, report, null);
+    if (report) await applyPayment(company.name, report, null);
   } catch (error) {
     log("warn", "payment.checkFailed", {}, error);
   }

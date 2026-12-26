@@ -102,6 +102,8 @@ test("the last place goes to the student who pays, in both languages", async ({ 
 
   for (const student of [page, other]) {
     await student.goto(`/en/courses/${slug}`);
+    // The seller is named beside the price and in the footer.
+    await expect(student.getByText("1 Example Road, Hong Kong")).toHaveCount(2);
     await button(student, buying.addToCart).click();
     await expect(student.getByText(buying.added)).toBeVisible();
   }

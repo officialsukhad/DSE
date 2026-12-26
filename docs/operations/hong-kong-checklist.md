@@ -6,9 +6,9 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 
 | State | Checks | Meaning |
 | --- | --- | --- |
-| Met | 13 | Nothing to do now |
+| Met | 14 | Nothing to do now |
 | Done here | 4 | Fixed or written in this change |
-| Partly met | 18 | Some of it is in place, and the row says what is missing |
+| Partly met | 17 | Some of it is in place, and the row says what is missing |
 | Client | 8 | Waits for an answer or a paper from the client |
 | Outside advice | 9 | Waits for the Education Bureau or a lawyer |
 | Sukhad | 4 | Server or data work |
@@ -21,7 +21,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | A1 | Classify the teaching | Outside advice | **Not settled.** The client says that explainer videos, notes and tests are not tutoring, and need no registration. No source we found makes that difference. See "Do we need to register?" below. Ask the Education Bureau in writing before the first sale. |
 | A2 | School registration route | Outside advice | Only if A1 says that we are a school. |
 | A3 | Business registration | Client | **Not settled.** The client says that none is needed, but the tax office's page says otherwise. See "Do we need to register?" below. |
-| A4 | Company name on the site, emails and receipts | Partly met | The site shows a seller once it is set. The client gave the name "DSE Celestial". Still missing: whether that is a registered company, and its exact registered name, or a business name of a person. |
+| A4 | Company name on the site, emails and receipts | Partly met | The footer, course page, checkout, receipts and emails all read one setting, `RECEIPT_ISSUER`. The client gave the name "DSE Celestial". Still missing: whether that is a registered company, and its exact registered name, or a business name of a person. |
 | A5 | School advertising | Met | No page claims registration. Search engines are kept out until launch. |
 
 ## B Registration forms
@@ -40,7 +40,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | --- | --- | --- | --- |
 | C1 | Supplier terms | Client | Whoever owns the Neon, Cloudflare, Brevo and payment accounts accepts and keeps their data terms. |
 | C2 | Data outside Hong Kong | Partly met | The database is planned in Singapore, and the registration page says that some suppliers are abroad. Backup and support locations are not written down. |
-| C3 | Staff access | Partly met | Tested for S02 and for S04 slices 1 to 3. The server for the staff pages of orders, refunds and tickets comes in slices 4 to 6, and recordings in S05. |
+| C3 | Staff access | Partly met | Tested for S02 and for S04 slices 1 to 5. The server for tickets comes in slice 6, and recordings in S05. |
 | C4 | Lost email | Met | Decided on 27 December 2026: nobody gives an account back without proof of who owns it. A phone number that was never checked, or a parent contact, is not proof. |
 | C5 | Made-up data and restore test | Sukhad | Previews use made-up data only. No restore has been tried on hosting. |
 
@@ -112,7 +112,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | J2 | Payer and student apart | Met | A parent can pay, and gets no access. Test again with the real company. |
 | J3 | 7 years of records | Met | Orders cannot be deleted with an account. Finance checks the sums against the bank. |
 | J4 | Tax and receipt | Partly met | No tax line. The seller's details are not complete (A3, A4, G2). |
-| J5 | Refund approval | Partly met | Decided on 27 December 2026: Finance and Super admins decide, and two people above HK$1,000 for one order. The server part is in review. |
+| J5 | Refund approval | Met | Decided on 27 December 2026: Finance and Super admins decide, and two people above HK$1,000 for one order. The server does this. |
 
 ## K Teaching
 

@@ -13,7 +13,7 @@ import {
   type StaffWorkspace,
 } from "../../src/contracts/staff";
 import { testUsers } from "../support/test-users";
-import { waitForCode } from "../support/simulated-messages";
+import { readSimulatedMessages, waitForCode } from "../support/simulated-messages";
 import {
   Browser,
   codesTo,
@@ -90,6 +90,8 @@ describe("an invited person", () => {
   it("has no account until they set a password, then gets only the workspaces chosen", async () => {
     expect(await invited({ workspaces: ["tutor", "content"] })).toEqual({ outcome: "invited" });
     expect(kindsTo(server, email)).toEqual(["staffInvitation"]);
+    // Their language is not known yet, so the email is in both.
+    expect(readSimulatedMessages(server.messages, email)[0]?.sellerNames).toEqual(["Example Education (made up)", "示例教育（虛構）"]);
     expect(await server.sql("select from identity.users where email = $1", [email])).toEqual([]);
     expect(await listed()).toMatchObject({ kind: "invitation", workspaces: ["tutor", "content"] });
 
