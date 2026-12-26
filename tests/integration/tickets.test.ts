@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationsResponseSchema } from "../../src/contracts/commerce";
+import { failedEmailsResponseSchema } from "../../src/contracts/commerce-staff";
 import {
   managedTicketSchema,
   managedTicketsResponseSchema,
@@ -339,6 +340,20 @@ describe("an answer", () => {
     expect(unreadCount).toBe(1);
     expect(items).toMatchObject([{ isRead: false, notice: { kind: "ticketReply", ticketId: id, ticketNumber: number } }]);
     expect((await notices(other)).items).toEqual([]);
+  });
+
+  it("is listed for Super admins when its email could not be sent, without an order", async () => {
+    const { id } = await open();
+    await done(support, id, "take");
+    await say(support, id, "reply", "The words of the answer");
+    await sentAll();
+    const [job] = await server.sql<{ id: string }>(
+      `update app.outbox set done_at = null, set_aside_at = now(), attempts = 5, problem = 'cutShort'
+       where notification_id = (select id from app.notifications where ticket_id = $1) returning id`,
+      [id],
+    );
+    const { items } = await read(failedEmailsResponseSchema, admin.browser, "GET /failed-emails");
+    expect(items).toMatchObject([{ id: job!.id, kind: "ticketReply", problem: "cutShort", order: null }]);
   });
 });
 

@@ -569,7 +569,8 @@ create or replace function app.plan_wake(p_least interval, p_compare interval) r
   end;
 
 create or replace view app.managed_jobs with (security_barrier) as
-  select outbox.id, outbox.kind, outbox.created_at, outbox.set_aside_at, outbox.attempts, outbox.problem,
+  select outbox.id, case outbox.kind when 'paymentReview' then 'orderUnderReview' else outbox.kind end as kind,
+    outbox.created_at, outbox.set_aside_at, outbox.attempts, outbox.problem,
     orders.id as order_id, orders.number as order_number
   from app.outbox left join app.payments on payments.id = outbox.payment_id left join app.orders on orders.id = payments.order_id
   where outbox.set_aside_at is not null and (select app.holds('admin'));
