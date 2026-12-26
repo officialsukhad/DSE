@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { Secret } from "otpauth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decryptKey, encryptKey, hashBackupCode, newBackupCodes, newKey, timeSlotOf } from "./authenticator";
 
 const person = randomUUID();
-/** `12345678901234567890`, the key of RFC 6238's examples. */
-const exampleKey = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+/** The key of RFC 6238's examples. */
+const exampleKey = Secret.fromUTF8("12345678901234567890").base32;
 
 beforeEach(() => {
   vi.stubEnv("APP_ENV", "test");
