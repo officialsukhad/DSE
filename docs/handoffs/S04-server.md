@@ -139,11 +139,11 @@ These are for slice 4 on `staging` at `0fff4ab`, with the pages. Run on 26 Decem
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,980 passed |
+| Unit tests | 1,993 passed |
 | `db:rehearse` on a new database | All 15 migrations worked and were undone |
-| Database tests, as the restricted logins | 626 passed, run in two parts on two separate Postgres servers |
+| Database tests, as the restricted logins | 628 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
-| Browser tests | 229 passed. Two throwaway tests that buy a course on the real server passed too. |
+| Browser tests | 233 passed. Two throwaway tests that buy a course on the real server passed too. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
