@@ -51,6 +51,9 @@ pnpm run test:e2e
 - New tables go in the `app` schema. Each migration grants `dse_request` only what the web app needs, and turns on row security.
 - Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.
 - Log only through `src/server/log.ts`. It writes listed fields only and never an error's message.
+- Wrap a query, or a call to a provider, in `traced("area.step", ...)` from `src/server/tracing.ts`. The name is fixed text, never a person's data.
+- Traces keep only the details listed in `src/server/tracing.ts`. Next.js puts addresses and error messages in them, and those are removed.
+- `pnpm --silent run latency < server.log` shows how slow each API route is, from the server's log.
 - Start every file in `src/server/` with `import "server-only";`.
 
 ## Known hazards

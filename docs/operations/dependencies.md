@@ -20,7 +20,7 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Accessible controls | react-aria-components 1.23.0 | Installed. Menus, tabs, dialogs and keyboard drag |
 | Tests | vitest 5.1.2, @playwright/test 1.66.1 | Installed |
 | Accessibility tests | @axe-core/playwright 4.14.1, vite 8.4.6 | Installed. Vite serves `e2e/gallery/` to the browser tests, and Vitest already used this version. |
-| Tracing | @vercel/otel 2.3.0 |  |
+| Tracing | @vercel/otel 2.3.0, @opentelemetry/api 1.9.1, @opentelemetry/sdk-trace-base 2.12.2 | Installed. Not api 1.10.0: the other OpenTelemetry packages do not accept it yet. |
 | Added later | pdfjs-dist 6.5.438 in S05, @zoom/meetingsdk 6.10.5 in S11 | Not installed before they are needed |
 
 All listed npm packages carry permissive licences except @axe-core/playwright (MPL-2.0), which is used only in tests. The Zoom package's npm entry says MIT, but Zoom's own SDK terms still need checking.

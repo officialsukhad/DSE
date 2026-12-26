@@ -1,3 +1,4 @@
+import { trace } from "@opentelemetry/api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { log, type LogFields } from "./log";
 
@@ -39,6 +40,14 @@ describe("safe logs", () => {
       status: 200,
       durationMs: 3,
     });
+  });
+
+  it("carries the trace ID of the request it belongs to", () => {
+    const traceId = "0af7651916cd43dd8448eb211c80319c";
+    const span = trace.wrapSpanContext({ traceId, spanId: "b7ad6b7169203331", traceFlags: 1 });
+    vi.spyOn(trace, "getActiveSpan").mockReturnValue(span);
+    log("info", "request.finished");
+    expect(JSON.parse(lines[0]!).traceId).toBe(traceId);
   });
 
   it("drops fields that are not on the list", () => {
