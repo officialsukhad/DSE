@@ -5,3 +5,8 @@ overrides:
   "eslint-plugin-import>eslint:peer": "^9 || ^10"
   "eslint-plugin-jsx-a11y>eslint:peer": "^9 || ^10"
   "eslint-plugin-react>eslint:peer": "^9.7 || ^10"
+
+# next-intl brings these in for a feature we do not use. Their install scripts stay off.
+allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false

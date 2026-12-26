@@ -1,0 +1,90 @@
+.strip,
+.bar,
+.footer {
+  padding-inline: max(4%, (100% - var(--width-page)) / 2);
+}
+
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 5;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+}
+
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+.strip {
+  display: flex;
+  justify-content: flex-end;
+  background: var(--color-deep-brown);
+}
+
+.language {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  color: var(--color-on-dark);
+  font-size: var(--text-sm);
+}
+
+.language:focus-visible {
+  outline-color: var(--color-focus-on-dark);
+  outline-offset: -4px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The logo file has a light grey background. This turns it white, as the demo does. */
+.brand img {
+  filter: contrast(1.27);
+  mix-blend-mode: multiply;
+}
+
+.navigation {
+  display: none;
+  margin-left: auto;
+}
+
+.main {
+  display: block;
+  width: min(92%, var(--width-page));
+  min-height: 60vh;
+  margin: 1.5rem auto 4rem;
+}
+
+/* Focus arrives here from the skip link or a navigation, not from a control. */
+.main:focus {
+  outline: none;
+}
+
+.footer {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 2rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-cream);
+  color: var(--color-chocolate);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 1240px) {
+  .drawerButton {
+    display: none;
+  }
+
+  .navigation {
+    display: block;
+  }
+}

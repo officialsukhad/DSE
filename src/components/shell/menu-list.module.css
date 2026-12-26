@@ -1,0 +1,52 @@
+.heading {
+  margin: 1rem 0.75rem 0.25rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-control);
+  color: var(--color-chocolate);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  transition: background-color var(--duration-normal), color var(--duration-normal);
+}
+
+.link:hover,
+.link[aria-current] {
+  background: var(--color-hover);
+  color: var(--color-primary);
+}
+
+/* Colour alone never marks the current page. */
+.column .link[aria-current] {
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+
+.row .link[aria-current] {
+  box-shadow: inset 0 -3px var(--color-primary);
+}
+
+@media (forced-colors: active) {
+  .link[aria-current] {
+    text-decoration: underline;
+  }
+}
