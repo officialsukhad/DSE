@@ -24,7 +24,6 @@ export interface SignInTables {
     userAgent: string | null;
     passwordConfirmedAt: Generated<Date>;
     secondStepConfirmedAt: Date | null;
-    detailsConfirmedAt: Date | null;
     readyAt: Date | null;
   };
   "identity.registrations": {

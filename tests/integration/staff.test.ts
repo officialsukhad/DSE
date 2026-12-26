@@ -106,6 +106,8 @@ describe("an invited person", () => {
     expect(await browser.viewer()).toMatchObject({ nextStep: "acceptTerms", workspaces: [] });
     await browser.viewer("POST /account/terms", registration(email).acceptedTerms);
     const { firstName, lastName, nameOrder, phone } = registration(email);
+    // Staff who never registered are asked for their name and phone, once.
+    expect(await browser.viewer()).toMatchObject({ nextStep: "confirmDetails", profileComplete: false, workspaces: [] });
     await browser.send("PUT /account/details", { firstName, lastName, nameOrder, phone, confirmChanges: false });
     const ready = await browser.viewer();
     expect(ready).toMatchObject({ nextStep: null, workspaces: ["content", "tutor"] });

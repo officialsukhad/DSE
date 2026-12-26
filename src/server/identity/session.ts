@@ -117,7 +117,6 @@ interface SessionState {
   readonly lastUsedAt: Date;
   readonly passwordConfirmedAt: Date;
   readonly secondStepConfirmedAt: Date | null;
-  readonly detailsConfirmedAt: Date | null;
   readonly readyAt: Date | null;
 }
 
@@ -146,7 +145,7 @@ async function readAccount(id: string, { readyAt }: SessionState) {
 
 function buildViewer(
   { id, emailVerified }: { readonly id: string; readonly emailVerified: boolean },
-  { detailsConfirmedAt, readyAt, secondStepConfirmedAt }: SessionState,
+  { readyAt, secondStepConfirmedAt }: SessionState,
   { profile, phone, access, hasAcceptedTerms, isStaff, hasSecondStep }: Awaited<ReturnType<typeof readAccount>>,
 ): Viewer {
   // The order of docs/contracts/s02-web-proposal.md.
@@ -156,7 +155,7 @@ function buildViewer(
     if (isStaff && !hasSecondStep) return "setUpSecondStep";
     if (isStaff && !secondStepConfirmedAt) return "secondStep";
     if (!hasAcceptedTerms) return "acceptTerms";
-    if (!profile || !phone || !detailsConfirmedAt) return "confirmDetails";
+    if (!profile || !phone) return "confirmDetails";
     return null;
   }
 

@@ -3,7 +3,7 @@ import { staffWorkspaces, type StaffWorkspace } from "../src/contracts/staff";
 import { workspaceSegments } from "../src/contracts/routes";
 import { en } from "../src/i18n/messages/en";
 import { readSimulatedMessages } from "../tests/support/simulated-messages";
-import { button, field, giveDetails, heading, m } from "./support/identity-pages";
+import { button, field, heading, m } from "./support/identity-pages";
 import { password } from "./support/identity-server";
 import {
   forgetAttempts,
@@ -42,13 +42,11 @@ async function signOutElsewhere(other: Page, person: Person) {
   await expect(section(other, a.devices).getByRole("listitem")).toHaveCount(1);
 }
 
-async function signInOnTop(page: Page, person: Person, first?: string) {
+async function signInOnTop(page: Page, person: Person) {
   const dialog = page.getByRole("dialog", { name: en.error.unauthenticated.title });
   await field(dialog, m.email).fill(person.email);
   await dialog.getByLabel(m.password, { exact: true }).fill(password);
   await button(dialog, en.action.signIn).click();
-  await giveDetails(dialog, { phone: person.phone, ...(first && { first }) });
-  await button(dialog, m.continue).click();
 }
 
 test("a session ended from another browser while typing resumes, and saves once", async ({ page, browser, baseURL }) => {
@@ -90,8 +88,6 @@ test("each staff role opens only its own workspace, and a change applies on the 
   const person = await newStudent(page);
   await giveOnly(person, ["tutor"]);
   await signInAsNewStaff(page, "/en/tutor", person);
-  await giveDetails(page, person);
-  await button(page, m.continue).click();
   await expect(page).toHaveURL(/\/en\/tutor$/);
   await expect(button(page, shownName)).toBeVisible();
 

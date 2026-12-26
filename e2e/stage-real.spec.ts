@@ -25,12 +25,6 @@ const z = zhHK.identity;
 const card = (page: Page, email: string) =>
   page.getByRole("region").filter({ hasText: email }).filter({ hasNotText: zhHK.staff.giveAccess }).filter({ hasNotText: en.staff.giveAccess });
 
-async function typeDetails(page: Page, phone: string) {
-  await field(page, z.firstName).fill("大文");
-  await field(page, z.lastName).fill("陳");
-  await field(page, z.phone).fill(phone);
-}
-
 test("in Chinese, a student registers, becomes staff, uses the new access and loses it", async ({
   page,
   browser,
@@ -38,7 +32,9 @@ test("in Chinese, a student registers, becomes staff, uses the new access and lo
 }) => {
   const person = { email: newEmail(), phone: newPhone() };
   await page.goto("/zh-HK/register");
-  await typeDetails(page, person.phone);
+  await field(page, z.firstName).fill("大文");
+  await field(page, z.lastName).fill("陳");
+  await field(page, z.phone).fill(person.phone);
   await choose(page, z.nameOrder, z.lastNameFirst);
   await field(page, z.email).fill(person.email);
   await page.getByLabel(z.password, { exact: true }).fill(password);
@@ -78,8 +74,6 @@ test("in Chinese, a student registers, becomes staff, uses the new access and lo
   await field(page, z.appCode).fill(appCode(key));
   await button(page, z.confirmCode).click();
   await button(page, z.backupCodesSaved).click();
-  await typeDetails(page, person.phone);
-  await button(page, z.continue).click();
   await expect(page).toHaveURL(/\/zh-HK\/content$/);
   await button(page, zhHK.workspacePage.switch).click();
   await page.getByRole("menuitem", { name: zhHK.workspace.student }).click();

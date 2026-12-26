@@ -3,14 +3,14 @@ import { confirmSecondStepSetupResponseSchema, secondStepSetupResponseSchema } f
 import { codeChallengeSchema } from "../../src/contracts/identity";
 import type { StaffWorkspace } from "../../src/contracts/staff";
 import { waitForCode } from "../support/simulated-messages";
-import { Browser, codesTo, password, registerFully, registration, type TestServer } from "./browser";
+import { Browser, codesTo, password, registerFully, type TestServer } from "./browser";
 
 export async function idOf(server: TestServer, email: string): Promise<string> {
   const [user] = await server.sql<{ id: string }>("select id from identity.users where email = $1", [email]);
   return user!.id;
 }
 
-/** Sets up the second step and gives the details again. The browser has only entered the password. */
+/** Sets up the second step. The browser has only entered the password. */
 export async function finishAsStaff(server: TestServer, browser: Browser, email: string): Promise<void> {
   const sent = await browser.send("POST /auth/email-code", { language: "en" });
   const { challengeId } = codeChallengeSchema.parse(await sent.json());
@@ -19,8 +19,6 @@ export async function finishAsStaff(server: TestServer, browser: Browser, email:
   const code = new TOTP({ secret: Secret.fromBase32(setupKey) }).generate();
   const confirmed = await browser.send("POST /account/second-step/confirm", { code });
   confirmSecondStepSetupResponseSchema.parse(await confirmed.json());
-  const { firstName, lastName, phone } = registration(email);
-  await browser.send("PUT /account/details", { firstName, lastName, phone, confirmChanges: false });
 }
 
 /**
