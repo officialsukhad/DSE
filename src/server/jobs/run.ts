@@ -4,6 +4,7 @@ import type { Locale } from "../../i18n/locales";
 import { isSelling } from "../commerce/rules";
 import { jobsDatabase } from "../database/access";
 import { readEnv } from "../env";
+import { removeUnusedFiles } from "../files/files";
 import { ApiError } from "../http/api-error";
 import { readRaw } from "../http/read-body";
 import { countEmail } from "../limits/emails";
@@ -74,6 +75,7 @@ export async function runJobs(): Promise<void> {
     await traced("jobs.run", () => runJob(rows[0]!.job!));
   }
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
+  await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();
   if (!waiting) return;
   const { rows } = await sql<{ seconds: number | null }>`

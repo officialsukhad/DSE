@@ -32,6 +32,8 @@ const limits = {
   // Each is read by a person.
   ticketsOpened: { most: 10, seconds: hour },
   ticketMessages: { most: 60, seconds: hour },
+  // High, because a tutor sends the pictures of many questions in one evening.
+  filesSent: { most: 300, seconds: hour },
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
@@ -95,6 +97,9 @@ export const refundsAsked = (personId: string): AttemptCount[] => [count("refund
 /** New tickets, and messages in them, by one student. */
 export const ticketsOpened = (personId: string): AttemptCount[] => [count("ticketsOpened", personId)];
 export const ticketMessages = (personId: string): AttemptCount[] => [count("ticketMessages", personId)];
+
+/** Files that one person sends. */
+export const filesSent = (personId: string): AttemptCount[] => [count("filesSent", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

@@ -67,6 +67,9 @@ pnpm run test:e2e
 - Wrap a new public read in `cached` from `src/server/cache/cached.ts`. Never pass it anything about a person.
 - A database change that visitors can see calls `app.publication_changed()` in the same transaction, so that no old copy is used.
 - Locally, emails are written to `SIMULATED_MESSAGES_DIR`. Tests read codes with `tests/support/simulated-messages.ts`.
+- Files go through `src/server/files/`. The bytes are in private storage, never in the database, and locally in `LOCAL_FILES_DIR`. Never call storage or a provider inside a database transaction.
+- A function that saves a record with files calls `app.use_files`. A file that nothing uses is removed after 7 days.
+- A new way to read a file is a line in `app.file_access`, never a check in a handler.
 - Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.
 - Log only through `src/server/log.ts`. It writes listed fields only and never an error's message.
 - Wrap a query, or a call to a provider, in `traced("area.step", ...)` from `src/server/tracing.ts`. The name is fixed text, never a person's data.

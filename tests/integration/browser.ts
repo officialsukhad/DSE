@@ -125,6 +125,12 @@ const routes = {
   "POST /managed-tickets/[id]/messages": () => import("../../src/app/api/v1/managed-tickets/[id]/messages/route"),
   "POST /managed-tickets/[id]/parent-contact": () => import("../../src/app/api/v1/managed-tickets/[id]/parent-contact/route"),
   "POST /managed-tickets/[id]/parent-calls": () => import("../../src/app/api/v1/managed-tickets/[id]/parent-calls/route"),
+  "GET /learning-options": () => import("../../src/app/api/v1/learning-options/route"),
+  "POST /files": () => import("../../src/app/api/v1/files/route"),
+  "GET /files/[id]": () => import("../../src/app/api/v1/files/[id]/route"),
+  "POST /files/[id]/complete": () => import("../../src/app/api/v1/files/[id]/complete/route"),
+  "GET /files/[id]/content": () => import("../../src/app/api/v1/files/[id]/content/route"),
+  "PUT /files/[id]/bytes": () => import("../../src/app/api/v1/files/[id]/bytes/route"),
   "GET /coupons": () => import("../../src/app/api/v1/coupons/route"),
   "POST /coupons": () => import("../../src/app/api/v1/coupons/route"),
   "PUT /coupons/[id]": () => import("../../src/app/api/v1/coupons/[id]/route"),
@@ -138,6 +144,8 @@ type Handler = (request: Request) => Promise<Response>;
 export interface TestServer {
   readonly database: TestDatabase;
   readonly messages: string;
+  /** The folder in place of the file storage. */
+  readonly files: string;
   /** Runs a query as the administrator, to arrange or inspect what no request can. */
   sql<Row extends object>(text: string, values?: unknown[]): Promise<Row[]>;
   stop(): Promise<void>;
@@ -147,6 +155,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
   const database = await createTestDatabase();
   await migrate(database.migration);
   const messages = mkdtempSync(join(tmpdir(), "dse-messages-"));
+  const files = mkdtempSync(join(tmpdir(), "dse-files-"));
   restartWith({
     APP_ENV: "test",
     APP_ORIGIN: origin,
@@ -157,6 +166,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
     AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
     SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
     SIMULATED_MESSAGES_DIR: messages,
+    LOCAL_FILES_DIR: files,
     ...settings,
   });
   logLines.length = 0;
@@ -168,6 +178,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
   return {
     database,
     messages,
+    files,
     sql: <Row extends object>(text: string, values: unknown[] = []) =>
       withClient(inside, async (client) => (await client.query<Row>(text, values)).rows),
     async stop() {
@@ -176,7 +187,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
       await wait(50);
       vi.restoreAllMocks();
       vi.unstubAllEnvs();
-      rmSync(messages, { recursive: true, force: true });
+      for (const folder of [messages, files]) rmSync(folder, { recursive: true, force: true });
     },
   };
 }
@@ -216,7 +227,7 @@ export class Browser {
     const response = await handlers[method]!(
       new Request(`${origin}/api/v1${path!.replace(/\[(\w+)\]/g, (_, name: string) => parts[name] ?? id)}${query}`, {
         method,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body),
         headers: {
           Cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; "),
           ...(method === "GET" ? {} : { Origin: origin, "Content-Type": "application/json", "Idempotency-Key": key }),

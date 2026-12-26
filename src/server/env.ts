@@ -38,6 +38,12 @@ const schema = z
     QSTASH_TOKEN: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
     QSTASH_CURRENT_SIGNING_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     QSTASH_NEXT_SIGNING_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    LOCAL_FILES_DIR: optional(z.string()),
+    R2_ENDPOINT: optional(z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" })),
+    R2_BUCKET: optional(z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, { error: "must be the name of a bucket" })),
+    R2_ACCESS_KEY_ID: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
+    R2_SECRET_ACCESS_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    STAFF_HELP: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     RECEIPT_ISSUER: optional(z.string().transform(readJson).pipe(receiptSchema.shape.issuer)),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })
@@ -71,19 +77,20 @@ const schema = z
     }
     for (const together of [
       ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+      ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
       ["QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY", "QSTASH_NEXT_SIGNING_KEY", "JOBS_DATABASE_URL"],
     ] as const) {
       // The login for jobs also works without the queue.
       if (!together.some((name) => name !== "JOBS_DATABASE_URL" && env[name])) continue;
       for (const name of together) if (!env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
     }
-    // Anyone who can read that folder could finish another person's sign-in.
-    if (env.SIMULATED_MESSAGES_DIR && !isLocalEnvironment(APP_ENV)) {
-      context.addIssue({
-        code: "custom",
-        path: ["SIMULATED_MESSAGES_DIR"],
-        message: "does not suit APP_ENV: simulated messages are for development and test only",
-      });
+    // Anyone who can read these folders could finish another person's sign-in, or read a student's work.
+    for (const [name, what] of [
+      ["SIMULATED_MESSAGES_DIR", "simulated messages are"],
+      ["LOCAL_FILES_DIR", "a folder for files is"],
+    ] as const) {
+      if (!env[name] || isLocalEnvironment(APP_ENV)) continue;
+      context.addIssue({ code: "custom", path: [name], message: `does not suit APP_ENV: ${what} for development and test only` });
     }
   });
 
