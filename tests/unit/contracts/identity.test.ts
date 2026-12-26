@@ -90,7 +90,7 @@ describe("registration", () => {
   });
 
   it("tells the page which terms to show and send back", () => {
-    const reply = { registration: false, recovery: true, phoneCodes: true, currentTerms: versions };
+    const reply = { registration: false, recovery: true, phoneCodes: false, currentTerms: versions };
     expect(accepts(availabilityResponseSchema, reply)).toBe(true);
   });
 });
@@ -164,7 +164,7 @@ describe("account", () => {
   });
 
   it("says whether a saved phone still needs a code", () => {
-    expect(accepts(detailsResponseSchema, { outcome: "saved", viewer, phoneCodeRequired: true })).toBe(true);
+    expect(accepts(detailsResponseSchema, { outcome: "saved", viewer, phoneCodeRequired: false })).toBe(true);
     expect(accepts(detailsResponseSchema, { outcome: "saved", viewer })).toBe(false);
   });
 

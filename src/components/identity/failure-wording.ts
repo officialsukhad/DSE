@@ -33,6 +33,13 @@ export function failureWording(t: Translate, failure: Failure): { title: string;
   }
 }
 
+/** Counts down the seconds of a short wait. The site's daily email total can mean a wait of many hours. */
+export function waitWording(t: Translate, seconds: number): string {
+  if (seconds <= 2 * 60) return t("error.rateLimited.message", { seconds });
+  if (seconds <= 2 * 3600) return t("error.rateLimited.messageMinutes", { minutes: Math.ceil(seconds / 60) });
+  return t("error.rateLimited.messageHours", { hours: Math.ceil(seconds / 3600) });
+}
+
 /** Wording by field name. A path such as `acceptedTerms.terms` belongs to the field `acceptedTerms`. */
 export function fieldErrorWording(t: Translate, fields: readonly FieldError[]): Record<string, string> {
   const wording: Record<string, string> = {};

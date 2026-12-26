@@ -232,7 +232,6 @@ export const zhHK: Messages = {
     lastNameFirst: "姓氏在前，例如 陳大文",
     phoneRegion: "電話所屬國家或地區",
     phone: "電話號碼",
-    phoneHelp: "我們可能會以短訊發送驗證碼到此號碼。",
     acceptTerms: "我接受使用條款及私隱政策",
     acceptTermsHelp: "測試用草稿，版本 {terms} 及 {privacy}。正式內容尚未公布。",
     acceptRequired: "請先接受，然後繼續",
@@ -241,13 +240,8 @@ export const zhHK: Messages = {
     registrationClosed: "目前未能建立新帳戶。如你已有帳戶，可直接登入。",
     mayBeRegistered: "你的帳戶可能已建立，只是未能顯示。請先嘗試登入，再重新輸入驗證碼。",
     registrationEnded: "此次登記已結束，請檢查資料並重新提交。",
-    phoneCodesClosed: "目前未能以短訊發送驗證碼。請登出，稍後再試。",
     emailCodeTitle: "請查看電郵",
     emailCodeIntro: "我們需要確認此電郵屬於你。",
-    phoneCodeTitle: "驗證電話號碼",
-    phoneCodeIntro: "我們需要確認你填寫的號碼屬於你。",
-    correctPhone: "更正電話號碼",
-    correctPhoneIntro: "請填寫姓名及正確的電話號碼。已發送至舊號碼的驗證碼會隨即失效。",
     changeEmail: "更改我的資料",
     sendCode: "發送驗證碼",
     sendNewCode: "重新發送驗證碼",
@@ -302,7 +296,6 @@ export const zhHK: Messages = {
     intro: "只有你可以更改這些資料。",
     person: "姓名及電話",
     changePerson: "更改姓名或電話",
-    phoneCode: "驗證碼尚未發送。以驗證碼確認新號碼前，舊號碼仍然有效。",
     email: "電郵",
     changeEmail: "更改電郵",
     newEmail: "新電郵",
@@ -421,7 +414,7 @@ export const zhHK: Messages = {
     },
     profileIncomplete: {
       title: "請先完成個人資料",
-      message: "請填寫姓名並驗證電話號碼，然後繼續。",
+      message: "請填寫姓名及電話號碼，然後繼續。",
     },
     forbidden: {
       title: "你沒有權限瀏覽此頁面",
@@ -446,6 +439,8 @@ export const zhHK: Messages = {
     rateLimited: {
       title: "嘗試次數過多",
       message: "請等候 {seconds} 秒後再試。",
+      messageMinutes: "請於約 {minutes} 分鐘後再試。",
+      messageHours: "請於約 {hours} 小時後再試。",
       messageWithoutSeconds: "請於數分鐘後再試。",
     },
     featureUnavailable: {

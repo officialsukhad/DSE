@@ -15,7 +15,7 @@ import {
   register,
   signIn,
 } from "./support/identity-pages";
-import { IdentityServer, password } from "./support/identity-server";
+import { goodCode, IdentityServer, password } from "./support/identity-server";
 
 const test = base.extend<{ server: IdentityServer }>({
   server: async ({ context }, provide) => {
@@ -34,10 +34,6 @@ for (const [who, details, shownName] of [
     await page.goto("/en/register");
     await register(page, details);
     await expect(heading(page)).toHaveText(m.emailCodeTitle);
-    await enterCode(page);
-    await expect(heading(page)).toHaveText(m.phoneCodeTitle);
-    await button(page, m.sendCode).click();
-    await expect(field(page, m.code)).toBeFocused();
     await enterCode(page);
     await expect(page).toHaveURL(/\/en\/student$/);
     await button(page, shownName).click();
@@ -94,7 +90,7 @@ test("registering a known email looks the same as a new one, also after five wro
 });
 
 test("an incomplete profile is sent to its step, and back to the page it wanted", async ({ page, server }) => {
-  server.addAccount({ email, firstName: null, lastName: null, phone: null, isPhoneVerified: false, hasAcceptedTerms: false });
+  server.addAccount({ email, firstName: null, lastName: null, phone: null, hasAcceptedTerms: false });
   await page.goto("/en/complete-profile?next=/en%3Fsubject=maths");
   await expect(page).toHaveURL(/\/en\/sign-in\?next=/);
   await signIn(page);
@@ -115,8 +111,6 @@ test("an incomplete profile is sent to its step, and back to the page it wanted"
   await expect(page.getByText(en.form.required)).toBeVisible();
   await choose(page, m.nameOrder, m.lastNameFirst);
   await button(page, m.continue).click();
-  await button(page, m.sendCode).click();
-  await enterCode(page);
   await expect(page).toHaveURL(/\/en\?subject=maths$/);
 });
 
@@ -144,7 +138,8 @@ test("details that differ change only after the person confirms them", async ({ 
   await button(page, m.continue).click();
   await expect(alert(page)).toContainText(": Phone number.");
   await button(page, m.saveChanges).click();
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+  await expect(button(page, "Tai Man Chan")).toBeVisible();
+  expect(account.phone).toBe("+85200000001");
 });
 
 test("a wait counts down, then the button works again", async ({ page, server }) => {
@@ -223,7 +218,7 @@ test("a new code replaces the old one without sending the password again", async
   expect(server.requestsTo("/auth/register/resend")[0]?.body).toEqual({ challengeId: "challenge-1" });
   await expect(resend).toBeDisabled();
   await enterCode(page, "000 000");
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+  await expect(button(page, "Tai Man Chan")).toBeVisible();
 });
 
 test("a registration that has ended starts again, with the details kept", async ({ page, server }) => {
@@ -321,25 +316,6 @@ test("a sign-out that fails says that the person is still signed in", async ({ p
   await expect(heading(page)).toHaveText(m.signInTitle);
 });
 
-test("a wrong phone is corrected at the last step, and the old code stops working", async ({ page, server }) => {
-  await page.goto("/en/register");
-  await register(page, { phone: "0000 0001" });
-  await enterCode(page);
-  await button(page, m.sendCode).click();
-  await expect(field(page, m.code)).toBeVisible();
-  await button(page, m.correctPhone).click();
-  await expect(heading(page)).toHaveText(m.detailsTitle);
-  await giveDetails(page);
-  await button(page, m.continue).click();
-  await button(page, m.saveChanges).click();
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
-  await expect(field(page, m.code)).toHaveCount(0);
-  expect(server.accounts.get(email)?.phone).toBe("+85200000000");
-  await button(page, m.sendCode).click();
-  await enterCode(page);
-  await expect(button(page, "Tai Man Chan")).toBeVisible();
-});
-
 test("a session that ended returns to sign-in", async ({ page, server, context }) => {
   server.addAccount({ email });
   await page.goto("/en/sign-in");
@@ -369,7 +345,7 @@ test("signing in works by keyboard, and the password can be shown", async ({ pag
 
 for (const [locale, { identity, action }] of [["en", en], ["zh-HK", zhHK]] as const) {
   test(`@a11y ${locale} sign-in pages pass axe and fit 320 px, with errors showing`, async ({ page, server }) => {
-    server.addAccount({ email, firstName: null, isPhoneVerified: false, hasAcceptedTerms: false });
+    server.addAccount({ email, firstName: null, isEmailVerified: false, hasAcceptedTerms: false });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 320, height: 800 });
     const main = page.getByRole("main");
@@ -387,19 +363,18 @@ for (const [locale, { identity, action }] of [["en", en], ["zh-HK", zhHK]] as co
     await field(page, identity.email).fill(email);
     await page.getByLabel(identity.password, { exact: true }).fill(password);
     await main.getByRole("button", { name: action.signIn }).click();
+    await expect(heading(page)).toHaveText(identity.emailCodeTitle);
+    await button(page, identity.sendCode).click();
+    await enterCodeIn(page, identity, "111111");
+    await check();
+    await field(page, identity.code).fill(goodCode);
+    await button(page, identity.confirmCode).click();
     await expect(heading(page)).toHaveText(identity.termsTitle);
     await check();
     await page.getByText(identity.acceptTerms).click();
     await button(page, identity.continue).click();
     await expect(heading(page)).toHaveText(identity.detailsTitle);
     await button(page, identity.continue).click();
-    await check();
-    await field(page, identity.firstName).fill("大文");
-    await page.getByText(identity.oneName).click();
-    await field(page, identity.phone).fill("0000 0000");
-    await button(page, identity.continue).click();
-    await button(page, identity.sendCode).click();
-    await enterCodeIn(page, identity, "111111");
     await check();
   });
 }

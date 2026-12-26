@@ -1,13 +1,10 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { detailsRequestSchema, detailsResponseSchema, type Account } from "../../contracts/account";
-import { viewerResponseSchema } from "../../contracts/viewer";
-import { CodeStep } from "../identity/code-step";
 import { detailsDraft } from "../identity/drafts";
 import { fieldErrorsOf, fieldErrorWording } from "../identity/failure-wording";
-import { FocusStart } from "../identity/focus-start";
 import { PersonFields } from "../identity/person-fields";
 import { personRequest, phoneErrors } from "../identity/person-request";
 import { splitPhone } from "../identity/phone";
@@ -19,7 +16,7 @@ import { SaveForm } from "./save-form";
 
 type PersonEditorProps = { account: Account; shownName: string; onChanged: () => Promise<void> };
 
-/** Name, name order and phone. They are saved together, and a new phone then needs its own code. */
+/** Name, name order and phone, saved together. */
 export function PersonEditor({ account, shownName, onChanged }: PersonEditorProps) {
   const t = useTranslations("account");
   return (
@@ -52,10 +49,8 @@ export function PersonEditor({ account, shownName, onChanged }: PersonEditorProp
 
 function PersonForm({ onSaved }: { onSaved: () => void }) {
   const t = useTranslations();
-  const locale = useLocale();
   const draft = useStore(detailsDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [needsPhoneCode, setNeedsPhoneCode] = useState(false);
   const request = useRequest();
 
   const save = async () => {
@@ -77,28 +72,10 @@ function PersonForm({ onSaved }: { onSaved: () => void }) {
       if (result.failure.code === "VALIDATION_FAILED") setErrors(fieldErrorWording(t, result.failure.fields));
     } else if (result.data.outcome === "saved") {
       setViewer(result.data.viewer);
-      if (result.data.phoneCodeRequired) setNeedsPhoneCode(true);
-      else onSaved();
+      onSaved();
     }
   };
 
-  if (needsPhoneCode) {
-    return (
-      <FocusStart at="text">
-        <p>{t("account.phoneCode")}</p>
-        <CodeStep
-          request={() => ({ path: "/account/phone-code", body: { language: locale } })}
-          confirmPath="/account/phone-code/confirm"
-          reply={viewerResponseSchema}
-          onConfirmed={({ viewer }) => {
-            setViewer(viewer);
-            onSaved();
-          }}
-          lostHelp={<p>{t("account.mayBeSaved")}</p>}
-        />
-      </FocusStart>
-    );
-  }
   return (
     <SaveForm request={request} errors={errors} onSave={() => void save()}>
       <PersonFields
