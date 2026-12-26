@@ -52,8 +52,8 @@ const made = async (changes?: Partial<CouponSettings>) => {
   return couponSchema.parse(await response.json());
 };
 function change(before: Coupon, changes: Partial<CouponSettings & { version: number }>, who = marketing) {
-  const { id, state: _state, usedCount: _uses, codeFixed: _fixed, ...rest } = before;
-  return who.browser.send("PUT /coupons/[id]", { ...rest, ...changes }, { id });
+  const rest = Object.fromEntries(Object.entries(before).filter(([name]) => !["id", "state", "usedCount", "codeFixed"].includes(name)));
+  return who.browser.send("PUT /coupons/[id]", { ...rest, ...changes }, { id: before.id });
 }
 const list = (query = "", who = marketing) => read(couponsResponseSchema, who.browser, "GET /coupons", undefined, { query });
 
