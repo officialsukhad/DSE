@@ -8,12 +8,15 @@ test("the built app opens in both languages on a small phone without errors", as
   });
 
   await page.setViewportSize({ width: 320, height: 640 });
-  const response = await page.goto("/");
-
-  expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1, name: "DSE Celestial" })).toBeVisible();
-  await expect(page.locator("p:lang(en)")).toHaveText("Learning for the HKDSE");
-  await expect(page.locator("p:lang(zh-HK)")).toHaveText(/\p{Script=Han}/u);
+  for (const [address, tagline] of [
+    ["/zh-HK", /\p{Script=Han}/u],
+    ["/en", "Learning for the HKDSE"],
+  ] as const) {
+    const response = await page.goto(address);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "DSE Celestial" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("paragraph")).toHaveText(tagline);
+  }
 
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(320);

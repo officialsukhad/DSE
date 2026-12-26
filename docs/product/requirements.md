@@ -29,9 +29,9 @@ Source: DSC-02 sections D to H.
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P01 | Preserve the design: logo, palette, type, restrained layout | Working | S01 | Eshan | S00 | Visual comparison and contrast check | None | In progress |
-| P02 | Navigation and accessibility: icons, real URLs, history, focus, breadcrumbs, WCAG 2.2 AA | Partial | S01, then every stage | Eshan | S00 | Keyboard, screen reader and 200% zoom | None | In progress |
-| P03 | English and zh-HK everywhere, including mail, PDFs and captions | Partial | S01, then every stage | Eshan | S00 | Missing-key check; drafts survive a language switch | None | In progress |
+| P01 | Preserve the design: logo, palette, type, restrained layout | Working | S01 | Eshan | S00 | Visual comparison and contrast check | `docs/handoffs/S01.3c.md` | In progress |
+| P02 | Navigation and accessibility: icons, real URLs, history, focus, breadcrumbs, WCAG 2.2 AA | Partial | S01, then every stage | Eshan | S00 | Keyboard, screen reader and 200% zoom | `docs/handoffs/S01.3c.md` | In progress |
+| P03 | English and zh-HK everywhere, including mail, PDFs and captions | Partial | S01, then every stage | Eshan | S00 | Missing-key check; drafts survive a language switch | `docs/handoffs/S01.3c.md` | In progress |
 | P04a | Home, subjects, tutors, FAQs, About, Contact, policies | Working | S03 | Eshan | S02 | Both languages publish and withdraw | None | Unstarted |
 | P04b | Upcoming batches, reviews carousel | Working | S03 | Eshan | S02 | Nearest three batches; keyboard, swipe and pause | None | Unstarted |
 | P04c | DSE Insights articles | Partial | S03 | Eshan | S02 | Schedule, publish and withdraw | None | Unstarted |
@@ -115,10 +115,10 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E07 | Brotli | No server | S01 | Partner | S00 | Response with and without the header | None | Unstarted |
 | E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | `docs/handoffs/S01.3b.md` | In progress |
 | E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | None | Unstarted |
-| E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | None | Unstarted |
-| E11 | Responsive layouts | No server | S01 | Eshan | S00 | Nine widths, touch and zoom | None | Unstarted |
+| E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | `docs/handoffs/S01.3c.md` | In progress |
+| E11 | Responsive layouts | No server | S01 | Eshan | S00 | Nine widths, touch and zoom | `docs/handoffs/S01.3c.md` | In progress |
 | E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | `docs/handoffs/S01.3b.md` | In progress |
-| E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | None | Unstarted |
+| E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | `docs/handoffs/S01.3c.md` | In progress |
 | E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | In progress |
 | E16 | Role-based access | No server | S02 | Partner | S01 | Ten-role allow and deny matrix | None | Unstarted |

@@ -1,0 +1,9 @@
+.page {
+  animation: appear var(--duration-normal) ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0.4;
+  }
+}

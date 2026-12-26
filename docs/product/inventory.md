@@ -54,7 +54,7 @@ A further set of screens opens from links: lesson, course details, checkout, exa
 
 ## Assets
 
-- `logo.png`, 355 by 207 pixels, transparent. The same logo is embedded in the HTML. Ask the client for a larger or vector original.
+- `logo.png`, 355 by 207 pixels, with a light grey background that the demo hides with CSS. The same logo is embedded in the HTML. Ask the client for a larger or vector original with a transparent background.
 - Skyline, subject art, six portraits and all icons are drawn as inline SVG and can be extracted.
 - Portraits, names, reviews, programmes and transactions are fictional.
 
