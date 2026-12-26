@@ -1,0 +1,148 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.heading {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.heading h1 {
+  font: var(--weight-normal) var(--text-2xl) / var(--leading-heading) var(--font-display);
+}
+
+.heading p {
+  max-width: 42rem;
+  color: var(--color-text-muted);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.filters .more {
+  padding: 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.filters .more[open] {
+  padding-bottom: 1rem;
+}
+
+.more summary {
+  padding-block: 0.625rem;
+  color: var(--color-chocolate);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.used {
+  margin-left: 0.75rem;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-normal);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 2.75rem;
+}
+
+.dimmed {
+  opacity: 0.55;
+}
+
+.page > .more {
+  display: grid;
+  justify-items: center;
+}
+
+/* Above the card's own link. */
+.choice {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.compareBar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+  box-shadow: var(--shadow-raised);
+}
+
+.compareBar a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: var(--weight-strong);
+}
+
+.recent {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.recent h2 {
+  font-size: var(--text-xl);
+}
+
+.searchField {
+  max-width: 36rem;
+}
+
+.group {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.group h2 {
+  font-size: var(--text-xl);
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

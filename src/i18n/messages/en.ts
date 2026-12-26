@@ -1,4 +1,5 @@
 import type { Destination } from "../../components/icons/destination-paths";
+import { catalogue } from "./en-catalogue";
 
 /** Labels that replace a destination's usual name in some workspaces. */
 type NavAlias = "overview" | "exploreCourses";
@@ -7,6 +8,7 @@ type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<
 
 /** English defines the keys. Every other language must match them exactly. */
 export const en = {
+  ...catalogue,
   brand: {
     name: "DSE Celestial",
     tagline: "Learning for the HKDSE",

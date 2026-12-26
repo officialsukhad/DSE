@@ -1,9 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./support/site-test";
 
-test("the built app opens in both languages on a small phone without errors", async ({ page }) => {
+test("the built app opens in both languages on a small phone without errors", async ({ page, site }) => {
+  // As on the first day, before anything is published.
+  site.hasContent = false;
+  site.courses = () => [];
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
+    // The browser itself notes that these two are not published.
+    if (/\/pages\/(home|announcement)\?/.test(message.location().url)) return;
     if (message.type() === "error") errors.push(message.text());
   });
 

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./support/site-test";
 
 const skipLink = (page: Page) => page.getByRole("link", { name: "Skip to main content" });
 const toChinese = (page: Page) => page.getByRole("link", { name: "繁體中文" });
@@ -142,7 +143,7 @@ for (const locale of ["en", "zh-HK"]) {
       await page.goto(address);
       await expectAccessible(page);
     }
-    await page.getByRole("banner").getByRole("button").click();
+    await page.getByRole("banner").getByRole("button").first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectAccessible(page);
   });

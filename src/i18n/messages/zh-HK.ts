@@ -1,6 +1,8 @@
 import type { Messages } from "./en";
+import { catalogue } from "./zh-HK-catalogue";
 
 export const zhHK: Messages = {
+  ...catalogue,
   brand: {
     name: "DSE Celestial",
     tagline: "香港中學文憑試學習平台",

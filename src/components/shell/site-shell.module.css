@@ -39,6 +39,7 @@
 }
 
 .bar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -65,7 +66,6 @@
   min-width: 5rem;
   min-height: 2.75rem;
   max-width: 45%;
-  margin-left: auto;
 }
 
 .signIn {
@@ -102,12 +102,42 @@
 
 .footer {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1.5rem;
   padding-block: 2rem;
   border-top: 1px solid var(--color-border);
   background: var(--color-cream);
   color: var(--color-chocolate);
   font-size: var(--text-sm);
+}
+
+.footerBrand {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.footer h2 {
+  font-size: var(--text-sm);
+}
+
+.footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-chocolate);
+  text-decoration: none;
+}
+
+.footer li a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 @media (min-width: 1240px) {
@@ -118,8 +148,16 @@
   .navigation {
     display: block;
   }
+}
 
-  .account {
-    margin-left: 0;
+/* Room for the search beside the menu, logo and account on the smallest phones. */
+@media (max-width: 26rem) {
+  .bar {
+    gap: 0;
+  }
+
+  .brand img {
+    width: 6.25rem;
+    height: auto;
   }
 }
