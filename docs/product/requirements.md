@@ -35,14 +35,14 @@ Source: DSC-02 sections D to H.
 | P04a | Home, subjects, tutors, FAQs, About, Contact, policies | Working | S03 | Eshan | S02 | Both languages publish and withdraw | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P04b | Reviews carousel | Working | S03 | Eshan | S02 | Keyboard, swipe and pause | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P04c | DSE Insights articles | Partial | S03 | Eshan | S02 | Schedule, publish and withdraw | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
-| P04d | Upcoming batches with class dates | Working | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S03, and what happens to it is still open | Superseded |
+| P04d | Upcoming batches with class dates | Working | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S03, now hidden | Superseded |
 | P05 | Taxonomy: 12 subjects, forms, result scales, 12 course types | Working | S03 | Partner | S02; academic review | Academic review of configurable scales | `docs/handoffs/S03-server.md`, server; academic review missing; pages in pull request 39 | In progress |
 | P06a | Search, filters, sorting, paging | Partial | S03 | Partner | S02 | Stable order; Chinese input works | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P06b | Course page, wishlist, compare, recommendations, waitlist | Partial | S03 | Eshan | S02 | Right action for each ownership state | `docs/handoffs/S03-server.md`, server; pages in pull request 39; buying is S04 | In progress |
 | P06c | No free learning content by any route | Partial | S03 to S05 | Partner | S02 | Search, direct link and zero-price attempts fail | `docs/handoffs/S03-server.md`, public replies hold titles only; orders and files come in S04 and S05 | In progress |
 | P07a | Cart, coupons, save for later, repricing | Simulated | S04 | Partner | S03 | Stale cart asks for confirmation | None | Unstarted |
 | P07b | Gifts, group seats, school licences | Simulated | S04 | Partner | S03 | Payer and learner stay separate | None | Unstarted |
-| P07c | Seat reservation and expiry | Missing | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S04, and what happens to it is still open | Superseded |
+| P07c | Seat reservation and expiry | Missing | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S04, now unused | Superseded |
 | P07d | Referrals and subscriptions | Simulated | S13 | Partner | S04, S09; client policy | Client-approved policy recorded | None | Unstarted |
 | P08a | Nine payment methods, each enabled only when verified | Simulated | S04 | Partner | S03; merchant account | Capability table with sandbox evidence | None | Unstarted |
 | P08b | Signed events, order and payment states, status polling | Missing | S04 | Partner | S03; merchant sandbox | Duplicate, late and out-of-order events | None | Unstarted |

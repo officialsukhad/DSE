@@ -31,19 +31,19 @@ No other stage loses anything.
 
 The client did not say that these go, so they stay in the plan: tutor profiles and the tutor workspace, recorded videos, notes, tests, the daily game, assignments, essay marking, written answers to students' questions, and the AI tutor.
 
-**Open question for the client.** Marking, written answers from a tutor and an AI tutor are more than explainer videos, notes and tests. Whether they stay affects how the business may truthfully describe itself, and what it asks the Education Bureau. Until the client answers, no page or text should say that no teaching or tutoring is offered.
+**Open question for the client.** Eshan is not sure yet (26 December 2026), so these stay planned for now. Marking, written answers from a tutor and an AI tutor are more than explainer videos, notes and tests. Whether they stay affects how the business may truthfully describe itself, and what it asks the Education Bureau. Until the client answers, no page or text should say that no teaching or tutoring is offered.
 
 ## What is already built
 
-Nothing here is removed yet. Eshan decides first.
+Hidden, not removed, so that it is easy to bring back. Removing the code for good is a later choice.
 
-| Built | Where | Proposal |
-| --- | --- | --- |
-| "Upcoming batches" page for staff | Super admin and Content menus | Hide |
-| Upcoming batches on the home page, class times on the course page, choosing a class | Home, course page, cart, checkout, orders, My Courses | Keep the code. Each part shows only when a course has a batch, so it disappears when nobody can add one. |
-| "Live Workshop" as a course type, "Live classes" as something a course includes | Course form and course filter | Stop offering both |
-| Words about classes | "or on the first day of the class you chose" at checkout, "The class times don't suit me" as a refund reason, and similar lines in both languages | Reword or stop offering |
-| Batches, places and holds in the server and database | S03 and S04 tables, functions and requests | Keep, unused. Orders and refunds are built on the same functions, and removing them now would disturb the refund work. |
+| Built | Now |
+| --- | --- |
+| "Upcoming batches" page for staff | Hidden. It has no address and no menu entry. The page's file is kept. |
+| Upcoming batches on the home page, class times on the course page, choosing a class in the cart | The code is kept. Each part shows only when a course has a batch, and staff have no page to add one. |
+| "Live Workshop" as a course type, "Live classes" as something a course includes, "The class times don't suit me" as a refund reason | No longer offered. The server still knows them. A course that has one keeps it until staff change it. |
+| Words about classes and places at checkout, payment, refunds and in the course form | Reworded in both languages |
+| Batches, places and holds in the server and database | Kept, unused. Orders and refunds are built on the same functions, and removing them now would disturb the refund work. A Super admin or Content manager could still make a batch by a direct request. |
 
 A course that never had a batch already works as the client describes: enrolment is open with no limit on places, and access starts at the payment. `docs/contracts/s04-commerce.md` says so under "Enrolment and places".
 

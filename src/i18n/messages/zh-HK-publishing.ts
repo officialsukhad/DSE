@@ -192,7 +192,7 @@ export const publishing: Pick<Messages, "publishing" | "courseEditor" | "subject
     examYearHelp: "如適合任何年份，請留空。",
     tutorsHelp: "已發佈的導師簡介。這不會讓任何人取得課程權限。",
     priceHelp: "批核課程即代表批核此價錢。",
-    accessHelp: "除非課程另有需要，否則為 365 日。由付款當日或開課當日起計算。",
+    accessHelp: "除非課程另有需要，否則為 365 日。由付款當日起計算。",
     bundleHelp: "至少兩個已發佈的課程。如其中一個日後下架，訪客便不會看到此套裝。",
     bundleOnly: "套裝可以有自己的大綱，但並非必要。",
     objective: "目標 {number}",

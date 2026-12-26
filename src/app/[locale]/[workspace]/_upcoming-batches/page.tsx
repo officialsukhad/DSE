@@ -5,6 +5,10 @@ import { inWorkspaces, requireWorkspace, titledAs } from "../staff-pages";
 
 type Props = { params: Promise<{ locale: Locale; workspace: string }> };
 
+/**
+ * Hidden, because there are no live classes (record 0015). Next.js gives a folder that starts with "_" no address.
+ * To bring the page back, remove the "_" and add `upcomingBatches` to the menus.
+ */
 export const dynamicParams = false;
 export const generateStaticParams = () => inWorkspaces("admin", "content");
 export const generateMetadata = titledAs("upcomingBatches");

@@ -333,13 +333,22 @@ test("legal pages say who may publish them, and new terms are accepted by everyo
   await expect(said(page, w.done.publish)).toBeVisible();
 });
 
-test("a batch cannot close after it starts, and a review needs permission", async ({ page, site, signedInAs }) => {
+test("a new course cannot promise live classes, and one that did can drop them", async ({ page, site, signedInAs }) => {
+  signedInAs("tutor");
+  const course = await ownCourse(page, site, { ...algebraDraft, includes: ["liveClasses", "notes"] });
+  await page.goto(`/en/tutor/course-builder/${course.id}`);
+  const live = page.getByRole("checkbox", { name: en.course.includes.liveClasses });
+  await expect(live).toBeChecked();
+  await page.getByText(en.course.includes.liveClasses, { exact: true }).click();
+  await expect(live).toHaveCount(0);
+  await page.getByRole("button", { name: en.courseEditor.field.type }).click();
+  await expect(page.getByRole("option", { name: en.course.type.crashCourse })).toBeVisible();
+  await expect(page.getByRole("option", { name: en.course.type.liveWorkshop })).toHaveCount(0);
+});
+
+test("a review needs permission, and staff have no page for class dates", async ({ page, site, signedInAs }) => {
   signedInAs("content");
-  const batch = site.addContent("batches", { ...contentDrafts.batches, enrolmentClosesAt: "2027-03-07T02:00:00Z" });
-  await page.goto(`/en/content/upcoming-batches?item=${batch.id}`);
-  await expect(page.getByLabel(en.content.field.startsAt)).toHaveValue("2027-03-06T10:00");
-  await button(page, w.action.publish).click();
-  await expect(page.getByRole("group", { name: w.missing })).toContainText(en.content.closesLate);
+  expect((await page.goto("/en/content/upcoming-batches"))?.status()).toBe(404);
   const review = site.addContent("reviews", { ...contentDrafts.reviews, permission: "" });
   await page.goto(`/en/content/student-reviews?item=${review.id}`);
   await button(page, w.action.publish).click();
@@ -397,7 +406,6 @@ for (const [locale, words] of [["en", en], ["zh-HK", zh]] as const) {
       ["admin/categories", words.subjects.title],
       ["admin/website", words.content.kind.pages],
       [`admin/tutors?item=${tutor.id}`, contentDrafts.tutors.name[locale]],
-      ["content/upcoming-batches?item=new", words.content.add.batches],
       ["content/student-reviews?item=new", words.content.add.reviews],
       ["content/faqs?item=new", words.content.add.faqs],
     ];
