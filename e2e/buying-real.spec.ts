@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { algebraDraft, contentDrafts } from "../tests/support/catalogue-examples";
-import { messageAbout, readPaymentPage, sendPaymentMessage, type SimulatedState } from "../tests/support/simulated-payments";
-import { button, heading } from "./support/identity-pages";
+import { messageAbout, messageAboutRefund, readPaymentPage, sendPaymentMessage, type SimulatedState } from "../tests/support/simulated-payments";
+import { button, choose, field, heading } from "./support/identity-pages";
 import { asAdministrator, forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStudent } from "./support/real-server";
 
 // Buying a course against the real server. The payment company is made up, and no money moves.
@@ -12,7 +12,7 @@ const { ADMIN_DATABASE_URL, AUTH_SECRET, PAYMENTS_DATABASE_URL } = process.env;
 test.skip(!hasRealServer || !ADMIN_DATABASE_URL || !AUTH_SECRET || !PAYMENTS_DATABASE_URL, "needs the local database, its administrator and the payments login");
 test.beforeAll(forgetAttempts);
 
-const { buying, cart, payment, myCourses } = en;
+const { buying, cart, payment, myCourses, notifications, refund, staffOrders, staffRefunds } = en;
 
 /** Sends what the page of a signed-in person would send. */
 async function call<Reply>(page: Page, method: string, path: string, body?: object): Promise<Reply> {
@@ -192,4 +192,99 @@ test("money that arrives after the student cancelled still gives the course", as
   await expect(page.getByText(payment.paidTitle)).toBeVisible();
   await page.goto("/en/student/my-courses");
   await expect(page.getByText(title.en)).toBeVisible();
+});
+
+test("a refund takes two people in Finance, and ends the access only when the money is back", async ({ page, browser, baseURL }) => {
+  test.setTimeout(150_000);
+  const [tutor, admin, first, second] = await Promise.all([1, 2, 3, 4].map(() => inNewBrowser(browser, baseURL!))) as [Page, Page, Page, Page];
+  await Promise.all([
+    newStaff(tutor, "tutor", "/en/tutor/course-builder", en.courseEditor.listTitle),
+    newStaff(admin, "admin", "/en/admin/course-approvals", en.courseEditor.approvalsTitle),
+    newStaff(first, "finance", "/en/finance/orders", staffOrders.ordersTitle),
+    newStaff(second, "finance", "/en/finance/refunds", staffOrders.refundsTitle),
+    newStudent(page),
+  ]);
+  const { title, slug } = await publishCourse(tutor, admin, 1);
+  const company = await playPaymentCompany(page, baseURL!);
+  await page.goto(`/en/courses/${slug}`);
+  await button(page, buying.addToCart).click();
+  await expect(page.getByText(buying.added)).toBeVisible();
+  await page.goto("/en/checkout");
+  await button(page, "Pay HK$630").click();
+  await company.arrive();
+  await company.say("paid");
+  await company.comeBack();
+  await expect(page.getByText(payment.paidTitle)).toBeVisible();
+
+  await page.goto("/en/student/purchases");
+  await page.getByRole("link", { name: /DSE-/ }).click();
+  await expect(page.getByRole("link", { name: /^Receipt R-/ })).toBeVisible();
+  const purchase = page.url();
+  const orderId = purchase.split("/").at(-1)!;
+
+  // The student asks. Two people in Finance have the request open, and one of them refuses it.
+  await page.getByText(refund.ask, { exact: true }).click();
+  await page.getByText(title.en).last().click();
+  await choose(page, refund.reason, refund.reasons.notGiven);
+  await button(page, refund.send).click();
+  await expect(page.getByText(refund.sent)).toBeVisible();
+  const [asked] = await asAdministrator("select id from app.refunds where order_id = $1", orderId);
+  const askedPage = `/en/finance/refunds/${(asked as { id: string }).id}`;
+  for (const finance of [first, second]) {
+    await finance.goto(askedPage);
+    await button(finance, staffRefunds.refuse).click();
+    await field(finance, staffRefunds.note).fill("Talked with the student");
+    await field(finance, staffRefunds.message).fill("Please choose another class.");
+  }
+  await button(first, staffRefunds.refuse).click();
+  await expect(first.getByText(staffRefunds.done.refuse)).toBeVisible();
+  await button(second, staffRefunds.refuse).click();
+  await expect(second.getByText(staffRefunds.state.refused, { exact: true }).first()).toBeVisible();
+  await expect(button(second, staffRefunds.refuse)).toHaveCount(0);
+  await page.goto(purchase);
+  await expect(page.getByText("Please choose another class.")).toBeVisible();
+
+  // Finance starts one after all. The person who started it cannot give the second approval.
+  await first.goto(`/en/finance/orders/${orderId}`);
+  await first.getByText(staffRefunds.start, { exact: true }).first().click();
+  await first.getByRole("textbox", { name: /^Amount for / }).fill("630");
+  await field(first, staffRefunds.note).fill("Agreed by phone");
+  await button(first, staffRefunds.start).click();
+  await expect(first).toHaveURL(/refunds\/[0-9a-f-]+$/);
+  await expect(first.getByText(staffRefunds.state.awaitingSecond, { exact: true })).toBeVisible();
+  await expect(button(first, staffRefunds.confirm)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(refund.state.processing)).toHaveCount(0);
+  await second.goto(first.url());
+  await button(second, staffRefunds.confirm).click();
+  await field(second, staffRefunds.note).fill("Checked");
+  await button(second, staffRefunds.confirm).click();
+  await expect(second.getByText(staffRefunds.done.confirm)).toBeVisible();
+
+  // The access stays until the company says that the money went back.
+  await page.reload();
+  await expect(page.getByText(refund.state.processing)).toBeVisible();
+  await page.goto("/en/student/my-courses");
+  await expect(page.getByText(title.en)).toBeVisible();
+  const refundId = first.url().split("/").at(-1)!;
+  const answer = messageAboutRefund(refundId, 63_000, "succeeded");
+  for (let time = 0; time < 2; time++) expect((await sendPaymentMessage(baseURL!, AUTH_SECRET!, answer)).status).toBe(200);
+  await page.reload();
+  await expect(page.getByText(myCourses.none)).toBeVisible();
+  await page.goto(purchase);
+  await expect(page.getByText(refund.state.refunded, { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Credit note / }).click();
+  await expect(page.getByRole("main")).toContainText(zh.receipt.paper.creditNote);
+  await page.goto("/zh-HK/student/notifications");
+  await expect(page.getByText(/退款/).first()).toBeVisible();
+  await page.goto("/en/student/notifications");
+  for (const kind of ["orderPaid", "refundRefused", "refundPaid"] as const) {
+    await expect(page.getByText(notifications.kind[kind].split("{number}")[1]!)).toHaveCount(1);
+  }
+  await button(page, notifications.markRead).click();
+  await expect(button(page, notifications.markRead)).toBeDisabled();
+
+  // The place is free again.
+  await page.goto(`/en/courses/${slug}`);
+  await expect(button(page, buying.addToCart)).toBeVisible();
 });

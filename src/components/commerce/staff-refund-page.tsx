@@ -78,7 +78,8 @@ function StaffRefund({ refundId, workspace }: PageProps) {
                   {line.amountCents !== null && `: ${shownCents(locale, line.amountCents)}`}
                   <br />
                   <span className={styles.note}>
-                    {t("paidLine", { paid: shownCents(locale, line.paidCents), left: shownCents(locale, line.leftCents) })}
+                    {/* What is left does not count this refund, so it helps only while someone still decides. */}
+                    {t(isOpen(refund) ? "paidLine" : "paidOnly", { paid: shownCents(locale, line.paidCents), left: shownCents(locale, line.leftCents) })}
                   </span>
                 </li>
               ))}
