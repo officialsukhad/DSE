@@ -15,7 +15,7 @@ type Write<T> = {
 /** The step was done in another tab, or the session ended. */
 const stepMayHaveMoved = ["UNAUTHENTICATED", "PROFILE_INCOMPLETE", "SECOND_STEP_REQUIRED", "CONFLICT"];
 /** The request may have worked although the reply says otherwise or never came. */
-const mayHaveWorked = ["LOST", "INTERNAL", "TIMEOUT"];
+export const mayHaveWorked = ({ code }: Failure) => ["LOST", "INTERNAL", "TIMEOUT"].includes(code);
 
 /** One write at a time, with its failure and the wait before the next try. */
 export function useRequest() {
@@ -40,7 +40,7 @@ export function useRequest() {
     if (result.ok) unfinished.current = null;
     else {
       const { failure } = result;
-      if ([...stepMayHaveMoved, ...mayHaveWorked].includes(failure.code)) await viewerResource.load();
+      if (stepMayHaveMoved.includes(failure.code) || mayHaveWorked(failure)) await viewerResource.load();
       if (failure.code === "RATE_LIMITED" && failure.retryAfterSeconds !== null) {
         setRetryAt(Date.now() + failure.retryAfterSeconds * 1000);
       }

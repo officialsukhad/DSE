@@ -110,6 +110,8 @@ export class IdentityServer {
     } catch (error) {
       reply = refusalReply(error);
     }
+    // A new session's cookie is lost with its reply.
+    if (special === "lost" && ["/auth/register/confirm", "/auth/sign-in"].includes(path)) this.sessions.delete(context);
     if (special === "lost") return route.abort("connectionreset");
     return route.fulfill(reply.json === undefined ? { status: reply.status } : { status: reply.status, json: reply.json });
   }

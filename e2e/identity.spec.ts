@@ -175,11 +175,40 @@ test("a lost reply is tried again with the same key, and pressing twice sends on
 });
 
 test("a code that worked although its reply was lost moves the person on", async ({ page, server }) => {
+  server.addAccount({ email, isEmailVerified: false });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  await button(page, m.sendCode).click();
+  server.next.set("/auth/email-code/confirm", "lost");
+  await enterCode(page);
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+});
+
+test("a registration whose last reply was lost suggests signing in, which works", async ({ page, server }) => {
   await page.goto("/en/register");
   await register(page);
   server.next.set("/auth/register/confirm", "lost");
   await enterCode(page);
-  await expect(heading(page)).toHaveText(m.phoneCodeTitle);
+  await expect(page.getByText(m.mayBeRegistered)).toBeVisible();
+  // The code was used, so it no longer works. The way out stays on the page.
+  await button(page, m.confirmCode).click();
+  await expect(page.getByText(en.error.codeInvalid.title)).toBeVisible();
+  await page.getByRole("link", { name: m.signInLink }).click();
+  await signIn(page);
+  await expect(heading(page)).toHaveText(m.detailsTitle);
+});
+
+test("a short wait before the next code is not called too many attempts", async ({ page, server }) => {
+  server.addAccount({ email, isEmailVerified: false });
+  await page.goto("/en/sign-in");
+  await signIn(page);
+  server.refuseNext("/auth/email-code", "RATE_LIMITED", { retryAfterSeconds: 2 });
+  await button(page, m.sendCode).click();
+  await expect(page.getByText(m.shortWait)).toBeVisible();
+  await expect(page.getByText(en.error.rateLimited.title)).toHaveCount(0);
+  await expect(button(page, m.sendCode)).toBeDisabled();
+  await button(page, m.sendCode).click();
+  await expect(field(page, m.code)).toBeVisible();
 });
 
 test("a new code replaces the old one without sending the password again", async ({ page, server }) => {

@@ -59,6 +59,11 @@ export function RegisterPage() {
             })}
             confirmPath="/auth/register/confirm"
             mayHaveNoCode
+            lostHelp={
+              <p>
+                {t("identity.mayBeRegistered")} {signInLink}
+              </p>
+            }
             onGone={() => {
               setHasEnded(true);
               sentCode.reset();
