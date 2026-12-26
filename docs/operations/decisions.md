@@ -9,7 +9,7 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 3 | Which licence covers the repository? **Chosen by Eshan, 26 December 2026: all rights reserved, replacing MIT.** | `LICENSE` keeps Sukhad Sahay as copyright holder, as before. Sukhad accepted this on 26 December 2026. Whether the client or both developers should hold the rights is still open, and needs a written agreement. | Sukhad, as copyright holder, and the client | S01 | Licence decided; holder open |
 | 4 | Which GitHub plan? Branch protection and rulesets are unavailable for this private repository on its current plan. | Upgrade the owning account. Until then, use recorded human review and accept that direct pushes cannot be blocked. | Repository owner | Before first production release | Open |
 | 5 | Which Vercel plan? Hobby does not support collaboration on private repositories. | A client-owned Pro team with both developers as members. | Client | First preview in S01 | Open |
-| 6 | Must returning users retype first name, last name and phone at every login? | Follow the brief's default, which is yes, until the client chooses. Ordinary session refresh never asks. | Client and privacy lead | S02 | Open |
+| 6 | Must returning users retype first name, last name and phone at every login? **Yes, answered by Eshan on 26 December 2026.** | All three are entered at every sign-in, as the brief says. Ordinary session refresh never asks. | Client | S02 | Decided |
 | 7 | Which SMS and mail providers? | Build against a fake transport first. Choose before staging tests. | Client | End of S02 | Open |
 | 8 | Which payment provider, and which of the nine methods? | Request merchant terms now. No provider's coverage of FPS, PayMe and AlipayHK has been verified. | Client and finance | S04 | Open |
 | 9 | Who sees the global thread? | Signed-in eligible members only. The public reads approved DSE Insights articles. | Content and moderation leads | S09 | Open |
@@ -23,8 +23,10 @@ Each open row has a safe fallback, in the Recommendation column, that applies un
 | 17 | AI provider and data use | AI features stay disabled; human support works | Client and privacy lead | S12 | Open |
 | 18 | Does the product have a parent side? **Decided by the client, reported by Eshan on 26 December 2026: no.** | Remove the parent role, accounts, dashboard, links, reports and monitoring from every stage. See "Client decision: no parent side" below. | Client | S02 | Decided |
 | 19 | How do people get an account? **Decided by the client, reported by Eshan on 26 December 2026.** | Everyone who registers becomes a Student, with full name, phone and email on their account. Staff get in only by an invitation or a grant from the Super admin dashboard. | Client | S02 | Decided |
-| 20 | How do learners under 18 agree to the terms, with no parent account? | Registration stays closed in production until the client has qualified Hong Kong advice | Client | S02 | Open |
-| 21 | May someone else, such as a parent, pay for a learner's course? | Only the learner's own account buys, and only the learner gets the receipt. Gifts (P07b) stay switched off. | Client and finance | S04 | Open |
+| 20 | How do learners under 18 agree to the terms, with no parent account? **Eshan answered on 26 December 2026 that they may register themselves and that this is legal.** | Build it that way. No written legal advice has been seen, so a written confirmation is a check before real registration opens. | Client | S16, not building | Decided, confirmation pending |
+| 21 | May a parent pay for a learner's course? **Yes, answered by Eshan on 26 December 2026.** | The learner's own account buys, and a parent's payment app can be the way to pay. The parent needs no account. Checkout must not require the payer's name to match the learner's. | Client | S04 | Decided |
+| 22 | Whose name goes on the receipt when a parent pays? | The learner's, because the learner's account buys | Client and finance | S04 | Open |
+| 23 | What may staff tell a parent who contacts support about a learner? | Nothing about the account. Staff ask that the learner gets in touch from their own account. | Client and privacy lead | S04 | Open |
 
 ## Client decision: no parent side
 

@@ -34,14 +34,16 @@ Covers D01, P28a and P30a, and the web side of E14, E16, E18 and E19. The [S01 p
 | 6 | How do browser tests read a simulated code? | From a test-only outbox outside the built app. No request ever returns a code. |
 | 7 | How do server-rendered pages get the viewer? | They call one function in `src/server/`, which applies the same rules as the requests. |
 
-## Defaults until the client decides
+## Defaults
+
+These apply until the client decides otherwise. Typing name and phone at every sign-in is already decided.
 
 | Subject | Default |
 | --- | --- |
 | Sign-in name | Email and password. A phone cannot be the sign-in name, because families may share one. |
 | Returning people | Type first name, last name and phone at every sign-in |
 | Staff second step | An authenticator app, with one-time backup codes |
-| Terms, privacy and learners under 18 | Wording is marked as a draft. Registration stays closed in production until the client approves the text and the rules for minors, who have no parent account. |
+| Terms, privacy and learners under 18 | Wording is marked as a draft. Learners under 18 register themselves, with no parent account. Registration stays closed in production until the client approves the text and confirms in writing that this is legal. |
 
 ## Order of sign-in
 
