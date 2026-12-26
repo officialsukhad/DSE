@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Answer, SavedAnswer } from "../../contracts/assessment";
-import { exampleAttempt, learningIds } from "../../../tests/support/learning-examples";
-import type { Failure } from "../identity/api-client";
-import { AnswerKeeper } from "./answer-keeper";
+import type { Answer, SavedAnswer } from "../../../src/contracts/assessment";
+import { exampleAttempt, learningIds } from "../../support/learning-examples";
+import type { Failure } from "../../../src/components/identity/api-client";
+import { AnswerKeeper } from "../../../src/components/learning/answer-keeper";
 
 const { numberPart } = learningIds;
 const typed = (text: string): Answer => ({ kind: "number", typed: text });

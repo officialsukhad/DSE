@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { questionContentSchema } from "../../contracts/assessment";
-import { exampleQuestion } from "../../../tests/support/learning-examples";
-import type { Translate } from "../identity/failure-wording";
-import { checkQuestion, missingIn, newQuestion, questionField, questionFormOf } from "./question-form";
+import { questionContentSchema } from "../../../src/contracts/assessment";
+import { exampleQuestion } from "../../support/learning-examples";
+import type { Translate } from "../../../src/components/identity/failure-wording";
+import { checkQuestion, missingIn, newQuestion, questionField, questionFormOf } from "../../../src/components/learning/question-form";
 
 const { content } = exampleQuestion;
 const t = Object.assign((key: string) => key, { has: () => true }) as unknown as Translate;

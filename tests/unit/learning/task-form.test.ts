@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "next-intl";
-import { taskContentSchema } from "../../contracts/marking";
-import { en } from "../../i18n/messages/en";
-import { exampleTask } from "../../../tests/support/learning-examples";
-import type { Translate } from "../identity/failure-wording";
-import { checkTask, emptyTask, missingInTask, refusedTask, taskFormOf, type TaskForm } from "./task-form";
+import { taskContentSchema } from "../../../src/contracts/marking";
+import { en } from "../../../src/i18n/messages/en";
+import { exampleTask } from "../../support/learning-examples";
+import type { Translate } from "../../../src/components/identity/failure-wording";
+import { checkTask, emptyTask, missingInTask, refusedTask, taskFormOf, type TaskForm } from "../../../src/components/learning/task-form";
 
 const t = createTranslator({ locale: "en", messages: en }) as unknown as Translate;
 const { content } = exampleTask;

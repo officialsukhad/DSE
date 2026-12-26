@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { exampleMistake } from "../../../tests/support/learning-examples";
-import { cardFromMistake, cardLength } from "./card-text";
-import { hongKongToday } from "./time";
+import { exampleMistake } from "../../support/learning-examples";
+import { cardFromMistake, cardLength } from "../../../src/components/learning/card-text";
+import { hongKongToday } from "../../../src/components/learning/time";
 
 it("puts the question on the front and only the right answer on the back", () => {
   expect(cardFromMistake(exampleMistake)).toEqual({
