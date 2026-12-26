@@ -5,10 +5,11 @@ const local = {
   ADMIN_DATABASE_URL: "postgres://postgres:made-up@localhost:5432/postgres",
   MIGRATION_DATABASE_URL: "postgres://dse_migrator:made-up@localhost:5432/dse",
   DATABASE_URL: "postgres://dse_request:made-up@localhost:5432/dse",
+  AUTH_DATABASE_URL: "postgres://dse_auth:made-up@localhost:5432/dse",
 };
 
 describe("local database commands", () => {
-  it("accept three logins to one local server", () => {
+  it("accept four logins to one local server", () => {
     expect(targetLabel(readLocalDatabase(local).migration)).toBe("localhost:5432/dse as dse_migrator");
   });
 
@@ -18,6 +19,8 @@ describe("local database commands", () => {
     ["a name that only starts like localhost", { ADMIN_DATABASE_URL: "postgres://a:secret-value@localhost.example/x" }],
     ["an option that changes the server", { DATABASE_URL: `${local.DATABASE_URL}?host=secret-value.example` }],
     ["the administrator as the web app's login", { DATABASE_URL: "postgres://postgres:secret-value@localhost:5432/dse" }],
+    ["the web app's login for signing in", { AUTH_DATABASE_URL: "postgres://dse_request:secret-value@localhost:5432/dse" }],
+    ["another database for signing in", { AUTH_DATABASE_URL: "postgres://dse_auth:secret-value@localhost:5432/other" }],
     ["two different databases", { DATABASE_URL: "postgres://dse_request:secret-value@localhost:5432/other" }],
     ["two different servers", { ADMIN_DATABASE_URL: "postgres://postgres:secret-value@localhost:5433/postgres" }],
     ["a login with no password", { MIGRATION_DATABASE_URL: "postgres://dse_migrator@localhost:5432/dse" }],
