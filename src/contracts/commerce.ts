@@ -275,19 +275,28 @@ export const askRefundRequestSchema = z.strictObject({
   details: messageSchema(2000).nullable(),
 });
 
-// ---- Receipts ----
+// ---- The seller ----
 
-/** Every receipt shows both languages at once. */
 const bothLanguages = z.strictObject({ en: text, "zh-HK": text });
 
-/** `GET /receipts/{id}`. Nothing in it changes after it is issued. A credit note has the amounts paid back, as positive numbers. */
+/** Who sells the courses: the legal name, and the usual place of business, which is never a post office box. */
+export const sellerSchema = z.strictObject({ name: bothLanguages, address: bothLanguages, registrationNumber: text.nullable() });
+export type Seller = z.infer<typeof sellerSchema>;
+
+/** `GET /seller`. Null in production until the client's details are set. Nothing can be bought then. */
+export const sellerResponseSchema = z.strictObject({ seller: sellerSchema.nullable() });
+
+// ---- Receipts ----
+
+/** `GET /receipts/{id}`. It shows both languages at once. Nothing in it changes after it is issued. A credit note has the amounts paid back, as positive numbers. */
 export const receiptSchema = z
   .strictObject({
     ...receiptNameSchema.shape,
     orderNumber: orderNumberSchema,
     /** For a credit note, the receipt it corrects. */
     receiptNumber: orderNumberSchema.nullable(),
-    issuer: z.strictObject({ name: bothLanguages, address: bothLanguages, registrationNumber: text.nullable() }),
+    /** The seller, as it was when this was issued. */
+    issuer: sellerSchema,
     /** The student's, whoever paid. */
     student: z.strictObject({ name: text, email: z.email() }),
     lines: z.array(z.strictObject({ title: bothLanguages, priceCents: movedCentsSchema, discountCents: centsSchema })).min(1),

@@ -29,6 +29,13 @@ export const phoneSchema = z.string().regex(/^\+[1-9]\d{6,14}$/);
 /** The language of a message that a request sends. */
 export const languageSchema = z.enum(locales);
 
+/**
+ * Which text about news and offers was on the page, such as `registration-1`, and the language it was in.
+ * The rules are in "Proof of the marketing choice" in docs/contracts/s02-web-proposal.md.
+ */
+export const marketingShownSchema = (page: "registration" | "account") =>
+  z.strictObject({ wording: z.string().max(30).regex(new RegExp(`^${page}-[1-9][0-9]*$`)), language: languageSchema });
+
 /** A code sent by email, or shown by an authenticator app. */
 export const codeSchema = z.string().regex(/^\d{6}$/);
 

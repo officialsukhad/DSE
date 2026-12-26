@@ -8,6 +8,7 @@ import {
   detailsRequestSchema,
   detailsResponseSchema,
   deviceSchema,
+  marketingConsentRequestSchema,
   parentContactRequestSchema,
   secondStepSetupResponseSchema,
 } from "../../../src/contracts/account";
@@ -92,6 +93,26 @@ describe("registration", () => {
   it("tells the page which terms to show and send back", () => {
     const reply = { registration: false, recovery: true, currentTerms: versions };
     expect(accepts(availabilityResponseSchema, reply)).toBe(true);
+  });
+});
+
+describe("proof of the marketing choice", () => {
+  const change = { marketingConsent: true };
+  const shown = (wording: string, language = "zh-HK") => ({ marketingShown: { wording, language } });
+
+  it("names the text of its own page, and its language", () => {
+    expect(accepts(registerRequestSchema, { ...registration, ...shown("registration-1") })).toBe(true);
+    expect(accepts(marketingConsentRequestSchema, { ...change, ...shown("account-12", "en") })).toBe(true);
+  });
+
+  it.each([
+    ["another page's text", shown("registration-1")],
+    ["no number", shown("account")],
+    ["another language", shown("account-1", "fr")],
+    ["no language", { marketingShown: { wording: "account-1" } }],
+    ["the text itself", { marketingShown: { wording: "account-1", language: "en", text: "Anything" } }],
+  ])("refuses %s", (_, wrong) => {
+    expect(accepts(marketingConsentRequestSchema, { ...change, ...wrong })).toBe(false);
   });
 });
 
