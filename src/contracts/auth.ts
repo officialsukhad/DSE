@@ -35,8 +35,7 @@ export const registerRequestSchema = z.strictObject({
   phone: phoneSchema,
   acceptedTerms: legalVersionsSchema,
   marketingConsent: z.boolean(),
-  /** Optional only until the page sends it. Then it becomes required. */
-  marketingShown: marketingShownSchema("registration").optional(),
+  marketingShown: marketingShownSchema("registration"),
   language: languageSchema,
 });
 

@@ -26,7 +26,7 @@ const madeUpIssuer: Receipt["issuer"] = {
   registrationNumber: null,
 };
 
-/** Who issues the receipts. Null in production until the client's details are set. */
+/** The seller, for receipts, emails and `GET /seller`. Null in production until the client's details are set. */
 export function receiptIssuer(): Receipt["issuer"] | null {
   const { APP_ENV, RECEIPT_ISSUER } = readEnv(process.env);
   return RECEIPT_ISSUER ?? (APP_ENV === "production" ? null : madeUpIssuer);

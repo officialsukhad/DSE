@@ -40,7 +40,7 @@ describe("registering", () => {
     });
     expect(readSimulatedMessages(server.messages, "+85200000000")).toEqual([]);
     expect(await server.sql("select kind, version, given from app.consents join identity.users u on u.id = person_id where email = $1 order by kind", [email])).toEqual([
-      { kind: "marketing", version: null, given: true },
+      { kind: "marketing", version: "registration-1", given: true },
       { kind: "privacy", version: "draft-2026-12-26", given: true },
       { kind: "terms", version: "draft-2026-12-26", given: true },
     ]);
@@ -128,7 +128,7 @@ describe("the same request twice", () => {
     expect(readSimulatedMessages(server.messages, email)).toHaveLength(1);
   });
 
-  it.each([{ password: "another made-up password" }, { firstName: "Siu Ming" }, { phone: "+85200000001" }, { marketingShown: { wording: "registration-1", language: "en" } } as const])(
+  it.each([{ password: "another made-up password" }, { firstName: "Siu Ming" }, { phone: "+85200000001" }, { marketingShown: { wording: "registration-1", language: "zh-HK" } } as const])(
     "is refused if %o changed",
     async (changes) => {
       const key = randomUUID();

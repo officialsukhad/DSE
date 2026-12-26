@@ -134,7 +134,7 @@ describe("the job", () => {
     const { id: waiting } = await reviewed();
     await Promise.all([run(), run(), run(), run()]);
     await run();
-    expect(about(id)).toEqual([{ kind: "orderPaid", to: email, language: "en", orderId: id, orderNumber: expect.stringMatching(/^DSE-/) as string, key: expect.any(String) as string }]);
+    expect(about(id)).toEqual([{ kind: "orderPaid", to: email, language: "en", orderId: id, orderNumber: expect.stringMatching(/^DSE-/) as string, key: expect.any(String) as string, sellerNames: ["Example Education (made up)"] }]);
     expect(about(waiting)).toMatchObject([{ kind: "orderUnderReview" }]);
     expect(provider.tried).toBe(2);
     expect(await jobs()).toEqual(Array(2).fill({ attempts: 1, done: true, aside: false, problem: null }));

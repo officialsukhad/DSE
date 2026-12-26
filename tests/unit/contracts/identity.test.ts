@@ -50,6 +50,7 @@ const registration = {
   phone: "+85200000000",
   acceptedTerms: versions,
   marketingConsent: false,
+  marketingShown: { wording: "registration-1", language: "zh-HK" },
   language: "zh-HK",
 };
 
@@ -75,6 +76,7 @@ describe("registration", () => {
     ["a password of 129 characters", { password: "x".repeat(129) }],
     ["no accepted terms", { acceptedTerms: undefined }],
     ["no marketing choice", { marketingConsent: undefined }],
+    ["no marketing text", { marketingShown: undefined }],
     ["another language", { language: "fr" }],
   ])("refuses %s", (_, change) => {
     expect(accepts(registerRequestSchema, { ...registration, ...change })).toBe(false);
@@ -106,6 +108,7 @@ describe("proof of the marketing choice", () => {
   });
 
   it.each([
+    ["no text", {}],
     ["another page's text", shown("registration-1")],
     ["no number", shown("account")],
     ["another language", shown("account-1", "fr")],

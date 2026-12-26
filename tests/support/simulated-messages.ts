@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-import type { Message } from "../../src/server/messages/messages";
+import type { SentMessage } from "../../src/server/messages/messages";
 
 /**
  * Reads the emails that a test server wrote instead of sending, oldest first.
  * Give it the server's `SIMULATED_MESSAGES_DIR`.
  */
-export function readSimulatedMessages(directory: string, to?: string): Message[] {
+export function readSimulatedMessages(directory: string, to?: string): SentMessage[] {
   let names: string[];
   try {
     names = readdirSync(directory);
@@ -17,7 +17,7 @@ export function readSimulatedMessages(directory: string, to?: string): Message[]
   return names
     .filter((name) => name.endsWith(".json"))
     .sort()
-    .map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")) as Message)
+    .map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")) as SentMessage)
     .filter((message) => to === undefined || message.to === to);
 }
 

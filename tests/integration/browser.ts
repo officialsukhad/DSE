@@ -235,6 +235,7 @@ export function registration(email: string, changes: Partial<Registration> = {})
     phone: "+85200000000",
     acceptedTerms: { terms: "draft-2026-12-26", privacy: "draft-2026-12-26" },
     marketingConsent: false,
+    marketingShown: { wording: "registration-1", language: "en" },
     language: "en",
     ...changes,
   };
