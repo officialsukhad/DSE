@@ -174,6 +174,26 @@ The client said on 27 December 2026 that neither registration is needed, because
 | Business Registration Office, Inland Revenue Department | We sell access to online study videos, notes and tests from an address in Hong Kong. Who must register, in what name, and from which day? |
 | School Registration and Compliance Section, Education Bureau, 2186 6420 or [sr@edb.gov.hk](mailto:sr@edb.gov.hk) | We sell online HKDSE courses: recorded videos, notes and tests. Tutors mark essays and answer students' questions in writing, and an AI tutor also answers. There is no classroom and no live lesson. More than 20 students may use it in a day. Is this a school under the Education Ordinance (Cap. 279)? Does it change if we leave out the marking, the tutors' answers or the AI tutor? Please answer in writing. |
 
+## Paused, and what to ask when it resumes
+
+Eshan paused the legal work on 27 December 2026, until the client's documents are ready. Building goes on with S05 to S07. Pausing changes none of the answers above: the rows that wait still have to be finished before registration opens or the first sale, as each one says.
+
+To resume, ask the client these questions. The two for the offices are under "What to ask" above.
+
+| Question | Rows |
+| --- | --- |
+| What did the Business Registration Office answer, and what is the registration number? | A3 |
+| What did the Education Bureau answer in writing? | A1, A2, group H |
+| Is "DSE Celestial" a registered company or a business name? If it is a business name, who owns it? | A4, J4 |
+| What are the building, street number, floor and unit of the address? | B2, G2 |
+| What is the job title of the person who answers privacy requests? | B2, E1 |
+| Who takes charge if data leaks or a student is in danger? | [Privacy and incidents](privacy-and-incidents.md) |
+| When do the 7 refund days start: at payment, or when the course opens? | I2 |
+| What does a student get back if the client cancels or stops a course? | H4 |
+| Can a student who cannot sign in ask for a refund by email? | H5 |
+| Which payment company, and does it accept American Express? | J1 |
+| Which lawyer confirms that students under 18 can buy, and checks the texts? | D1, I4 |
+
 ## What we checked in the sources
 
 | Point | Source | Result |
