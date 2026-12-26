@@ -8,7 +8,6 @@ import type {
 import type { Locale } from "../../i18n/locales";
 import type { PersonTables } from "../database/tables";
 import { asSignedIn } from "../database/signed-in";
-import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
 import type { Session } from "../identity/session";
 import { once } from "../publishing/once";
@@ -91,7 +90,7 @@ function startWith(request: Start) {
       return sql<{ id: string }>`select app.start_practice(${subject}, ${topics}::text[], ${difficulty}, ${count}) as id`;
     }
     case "mistakes":
-      throw new ApiError("NOT_FOUND");
+      return sql<{ id: string }>`select app.start_mistakes(${request.mistakeIds}::uuid[]) as id`;
   }
 }
 

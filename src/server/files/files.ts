@@ -137,6 +137,14 @@ async function problemOf(
   return (await contentProblem(storage, to, { type, bytes })) ?? ((await checker.isHarmful(await storage.read(to))) ? "unsafe" : null);
 }
 
+/** All of a small file, for the server's own work. */
+export async function readWhole(session: Session, id: string): Promise<Uint8Array> {
+  const { place } = await findFile(session, id);
+  const storage = fileStorage();
+  if (!place || !storage) throw new ApiError(place ? "FEATURE_UNAVAILABLE" : "NOT_FOUND");
+  return new Uint8Array(await new Response(await storage.read(kept(place))).arrayBuffer());
+}
+
 /** The bytes of a ready file, whole or one part of them. */
 export async function readContent(session: Session, id: string, request: Request): Promise<Response> {
   const { file, place, canDownload } = await findFile(session, id);

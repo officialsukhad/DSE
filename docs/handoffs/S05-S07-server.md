@@ -131,3 +131,26 @@ Starting, saving, submitting, results, self-marks and practice work as agreed. T
 | `extraPercent` is 0 in a test without a time limit | Extra time means nothing there |
 | An attempt that ended by time says it was submitted at `endsAt` | Otherwise it would show when somebody looked |
 | The first page names an open attempt and a result only while they can be opened | A link that answers `NOT_FOUND` helps nobody |
+
+## S7: importing questions, Mistake Book, revision tasks, flashcards
+
+All of it works as agreed.
+
+- **An import** is checked in one request. If the server stops in between, the next `GET` of it checks the file again.
+  `commit` saves exactly what was checked, in one transaction. 500 rows take less than the database's 5 seconds here.
+- **The Mistake Book** is made from the submitted attempts, so its tries always match the results. Only the student's reason,
+  note and "resolved" are kept beside them.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| An `external_id` that is twice in one file rejects the second row | The agreement names the problem, and nobody can know which row is meant |
+| Both rows of a pair must agree in everything but their words, also in `domain`, and both or neither have an explanation | A question has one topic, and a finished language is complete |
+| Half of a pair that was imported before is rejected, and not added to the old question | It would change a question that may be in use |
+| "Used" also means that a finished test names the question, not only that someone answered it | Reversing would otherwise archive questions of a published test |
+| Reversing is `ACTION_FORBIDDEN` when every question was used or changed | There is nothing to reverse |
+| A resolved mistake opens again when the same part goes wrong again | The student has to see it. The agreement leaves it open. |
+| A mistake shows the newest wrong answer | It is the one to learn from |
+| A task about a mistake that is done can be opened again only if no other is open for it. Otherwise it is a `CONFLICT`. | The agreement allows one open task for each |
+| Practice from mistakes is titled "Trying mistakes again" and "再做錯題" | The Chinese reader should check it |
