@@ -47,7 +47,7 @@ Do not start this until all four are ready:
 | A way to prepare a hosted database | Sukhad | `db:bootstrap` and `db:migrate` refuse any database that is not on your own computer. |
 | A tested encrypted connection from a Worker, with or without Hyperdrive | Sukhad | Only local connections were tested. If Hyperdrive is used, turn its caching off. |
 
-The Postgres on each PC cannot be used, because Cloudflare cannot reach it. Create a separate Neon project for staging, with Postgres 17 in Singapore and made-up data only (decision 25). Make the three roles with SQL, never in the console, because roles made there can ignore row policies.
+The Postgres on each PC cannot be used, because Cloudflare cannot reach it. Create a separate Neon project for staging, with Postgres 17 in Singapore and made-up data only (decision 25). Make the four roles with SQL, never in the console, because roles made there can ignore row policies.
 
 Then **Sukhad** adds these in the Worker, under Settings, Variables and Secrets, each with the type Secret:
 
@@ -55,6 +55,7 @@ Then **Sukhad** adds these in the Worker, under Settings, Variables and Secrets,
 | --- | --- |
 | `DATABASE_URL` | The hosted database as the `dse_request` role |
 | `AUTH_DATABASE_URL` | The same database as the `dse_auth` role |
+| `PAYMENTS_DATABASE_URL` | The same database as the `dse_payments` role. Leave it out until something is sold. |
 | `AUTH_SECRET` | At least 32 random characters, used nowhere else |
 | `SECOND_STEP_SECRET` | Another 32 or more random characters. Keep a safe copy: without it, every member of staff must set up their authenticator app again. |
 

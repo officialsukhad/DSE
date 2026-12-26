@@ -4,6 +4,8 @@ export const migratorRole = "dse_migrator";
 export const requestRole = "dse_request";
 /** Signs people in. The only role that can read password hashes, sessions and codes. */
 export const signInRole = "dse_auth";
+/** Records what the payment company says. The only role that can mark an order as paid. */
+export const paymentsRole = "dse_payments";
 
 const localHosts = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -36,6 +38,7 @@ export interface LocalDatabase {
   readonly migration: URL;
   readonly runtime: URL;
   readonly signIn: URL;
+  readonly payments: URL;
 }
 
 export function readLocalDatabase(source: Source): LocalDatabase {
@@ -43,13 +46,14 @@ export function readLocalDatabase(source: Source): LocalDatabase {
   const migration = readLocalUrl(source, "MIGRATION_DATABASE_URL", migratorRole);
   const runtime = readLocalUrl(source, "DATABASE_URL", requestRole);
   const signIn = readLocalUrl(source, "AUTH_DATABASE_URL", signInRole);
-  const usesOneDatabase = [runtime, signIn].every(
+  const payments = readLocalUrl(source, "PAYMENTS_DATABASE_URL", paymentsRole);
+  const usesOneDatabase = [runtime, signIn, payments].every(
     ({ host, pathname }) => host === migration.host && pathname === migration.pathname,
   );
   if (!usesOneDatabase || admin.host !== migration.host) {
     throw new Error("The database settings must point to the same server, and all but the administrator's to the same database");
   }
-  return { admin, migration, runtime, signIn };
+  return { admin, migration, runtime, signIn, payments };
 }
 
 /** Where a command will act, without the password. */

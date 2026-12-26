@@ -1,6 +1,7 @@
 import "server-only";
 import type { PaymentMethod } from "../../contracts/commerce";
 import { readEnv } from "../env";
+import { paymentCompany } from "../payments/company";
 
 /**
  * The selling rules that the client has not confirmed, one line each. docs/contracts/s04-commerce.md lists them.
@@ -10,13 +11,19 @@ import { readEnv } from "../env";
 /** How long an unpaid order keeps its places and its coupon use. */
 export const holdMinutes = 30;
 
-/** Offered on the made-up payment page. A real company's are added here once each has been tested with it. */
-const simulatedMethods: readonly PaymentMethod[] = ["fps", "alipayHk", "visa", "mastercard"];
+/** The payment page closes this long before the places are released, so that a last-second payment is not late. */
+export const pageClosesEarlyMinutes = 5;
+
+/** A new try at paying needs this much of the hold, so that there are always five minutes to pay. */
+export const leastMinutesToPay = 10;
+
+/** How long after the order a payment that the company is still working on can keep its places. */
+export const processingHours = 24;
 
 /**
- * Whether this server can take payments at all. No payment company is connected yet, so production cannot. Anywhere
- * else the made-up one counts. The database also wants published refund terms before anything opens.
+ * Whether this server can take payments at all. It needs a payment company and the login that records what it says.
+ * The database also wants published refund terms before anything opens.
  */
-export const isSelling = (): boolean => readEnv(process.env).APP_ENV !== "production";
+export const isSelling = (): boolean => paymentCompany() !== null && Boolean(readEnv(process.env).PAYMENTS_DATABASE_URL);
 
-export const methodsOffered = (): PaymentMethod[] => (isSelling() ? [...simulatedMethods] : []);
+export const methodsOffered = (): PaymentMethod[] => [...(paymentCompany()?.methods ?? [])];

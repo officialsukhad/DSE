@@ -9,12 +9,19 @@ import { log } from "../log";
 import { ApiError } from "./api-error";
 import { withRequestId } from "./request-id";
 
+interface Options {
+  /**
+   * Only for a company's server, which sends no `Origin`. The handler must check a signature before anything else.
+   */
+  readonly isSigned?: boolean;
+}
+
 /**
  * Wraps every `/api/v1` handler. It adds the request ID, writes one log line per request,
  * and turns anything thrown into the agreed error response with no internal detail.
- * It refuses a write from any page but our own.
+ * It refuses a write from any page but our own, unless the route is for signed messages.
  */
-export function apiRoute(route: string, handle: (request: Request) => Promise<Response>) {
+export function apiRoute(route: string, handle: (request: Request) => Promise<Response>, { isSigned = false }: Options = {}) {
   return async (request: Request): Promise<Response> => {
     const requestId = `req_${randomUUID()}`;
     const started = performance.now();
@@ -22,7 +29,7 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
     let response: Response;
     let failure: ApiError | undefined;
     try {
-      refuseOtherSites(request);
+      if (!isSigned) refuseOtherSites(request);
       response = await withRequestId(requestId, () => handle(request));
     } catch (error) {
       failure = toApiError(error);

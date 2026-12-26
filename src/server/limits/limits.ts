@@ -25,6 +25,8 @@ const limits = {
   searches: { most: 300, seconds: minute },
   // High, because every visit to a course page asks once, and a whole class can share one connection.
   enrolmentReads: { most: 600, seconds: minute },
+  // Each asks the payment company for a page.
+  paymentPages: { most: 30, seconds: hour },
   coupons: { most: 20, seconds: hour },
   staffInvitations: { most: 30, seconds: hour },
 } as const;
@@ -74,6 +76,9 @@ export const enrolmentReads = (network: string): AttemptCount[] => [count("enrol
 
 /** Coupon codes that one student tries, so that nobody finds one by guessing. */
 export const couponsTried = (personId: string): AttemptCount[] => [count("coupons", personId)];
+
+/** Checkouts and new tries at paying, by one student. */
+export const paymentPages = (personId: string): AttemptCount[] => [count("paymentPages", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

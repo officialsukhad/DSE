@@ -316,3 +316,29 @@ export type Coupon = z.infer<typeof couponSchema>;
 /** `GET /coupons`, newest first. */
 export const couponsQuerySchema = pageQuerySchema.extend({ state: couponSchema.shape.state.optional() });
 export const couponsResponseSchema = pageSchema(couponSchema);
+
+// ---- Emails that could not be sent ----
+
+/** `sendFailed` when the email service refused it or did not answer. `cutShort` when no try lived long enough to say why. */
+export const failedEmailProblems = ["sendFailed", "cutShort"] as const;
+
+/**
+ * `GET /failed-emails`, newest first. An email is listed only after the server has stopped trying by itself.
+ * It never says who the email is for.
+ */
+export const failedEmailSchema = z.strictObject({
+  id,
+  kind: z.enum(["orderPaid", "orderUnderReview", "refundPaid", "refundRefused", "ticketReply", "parentCall", "enrolmentOpen"]),
+  createdAt: moment,
+  /** When the server stopped trying. */
+  failedAt: moment,
+  attempts: z.int().positive(),
+  problem: z.enum(failedEmailProblems),
+  /** Null when it is not about an order. */
+  order: z.strictObject({ id, number: orderNumberSchema }).nullable(),
+});
+export type FailedEmail = z.infer<typeof failedEmailSchema>;
+export const failedEmailsResponseSchema = pageSchema(failedEmailSchema);
+
+/** `POST /failed-emails/{id}/retry`. The note is kept in the audit log. */
+export const retryEmailRequestSchema = z.strictObject({ note: messageSchema(1000) });

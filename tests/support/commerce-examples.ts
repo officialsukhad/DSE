@@ -1,5 +1,5 @@
 import type { Cart, CartItem, CourseEnrolment, Notification, Order, OwnedCourse, Receipt } from "../../src/contracts/commerce";
-import type { Coupon, ManagedOrder, ManagedPayment, ManagedRefund } from "../../src/contracts/commerce-staff";
+import type { Coupon, FailedEmail, ManagedOrder, ManagedPayment, ManagedRefund } from "../../src/contracts/commerce-staff";
 import type { ManagedTicket, Ticket } from "../../src/contracts/tickets";
 import type { Locale } from "../../src/i18n/locales";
 import { algebraDraft, contentDrafts, exampleIds } from "./catalogue-examples";
@@ -20,6 +20,7 @@ export const commerceIds = {
   coupon: uuid(651),
   ticket: uuid(661),
   notification: uuid(671),
+  failedEmail: uuid(701),
 };
 
 export const exampleQuote = "example-quote-000001";
@@ -274,6 +275,17 @@ export const exampleCoupon: Coupon = {
   courseIds: null,
   worksOnBundles: true,
   isPaused: false,
+};
+
+/** Its receipt and notification arrived all the same. */
+export const exampleFailedEmail: FailedEmail = {
+  id: commerceIds.failedEmail,
+  kind: "orderPaid",
+  createdAt: paidAt,
+  failedAt: "2027-01-04T04:40:00.000Z",
+  attempts: 5,
+  problem: "sendFailed",
+  order: { id: commerceIds.order, number: orderNumber },
 };
 
 const ticketShape = {

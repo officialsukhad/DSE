@@ -19,6 +19,7 @@ const schema = z
     }),
     DATABASE_URL: databaseUrl("dse_request"),
     AUTH_DATABASE_URL: databaseUrl("dse_auth"),
+    PAYMENTS_DATABASE_URL: databaseUrl("dse_payments"),
     AUTH_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SECOND_STEP_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SIMULATED_MESSAGES_DIR: optional(z.string()),
@@ -47,7 +48,7 @@ const schema = z
         message: "does not suit APP_ENV: use localhost for development and test, https elsewhere",
       });
     }
-    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL"] as const) {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "PAYMENTS_DATABASE_URL"] as const) {
       const value = env[name];
       if (value && localHosts.includes(new URL(value).hostname) !== isLocalEnvironment(APP_ENV)) {
         context.addIssue({
@@ -84,7 +85,7 @@ export function isLocalEnvironment(environment: Environment): boolean {
 }
 
 /** The web app must never hold the migration or administrator login. A pooler adds `.project` to the role. */
-function databaseUrl(role: "dse_request" | "dse_auth") {
+function databaseUrl(role: "dse_request" | "dse_auth" | "dse_payments") {
   return optional(
     z.string().refine((value) => isUrlForRole(value, role), {
       error: `must look like postgres://${role}:password@host:5432/database, with nothing after the name`,

@@ -5,7 +5,8 @@
 | Stage and owner | S04 Commerce, server side, Sukhad Sahay. GitHub issue 37. |
 | Contract | `docs/contracts/s04-commerce.md`, unchanged |
 | Slice 1 | Merged as pull request 49 |
-| Slice 2 | `feat/s04-2-cart-review`, from `staging` at `9fa885d` |
+| Slice 2 | Merged as pull request 50 |
+| Slice 3 | `feat/s04-3-payments-review`, from `staging` at `ea08236`. **Reviewed alone.** |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -64,31 +65,77 @@ The web app's login reads views only. A student sees their own orders, payments 
 | `/enrolment` is limited to 600 a minute for each network | A whole class can share one connection |
 | A new checkout marks the earlier order's open payment as cancelled | Slice 3 also tells the payment company. Late money is still accepted. |
 
+## Slice 3: checkout, payment messages and giving access
+
+`POST /checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel` and `GET /my-courses` work as agreed. Receipts and refunds in an order stay empty until slices 4 and 5. **No real money can move.** Only the made-up payment service exists, and it refuses to run in production.
+
+### How a course is given
+
+1. `POST /checkout` compares the quote, makes the order and saves the try at paying. Only then, outside any transaction, it asks the company for a page.
+2. The company tells `POST /api/v1/payment-messages`. The signature and its time are checked over the exact bytes before anything is read.
+3. `app.apply_payment_report` locks, compares the payment, amount and currency with ours, and saves the payment, ledger entry, access, outbox row and message together.
+
+`GET /orders/{id}` also asks the company about an unfinished payment, at most every 10 seconds, so a lost message delays nobody. The answer goes through the same function. Nothing the browser sends is ever used.
+
+- **`src/server/payments/company.ts`** is the one interface. A real company is one more file beside `simulated.ts`.
+- **`dse_payments`** is a new database login that can call two functions and read nothing. The web app's own login cannot mark anything as paid.
+
+### For Eshan's browser tests
+
+`tests/support/simulated-payments.ts` plays the company. Catch the address of the payment page, then:
+
+```ts
+await sendPaymentMessage(origin, process.env.AUTH_SECRET!, messageAbout(address, "paid"));
+await page.goto(readPaymentPage(address).returnUrl);
+```
+
+By hand, use `pnpm run payment:simulate "<address>" paid`. Refund results come with slice 5.
+
+### Choices to review
+
+| Choice | Why |
+| --- | --- |
+| Any payment is checked against what the student owns, also one that is on time | Otherwise two orders for the same course could both be kept |
+| A late payment for a cancelled order gives the course, if it still fits | The agreement says so. The student paid, and gets what they paid for. |
+| The server never uses the reason `orderEnded` | Under the agreed rules a late payment is either given, `placeGone` or `alreadyOwned` |
+| A message about a payment that we do not know is stored and answered with 200 | The company would send it for days otherwise. The log has an error without any detail. |
+| A signed message that cannot be read answers 500 | It is a fault on our side or a change on theirs, so it should be noticed and sent again |
+| `processing` keeps the places until 24 hours after the order, not after each message | "24 hours at most" then holds, whatever is sent |
+| The simulated company's key comes from `AUTH_SECRET` | No new secret for something that is not real |
+| `/checkout` and `/pay` together are limited to 30 an hour for each student | Each asks the company for a page |
+
 ## Checks
 
-These are for slice 2 on the newest `staging`. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 3 on the newest `staging`, with Eshan's pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,494 passed |
-| `db:rehearse` on a new database | All 13 migrations worked and were undone |
-| Database tests, as the restricted logins | 565 passed, run in two parts on two separate Postgres servers. 40 are for slice 1 and 33 for slice 2. |
-| Built site against a database | 10 passed |
+| Unit tests | 1,966 passed |
+| `db:rehearse` on a new database | All 14 migrations worked and were undone |
+| Database tests, as the restricted logins | 599 passed, run in two parts on two separate Postgres servers. 40 are for slice 1, 33 for slice 2 and 30 for slice 3. |
+| Built site against a database | 11 passed |
+| Browser tests | 226 passed. Two more, in a copy that was thrown away, bought a course with a coupon on the pages and this server, and tried a changed price, a failed payment and cancelling. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
-**Not run:** Windows, the browser tests, the secret scan, and anything on Neon, Cloudflare or a payment company.
+**Not run:** Windows, the secret scan, and anything on Neon, Cloudflare or a payment company.
 
 ## Data, migration, queue and environment impact
 
 - Slice 1: one migration, `20261227100000_orders.sql`, all additions.
 - Slice 2: one migration, `20261227110000_cart.sql`. It adds tables and replaces `app.course_enrolment` and `app.batch_enrolment`, so the server must be updated right after it.
-- No settings, packages or logins change.
+- Slice 3: one migration, `20261227120000_payments.sql`, a new login `dse_payments` and a new setting `PAYMENTS_DATABASE_URL`.
+- **Both computers, after slice 3:** add `PAYMENTS_DATABASE_URL` to `.env.local` from `.env.example`, then run `pnpm run db:bootstrap` and `pnpm run db:migrate`, in that order. The migration fails without the new login. Without the setting, the site works and the checkout is closed.
+- A hosted database needs the same login before this migration.
 - To undo slice 1, revert the pull request. The empty tables can stay. To undo slice 2, a new migration must also bring the two old functions back.
 
 ## Next action
 
-1. Eshan reviews slice 2. Please look hardest at `cart_of`, `place_order` and `places_taken`.
-2. After it merges, run `pnpm run db:migrate`.
-3. Slice 3 is reviewed alone after that: checkout, payment messages and giving access. It is built, on `feat/s04-3-payments`.
+1. Eshan reviews slice 3 alone. Please look hardest at `apply_payment_report`, `can_give` and `simulated.ts`.
+2. After it merges, both computers follow the steps above.
+3. Slice 4 follows: the queue, receipts, notifications and emails. It is built, on `feat/s04-4-jobs`.
+
+## Proposed changes to shared files
+
+- `CLAUDE.md`: "Only `src/server/payments/` uses `dse_payments`. Never call the payment company inside a database transaction." and the command `payment:simulate`.
