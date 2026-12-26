@@ -5,13 +5,23 @@ import type { Destination, Workspace } from "../../contracts/routes";
  * Menus leave out everything else, so there are no dead links.
  */
 export const builtDestinations: Readonly<Partial<Record<Workspace, readonly Destination[]>>> = {
-  public: ["home"],
-  student: ["home"],
-  tutor: ["home"],
-  admin: ["home", "staff"],
+  public: ["home", "courses", "digitalNotes", "mockTests", "ourTutors", "insights", "about", "contact"],
+  student: ["home", "courses", "helpCentre"],
+  tutor: ["home", "courseBuilder"],
+  admin: [
+    "home",
+    "staff",
+    "courses",
+    "categories",
+    "courseApprovals",
+    "tutors",
+    "upcomingBatches",
+    "studentReviews",
+    "website",
+  ],
   finance: ["home"],
   marketing: ["home"],
   support: ["home"],
-  content: ["home"],
+  content: ["home", "website", "insights", "faqs", "upcomingBatches", "studentReviews"],
   teachingAssistant: ["home"],
 };

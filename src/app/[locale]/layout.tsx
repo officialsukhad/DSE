@@ -28,13 +28,13 @@ export default async function LocaleLayout({ children, params }: Params & { chil
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
-  const { action, error } = await getMessages({ locale });
+  const { action, error, search } = await getMessages({ locale });
 
   return (
     <html lang={locale}>
       <body>
-        {/* Only the error page reads wording in the browser. Everything else receives it as text. */}
-        <NextIntlClientProvider messages={{ action, error }}>
+        {/* The error page and the header search read wording in the browser. The rest of the shell receives it as text. */}
+        <NextIntlClientProvider messages={{ action, error, search }}>
           <SiteShell locale={locale}>{children}</SiteShell>
         </NextIntlClientProvider>
       </body>

@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { clearDrafts } from "../identity/drafts";
+import { clearPageDrafts } from "../identity/drafts";
 import { languageSwitchId } from "./language-switch";
 
 /** Kept outside the component, because changing language mounts a new copy of the shell. */
@@ -17,7 +17,7 @@ export function FocusOnNavigation({ mainId }: { mainId: string }) {
     lastPage = page;
     if (previous === undefined) return;
     if (previous !== page) {
-      clearDrafts();
+      clearPageDrafts();
       if (!location.hash) document.getElementById(mainId)?.focus({ preventScroll: true });
     } else if (document.activeElement === document.body) {
       document.getElementById(languageSwitchId)?.focus({ preventScroll: true });

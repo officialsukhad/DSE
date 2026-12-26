@@ -3,6 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3100;
 const origin = `http://localhost:${port}`;
 const galleryPort = 3101;
+const pagesPort = 3102;
+const pagesOrigin = `http://localhost:${pagesPort}`;
+const chrome = devices["Desktop Chrome"];
 
 /** Serves `e2e/gallery`, which shows the shared controls without adding a page to the app. */
 export const galleryOrigin = `http://localhost:${galleryPort}`;
@@ -12,13 +15,23 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   use: { baseURL: origin },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "real", testMatch: "*-real.spec.ts", use: { ...chrome } },
+    // These answer the browser's requests themselves. A server with a database would look for the same course and find none.
+    { name: "pages", testIgnore: "*-real.spec.ts", use: { ...chrome, baseURL: pagesOrigin } },
+  ],
   // Tests the production build, so run `pnpm run build` first.
   webServer: [
     {
       command: `pnpm run start --port ${port}`,
       url: origin,
       env: { APP_ENV: "test", APP_ORIGIN: origin },
+      reuseExistingServer: false,
+    },
+    {
+      command: `pnpm run start --port ${pagesPort}`,
+      url: pagesOrigin,
+      env: { APP_ENV: "test", APP_ORIGIN: pagesOrigin, DATABASE_URL: "", AUTH_DATABASE_URL: "" },
       reuseExistingServer: false,
     },
     {

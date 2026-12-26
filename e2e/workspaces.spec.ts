@@ -50,6 +50,13 @@ async function signInOnTop(page: Page) {
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const passwordField = (page: Page | Locator, name: string) => page.getByLabel(name, { exact: true });
 
+/** What each menu lists after the overview, in its order. */
+const staffPages: Partial<Record<SignedInWorkspace, (keyof typeof en.nav)[]>> = {
+  tutor: ["courseBuilder"],
+  admin: ["tutors", "staff", "courses", "categories", "courseApprovals", "upcomingBatches", "studentReviews", "website"],
+  content: ["website", "insights", "faqs", "upcomingBatches", "studentReviews"],
+};
+
 for (const workspace of signedInWorkspaces) {
   test(`${workspace} opens at sign-in with its own menu, and every other workspace is refused`, async ({ page, server }) => {
     accountWith(server, [workspace]);
@@ -59,7 +66,9 @@ for (const workspace of signedInWorkspaces) {
     await expect(heading(page)).toHaveText(en.workspace[workspace]);
     const links = menu(page, workspace).getByRole("link");
     await expect(links).toHaveText(
-      workspace === "admin" ? [en.nav.overview, en.nav.staff] : [workspace === "student" ? en.nav.home : en.nav.overview],
+      workspace === "student"
+        ? [en.nav.home, en.nav.exploreCourses, en.nav.helpCentre]
+        : [en.nav.overview, ...(staffPages[workspace] ?? []).map((page) => en.nav[page])],
     );
     await expect(button(page, en.workspacePage.switch)).toHaveCount(0);
 

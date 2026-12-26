@@ -23,6 +23,9 @@
   --color-sand: #f2e8dc;
   --color-blush: #f8dfe5;
   --color-hover: #fdf0f3;
+  /* Behind drawings only. Text on them is the heading colour. */
+  --color-sage: #e2eae1;
+  --color-peach: #f4dcd1;
 
   /*
    * Lines. Rose and border are decorative; controls need the darker border.

@@ -28,8 +28,9 @@ test.beforeAll(forgetAttempts);
 const s = en.staff;
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const kindsTo = (email: string) => readSimulatedMessages(messages, email).map(({ kind }) => kind);
-/** Several people here have the same name, so a card is found by its email. */
-const card = (page: Page, email: string) => page.getByRole("region").filter({ hasText: email });
+/** Several people here have the same name, so a card is found by its email. The section above the cards names it too. */
+const card = (page: Page, email: string) =>
+  page.getByRole("region").filter({ hasText: email }).filter({ hasNotText: s.giveAccess });
 
 async function fillInvitation(page: Page, email: string, workspace: string) {
   await button(page, s.invite).click();

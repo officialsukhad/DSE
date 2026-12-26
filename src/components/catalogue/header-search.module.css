@@ -1,0 +1,134 @@
+.search {
+  margin-left: auto;
+}
+
+.open {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  height: 100%;
+  animation: open var(--duration-normal) ease-out;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    translate: 1rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open {
+    animation: none;
+  }
+}
+
+.form {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  height: 100%;
+  padding-inline: max(4%, (100% - var(--width-page)) / 2);
+  background: var(--color-page);
+}
+
+.field {
+  flex: 1;
+  max-width: 40rem;
+  min-width: 0;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  color: var(--color-text);
+  /* iPhones zoom in on anything smaller than 1rem. */
+  font: var(--weight-normal) 1rem / var(--leading-body) var(--font-body);
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.panel {
+  width: min(92%, 43.25rem);
+  margin-inline: auto max(4%, (100% - var(--width-page)) / 2);
+  max-height: min(70vh, 34rem);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background: var(--color-page);
+  box-shadow: var(--shadow-raised);
+}
+
+.panel:not(:has(section, .status)) {
+  border: 0;
+}
+
+.status {
+  padding: 0.75rem 1rem 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.quiet {
+  height: 0;
+}
+
+.status:last-child {
+  padding-bottom: 0.75rem;
+}
+
+.group {
+  padding: 0.75rem 0.25rem 0.25rem;
+}
+
+.group h2 {
+  padding-inline: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result,
+.all {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.result:hover,
+.all:hover {
+  background: var(--color-hover);
+  color: var(--color-primary);
+}
+
+.result:focus-visible,
+.all:focus-visible {
+  outline-offset: -3px;
+}
+
+.all {
+  margin: 0.25rem;
+  color: var(--color-primary);
+  font-weight: var(--weight-strong);
+}

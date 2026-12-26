@@ -29,7 +29,9 @@ import {
 } from "../../src/contracts/auth";
 import { errorDefinitions, isRetryable, type ErrorCode } from "../../src/contracts/errors";
 import { codeChallengeSchema, confirmCodeRequestSchema } from "../../src/contracts/identity";
+import type { Permission } from "../../src/contracts/permissions";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
+import { publicPagesResponseSchema } from "../../src/contracts/site-content";
 import {
   inviteStaffRequestSchema,
   inviteStaffResponseSchema,
@@ -81,10 +83,26 @@ type Session = {
   /** Waits for its code. Until then the old email stays. */
   newEmail?: string;
 };
-type Reply = { status: number; json?: unknown };
+export type Reply = { status: number; json?: unknown };
 type Received = { path: string; key: string | undefined; body: unknown };
 
-class Refusal extends Error {
+/** What the pages so far ask about. The real list is in src/server/identity/permissions.ts. */
+const siteContent = [
+  "page.edit",
+  "page.publish",
+  "article.edit",
+  "article.publish",
+  "faq.edit",
+  "batch.manage",
+  "review.moderate",
+] as const satisfies Permission[];
+const permissionsOf: Partial<Record<SignedInWorkspace, readonly Permission[]>> = {
+  tutor: ["course.create", "course.edit", "course.submit"],
+  admin: ["role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", ...siteContent],
+  content: siteContent,
+};
+
+export class Refusal extends Error {
   readonly code: ErrorCode;
   readonly fields: FieldError[];
   readonly retryAfterSeconds: number | null;
@@ -152,6 +170,25 @@ export class IdentityServer {
   /** Ten minutes pass. */
   forgetConfirmations() {
     for (const session of this.sessions.values()) session.hasConfirmedPassword = session.hasDoneSecondStep = false;
+  }
+
+  /** Who is signed in to this browser, once every step is done. */
+  readyViewer(context: BrowserContext): Viewer | null {
+    const session = this.sessions.get(context);
+    return session && !this.stepOf(session) ? this.viewerOf(session) : null;
+  }
+
+  /** What the server asks for before a sensitive change, or null when it was given a moment ago. */
+  missingProof(context: BrowserContext): "PASSWORD_REQUIRED" | "SECOND_STEP_REQUIRED" | null {
+    const session = this.sessions.get(context);
+    if (!session?.hasConfirmedPassword) return "PASSWORD_REQUIRED";
+    return session.account.hasSecondStep && !session.hasDoneSecondStep ? "SECOND_STEP_REQUIRED" : null;
+  }
+
+  /** Starts with every step done, for tests that are not about signing in. */
+  signInAtOnce(context: BrowserContext, account: Account) {
+    const session = this.start(context, account, true);
+    session.hasPassedSecondStep = true;
   }
 
   async attach(context: BrowserContext) {
@@ -226,6 +263,9 @@ export class IdentityServer {
     });
 
     switch (name) {
+      // The header and footer of every page ask for this. `SiteServer` has the pages.
+      case "GET /pages":
+        return { status: 200, json: publicPagesResponseSchema.parse({ items: [] }) };
       case "GET /viewer":
         return {
           status: 200,
@@ -476,6 +516,8 @@ export class IdentityServer {
           this.sessions.delete(found[0]);
           return done;
         }
+        // Signing out opens the home page. Here nothing on it is published.
+        if (/^GET \/(pages|courses|catalogue|batches|tutors|articles|reviews|faqs)\b/.test(name)) throw new Refusal("NOT_FOUND");
         throw new Error(`${name} is not part of these tests`);
       }
     }
@@ -560,7 +602,7 @@ export class IdentityServer {
       profileComplete: session.account.isEmailVerified && firstName !== null,
       nextStep,
       workspaces: nextStep ? [] : workspacesOf(session.account),
-      permissions: !nextStep && workspacesOf(session.account).includes("admin") ? ["role.grant"] : [],
+      permissions: nextStep ? [] : [...new Set(workspacesOf(session.account).flatMap((workspace) => permissionsOf[workspace] ?? []))],
     };
   }
 }
@@ -585,7 +627,7 @@ function shownName(firstName: string, lastName: string | null): string {
   return lastName === null ? firstName : [firstName, lastName].join(isChinese ? "" : " ");
 }
 
-function refusalReply(error: unknown): Reply {
+export function refusalReply(error: unknown): Reply {
   if (!(error instanceof Refusal)) throw error;
   const { code, fields, retryAfterSeconds } = error;
   return {
