@@ -174,6 +174,8 @@ function OrderedRows({ kind, hrefOf }: { kind: ContentKind; hrefOf: HrefOf }) {
   const nameOf = useNameOf();
   const { items, hasFailed, reload } = useAll(`/site-content/${kind}`, contentListSchema);
   const [arranged, setArranged] = useState<{ from: ContentSummary[]; to: ContentSummary[] } | null>(null);
+  /** The order the server last accepted, until the list is read again. */
+  const [saved, setSaved] = useState<{ read: ContentSummary[]; list: ContentSummary[] } | null>(null);
   const [said, setSaid] = useState("");
   const { send, isPending, failure, waitSeconds } = useRequest();
   if (!items) {
@@ -187,17 +189,23 @@ function OrderedRows({ kind, hrefOf }: { kind: ContentKind; hrefOf: HrefOf }) {
     );
   }
   if (items.length === 0) return <StateMessage kind="empty" title={t("content.none")} />;
-  const shown = arranged?.from === items ? arranged.to : items;
+  const current = saved?.read === items ? saved.list : items;
+  const shown = arranged?.from === current ? arranged.to : current;
   const ids = (list: readonly ContentSummary[]) => list.map(({ id }) => id);
-  const isChanged = ids(shown).join() !== ids(items).join();
+  const isChanged = ids(shown).join() !== ids(current).join();
 
   const save = async () => {
     setSaid("");
-    const body = { from: ids(items), to: ids(shown) };
+    const body = { from: ids(current), to: ids(shown) };
     const result = await send({ method: "PUT", path: `/site-content/${kind}/order`, body });
     if (!result) return;
-    if (result.ok || result.failure.code === "CONFLICT") {
-      setSaid(t(result.ok ? "content.orderSaved" : "content.orderChanged"));
+    if (result.ok) {
+      setSaved({ read: items, list: shown });
+      // Anything moved while this was being saved now starts from the saved order.
+      setArranged((latest) => latest && { from: shown, to: latest.to });
+      setSaid(t("content.orderSaved"));
+    } else if (result.failure.code === "CONFLICT") {
+      setSaid(t("content.orderChanged"));
       reload();
     }
   };
@@ -218,7 +226,7 @@ function OrderedRows({ kind, hrefOf }: { kind: ContentKind; hrefOf: HrefOf }) {
         }))}
         onMove={(from, to) => {
           setSaid("");
-          setArranged({ from: items, to: moved(shown, from, to) });
+          setArranged({ from: current, to: moved(shown, from, to) });
         }}
       />
       <FormProblem failure={failure?.code === "CONFLICT" ? null : failure} waitSeconds={waitSeconds} />

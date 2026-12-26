@@ -14,7 +14,7 @@ This shows the pages in both languages. Nobody can register or sign in on it yet
 2. **Eshan: lock every Worker before anything goes online.** In Workers & Pages, find [Protect all Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) and select Enable Access. Choose All traffic and the policy Cloudflare account, then Apply Access. If Cloudflare asks, finish the Zero Trust setup first. Only members of the account can then open the site.
 3. **Eshan: find the account's address.** Workers & Pages shows it as "Your subdomain", such as `example.workers.dev`. Send it to Eshan's Claude.
 4. **Eshan's Claude: open a small pull request** that changes `wrangler.jsonc`: `APP_ENV` is `preview`, `APP_ORIGIN` is `https://dse-staging.<your subdomain>.workers.dev`, and `workers_dev` is `true`. Do not merge it before step 6.
-5. **Sukhad: connect the repository.** Sign in to Cloudflare with the invitation. In Workers & Pages, select Create application, then GitHub. Install Cloudflare's GitHub app on `officialsukhad`, for the `DSE` repository only. Pick `DSE` and use these settings:
+5. **Sukhad: connect the repository.** Sign in to Cloudflare with the invitation. In Workers & Pages, select Create application, then GitHub. Install Cloudflare's GitHub app on `realsukhad`, for the `DSE` repository only. Pick `DSE` and use these settings:
 
    | Setting | Value |
    | --- | --- |

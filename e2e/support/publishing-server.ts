@@ -374,15 +374,17 @@ export class PublishingServer extends SiteServer {
         item,
         key,
         isLegal,
-        mayPublish: viewer.may(isLegal ? "policy.publish" : publishing[kind]) && key !== "terms" && key !== "privacy",
+        mayPublish: viewer.may(isLegal ? "policy.publish" : publishing[kind]),
+        /** Replaced, never taken down. */
+        isAcceptedByAll: key === "terms" || key === "privacy",
       };
     };
-    const actionsOf = ({ item: { working, live, archived, versions, kind }, mayPublish }: ReturnType<typeof find>) => {
+    const actionsOf = ({ item: { working, live, archived, versions, kind }, mayPublish, isAcceptedByAll }: ReturnType<typeof find>) => {
       const isPublic = live?.state === "published";
       if (archived) return ["unarchive"] as const;
       return [
         ...(mayPublish && (working || live?.state === "withdrawn") ? (["publish"] as const) : []),
-        ...(mayPublish && isPublic ? (["withdraw"] as const) : []),
+        ...(mayPublish && isPublic && !isAcceptedByAll ? (["withdraw"] as const) : []),
         ...(versions.length > 0 ? (["restore"] as const) : []),
         ...(kind !== "pages" && !isPublic && working?.state !== "scheduled" ? (["archive"] as const) : []),
       ];
@@ -477,7 +479,7 @@ export class PublishingServer extends SiteServer {
     this.on("POST /site-content/*/*/actions", ({ context, request, parts: [kind, id] }) => {
       const asked = read(contentActionRequestSchema, this.body(request));
       const found = find(context, kind!, id!);
-      const { item, isLegal } = found;
+      const { item, key, isLegal } = found;
       if (asked.version !== item.version || !actionsOf(found).some((action) => action === asked.action)) throw new Refusal("CONFLICT");
       const { working } = item;
       if (asked.action === "publish") {
@@ -493,6 +495,7 @@ export class PublishingServer extends SiteServer {
         } else {
           item.live = { number: working.number, state: "published", since: this.now(), content };
           item.versions.unshift({ number: working.number, publishedAt: this.now(), byName: "Tai Man Chan", content });
+          if (key === "terms" || key === "privacy") this.identity.terms = { ...this.identity.terms, [key]: String(working.number) };
           item.working = null;
         }
       } else if (asked.action === "withdraw") item.live!.state = "withdrawn";

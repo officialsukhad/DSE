@@ -292,6 +292,19 @@ test("new terms published while the form is open must be accepted again", async 
   await expect(heading(page)).toHaveText(m.emailCodeTitle);
 });
 
+for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
+  test(`${locale} terms that are published are linked with their version, and a draft is only named`, async ({ page, server }) => {
+    server.terms = { terms: "3", privacy: "draft-1" };
+    const { legalLink, legalDraft, legalName } = messages.identity;
+    await page.goto(`/${locale}/register`);
+    const link = page.getByRole("link", { name: legalLink.replace("{document}", legalName.terms).replace("{version}", "3") });
+    await expect(link).toHaveAttribute("href", `/${locale}/policies/terms`);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(page.getByText(legalDraft.replace("{document}", legalName.privacy).replace("{version}", "draft-1"))).toBeVisible();
+    await expect(page.getByRole("link", { name: legalName.privacy })).toHaveCount(0);
+  });
+}
+
 test("an unverified email is checked first, and staff then set up their second step", async ({ page, server }) => {
   server.addAccount({ email, isEmailVerified: false, isStaff: true });
   await page.goto("/en/sign-in");

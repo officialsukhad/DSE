@@ -34,7 +34,10 @@ export function usePlace(page: Audience, isHeld = false) {
  */
 export function useSignedIn() {
   const locale = useLocale();
-  const next = safeNext(usePathname(), locale);
+  const path = usePathname();
+  // With what follows the "?", which can name one item on the page.
+  const query = useSearchParams().toString();
+  const next = safeNext(query ? `${path}?${query}` : path, locale);
   const { data, failure } = useResource(viewerResource);
   const owner = useStore(pageOwner);
 
