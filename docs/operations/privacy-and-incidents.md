@@ -26,7 +26,7 @@ It can arrive by ticket, email or letter. Nobody needs a working account to ask.
 - **If you cannot finish in time**, write before day 40 to say why, send what you can, and finish as soon as possible.
 - **If you refuse**, write before day 40 with the reason. Record the refusal and its reason, and keep that record for at least 4 years. Deleting the account must not delete it.
 
-**What is missing:** no command collects one person's data yet, and an account that has an order cannot be deleted. Sukhad has both on a list.
+**What is missing:** no command collects one person's data yet, and none closes an account, with or without an order. Staff cannot do either safely by hand. Closing an account has to work before registration opens, because the account page says that people can ask for it. Both are server work for Sukhad.
 
 ## A data leak
 
