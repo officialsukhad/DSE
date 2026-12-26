@@ -14,4 +14,4 @@ Every address starts with `/api/v1`. Add a row here, and its schema in `src/cont
 
 | Request | Actor | Input | Success | Errors | Repeatable | Side effects | Tests | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `GET /health` | Anyone | None | 200, `healthResponseSchema` | `PROVIDER_UNAVAILABLE` | Read only | None | S01.4 | Agreed here, built in S01.4 |
+| `GET /health` | Anyone | None | 200, `healthResponseSchema` | `PROVIDER_UNAVAILABLE` | Read only | None | `tests/integration/health.test.ts` | Built in S01.4 |

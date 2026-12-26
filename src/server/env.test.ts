@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { readEnv } from "./env";
 
 const local = { APP_ENV: "development", APP_ORIGIN: "http://localhost:3000" };
-const live = { APP_ENV: "production", APP_ORIGIN: "https://dse.example" };
+const live = {
+  APP_ENV: "production",
+  APP_ORIGIN: "https://dse.example",
+  DATABASE_URL: "postgres://dse_request.project:made-up@db.example:6543/postgres",
+};
+const localDatabase = "postgres://dse_request:made-up@localhost:5432/dse";
 
 function messageFor(source: Record<string, string | undefined>): string {
   try {
@@ -16,6 +21,25 @@ function messageFor(source: Record<string, string | undefined>): string {
 describe("server settings", () => {
   it.each([local, live])("accepts $APP_ENV at $APP_ORIGIN", (source) => {
     expect(readEnv(source)).toEqual(source);
+  });
+
+  it("accepts a local database and the commit it was built from", () => {
+    const source = { ...local, DATABASE_URL: localDatabase, RELEASE_SHA: "452976f" };
+    expect(readEnv(source)).toEqual(source);
+  });
+
+  it("treats a blank optional setting as unset", () => {
+    expect(readEnv({ ...local, DATABASE_URL: "", RELEASE_SHA: "" })).toEqual(local);
+  });
+
+  it.each([
+    ["staging", false],
+    ["production", false],
+    ["preview", true],
+  ])("in %s, starting without a database is allowed: %s", (APP_ENV, allowed) => {
+    const start = () => readEnv({ ...live, APP_ENV, DATABASE_URL: undefined });
+    if (allowed) expect(start).not.toThrow();
+    else expect(start).toThrow("DATABASE_URL is missing");
   });
 
   it("returns only the settings it knows", () => {
@@ -37,9 +61,17 @@ describe("server settings", () => {
     ["plain http in production", { ...live, APP_ORIGIN: "http://secret-value.example" }],
     ["localhost in production", { ...live, APP_ORIGIN: "https://localhost" }],
     ["a public address in development", { ...local, APP_ORIGIN: "https://secret-value.example" }],
+    ["a database that is not an address", { ...live, DATABASE_URL: "secret-value" }],
+    ["the migration login", { ...live, DATABASE_URL: "postgres://dse_migrator:secret-value@db.example/dse" }],
+    ["the administrator login", { ...live, DATABASE_URL: "postgres://postgres:secret-value@db.example/dse" }],
+    ["a database login with no password", { ...live, DATABASE_URL: "postgres://dse_request@secret-value.example/dse" }],
+    ["an option that weakens encryption", { ...live, DATABASE_URL: `${live.DATABASE_URL}?sslmode=secret-value` }],
+    ["a remote database in development", { ...local, DATABASE_URL: "postgres://dse_request:x@secret-value.example/dse" }],
+    ["a local database in production", { ...live, DATABASE_URL: "postgres://dse_request:secret-value@localhost/dse" }],
+    ["a release that is not a commit", { ...live, RELEASE_SHA: "secret-value" }],
   ])("refuses %s without printing the value", (_, source) => {
     const message = messageFor(source);
-    expect(message).toMatch(/- APP_(ENV|ORIGIN) /);
+    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|RELEASE_SHA) /);
     expect(message).not.toContain("secret-value");
   });
 });

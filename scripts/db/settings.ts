@@ -1,0 +1,49 @@
+/** The owner of every table. Only migrations use it. */
+export const migratorRole = "dse_migrator";
+/** The web app's role. It owns nothing and cannot skip row rules. Migrations name it in their grants. */
+export const requestRole = "dse_request";
+
+const localHosts = ["localhost", "127.0.0.1", "[::1]"];
+
+type Source = Record<string, string | undefined>;
+
+/**
+ * Reads one connection setting and refuses anything but a database on this computer.
+ * Its errors never contain the value.
+ */
+export function readLocalUrl(source: Source, name: string, role?: string): URL {
+  const value = source[name];
+  if (!value) throw new Error(`${name} is missing. See .env.example and .env.database.example.`);
+  const url = URL.parse(value);
+  if (!url || !/^postgres(ql)?:$/.test(url.protocol) || !/^\/\w+$/.test(url.pathname) || url.search) {
+    throw new Error(`${name} must look like postgres://user:password@localhost:5432/database`);
+  }
+  if (!localHosts.includes(url.hostname)) {
+    throw new Error(`${name} is not on this computer. These commands only change a local database.`);
+  }
+  if (role && url.username !== role) throw new Error(`${name} must use the ${role} role`);
+  if (!url.password) throw new Error(`${name} needs a password`);
+  return url;
+}
+
+export interface LocalDatabase {
+  /** A Postgres administrator. Only `bootstrap` uses it. */
+  readonly admin: URL;
+  readonly migration: URL;
+  readonly runtime: URL;
+}
+
+export function readLocalDatabase(source: Source): LocalDatabase {
+  const admin = readLocalUrl(source, "ADMIN_DATABASE_URL");
+  const migration = readLocalUrl(source, "MIGRATION_DATABASE_URL", migratorRole);
+  const runtime = readLocalUrl(source, "DATABASE_URL", requestRole);
+  if (runtime.host !== migration.host || runtime.pathname !== migration.pathname || admin.host !== migration.host) {
+    throw new Error("The three database settings must point to the same server, and the last two to the same database");
+  }
+  return { admin, migration, runtime };
+}
+
+/** Where a command will act, without the password. */
+export function targetLabel(url: URL): string {
+  return `${url.host}${url.pathname} as ${url.username}`;
+}

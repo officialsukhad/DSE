@@ -27,10 +27,13 @@ Use Node 24.24.0 and pnpm 12.31.0. Run these from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm run db:bootstrap
+pnpm run db:migrate
 pnpm run dev
 pnpm run lint
 pnpm run typecheck
 pnpm run test:unit
+pnpm run test:integration
 pnpm run build
 pnpm run start
 pnpm run test:e2e
@@ -40,8 +43,14 @@ pnpm run test:e2e
 - `test:e2e` tests the last build, so run `build` first. It needs `pnpm exec playwright install chromium` once.
 - `check:bundle` searches the build for server settings. Run it after a build, with a made-up `APP_ORIGIN` set for both.
 - `test:a11y` runs the accessibility part of `test:e2e`. It covers the shared controls in `e2e/gallery/`, not whole pages yet.
-- `test:integration` has no tests yet and says so. A pass proves nothing.
-- There are no migration commands until S01.4.
+- The `db:` commands and `test:integration` need a local Postgres 17 and both settings files. `README.md` has the setup. They refuse a database on another computer.
+- `db:rehearse` runs the new migrations, then undoes them.
+- `test:integration` creates its own databases and removes them. Your local data is not touched.
+- Without `DATABASE_URL` the app runs, and requests that need data fail with `PROVIDER_UNAVAILABLE`.
+- Never edit a migration in `supabase/migrations/` after it merges. Add a new one with a newer timestamp.
+- New tables go in the `app` schema. Each migration grants `dse_request` only what the web app needs, and turns on row security.
+- Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.
+- Log only through `src/server/log.ts`. It writes listed fields only and never an error's message.
 - Start every file in `src/server/` with `import "server-only";`.
 
 ## Known hazards
