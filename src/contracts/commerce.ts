@@ -182,9 +182,6 @@ export type PaymentState = (typeof paymentStates)[number];
 export const refundStates = ["requested", "processing", "refunded", "refused", "withdrawn"] as const;
 export type RefundState = (typeof refundStates)[number];
 
-/** The client's rule: asked for within this many days of paying, of 24 hours each, the whole price goes back. */
-export const refundDays = 7;
-
 export const refundReasons = ["changedMind", "wrongCourse", "timetable", "technical", "duplicate", "other"] as const;
 
 const orderBatchSchema = z.strictObject({ courseTitle: text, title: text, timetable: text, startsAt: moment });

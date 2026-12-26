@@ -380,7 +380,7 @@ test.describe("purchases", () => {
     await page.goto("/en/student/purchases");
     await page.getByRole("link", { name: /^Order DSE-/ }).click();
     await page.getByText(refund.ask, { exact: true }).click();
-    await expect(page.getByText("if you ask before 11 Jan 2027")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: en.coursePage.refunds })).toHaveAttribute("href", "/en/policies/refunds");
     await button(page, refund.send).click();
     await expect(page.getByText(refund.chooseCourse)).toBeVisible();
     await page.getByRole("group", { name: refund.courses }).getByText("Algebra").click();
@@ -392,15 +392,6 @@ test.describe("purchases", () => {
     await button(page, refund.withdraw).click();
     await expect(said(page, refund.withdrawn)).toBeVisible();
     await expect(page.getByText(refund.state.withdrawn, { exact: true })).toBeVisible();
-  });
-
-  test("says that staff decide when the first days have passed", async ({ page, site, signedInAs }) => {
-    signedInAs("student");
-    site.order = (locale) => ({ ...paidOrder(locale), paidAt: "2026-01-04T04:00:00.000Z" });
-    await page.goto(purchase);
-    await page.getByText(refund.ask, { exact: true }).click();
-    await expect(page.getByText(refund.askLater)).toBeVisible();
-    await expect(page.getByText("You get the whole price back")).toHaveCount(0);
   });
 
   test("names a payment that is returned whole", async ({ page, site, signedInAs }) => {
