@@ -254,22 +254,18 @@ describe("pages", () => {
     expect(await keys()).toEqual(["home"]);
   });
 
-  it.each(legalPageKeys)("%s is published by a Super admin only, or not at all yet", async (key) => {
+  it.each(legalPageKeys)("%s is published and withdrawn by a Super admin only", async (key) => {
     const item = await saveItem(editor!, "pages", await pageItem(key), { ...contentDrafts.pages, key });
     expect(item.actions).toEqual([]);
     expect(await refusal(sendItemAction(editor!, "pages", item, "publish"))).toBe("ACTION_FORBIDDEN");
     expect(await refusal(sendItemAction(editor!, "pages", item, "withdraw"))).toBe("ACTION_FORBIDDEN");
-    if (key === "terms" || key === "privacy") {
-      expect((await readItem(admin!, "pages", item.id)).actions).toEqual([]);
-      expect(await refusal(sendItemAction(admin!, "pages", item, "publish"))).toBe("FEATURE_UNAVAILABLE");
-      return;
-    }
     await server.sql("update identity.sessions set password_confirmed_at = now() - interval '11 minutes'");
     expect(await refusal(sendItemAction(admin!, "pages", item, "publish"))).toBe("PASSWORD_REQUIRED");
     await refreshProof(server);
     const published = await actOnItem(admin!, "pages", item, "publish");
     expect(await refusal(sendItemAction(editor!, "pages", published, "withdraw"))).toBe("ACTION_FORBIDDEN");
-    await actOnItem(admin!, "pages", published, "withdraw");
+    // These two can only be replaced. See terms.test.ts.
+    if (key !== "terms" && key !== "privacy") await actOnItem(admin!, "pages", published, "withdraw");
   });
 });
 

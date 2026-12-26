@@ -12,13 +12,16 @@ beforeAll(async () => {
 afterAll(() => server?.stop());
 
 /** Runs the real command, as `pnpm run staff:...` does. */
-async function run(args: string[], url = server.database.migration.href) {
+async function run(args: string[], url = server.database.migration.href, typed = "") {
   try {
     const env = { ...process.env, MIGRATION_DATABASE_URL: url };
-    const { stdout } = await promisify(execFile)(process.execPath, ["scripts/staff.ts", ...args], { env });
+    const command = promisify(execFile)(process.execPath, ["scripts/staff.ts", ...args], { env });
+    command.child.stdin?.end(typed);
+    const { stdout } = await command;
     return { worked: true, output: stdout };
   } catch (error) {
-    return { worked: false, output: (error as { stderr: string }).stderr };
+    const { stdout, stderr } = error as { stdout: string; stderr: string };
+    return { worked: false, output: stdout + stderr };
   }
 }
 const admins = () =>
@@ -90,4 +93,44 @@ it("both refuse a database on another computer, and never print a password", asy
     expect(output).toContain("not on this computer");
     expect(output).not.toContain("made-up-password");
   }
+});
+
+describe("staff:first-admin --hosted", () => {
+  const email = "hosted@example.invalid";
+  const hosted = "postgres://dse_migrator:made-up-password@database.invalid/dse?sslmode=require";
+  const ask = (...lines: string[]) => run(["first-admin", email, "--hosted"], undefined, lines.map((line) => `${line}\n`).join(""));
+
+  it.each([
+    ["this computer", () => server.database.migration.href, "without --hosted"],
+    ["another login", () => hosted.replace("dse_migrator", "neondb_owner"), "dse_migrator"],
+    ["something else", () => "made-up-password", "must look like"],
+    ["nothing", () => "", "must look like"],
+  ])("refuses the address of %s", async (_, address, reason) => {
+    const { worked, output } = await ask(address(), "yes");
+    expect(worked).toBe(false);
+    expect(output).toContain(reason);
+    expect(output).not.toContain("made-up-password");
+  });
+
+  it("names the target and the email, and does nothing without a yes", async () => {
+    for (const answers of [["no"], []]) {
+      const { worked, output } = await ask(hosted, ...answers);
+      expect(worked).toBe(false);
+      expect(output).toContain("database.invalid/dse as dse_migrator");
+      expect(output).toContain(email);
+      expect(output).toContain("Nothing was changed");
+      expect(output).not.toContain("made-up-password");
+    }
+  });
+
+  it("connects only after a yes, and never prints the password", async () => {
+    const { worked, output } = await ask(hosted, "yes");
+    expect(worked).toBe(false);
+    expect(output).not.toContain("Nothing was changed");
+    expect(output).not.toContain("made-up-password");
+  });
+
+  it("refuses an option it does not know", async () => {
+    expect((await run(["first-admin", email, "--online"])).output).toContain("--hosted");
+  });
 });
