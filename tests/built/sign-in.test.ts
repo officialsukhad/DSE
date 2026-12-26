@@ -104,6 +104,21 @@ describe("the built site", () => {
     expect((await send("POST", "/api/v1/auth/sign-in", { email, password })).status).toBe(200);
   });
 
+  it("answers visitors about courses and site content, and keeps the rest closed", async () => {
+    const answer = async (path: string) => {
+      const reply = await send("GET", `/api/v1/${path}`);
+      expect(reply.headers.get("Cache-Control")).toBe("private, no-store");
+      return `${reply.status} ${reply.ok ? await reply.text() : ((await reply.json()) as { error: { code: string } }).error.code}`;
+    };
+    const nothing = '200 {"items":[],"nextCursor":null}';
+    for (const list of ["courses", "batches", "articles", "faqs", "tutors", "reviews"]) expect(await answer(`${list}?locale=zh-HK`)).toBe(nothing);
+    expect(await answer(`search?locale=en&q=${encodeURIComponent("代數")}`)).toBe('200 {"courses":[],"tutors":[],"articles":[],"faqs":[]}');
+    for (const hidden of ["courses/never-existed", "articles/never-existed", "pages/terms"]) expect(await answer(`${hidden}?locale=en`)).toBe("404 NOT_FOUND");
+    for (const closed of ["wishlist?locale=en", "saved-courses", "managed-courses", "site-content/pages", "admin/subjects"]) {
+      expect(await answer(closed)).toBe("401 UNAUTHENTICATED");
+    }
+  });
+
   it.each(["sign-in/email", "sign-up/email", "get-session", "sign-out", "request-password-reset", "update-user", "ok"])(
     "does not open Better Auth's own address %s",
     async (path) => {

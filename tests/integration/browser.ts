@@ -50,6 +50,40 @@ const routes = {
   "POST /admin/staff/invitations": () => import("../../src/app/api/v1/admin/staff/invitations/route"),
   "DELETE /admin/staff/invitations/[id]": () => import("../../src/app/api/v1/admin/staff/invitations/[id]/route"),
   "PUT /admin/staff/[id]/workspaces": () => import("../../src/app/api/v1/admin/staff/[id]/workspaces/route"),
+  "GET /managed-courses": () => import("../../src/app/api/v1/managed-courses/route"),
+  "POST /managed-courses": () => import("../../src/app/api/v1/managed-courses/route"),
+  "GET /managed-courses/[id]": () => import("../../src/app/api/v1/managed-courses/[id]/route"),
+  "PUT /managed-courses/[id]/draft": () => import("../../src/app/api/v1/managed-courses/[id]/draft/route"),
+  "GET /managed-courses/[id]/preview": () => import("../../src/app/api/v1/managed-courses/[id]/preview/route"),
+  "POST /managed-courses/[id]/actions": () => import("../../src/app/api/v1/managed-courses/[id]/actions/route"),
+  "GET /admin/subjects": () => import("../../src/app/api/v1/admin/subjects/route"),
+  "PUT /admin/subjects/[key]": () => import("../../src/app/api/v1/admin/subjects/[key]/route"),
+  "GET /site-content/[kind]": () => import("../../src/app/api/v1/site-content/[kind]/route"),
+  "POST /site-content/[kind]": () => import("../../src/app/api/v1/site-content/[kind]/route"),
+  "GET /site-content/[kind]/[id]": () => import("../../src/app/api/v1/site-content/[kind]/[id]/route"),
+  "PUT /site-content/[kind]/[id]/draft": () => import("../../src/app/api/v1/site-content/[kind]/[id]/draft/route"),
+  "POST /site-content/[kind]/[id]/actions": () => import("../../src/app/api/v1/site-content/[kind]/[id]/actions/route"),
+  "GET /site-content/[kind]/[id]/history": () => import("../../src/app/api/v1/site-content/[kind]/[id]/history/route"),
+  "PUT /site-content/[kind]/order": () => import("../../src/app/api/v1/site-content/[kind]/order/route"),
+  "GET /catalogue/options": () => import("../../src/app/api/v1/catalogue/options/route"),
+  "GET /courses": () => import("../../src/app/api/v1/courses/route"),
+  "GET /courses/[slug]": () => import("../../src/app/api/v1/courses/[slug]/route"),
+  "GET /courses/[slug]/related": () => import("../../src/app/api/v1/courses/[slug]/related/route"),
+  "GET /batches": () => import("../../src/app/api/v1/batches/route"),
+  "GET /search": () => import("../../src/app/api/v1/search/route"),
+  "GET /pages": () => import("../../src/app/api/v1/pages/route"),
+  "GET /pages/[key]": () => import("../../src/app/api/v1/pages/[key]/route"),
+  "GET /articles": () => import("../../src/app/api/v1/articles/route"),
+  "GET /articles/[slug]": () => import("../../src/app/api/v1/articles/[slug]/route"),
+  "GET /faqs": () => import("../../src/app/api/v1/faqs/route"),
+  "GET /tutors": () => import("../../src/app/api/v1/tutors/route"),
+  "GET /reviews": () => import("../../src/app/api/v1/reviews/route"),
+  "GET /saved-courses": () => import("../../src/app/api/v1/saved-courses/route"),
+  "GET /wishlist": () => import("../../src/app/api/v1/wishlist/route"),
+  "PUT /wishlist/[id]": () => import("../../src/app/api/v1/wishlist/[courseId]/route"),
+  "DELETE /wishlist/[id]": () => import("../../src/app/api/v1/wishlist/[courseId]/route"),
+  "PUT /waitlist/[id]": () => import("../../src/app/api/v1/waitlist/[courseId]/route"),
+  "DELETE /waitlist/[id]": () => import("../../src/app/api/v1/waitlist/[courseId]/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];
@@ -113,6 +147,8 @@ interface Options {
   readonly headers?: Record<string, string>;
   /** Replaces the `[id]` in the address. */
   readonly id?: string;
+  /** Replaces the other parts in brackets, such as `[kind]`. */
+  readonly parts?: Record<string, string>;
   /** Such as `?limit=1`. */
   readonly query?: string;
 }
@@ -127,12 +163,12 @@ export class Browser {
   async send(
     address: Address,
     body?: unknown,
-    { key = randomUUID(), headers = {}, id = "made-up", query = "" }: Options = {},
+    { key = randomUUID(), headers = {}, id = "made-up", parts = {}, query = "" }: Options = {},
   ): Promise<Response> {
     const [method = "", path] = address.split(" ");
     const handlers = (await routes[address]()) as unknown as Record<string, Handler>;
     const response = await handlers[method]!(
-      new Request(`${origin}/api/v1${path!.replace("[id]", id)}${query}`, {
+      new Request(`${origin}/api/v1${path!.replace(/\[(\w+)\]/g, (_, name: string) => parts[name] ?? id)}${query}`, {
         method,
         body: body === undefined ? undefined : JSON.stringify(body),
         headers: {

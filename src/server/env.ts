@@ -24,8 +24,10 @@ const schema = z
     SIMULATED_MESSAGES_DIR: optional(z.string()),
     EMAIL_DAILY_LIMIT: optional(z.coerce.number({ error: "must be a number" }).int({ error: "must be a whole number" }).min(0, { error: "must be 0 or more" })),
     OTEL_EXPORTER_OTLP_ENDPOINT: optional(
-      z.string().refine(isTraceAddress, { error: "must be an https address, or http on this computer" }),
+      z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" }),
     ),
+    UPSTASH_REDIS_REST_URL: optional(z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" })),
+    UPSTASH_REDIS_REST_TOKEN: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })
   .superRefine((env, context) => {
@@ -55,6 +57,12 @@ const schema = z
     const isLive = APP_ENV === "staging" || APP_ENV === "production";
     for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET"] as const) {
       if (isLive && !env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
+    }
+    for (const [name, other] of [
+      ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+      ["UPSTASH_REDIS_REST_TOKEN", "UPSTASH_REDIS_REST_URL"],
+    ] as const) {
+      if (env[other] && !env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
     }
     // Anyone who can read that folder could finish another person's sign-in.
     if (env.SIMULATED_MESSAGES_DIR && !isLocalEnvironment(APP_ENV)) {
@@ -96,7 +104,7 @@ function isUrlForRole(value: string, role: string): boolean {
   );
 }
 
-function isTraceAddress(value: string): boolean {
+function isServiceAddress(value: string): boolean {
   const url = URL.parse(value);
   return url !== null && (url.protocol === "https:" || (url.protocol === "http:" && localHosts.includes(url.hostname)));
 }
