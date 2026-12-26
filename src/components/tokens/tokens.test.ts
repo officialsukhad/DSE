@@ -45,7 +45,12 @@ describe("colour contrast (WCAG 2.2 AA)", () => {
     expect(contrast(text!, surface!)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(["border-control", "focus", "warning"].flatMap(everywhere))(
+  it.each([
+    ...["border-control", "focus", "warning"].flatMap(everywhere),
+    ["focus-on-dark", "chocolate"],
+    ["focus-on-dark", "deep-brown"],
+    ["focus-on-dark", "primary"],
+  ])(
     "%s on %s reaches 3:1",
     (line, surface) => {
       expect(contrast(line!, surface!)).toBeGreaterThanOrEqual(3);

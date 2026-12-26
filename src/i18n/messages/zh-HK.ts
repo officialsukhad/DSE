@@ -163,7 +163,8 @@ export const zhHK: Messages = {
     active: "生效中",
     archived: "已封存",
     cancelled: "已取消",
-    closed: "已截止",
+    closed: "已關閉",
+    enrolmentClosed: "已截止",
     completed: "已完成",
     draft: "草稿",
     enrolled: "已報讀",
@@ -246,6 +247,7 @@ export const zhHK: Messages = {
     rateLimited: {
       title: "嘗試次數過多",
       message: "請等候 {seconds} 秒後再試。",
+      messageWithoutSeconds: "請於數分鐘後再試。",
     },
     featureUnavailable: {
       title: "此功能暫未開放",
@@ -262,6 +264,7 @@ export const zhHK: Messages = {
     internal: {
       title: "發生錯誤",
       message: "請再試一次。如問題持續，請聯絡客服並提供編號 {requestId}。",
+      messageWithoutRequestId: "請再試一次。如問題持續，請聯絡客服。",
     },
     offline: {
       title: "你目前離線",

@@ -9,7 +9,7 @@ function flatten(value: object, prefix = ""): [string, string][] {
   );
 }
 
-const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]).sort();
 
 const english = new Map(flatten(en));
 const chinese = new Map(flatten(zhHK));
@@ -26,6 +26,13 @@ describe("wording", () => {
     expect(source.trim()).not.toBe("");
     expect(placeholders(translation)).toEqual(placeholders(source));
     if (!sameInBothLanguages.includes(key)) expect(translation).toMatch(/\p{Script=Han}/u);
+  });
+
+  it("has wording for errors that arrive without a wait time or request ID", () => {
+    for (const { error } of [en, zhHK]) {
+      expect(placeholders(error.rateLimited.messageWithoutSeconds)).toEqual([]);
+      expect(placeholders(error.internal.messageWithoutRequestId)).toEqual([]);
+    }
   });
 
   it("names every destination", () => {
