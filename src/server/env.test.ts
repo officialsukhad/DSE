@@ -113,6 +113,7 @@ describe("server settings", () => {
     ["a remote database in development", { ...local, DATABASE_URL: "postgres://dse_request:x@secret-value.example/dse" }],
     ["a local database in production", { ...live, DATABASE_URL: "postgres://dse_request:secret-value@localhost/dse" }],
     ["the web app's login for signing in", { ...live, AUTH_DATABASE_URL: "postgres://dse_request:secret-value@db.example/dse" }],
+    ["the web app's login for payments", { ...live, PAYMENTS_DATABASE_URL: "postgres://dse_request:secret-value@db.example/dse" }],
     ["a login that only starts like ours", { ...live, AUTH_DATABASE_URL: "postgres://dse_authx:secret-value@db.example/dse" }],
     ["a short secret", { ...live, AUTH_SECRET: "secret-value" }],
     ["traces sent without encryption", { ...live, OTEL_EXPORTER_OTLP_ENDPOINT: "http://secret-value.example" }],
@@ -121,7 +122,7 @@ describe("server settings", () => {
     ["a release that is not a commit", { ...live, RELEASE_SHA: "secret-value" }],
   ])("refuses %s without printing the value", (_, source) => {
     const message = messageFor(source);
-    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|AUTH_DATABASE_URL|AUTH_SECRET|OTEL_EXPORTER_OTLP_ENDPOINT|UPSTASH_REDIS_REST_(URL|TOKEN)|RELEASE_SHA) /);
+    expect(message).toMatch(/- (APP_ENV|APP_ORIGIN|DATABASE_URL|AUTH_DATABASE_URL|PAYMENTS_DATABASE_URL|AUTH_SECRET|OTEL_EXPORTER_OTLP_ENDPOINT|UPSTASH_REDIS_REST_(URL|TOKEN)|RELEASE_SHA) /);
     expect(message).not.toContain("secret-value");
   });
 });

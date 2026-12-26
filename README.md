@@ -62,6 +62,14 @@ pnpm run staff:first-admin someone@example.com
 pnpm run staff:first-admin someone@example.com --hosted
 ```
 
+**If you set this up before S04**, add `PAYMENTS_DATABASE_URL` to `.env.local`, with the local value in `.env.example`. Then run `pnpm run db:bootstrap` and `pnpm run db:migrate`. Your data stays.
+
+**To pay on your own computer**, no money moves and no payment page exists. Copy the address that the payment button opens, which starts with `https://payments.example.invalid/`, and say what the made-up payment service should answer:
+
+```sh
+pnpm run payment:simulate "<address>" paid
+```
+
 **If registration closes on your own computer**, the site has counted 210 emails in 24 hours. Set `EMAIL_DAILY_LIMIT` in `.env.local` to a higher number. Nothing is really sent there.
 
 Run `db:migrate` again whenever `staging` brings a new migration. http://localhost:3000/api/v1/health says `ok` when the app can reach the database.

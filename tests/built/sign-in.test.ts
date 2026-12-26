@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "../../scripts/db/migrate";
 import { createTestDatabase, type TestDatabase } from "../integration/test-database";
 import { waitForCode } from "../support/simulated-messages";
+import { messageAbout, sendPaymentMessage } from "../support/simulated-payments";
 
 const port = 3110;
 const origin = `http://localhost:${port}`;
@@ -43,6 +44,7 @@ async function start() {
       APP_ORIGIN: origin,
       DATABASE_URL: database.runtime.href,
       AUTH_DATABASE_URL: database.signIn.href,
+      PAYMENTS_DATABASE_URL: database.payments.href,
       AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
       SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
       SIMULATED_MESSAGES_DIR: messages,
@@ -132,6 +134,14 @@ describe("the built site", () => {
       }
     },
   );
+
+  it("takes signed payment messages, without an Origin, and nothing else", async () => {
+    const message = messageAbout(`https://payments.example.invalid/pay/${randomUUID()}?amount=56700&currency=HKD`, "paid");
+    expect((await sendPaymentMessage(origin, "made-up-secret-for-tests-made-up-secret", message)).status).toBe(200);
+    expect((await sendPaymentMessage(origin, "another-made-up-secret-another-made-up", message)).status).toBe(403);
+    expect((await send("POST", "/api/v1/payment-messages", message)).status).toBe(403);
+    expect(output).toContain("payment.unknown");
+  });
 
   it("wrote no personal detail, password or code to its log", () => {
     expect(output).toContain("POST /api/v1/auth/register/confirm");

@@ -20,7 +20,7 @@ export async function readBody<Schema extends z.ZodType>(
   try {
     // Another site can send a form without asking the browser first, but not JSON.
     if (!/^application\/json\b/i.test(request.headers.get("Content-Type") ?? "")) throw new SyntaxError();
-    body = JSON.parse(await readText(request, maximumBytes));
+    body = JSON.parse((await readRaw(request, maximumBytes)).toString("utf8"));
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     throw new ApiError("VALIDATION_FAILED", { fields: [{ path: "body", code: "INVALID_FORMAT" }] });
@@ -45,7 +45,8 @@ export function readIdempotencyKey(request: Request): string {
   throw new ApiError("VALIDATION_FAILED", { fields: [{ path: idempotencyHeader, code: "REQUIRED" }] });
 }
 
-async function readText(request: Request, maximumBytes: number): Promise<string> {
+/** The exact bytes that arrived, for checking a signature. Everything else uses `readBody`. */
+export async function readRaw(request: Request, maximumBytes: number): Promise<Buffer> {
   const chunks: Uint8Array[] = [];
   let bytes = 0;
   // Counts what arrives, because the length a sender claims can be wrong.
@@ -54,7 +55,7 @@ async function readText(request: Request, maximumBytes: number): Promise<string>
     if (bytes > maximumBytes) throw new ApiError("PAYLOAD_TOO_LARGE");
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
 }
 
 function toFieldError(issue: z.core.$ZodIssue, body: unknown): FieldError {

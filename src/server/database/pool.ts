@@ -11,8 +11,11 @@ export const database = keptWhileSafe(() => createPool("DATABASE_URL", 5));
 /** Connections as `dse_auth`, which can read password hashes and sessions. Only `src/server/identity/` uses it. */
 export const signInPool = keptWhileSafe(() => createPool("AUTH_DATABASE_URL", 3));
 
+/** Connections as `dse_payments`, which can mark an order as paid. Only `src/server/payments/` uses it. */
+export const paymentsPool = keptWhileSafe(() => createPool("PAYMENTS_DATABASE_URL", 2));
+
 /** Each server instance has its own pools, and on Cloudflare each request does, so keep them small. */
-function createPool(setting: "DATABASE_URL" | "AUTH_DATABASE_URL", max: number): Pool {
+function createPool(setting: "DATABASE_URL" | "AUTH_DATABASE_URL" | "PAYMENTS_DATABASE_URL", max: number): Pool {
   const env = readEnv(process.env);
   const connectionString = env[setting];
   if (!connectionString) throw new ApiError("PROVIDER_UNAVAILABLE");
