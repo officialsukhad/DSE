@@ -170,6 +170,7 @@ export const en = {
     archived: "Archived",
     cancelled: "Cancelled",
     closed: "Closed",
+    enrolmentClosed: "Closed",
     completed: "Completed",
     draft: "Draft",
     enrolled: "Enrolled",
@@ -251,7 +252,8 @@ export const en = {
     },
     rateLimited: {
       title: "Too many attempts",
-      message: "Wait {seconds} seconds, then try again.",
+      message: "Try again in {seconds, plural, one {# second} other {# seconds}}.",
+      messageWithoutSeconds: "Wait a few minutes, then try again.",
     },
     featureUnavailable: {
       title: "This isn't available yet",
@@ -268,6 +270,7 @@ export const en = {
     internal: {
       title: "Something went wrong",
       message: "Try again. If it keeps happening, contact support and quote {requestId}.",
+      messageWithoutRequestId: "Try again. If it keeps happening, contact support.",
     },
     offline: {
       title: "You're offline",

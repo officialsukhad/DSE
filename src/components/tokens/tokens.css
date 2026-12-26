@@ -24,13 +24,17 @@
   --color-blush: #f8dfe5;
   --color-hover: #fdf0f3;
 
-  /* Lines. Rose and border are decorative; controls need the darker border. */
+  /*
+   * Lines. Rose and border are decorative; controls need the darker border.
+   * On chocolate, deep brown and primary backgrounds, use focus-on-dark for the focus ring.
+   */
   --color-border: #e8dfda;
   --color-border-control: #8c7b74;
   --color-rose: #d98fa3;
   --color-focus: #56342d;
+  --color-focus-on-dark: #ffffff;
 
-  /* States. Warning is for icons; warning text needs the darker shade. */
+  /* States. Warning is for icons; warning text needs the darker shade. Success text is not for blush. */
   --color-success: #28745b;
   --color-success-surface: #edf6f2;
   --color-warning: #a76512;
