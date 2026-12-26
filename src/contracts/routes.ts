@@ -1,0 +1,192 @@
+import { locales, type Locale } from "../i18n/locales";
+
+/** The first part of each workspace's address, after the language. Public pages have none. */
+export const workspaceSegments = {
+  public: "",
+  student: "student",
+  tutor: "tutor",
+  admin: "admin",
+  finance: "finance",
+  marketing: "marketing",
+  support: "support-desk",
+  parent: "parent",
+  content: "content",
+  teachingAssistant: "teaching-assistant",
+} as const;
+
+export type Workspace = keyof typeof workspaceSegments;
+export type SignedInWorkspace = Exclude<Workspace, "public">;
+
+const allWorkspaces = Object.keys(workspaceSegments) as Workspace[];
+
+export const signedInWorkspaces = allWorkspaces.filter(
+  (workspace): workspace is SignedInWorkspace => workspace !== "public",
+);
+
+interface DestinationDefinition {
+  /** Address inside the workspace. Empty means the workspace's first page. */
+  readonly page: string;
+  /** The menus that list it. */
+  readonly workspaces: readonly Workspace[];
+  /** Menus whose entry opens the page of another workspace. */
+  readonly opensIn?: Readonly<Partial<Record<Workspace, Workspace>>>;
+}
+
+/**
+ * Every menu destination. The key also names its icon and its wording, `nav.<key>`.
+ * Listing a destination here does not mean its page exists: a menu shows only pages that do.
+ */
+export const destinations = {
+  home: { page: "", workspaces: allWorkspaces },
+  courses: { page: "courses", workspaces: ["public", "student", "admin", "parent"], opensIn: { student: "public", parent: "public" } },
+  digitalNotes: { page: "notes", workspaces: ["public", "student", "tutor", "content"] },
+  mockTests: { page: "mock-tests", workspaces: ["public", "student", "tutor"] },
+  ourTutors: { page: "tutors", workspaces: ["public"] },
+  insights: { page: "insights", workspaces: ["public", "content"] },
+  about: { page: "about", workspaces: ["public"] },
+  contact: { page: "contact", workspaces: ["public"] },
+  cart: { page: "cart", workspaces: ["public"] },
+  myCourses: { page: "my-courses", workspaces: ["student", "tutor", "parent", "teachingAssistant"] },
+  liveClasses: { page: "live-classes", workspaces: ["student", "tutor"] },
+  studyPlanner: { page: "planner", workspaces: ["student"] },
+  practice: { page: "practice", workspaces: ["student"] },
+  assignments: { page: "assignments", workspaces: ["student", "tutor", "parent", "teachingAssistant"] },
+  notebook: { page: "notebook", workspaces: ["student"] },
+  mistakeBook: { page: "mistakes", workspaces: ["student"] },
+  doubtSolving: { page: "questions", workspaces: ["student", "tutor", "teachingAssistant"] },
+  aiTutor: { page: "ai-tutor", workspaces: ["student"] },
+  performance: { page: "performance", workspaces: ["student", "tutor", "parent", "teachingAssistant"] },
+  examCalendar: { page: "exam-calendar", workspaces: ["student", "parent"] },
+  jupasPlanner: { page: "jupas", workspaces: ["student"] },
+  savedResources: { page: "saved", workspaces: ["student"] },
+  community: { page: "community", workspaces: ["student"] },
+  purchases: { page: "purchases", workspaces: ["student", "parent"] },
+  notifications: { page: "notifications", workspaces: ["student", "admin"] },
+  helpCentre: { page: "help", workspaces: ["student", "support"], opensIn: { student: "public" } },
+  settings: { page: "settings", workspaces: ["student", "tutor"] },
+  writingStudio: { page: "writing", workspaces: ["student"] },
+  courseBuilder: { page: "course-builder", workspaces: ["tutor"] },
+  videoLibrary: { page: "videos", workspaces: ["tutor"] },
+  questionBank: { page: "question-bank", workspaces: ["tutor"] },
+  essayMarking: { page: "essay-marking", workspaces: ["tutor", "teachingAssistant"] },
+  students: { page: "students", workspaces: ["tutor", "admin", "support", "teachingAssistant"] },
+  announcements: { page: "announcements", workspaces: ["tutor", "admin", "marketing"] },
+  earnings: { page: "earnings", workspaces: ["tutor", "finance"] },
+  tutors: { page: "tutors", workspaces: ["admin"] },
+  staff: { page: "staff", workspaces: ["admin"] },
+  categories: { page: "categories", workspaces: ["admin"] },
+  contentLibrary: { page: "content-library", workspaces: ["admin"] },
+  courseApprovals: { page: "course-approvals", workspaces: ["admin"] },
+  orders: { page: "orders", workspaces: ["admin", "finance"] },
+  payments: { page: "payments", workspaces: ["admin", "finance"] },
+  refunds: { page: "refunds", workspaces: ["admin", "finance"] },
+  subscriptions: { page: "subscriptions", workspaces: ["admin"] },
+  enrolments: { page: "enrolments", workspaces: ["admin"] },
+  coupons: { page: "coupons", workspaces: ["admin", "marketing"] },
+  campaigns: { page: "campaigns", workspaces: ["admin", "marketing"] },
+  banners: { page: "banners", workspaces: ["admin", "marketing", "content"] },
+  supportTickets: { page: "tickets", workspaces: ["admin", "support"] },
+  analytics: { page: "analytics", workspaces: ["admin", "marketing", "support"] },
+  shopifyMigration: { page: "shopify-migration", workspaces: ["admin"] },
+  videoManagement: { page: "video-management", workspaces: ["admin"] },
+  website: { page: "website", workspaces: ["admin", "content"] },
+  permissions: { page: "permissions", workspaces: ["admin"] },
+  auditLogs: { page: "audit-logs", workspaces: ["admin"] },
+  integrations: { page: "integrations", workspaces: ["admin"] },
+  systemSettings: { page: "system-settings", workspaces: ["admin"] },
+  attendance: { page: "attendance", workspaces: ["parent", "teachingAssistant"] },
+  reports: { page: "reports", workspaces: ["finance"] },
+  feedback: { page: "feedback", workspaces: ["parent"] },
+  sharing: { page: "sharing", workspaces: ["parent"] },
+  resources: { page: "resources", workspaces: ["teachingAssistant"] },
+  calendar: { page: "calendar", workspaces: ["tutor"] },
+  flashcards: { page: "flashcards", workspaces: ["student"] },
+  certificates: { page: "certificates", workspaces: ["student"] },
+  review: { page: "review", workspaces: ["content"] },
+  aiTeachingAssistant: { page: "ai-assistant", workspaces: ["tutor"] },
+  settlement: { page: "settlement", workspaces: ["finance"] },
+  disputes: { page: "disputes", workspaces: ["finance"] },
+  media: { page: "media", workspaces: ["content"] },
+  faqs: { page: "faqs", workspaces: ["content"] },
+  studentDashboard: { page: "", workspaces: ["public"], opensIn: { public: "student" } },
+  upcomingBatches: { page: "upcoming-batches", workspaces: ["admin", "content"] },
+  studentReviews: { page: "student-reviews", workspaces: ["admin", "content"] },
+} as const satisfies Record<string, DestinationDefinition>;
+
+export type Destination = keyof typeof destinations;
+
+const destinationKeys = Object.keys(destinations) as Destination[];
+
+/** Who a page opened from a link is for. */
+type Audience = "anyone" | "signedOut" | "signedIn" | SignedInWorkspace;
+
+/** Pages opened from links rather than menus. Parts in brackets are filled in by `linkedPagePath`. */
+export const linkedPages = {
+  courseDetails: { path: "/courses/[courseSlug]", audience: "anyone" },
+  compare: { path: "/compare", audience: "anyone" },
+  search: { path: "/search", audience: "anyone" },
+  article: { path: "/insights/[articleSlug]", audience: "anyone" },
+  help: { path: "/help", audience: "anyone" },
+  policies: { path: "/policies", audience: "anyone" },
+  policy: { path: "/policies/[policy]", audience: "anyone" },
+  systemStatus: { path: "/status", audience: "anyone" },
+  signIn: { path: "/sign-in", audience: "signedOut" },
+  register: { path: "/register", audience: "signedOut" },
+  recover: { path: "/recover", audience: "signedOut" },
+  completeProfile: { path: "/complete-profile", audience: "signedIn" },
+  checkout: { path: "/checkout", audience: "signedIn" },
+  lesson: { path: "/student/my-courses/[courseSlug]/lessons/[lessonId]", audience: "student" },
+  reader: { path: "/student/notes/[documentId]", audience: "student" },
+  exam: { path: "/student/attempts/[attemptId]", audience: "student" },
+  examResults: { path: "/student/attempts/[attemptId]/results", audience: "student" },
+  studentClassroom: { path: "/student/live-classes/[classId]", audience: "student" },
+  tutorClassroom: { path: "/tutor/live-classes/[classId]", audience: "tutor" },
+} as const satisfies Record<string, { path: `/${string}`; audience: Audience }>;
+
+export type LinkedPage = keyof typeof linkedPages;
+
+type ParamNames<Path extends string> = Path extends `${string}[${infer Name}]${infer Rest}`
+  ? Name | ParamNames<Rest>
+  : never;
+
+type Params<Page extends LinkedPage> = Record<ParamNames<(typeof linkedPages)[Page]["path"]>, string>;
+
+/** The destinations in a workspace's menu. */
+export function destinationsIn(workspace: Workspace): Destination[] {
+  return destinationKeys.filter((key) => isListed(destinations[key], workspace));
+}
+
+function isListed(destination: DestinationDefinition, workspace: Workspace): boolean {
+  return destination.workspaces.includes(workspace);
+}
+
+/** The address a workspace's menu entry opens, such as `/en/finance/refunds`. */
+export function destinationPath(locale: Locale, workspace: Workspace, key: Destination): string {
+  const destination: DestinationDefinition = destinations[key];
+  if (!isListed(destination, workspace)) throw new Error(`${key} is not in the ${workspace} menu`);
+  const owner = destination.opensIn?.[workspace] ?? workspace;
+  return ["", locale, workspaceSegments[owner], destination.page].filter((part, i) => i === 0 || part).join("/");
+}
+
+/** The address of a page opened from a link. A page with bracketed parts needs a value for each. */
+export function linkedPagePath<Page extends LinkedPage>(
+  locale: Locale,
+  page: Page,
+  ...[params]: [ParamNames<(typeof linkedPages)[Page]["path"]>] extends [never] ? [] : [Params<Page>]
+): string {
+  const values: Partial<Record<string, string>> = params ?? {};
+  const path = linkedPages[page].path.replace(/\[(\w+)\]/g, (_, name: string) => {
+    const value = values[name];
+    // Browsers resolve "." and ".." parts, which would open a different page.
+    if (!value || value === "." || value === "..") throw new Error(`${page} needs a valid ${name}`);
+    return encodeURIComponent(value);
+  });
+  return `/${locale}${path}`;
+}
+
+/** The same address in another language, with its query and position. */
+export function inLocale(path: string, locale: Locale): string {
+  const [, first = ""] = /^\/([^/?#]*)/.exec(path) ?? [];
+  if (!locales.some((known) => known === first)) throw new Error("The address has no language");
+  return `/${locale}${path.slice(first.length + 1)}`;
+}

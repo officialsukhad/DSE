@@ -238,6 +238,10 @@ export const en = {
       title: "You don't have access to this page",
       message: "Go to one of your own pages, or contact support if you should have access.",
     },
+    actionForbidden: {
+      title: "You can't do this",
+      message: "Your account doesn't have permission for this action. Contact support if you need it.",
+    },
     notFound: {
       title: "We can't find that page",
       message: "It may have moved, or the address may be wrong.",
@@ -266,6 +270,10 @@ export const en = {
     timeout: {
       title: "This took too long",
       message: "Check your connection, then try again.",
+    },
+    payloadTooLarge: {
+      title: "This is too large to send",
+      message: "Make it shorter or choose a smaller file, then try again.",
     },
     internal: {
       title: "Something went wrong",

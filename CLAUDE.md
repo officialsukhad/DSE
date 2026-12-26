@@ -55,6 +55,7 @@ pnpm run test:e2e
 - Brief: `docs/brief/DSC-02-Claude-Code-Prompt.md`. Read only the sections the issue needs.
 - Team process: `docs/brief/DSC-01-Production-Workflow.md`
 - Requirements and demo inventory: `docs/product/`
+- Shared contracts: `src/contracts/`, explained in `docs/contracts/`
 - Architecture decisions: `docs/architecture/decisions/`
 - Owners and write paths: `docs/ownership.md`
 - Open decisions, risks and dependencies: `docs/operations/`

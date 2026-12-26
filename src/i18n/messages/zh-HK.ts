@@ -232,6 +232,10 @@ export const zhHK: Messages = {
       title: "你沒有權限瀏覽此頁面",
       message: "請前往你可使用的頁面。如你應有權限，請聯絡客服。",
     },
+    actionForbidden: {
+      title: "你沒有權限執行此操作",
+      message: "你的帳戶沒有此操作的權限。如有需要，請聯絡客服。",
+    },
     notFound: {
       title: "找不到此頁面",
       message: "頁面可能已移動，或網址不正確。",
@@ -260,6 +264,10 @@ export const zhHK: Messages = {
     timeout: {
       title: "處理時間過長",
       message: "請檢查網絡連線，然後再試。",
+    },
+    payloadTooLarge: {
+      title: "內容過大，無法傳送",
+      message: "請縮短內容或選擇較小的檔案，然後再試。",
     },
     internal: {
       title: "發生錯誤",
