@@ -12,6 +12,7 @@ import { Button } from "../controls/button";
 import { failureWording } from "../identity/failure-wording";
 import { Loading, Skeleton } from "../states/loading";
 import { StateMessage } from "../states/state-message";
+import { isAcceptedByAll } from "./accepted-pages";
 import styles from "./site.module.css";
 import { TextBlocks } from "./text-blocks";
 
@@ -62,15 +63,24 @@ export function InformationPage({ pageKey, initial }: { pageKey: PageKey; initia
   const locale = useLocale();
   return (
     <Reading path={withQuery(`/pages/${pageKey}`, { locale })} reply={publicPageSchema} initial={initial}>
-      {(page) => <InformationContent page={page} />}
+      {({ version, ...page }) => (
+        // The number that sign-up and sign-in name.
+        <InformationContent page={page} {...(isAcceptedByAll(pageKey) && { version })} />
+      )}
     </Reading>
   );
 }
 
+type InformationContentProps = {
+  page: Pick<PublicPage, "title" | "summary" | "body" | "updatedAt">;
+  version?: number;
+};
+
 /** Staff see the same in a preview. */
-export function InformationContent({ page }: { page: Pick<PublicPage, "title" | "summary" | "body" | "updatedAt"> }) {
+export function InformationContent({ page, version }: InformationContentProps) {
   const t = useTranslations("site");
   const locale = useLocale();
+  const date = shownDay(locale, page.updatedAt);
   return (
     <article className={styles.page}>
       <div className={styles.heading}>
@@ -78,7 +88,7 @@ export function InformationContent({ page }: { page: Pick<PublicPage, "title" | 
         <p>{page.summary}</p>
       </div>
       <TextBlocks blocks={page.body} level={2} />
-      <p className={styles.note}>{t("updated", { date: shownDay(locale, page.updatedAt) })}</p>
+      <p className={styles.note}>{version ? t("updatedVersion", { version: String(version), date }) : t("updated", { date })}</p>
     </article>
   );
 }

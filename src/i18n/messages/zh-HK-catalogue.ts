@@ -199,6 +199,7 @@ export const catalogue: Pick<
     policiesIntro: "使用 DSE Celestial 時適用的規則。",
     noPolicies: "暫未有已發佈的政策",
     updated: "最後更新：{date}",
+    updatedVersion: "版本 {version}，最後更新：{date}",
     by: "作者：{name}",
     showMore: "顯示更多",
     footerCourses: "課程",

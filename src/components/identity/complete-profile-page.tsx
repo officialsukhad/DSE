@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
 import { detailsRequestSchema, detailsResponseSchema } from "../../contracts/account";
 import type { legalVersionsSchema } from "../../contracts/identity";
@@ -77,9 +77,14 @@ export function ProfileSteps({ viewer, failure, isLoading, leave }: ProfileSteps
 
 function TermsStep({ currentTerms }: { currentTerms: z.infer<typeof legalVersionsSchema> }) {
   const t = useTranslations();
-  const [hasAccepted, setHasAccepted] = useState(false);
+  const shown = `${currentTerms.terms} ${currentTerms.privacy}`;
+  // Which versions the box was ticked for, so that a tick never counts for newer ones.
+  const [accepted, setAccepted] = useState<string | null>(null);
+  const hasAccepted = accepted === shown;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { send, isPending, failure, setFailure, waitSeconds } = useRequest();
+  // They may have been read before this step, and replaced since.
+  useEffect(() => void availabilityResource.load(), []);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -94,7 +99,7 @@ function TermsStep({ currentTerms }: { currentTerms: z.infer<typeof legalVersion
     if (result?.ok) return setViewer(result.data.viewer);
     if (result?.failure.code !== "CONFLICT") return;
     await availabilityResource.load();
-    setHasAccepted(false);
+    setAccepted(null);
     setFailure(null);
     setErrors({ acceptedTerms: t("identity.termsChanged") });
   };
@@ -103,7 +108,7 @@ function TermsStep({ currentTerms }: { currentTerms: z.infer<typeof legalVersion
     <>
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
       <Form errors={errors} onSubmit={(event) => void submit(event)}>
-        <AcceptTerms versions={currentTerms} isAccepted={hasAccepted} onChange={setHasAccepted} />
+        <AcceptTerms versions={currentTerms} isAccepted={hasAccepted} onChange={(isAccepted) => setAccepted(isAccepted ? shown : null)} />
         <div>
           <Button type="submit" variant="primary" isBusy={isPending} isDisabled={waitSeconds > 0}>
             {t("identity.continue")}

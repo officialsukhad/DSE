@@ -194,6 +194,7 @@ export const catalogue = {
     policiesIntro: "The rules that apply when you use DSE Celestial.",
     noPolicies: "No policies are published yet",
     updated: "Last updated {date}",
+    updatedVersion: "Version {version}, last updated {date}",
     by: "By {name}",
     showMore: "Show more",
     footerCourses: "Courses",

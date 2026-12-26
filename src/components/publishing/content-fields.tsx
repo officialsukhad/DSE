@@ -11,6 +11,7 @@ import { TextField } from "../controls/text-field";
 import type { ContentForm } from "./content-draft";
 import { useSubjectChoices } from "./course-fields";
 import { ArtworkField, BothField, choicesOf, PickSeveral, SlugField } from "./fields";
+import { isAcceptedByAll } from "../site/accepted-pages";
 import styles from "./publishing.module.css";
 import { useAll } from "./use-all";
 
@@ -19,9 +20,6 @@ export type FieldsProps<Kind extends ContentKind> = {
   change: (part: Partial<ContentForm<Kind>>) => void;
   slugFixed: boolean;
 };
-
-/** People accept these two when they register, and again whenever a new version is published. */
-export const isAcceptedByAll = (key: string) => key === "terms" || key === "privacy";
 
 const useField = () => useTranslations("content.field");
 

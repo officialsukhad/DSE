@@ -27,7 +27,7 @@ Everything is in English and Traditional Chinese.
 
 ## Limits of this work
 
-- `terms` and `privacy` (issue 38): the sign-up and sign-in steps link to each published page and name its version, and staff are warned that publishing asks everyone to accept again. The server still has to offer `publish` for them. Showing the version on the page itself waits for `version` in `publicPageSchema`, which the server's pull request adds.
+- `terms` and `privacy` (issue 38): the sign-up and sign-in steps link to each published page and name its version, and staff are warned that publishing asks everyone to accept again. Each of the two pages shows its version and date. The server side is in [S03-terms-server.md](S03-terms-server.md).
 - Subjects' result levels stay hidden from visitors until an academic reviewer confirms them.
 - There are no pictures or files yet. Artwork is one of the built-in drawings.
 - Automated checks look at accessibility. Nobody has tried the pages with a screen reader.
