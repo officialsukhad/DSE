@@ -45,6 +45,16 @@ Covers D01, P28a and P30a, and the web side of E14, E16, E18 and E19. The [S01 p
 | 5 | A student who is also staff needs the second step to change their parent contact. | Both parent contact requests list `SECOND_STEP_REQUIRED`. |
 | 6 | The page did not know what follows setting up a second step. | The reply with the backup codes has `viewer` too. |
 
+## Changes made for S02.3
+
+These are agreed when Eshan approves the pull request that adds them. The first two were asked for in Eshan's review of pull request 20.
+
+| # | Gap | Change |
+| --- | --- | --- |
+| 1 | `POST /account/email` did not say which language its code should be in. | The request carries `language`. |
+| 2 | At step 3 the page cannot read the email, so the authenticator app could not show which account a code is for. | The setup reply has `accountLabel`, a partly hidden email. |
+| 3 | Nothing said whether a student can turn on a second step. | Only staff can. Anyone else gets `ACTION_FORBIDDEN`. A student who lost their phone would need support to get back in, and support does not exist until S04. |
+
 ## Defaults
 
 These apply until the client decides otherwise. Typing name and phone at every sign-in is already decided.
@@ -179,8 +189,8 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `PUT /account/marketing-consent` | Signed in | On or off | 204 | None |
 | `POST /account/confirm-password` | Signed in | Password | 204, valid for 10 minutes in this session | `SIGN_IN_FAILED`, `RATE_LIMITED` |
 | `PUT /account/password` | Signed in, password confirmed | New password | 204, and every other session ends | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `VALIDATION_FAILED` |
-| `POST /account/email` and `/account/email/confirm` | Signed in, password confirmed | New email, then challenge and code | 202, then 204. The old address is told. | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `CODE_INVALID`, `RATE_LIMITED` |
-| `POST /account/second-step` and `/account/second-step/confirm` | Step 3 setup, or signed in with password confirmed | Email challenge and code, then an authenticator code | Setup key, then `viewer` and backup codes shown once. The owner is told by email. | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` when replacing one, `CODE_INVALID`, `RATE_LIMITED` |
+| `POST /account/email` and `/account/email/confirm` | Signed in, password confirmed | New email and language, then challenge and code | 202, then 204. The old address is told. | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `CODE_INVALID`, `RATE_LIMITED` |
+| `POST /account/second-step` and `/account/second-step/confirm` | Staff, at step 3 or signed in with password confirmed | Email challenge and code, then an authenticator code | Setup key and account label, then `viewer` and backup codes shown once. The owner is told by email. | `ACTION_FORBIDDEN` without a staff workspace, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED` when replacing one, `CODE_INVALID`, `RATE_LIMITED` |
 | `GET /account/devices` | Signed in | Usual list query | List of devices | None |
 | `DELETE /account/devices/{id}` | Signed in | None | 204, even if repeated | `NOT_FOUND` for another person's device |
 | `POST /account/devices/sign-out-others` | Signed in | None | 204 | None |

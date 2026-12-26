@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { Algorithm, hash, verify, type Options } from "@node-rs/argon2";
+import { isLocalEnvironment, readEnv } from "../env";
 import { log } from "../log";
 import { traced } from "../tracing";
 
@@ -34,6 +35,11 @@ export function usesCurrentSettings(passwordHash: string): boolean {
 
 const rows = ["1234567890", "0987654321", "abcdefghijklmnopqrstuvwxyz", "qwertyuiopasdfghjklzxcvbnm", "1qaz2wsx3edc4rfv5tgb6yhn7ujm"];
 const famous = ["correcthorsebatterystaple", "thequickbrownfox", "thisismypassword", "thisisapassword", "ihavenopassword", "administrator123"];
+
+/** Whether to refuse a new password. Tests and development never call an outside service. */
+export async function isTooCommon(password: string, email: string): Promise<boolean> {
+  return isPredictable(password, email) || (!isLocalEnvironment(readEnv(process.env).APP_ENV) && (await hasLeaked(password)));
+}
 
 /** Catches the obvious choices without asking anyone: repeats, keyboard rows, well-known phrases and the person's own email. */
 export function isPredictable(password: string, email: string): boolean {

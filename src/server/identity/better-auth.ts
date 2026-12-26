@@ -16,7 +16,7 @@ const idleSeconds = 7 * day;
 
 const timestamps = { createdAt: "created_at", updatedAt: "updated_at" };
 
-/** Starts a session for someone who just proved who they are without a sign-in, such as by finishing registration. */
+/** What Better Auth does only inside its own requests: starting a session without a password, and sending a changed one. */
 const sessionStarter = {
   id: "session-starter",
   endpoints: {
@@ -29,6 +29,17 @@ const sessionStarter = {
         const session = await internalAdapter.createSession(user.id);
         await setSessionCookie(context, { session, user });
         return { started: true };
+      },
+    ),
+    /** Writes the cookie again for a session whose token has just changed. */
+    sendCookie: createAuthEndpoint.serverOnly(
+      { method: "POST", body: z.object({ token: z.string() }) },
+      async (context) => {
+        const found = await context.context.internalAdapter.findSession(context.body.token);
+        // Another request ended it in between.
+        if (!found) return { sent: false };
+        await setSessionCookie(context, found);
+        return { sent: true };
       },
     ),
   },
@@ -76,6 +87,9 @@ function create() {
       },
       additionalFields: {
         detailsConfirmedAt: { type: "date", required: false, input: false, fieldName: "details_confirmed_at" },
+        lastUsedAt: { type: "date", required: false, input: false, fieldName: "last_used_at" },
+        passwordConfirmedAt: { type: "date", required: false, input: false, fieldName: "password_confirmed_at" },
+        secondStepConfirmedAt: { type: "date", required: false, input: false, fieldName: "second_step_confirmed_at" },
         readyAt: { type: "date", required: false, input: false, fieldName: "ready_at" },
       },
       expiresIn: idleSeconds,

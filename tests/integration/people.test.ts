@@ -18,6 +18,7 @@ beforeAll(async () => {
     await server.sql("insert into app.phones (person_id, pending_number) values ($1, '+85200000000')", [id]);
     await server.sql("insert into app.consents (person_id, kind, given) values ($1, 'marketing', false)", [id]);
     await server.sql("insert into app.workspace_access values ($1, 'student')", [id]);
+    await server.sql("insert into app.parent_contacts (person_id, name, phone) values ($1, 'Made Up', '+85200000000')", [id]);
   }
 });
 afterAll(async () => {
@@ -41,7 +42,7 @@ async function as(person: string | null, text: string, values: unknown[] = []) {
   }
 }
 
-const tables = ["app.profiles", "app.phones", "app.consents", "app.workspace_access"];
+const tables = ["app.profiles", "app.phones", "app.consents", "app.workspace_access", "app.parent_contacts"];
 
 describe("two learners on one reused connection", () => {
   it.each(tables)("each see only their own rows in %s, and nobody sees none", async (table) => {
@@ -69,20 +70,21 @@ describe("two learners on one reused connection", () => {
     "update app.workspace_access set person_id = $1",
     "delete from app.consents where person_id = $1",
     "delete from app.profiles where person_id = $1",
+    "insert into app.parent_contacts (person_id, name, phone) values ($1, 'Taken', '+85200000000')",
   ])("the database refuses: %s", async (text) => {
     await expect(as(first, text, [second])).rejects.toMatchObject({ code: "42501" });
   });
 });
 
 describe("the database roles", () => {
-  it.each(["users", "credentials", "sessions", "registrations", "codes"])(
+  it.each(["users", "credentials", "sessions", "registrations", "codes", "second_steps", "backup_codes", "attempts"])(
     "the web app's login cannot read identity.%s",
     async (table) => {
       await expect(as(first, `select * from identity.${table}`)).rejects.toMatchObject({ code: "42501" });
     },
   );
 
-  it.each(["select * from app.profiles", "select * from app.consents", "update app.workspace_access set workspace = 'student'", "create table identity.mine (id int)"])(
+  it.each(["select * from app.profiles", "select * from app.consents", "select * from app.parent_contacts", "update app.workspace_access set workspace = 'student'", "create table identity.mine (id int)"])(
     "the sign-in login cannot: %s",
     async (text) => {
       await expect(withClient(server.database.signIn, (client) => client.query(text))).rejects.toMatchObject({ code: "42501" });
@@ -96,8 +98,21 @@ describe("the database roles", () => {
     expect(open).toEqual([]);
   });
 
-  it("only Student access can be stored", async () => {
-    const add = server.sql("insert into app.workspace_access values ($1, 'admin')", [first]);
+  it.each(["tutor", "admin", "support"])("no login of the server can give %s access", async (workspace) => {
+    const add = `insert into app.workspace_access values ('${first}', '${workspace}')`;
+    await expect(as(first, add)).rejects.toMatchObject({ code: "42501" });
+    await expect(withClient(server.database.signIn, (client) => client.query(add))).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("only known workspaces can be stored", async () => {
+    const add = server.sql("insert into app.workspace_access values ($1, 'owner')", [first]);
     await expect(add).rejects.toMatchObject({ code: "23514" });
+  });
+
+  it("only a student can have a parent contact", async () => {
+    await server.sql("update app.workspace_access set workspace = 'tutor' where person_id = $1", [second]);
+    await server.sql("delete from app.parent_contacts where person_id = $1", [second]);
+    const add = "insert into app.parent_contacts (person_id, name, phone) values ($1, 'Made Up', '+85200000000')";
+    await expect(as(second, add, [second])).rejects.toMatchObject({ code: "42501" });
   });
 });

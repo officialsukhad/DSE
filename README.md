@@ -48,6 +48,8 @@ To register or sign in locally, open the newest file in `.simulated-messages` to
 
 **If you set this up before S02.1**, add `AUTH_DATABASE_URL`, `AUTH_SECRET` and `SIMULATED_MESSAGES_DIR` to `.env.local`, with the local values in `.env.example`. Then run `pnpm install --frozen-lockfile`, `pnpm run db:bootstrap` and `pnpm run db:migrate` again. Your data stays.
 
+**If you set this up before S02.3**, add `SECOND_STEP_SECRET` to `.env.local`, with the local value in `.env.example`. Then run `pnpm install --frozen-lockfile` and `pnpm run db:migrate`.
+
 Run `db:migrate` again whenever `staging` brings a new migration. http://localhost:3000/api/v1/health says `ok` when the app can reach the database.
 
 ## Check a change

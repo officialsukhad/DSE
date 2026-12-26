@@ -113,6 +113,25 @@ describe("migrations", () => {
     expect(await migrate(database!.migration)).toEqual([]);
   });
 
+  it("add S02.3 to a database that stopped at S02.1, and keep its people signed in", async () => {
+    const real = "supabase/migrations";
+    const upTo = readdirSync(real).sort();
+    const added = upTo.splice(upTo.findIndex((name) => name.includes("account_security")));
+    rmSync(join(directory!, first));
+    for (const name of upTo) write(name, readFileSync(join(real, name), "utf8"));
+    await run();
+    const inside = new URL(database!.admin);
+    inside.pathname = database!.migration.pathname;
+    await withClient(inside, async (client) => {
+      const id = "00000000-0000-4000-8000-000000000001";
+      await client.query("insert into identity.users (id, email) values ($1, 'learner@example.invalid')", [id]);
+      await client.query("insert into identity.sessions (user_id, token, expires_at) values ($1, 'made-up', now() + interval '1 day')", [id]);
+      expect(await migrate(database!.migration)).toEqual(added);
+      const { rows } = await client.query("select last_used_at <= now() as used, second_step_confirmed_at from identity.sessions");
+      expect(rows).toEqual([{ used: true, second_step_confirmed_at: null }]);
+    });
+  });
+
   it("refuse a badly named file", async () => {
     write("next.sql", "select 1;");
     await expect(run()).rejects.toThrow("must be named like");

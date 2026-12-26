@@ -1,10 +1,10 @@
 import "server-only";
-import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Kysely, Transaction } from "kysely";
 import type { CodeChallenge } from "../../contracts/identity";
 import type { PersonTables, SignInTables, CodePurpose } from "../database/tables";
-import { readEnv } from "../env";
 import { ApiError } from "../http/api-error";
+import { keyed } from "../keyed";
 
 type Tables = SignInTables & PersonTables;
 export type SignInTransaction = Transaction<Tables>;
@@ -16,10 +16,20 @@ const maximumTries = 5;
 /** Long enough to recognise a repeated request. */
 const keptAfterExpiry = 24 * 60 * minutes;
 
-/** Who a code belongs to: a registration that is waiting, or a person who is signing in. */
+/** The purposes of codes that belong to a signed-in person. */
+export type PersonalPurpose = Exclude<CodePurpose, "registration" | "recovery">;
+
+/** Who a code belongs to: a waiting registration, a signed-in person, or an email that may have no account. */
 export type CodeOwner =
   | { readonly purpose: "registration"; readonly registrationId: string }
-  | { readonly purpose: Exclude<CodePurpose, "registration">; readonly userId: string };
+  | { readonly purpose: "recovery"; readonly email: string }
+  | { readonly purpose: PersonalPurpose; readonly userId: string };
+
+function idOf(owner: CodeOwner) {
+  if (owner.purpose === "registration") return { column: "registrationId", id: owner.registrationId } as const;
+  if (owner.purpose === "recovery") return { column: "destination", id: owner.email } as const;
+  return { column: "userId", id: owner.userId } as const;
+}
 
 /** The request that asked for a code. */
 export interface CodeRequest {
@@ -27,13 +37,6 @@ export interface CodeRequest {
   readonly key: string;
   /** Its body, through `fingerprint`. */
   readonly fingerprint: string;
-}
-
-/** Hides a value so that only this server can compare it. */
-function keyed(...parts: readonly string[]): string {
-  const { AUTH_SECRET } = readEnv(process.env);
-  if (!AUTH_SECRET) throw new ApiError("PROVIDER_UNAVAILABLE");
-  return createHmac("sha256", AUTH_SECRET).update(JSON.stringify(parts)).digest("hex");
 }
 
 export const fingerprint = (...parts: readonly string[]) => keyed("request", ...parts);
@@ -60,9 +63,7 @@ export async function createCode(
   request: CodeRequest,
 ): Promise<NewCode> {
   const now = new Date();
-  const isRegistration = owner.purpose === "registration";
-  const ownerColumn = isRegistration ? "registrationId" : "userId";
-  const ownerId = isRegistration ? owner.registrationId : owner.userId;
+  const { column: ownerColumn, id: ownerId } = idOf(owner);
   const last = await transaction
     .selectFrom("identity.codes")
     .select("createdAt")
@@ -93,8 +94,8 @@ export async function createCode(
     .values({
       id,
       purpose: owner.purpose,
-      registrationId: isRegistration ? ownerId : null,
-      userId: isRegistration ? null : ownerId,
+      registrationId: ownerColumn === "registrationId" ? ownerId : null,
+      userId: ownerColumn === "userId" ? ownerId : null,
       destination,
       codeHash: keyed("code", id, code),
       requestKey: request.key,
@@ -106,6 +107,18 @@ export async function createCode(
   return { id, code, createdAt: now, expiresAt };
 }
 
+/** Ends every open code that could still change this person's sign-in, such as after a new password. */
+export async function endCodes(transaction: SignInTransaction, userId: string, email: string): Promise<void> {
+  await transaction
+    .updateTable("identity.codes")
+    .set({ endedAt: new Date() })
+    .where("endedAt", "is", null)
+    .where((code) =>
+      code.or([code("userId", "=", userId), code.and([code("purpose", "=", "recovery"), code("destination", "=", email)])]),
+    )
+    .execute();
+}
+
 /** The code an earlier copy of this request asked for. Throws `CONFLICT` if the key came with another body. */
 export async function findRepeat(database: Kysely<Tables>, request: CodeRequest) {
   const code = await database
@@ -115,6 +128,11 @@ export async function findRepeat(database: Kysely<Tables>, request: CodeRequest)
     .executeTakeFirst();
   if (code && code.requestFingerprint !== request.fingerprint) throw new ApiError("CONFLICT");
   return code;
+}
+
+/** The database refuses to compare its identifiers with anything else. */
+export function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 }
 
 /** What the page needs to ask for the code. */
@@ -136,10 +154,9 @@ export async function consumeCode(
   transaction: SignInTransaction,
   challengeId: string,
   typed: string,
-  owner: { readonly purpose: "registration" } | { readonly purpose: "email" | "phone"; readonly userId: string },
+  owner: { readonly purpose: "registration" | "recovery" } | { readonly purpose: PersonalPurpose; readonly userId: string },
 ) {
-  // Not a real identifier, so the database would refuse the question.
-  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(challengeId)) return null;
+  if (!isUuid(challengeId)) return null;
   // This also locks the row, so a second request with the same code waits, then finds it ended.
   const code = await transaction
     .updateTable("identity.codes")

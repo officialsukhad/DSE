@@ -85,7 +85,7 @@ Source: DSC-02 sections D to H.
 | P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
 | P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | None | Unstarted |
 | P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
-| P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | `docs/handoffs/S02.0b.md`, contract only | In progress |
+| P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | `docs/handoffs/S02.3.md`, server | In progress |
 | P30b | Notifications: basic in S04, preferences and quiet hours later | Partial | S04, finished in S13 | Partner | S03 | One message per event and channel | None | Unstarted |
 | P30c | Data requests, deletion, health, maintenance, policies, feedback | Simulated | S13 | Both | S04, S09; client-approved policies | Client-approved policy text | None | Unstarted |
 
@@ -95,7 +95,7 @@ Source: DSC-02 sections B2, F and G, from `req.txt` in Appendix O.
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.1.md`, server at sign-in | In progress |
+| D01 | First name, last name and verified phone required, including imported users | Missing | S02 | Partner rules, Eshan screens | S01; SMS provider for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.3.md`, server | In progress |
 | D02 | Send report from essay review: fixed snapshot, both languages, secure link | Missing | S07 | Partner delivery, Eshan action | S05; P17, P18, mail provider | Wrong recipient, expired link, bounce and double press | None | Unstarted |
 | D03a | Daily game: 5 or 6 questions, at least two subjects, one attempt, Hong Kong midnight | Missing | S10 | Eshan game, Partner engine | S04, S06; D03b, game entitlement | 23:59 to 00:00, two devices, content shortage | None | Unstarted |
 | D03b | Batch question upload with review, error report and reversal | Missing | S06 importer, S10 review | Partner | S05 | Same file twice changes nothing | None | Unstarted |
@@ -124,8 +124,8 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | Implemented |
 | E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | `docs/handoffs/S02.1.md`, separation of learners only | In progress |
 | E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | `docs/handoffs/S02.1.md` | In progress |
-| E18 | Rate limits | No server | S02 | Partner | S01; Upstash | Shared counters across instances | None | Unstarted |
-| E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | `docs/handoffs/S02.1.md` | In progress |
+| E18 | Rate limits | No server | S02 | Partner | S01 | Shared counters across instances | `docs/handoffs/S02.3.md`, not on hosting yet | In progress |
+| E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | `docs/handoffs/S02.1.md`, `docs/handoffs/S02.3.md` | In progress |
 | E20 | Horizontal scaling | No server | S04 | Partner | S03 | Multi-instance load in S15 | None | Unstarted |
 | E21 | Job queue | No server | S04 | Partner | S03; Upstash | Interrupt and replay | None | Unstarted |
 | E22 | Stateless servers | No server | S01, sessions in S02 | Partner | S00 | Restart between requests | `docs/handoffs/S01.5.md` | In progress |
