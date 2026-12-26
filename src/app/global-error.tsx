@@ -3,7 +3,7 @@
 import "../components/tokens/tokens.css";
 import "./global.css";
 import { locales } from "../i18n/locales";
-import { messages } from "../i18n/messages";
+import { crash } from "../i18n/messages/crash";
 
 /** Replaces everything when the layout itself fails, so it cannot know the language and shows both. */
 export default function GlobalError({ retry }: { error: Error; retry: () => void }) {
@@ -12,13 +12,13 @@ export default function GlobalError({ retry }: { error: Error; retry: () => void
       <body>
         <main style={{ display: "grid", gap: "2rem", padding: "2rem 1rem" }}>
           {locales.map((locale) => {
-            const { action, error } = messages[locale];
+            const { title, message, tryAgain } = crash[locale];
             return (
               <section key={locale} lang={locale}>
-                <h1>{error.internal.title}</h1>
-                <p>{error.internal.messageWithoutRequestId}</p>
+                <h1>{title}</h1>
+                <p>{message}</p>
                 <button type="button" onClick={retry}>
-                  {action.tryAgain}
+                  {tryAgain}
                 </button>
               </section>
             );
