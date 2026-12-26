@@ -52,7 +52,8 @@ export function placeFor(
   return { page, href: withNext(linkedPagePath(locale, page), next) };
 }
 
-function firstPage({ workspaces }: Viewer, locale: Locale): string {
+/** The first page of the person's first workspace. Their account says so if they have none. */
+export function firstPage({ workspaces }: Viewer, locale: Locale): string {
   const workspace = workspaces.find((candidate) => builtDestinations[candidate]?.includes("home"));
-  return destinationPath(locale, workspace ?? "public", "home");
+  return workspace ? destinationPath(locale, workspace, "home") : linkedPagePath(locale, "account");
 }

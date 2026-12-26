@@ -1,8 +1,8 @@
-import { getMessages } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { destinationPath, linkedPagePath } from "../../contracts/routes";
+import { destinationPath, linkedPagePath, signedInWorkspaces, type SignedInWorkspace } from "../../contracts/routes";
 import { locales, type Locale } from "../../i18n/locales";
 import { AccountMenu } from "./account-menu";
 import { builtDestinations } from "./built-destinations";
@@ -20,9 +20,19 @@ const languageNames = { en: "en", "zh-HK": "zhHK" } as const;
 export async function SiteShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   const messages = await getMessages({ locale });
   const { a11y, account, action, brand, identity, navGroup } = messages;
+  const t = await getTranslations({ locale });
   const home = destinationPath(locale, "public", "home");
   const groups = menuEntries(locale, messages, "public", builtDestinations.public ?? []);
   const other = locales.find((candidate) => candidate !== locale)!;
+  const workspaces = Object.fromEntries(
+    signedInWorkspaces.map((workspace) => [
+      workspace,
+      {
+        label: t("workspacePage.open", { workspace: messages.workspace[workspace] }),
+        href: destinationPath(locale, workspace, "home"),
+      },
+    ]),
+  ) as Record<SignedInWorkspace, { label: string; href: string }>;
 
   return (
     <>
@@ -55,6 +65,7 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
             signIn={linkedPagePath(locale, "signIn")}
             account={linkedPagePath(locale, "account")}
             security={linkedPagePath(locale, "accountSecurity")}
+            workspaces={workspaces}
             labels={{
               account: navGroup.account,
               myAccount: account.title,

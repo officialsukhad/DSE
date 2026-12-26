@@ -70,9 +70,11 @@ describe("where a person belongs", () => {
     expect(placeFor(null, "en", "/en/student")).toEqual({ page: "signIn", href: "/en/sign-in?next=%2Fen%2Fstudent" });
   });
 
-  it("is the page to return to, or the home page while no workspace page exists", () => {
+  it("is the page to return to, the first workspace, or the account when there is none", () => {
     const student = viewerOf(testUsers.student);
     expect(placeFor(student, "en", "/en/student")).toEqual({ page: null, href: "/en/student" });
-    expect(placeFor(student, "zh-HK", null)).toEqual({ page: null, href: "/zh-HK" });
+    expect(placeFor(student, "zh-HK", null)).toEqual({ page: null, href: "/zh-HK/student" });
+    expect(placeFor(viewerOf(testUsers.tutorAndContent), "en", null).href).toBe("/en/tutor");
+    expect(placeFor(viewerOf(testUsers.noWorkspace), "en", null).href).toBe("/en/account");
   });
 });

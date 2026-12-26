@@ -1,18 +1,19 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { signInRequestSchema } from "../../contracts/auth";
 import { linkedPagePath } from "../../contracts/routes";
-import { viewerResponseSchema } from "../../contracts/viewer";
+import { viewerResponseSchema, type Viewer } from "../../contracts/viewer";
 import { Button } from "../controls/button";
 import { Form } from "../controls/form";
 import { PasswordField } from "../controls/password-field";
 import { TextField } from "../controls/text-field";
 import { CodeStep } from "./code-step";
-import { secondStepSetup, signInEmail } from "./drafts";
+import { secondStepSetup, useSignInDrafts } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
+import type { Failure } from "./api-client";
 import { FormProblem } from "./form-problem";
 import { IdentityFrame } from "./identity-frame";
 import { withNext } from "./place";
@@ -28,8 +29,34 @@ import { useRequest } from "./use-request";
 export function SignInPage() {
   const t = useTranslations();
   const setup = useStore(secondStepSetup);
+  const { locale, next, ...place } = usePlace("signIn", setup !== null && "backupCodes" in setup);
+  return (
+    <SignInSteps {...place} leave={<SignOutButton>{t("action.signOut")}</SignOutButton>}>
+      <p>
+        <Link href={withNext(linkedPagePath(locale, "recover"), next)}>{t("identity.recoverLink")}</Link>
+      </p>
+      <p>
+        <Link href={withNext(linkedPagePath(locale, "register"), next)}>{t("identity.registerLink")}</Link>
+      </p>
+    </SignInSteps>
+  );
+}
+
+type SignInStepsProps = {
+  viewer: Viewer | null;
+  failure: Failure | null;
+  isLoading: boolean;
+  /** How to give up once the password was right. */
+  leave: ReactNode;
+  /** Shown under the email and password. */
+  children?: ReactNode;
+};
+
+export function SignInSteps({ viewer, failure, isLoading, leave, children }: SignInStepsProps) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const setup = useStore(useSignInDrafts().secondStepSetup);
   const hasBackupCodes = setup !== null && "backupCodes" in setup;
-  const { locale, next, viewer, failure, isLoading } = usePlace("signIn", hasBackupCodes);
   const step = viewer?.nextStep;
   const isVerifyingEmail = step === "verifyEmail";
   const isSettingUp = step === "setUpSecondStep" || hasBackupCodes;
@@ -57,12 +84,7 @@ export function SignInPage() {
       {!viewer && (
         <>
           <PasswordStep />
-          <p>
-            <Link href={withNext(linkedPagePath(locale, "recover"), next)}>{t("identity.recoverLink")}</Link>
-          </p>
-          <p>
-            <Link href={withNext(linkedPagePath(locale, "register"), next)}>{t("identity.registerLink")}</Link>
-          </p>
+          {children}
         </>
       )}
       {isVerifyingEmail && (
@@ -75,13 +97,14 @@ export function SignInPage() {
       )}
       {isSettingUp && <SecondStepSetup onDone={setViewer} />}
       {step === "secondStep" && !isSettingUp && <SecondStepForm />}
-      {viewer && !hasBackupCodes && <SignOutButton>{t("action.signOut")}</SignOutButton>}
+      {viewer && !hasBackupCodes && leave}
     </IdentityFrame>
   );
 }
 
 function PasswordStep() {
   const t = useTranslations();
+  const { signInEmail } = useSignInDrafts();
   const email = useStore(signInEmail);
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});

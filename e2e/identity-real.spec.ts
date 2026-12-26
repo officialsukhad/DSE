@@ -136,7 +136,7 @@ test("a wrong phone is corrected at the last step, and an outside next address i
   await button(page, m.saveChanges).click();
   await expect(heading(page)).toHaveText(m.phoneCodeTitle);
   await verifyPhone(page, right);
-  await expect(page).toHaveURL(/localhost:\d+\/en$/);
+  await expect(page).toHaveURL(/localhost:\d+\/en\/student$/);
 });
 
 test("a common password is explained at its field, in Chinese", async ({ page }) => {
@@ -150,4 +150,16 @@ test("a common password is explained at its field, in Chinese", async ({ page })
   await page.getByText(identity.acceptTerms).click();
   await button(page, identity.registerAction).click();
   await expect(page.getByText(form.tooCommon)).toBeVisible();
+});
+
+test("registering gives the Student workspace and no staff workspace", async ({ page }) => {
+  const person = { email: newEmail(), phone: newPhone() };
+  await registerUntilPhone(page, person);
+  await verifyPhone(page, person.phone);
+  await expect(page).toHaveURL(/\/en\/student$/);
+  await expect(page.getByRole("navigation", { name: "Student menu" })).toBeVisible();
+  for (const address of ["admin", "admin/staff", "tutor", "finance"]) {
+    await page.goto(`/en/${address}`);
+    await expect(heading(page)).toHaveText(en.error.forbidden.title);
+  }
 });

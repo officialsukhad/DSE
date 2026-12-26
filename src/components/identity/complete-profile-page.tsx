@@ -1,17 +1,18 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
 import { detailsRequestSchema, detailsResponseSchema } from "../../contracts/account";
 import type { legalVersionsSchema } from "../../contracts/identity";
-import { viewerResponseSchema, type SignInStep } from "../../contracts/viewer";
+import { viewerResponseSchema, type SignInStep, type Viewer } from "../../contracts/viewer";
 import { Button } from "../controls/button";
 import { Form } from "../controls/form";
 import { StateMessage } from "../states/state-message";
 import { AcceptTerms } from "./accept-terms";
+import type { Failure } from "./api-client";
 import { CodeStep } from "./code-step";
-import { detailsDraft, sentCode, type PersonDraft } from "./drafts";
+import { useSignInDrafts, type PersonDraft } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
 import { IdentityFrame } from "./identity-frame";
@@ -35,8 +36,30 @@ const hasWording = (step: SignInStep | null | undefined): step is keyof typeof s
 
 /** Steps 4 to 6 of signing in. */
 export function CompleteProfilePage() {
+  const t = useTranslations("action");
+  const { viewer, failure, isLoading } = usePlace("completeProfile");
+  return (
+    <ProfileSteps
+      viewer={viewer}
+      failure={failure}
+      isLoading={isLoading}
+      leave={<SignOutButton>{t("signOut")}</SignOutButton>}
+    />
+  );
+}
+
+type ProfileStepsProps = {
+  viewer: Viewer | null;
+  failure: Failure | null;
+  isLoading: boolean;
+  /** How to give up. */
+  leave: ReactNode;
+};
+
+export function ProfileSteps({ viewer, failure, isLoading, leave }: ProfileStepsProps) {
   const t = useTranslations();
-  const { locale, viewer, failure, isLoading } = usePlace("completeProfile");
+  const locale = useLocale();
+  const { sentCode } = useSignInDrafts();
   const availability = useResource(availabilityResource);
   const step = hasWording(viewer?.nextStep) ? viewer.nextStep : null;
   const [wantsToCorrect, setWantsToCorrect] = useState(false);
@@ -92,7 +115,7 @@ export function CompleteProfilePage() {
             message={t("identity.phoneCodesClosed")}
           />
         ))}
-      <SignOutButton>{t("action.signOut")}</SignOutButton>
+      {leave}
     </IdentityFrame>
   );
 }
@@ -141,6 +164,7 @@ type Difference = { draft: PersonDraft; fields: ("firstName" | "lastName" | "pho
 function DetailsStep({ asksNameOrder, onSaved }: { asksNameOrder: boolean; onSaved?: () => void }) {
   const t = useTranslations();
   const locale = useLocale();
+  const { detailsDraft } = useSignInDrafts();
   const draft = useStore(detailsDraft);
   const [difference, setDifference] = useState<Difference | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});

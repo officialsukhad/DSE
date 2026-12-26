@@ -9,7 +9,7 @@ import { Button } from "../controls/button";
 import { Form } from "../controls/form";
 import { TextField } from "../controls/text-field";
 import { ConfirmIdentity, needsConfirming } from "./confirm-identity";
-import { sentCode, sentNow, type SentCode } from "./drafts";
+import { sentNow, useSignInDrafts, type SentCode } from "./drafts";
 import { fieldErrorsOf, fieldErrorWording } from "./failure-wording";
 import { FormProblem } from "./form-problem";
 import styles from "./identity.module.css";
@@ -49,6 +49,7 @@ export function CodeStep<T = undefined>({
   lostHelp,
 }: CodeStepProps<T>) {
   const t = useTranslations();
+  const { sentCode } = useSignInDrafts();
   const sent = useStore(sentCode);
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");

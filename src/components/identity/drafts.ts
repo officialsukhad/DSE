@@ -1,4 +1,6 @@
+import { createContext, useContext } from "react";
 import type { CodeChallenge } from "../../contracts/identity";
+import type { StaffWorkspace } from "../../contracts/staff";
 import type { Viewer } from "../../contracts/viewer";
 import { createStore } from "./store";
 
@@ -34,31 +36,45 @@ export function sentNow({ challengeId, destination, expiresInSeconds, resendInSe
   };
 }
 
+type SecondStepSetup = { setupKey: string; accountLabel: string } | { backupCodes: string[]; viewer: Viewer };
+
+export const createSignInDrafts = () => ({
+  signInEmail: createStore(""),
+  detailsDraft: createStore(emptyPerson),
+  sentCode: createStore<SentCode | null>(null),
+  /** Shown once by the server, so it must outlast a second look at who is signed in. */
+  secondStepSetup: createStore<SecondStepSetup | null>(null),
+});
+
+const pageDrafts = createSignInDrafts();
+
 /** Kept in memory only, so that changing language keeps the step and the typed text. */
-export const signInEmail = createStore("");
+export const { signInEmail, detailsDraft, sentCode, secondStepSetup } = pageDrafts;
+
+/** Signing in again on top of a page has drafts of its own, so it never changes what was typed on the page. */
+export const SignInDrafts = createContext(pageDrafts);
+export const useSignInDrafts = () => useContext(SignInDrafts);
+export const useIsOnTop = () => useSignInDrafts() !== pageDrafts;
+
 export const registrationDraft = createStore({ ...emptyPerson, email: "", marketingConsent: false });
-export const detailsDraft = createStore(emptyPerson);
-export const sentCode = createStore<SentCode | null>(null);
 export const recoveryEmail = createStore("");
 export const newEmailDraft = createStore("");
 export const parentDraft = createStore({ name: "", phoneRegion: "HK", phoneNumber: "" });
-/** Which part of the account pages is being changed. */
+export const invitationDraft = createStore({ email: "", workspaces: [] as StaffWorkspace[], reason: "" });
+/** The new access of the member of staff whose form is open. */
+export const accessDraft = createStore({ workspaces: [] as StaffWorkspace[], reason: "" });
+/** Which part of the account or staff pages is being changed. */
 export const openEditor = createStore<string | null>(null);
 
-type SecondStepSetup = { setupKey: string; accountLabel: string } | { backupCodes: string[]; viewer: Viewer };
-/** Shown once by the server, so it must outlast a second look at who is signed in. */
-export const secondStepSetup = createStore<SecondStepSetup | null>(null);
-
 const drafts = [
-  signInEmail,
+  ...Object.values(pageDrafts),
   registrationDraft,
-  detailsDraft,
-  sentCode,
   recoveryEmail,
   newEmailDraft,
   parentDraft,
+  invitationDraft,
+  accessDraft,
   openEditor,
-  secondStepSetup,
 ];
 
 /** Called when the page changes and at sign-out, so nothing typed reaches the next page or person. */

@@ -1,7 +1,9 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { z } from "zod";
 import { callApi, type Failure, type Result } from "./api-client";
+import { useIsOnTop } from "./drafts";
 import { viewerResource } from "./resource";
+import { sameSessionReturned, sessionHasEnded } from "./session-return";
 
 type Write<T> = {
   method: "POST" | "PUT" | "DELETE";
@@ -12,15 +14,26 @@ type Write<T> = {
   isKeyed?: boolean;
 };
 
-/** The step was done in another tab, or the session ended. */
-const stepMayHaveMoved = ["UNAUTHENTICATED", "PROFILE_INCOMPLETE", "SECOND_STEP_REQUIRED", "CONFLICT"];
+/** The step was done in another tab, the session ended, or someone's access was changed. */
+const viewerMayHaveChanged = [
+  "UNAUTHENTICATED",
+  "PROFILE_INCOMPLETE",
+  "SECOND_STEP_REQUIRED",
+  "CONFLICT",
+  "FORBIDDEN",
+  "ACTION_FORBIDDEN",
+];
 /** The request may have worked although the reply says otherwise or never came. */
 export const mayHaveWorked = ({ code }: Failure) => ["LOST", "INTERNAL", "TIMEOUT"].includes(code);
 
 export type WriteRequest = ReturnType<typeof useRequest>;
 
-/** One write at a time, with its failure and the wait before the next try. */
+/**
+ * One write at a time, with its failure and the wait before the next try.
+ * If the session ended, it waits until the same person has signed in again on top of the page, then sends the same write.
+ */
 export function useRequest() {
+  const isOnTop = useIsOnTop();
   const [isPending, setIsPending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [retryAt, setRetryAt] = useState(0);
@@ -37,12 +50,20 @@ export function useRequest() {
 
     const request = JSON.stringify([call.path, call.body]);
     if (unfinished.current?.request !== request) unfinished.current = { request, key: crypto.randomUUID() };
-    const result = await callApi({ ...call, ...(isKeyed && { idempotencyKey: unfinished.current.key }) });
+    const { key } = unfinished.current;
+    let result: Result<T>;
+    let mustRepeat: boolean;
+    do {
+      result = await callApi({ ...call, ...(isKeyed && { idempotencyKey: key }) });
+      if (!result.ok && (viewerMayHaveChanged.includes(result.failure.code) || mayHaveWorked(result.failure))) {
+        await viewerResource.load();
+      }
+      mustRepeat = !result.ok && !isOnTop && sessionHasEnded(result.failure) && (await sameSessionReturned());
+    } while (mustRepeat);
 
     if (result.ok) unfinished.current = null;
     else {
       const { failure } = result;
-      if (stepMayHaveMoved.includes(failure.code) || mayHaveWorked(failure)) await viewerResource.load();
       if (failure.code === "RATE_LIMITED" && failure.retryAfterSeconds !== null) {
         setRetryAt(Date.now() + failure.retryAfterSeconds * 1000);
       }

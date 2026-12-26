@@ -81,7 +81,7 @@ Source: DSC-02 sections D to H.
 | P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen; staff see the parent contact only within an assigned case | None | Unstarted |
 | P26b | Queues, notes, templates, escalation, satisfaction | Partial | S09 | Partner | S04, S05 | Internal notes never reach the customer | None | Unstarted |
 | P27 | Guardian invitation, scopes, purchases, revocation | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
-| P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | `docs/handoffs/S02.0b.md`, contract only | In progress |
+| P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | `docs/handoffs/S02.6.md`, page only, against a test server | In progress |
 | P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
 | P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | None | Unstarted |
 | P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
@@ -122,7 +122,7 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | `docs/handoffs/S01.3c.md` | In progress |
 | E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | `docs/handoffs/S02.1.md`, hosted timing missing | In progress |
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | Implemented |
-| E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | `docs/handoffs/S02.1.md`, separation of learners only | In progress |
+| E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | `docs/handoffs/S02.1.md`, separation of learners. `docs/handoffs/S02.6.md`, menus and refusals | In progress |
 | E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | `docs/handoffs/S02.1.md` | In progress |
 | E18 | Rate limits | No server | S02 | Partner | S01 | Shared counters across instances | `docs/handoffs/S02.3.md`, not on hosting yet | In progress |
 | E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | `docs/handoffs/S02.1.md`, `docs/handoffs/S02.3.md` | In progress |

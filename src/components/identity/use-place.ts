@@ -4,9 +4,11 @@ import { useEffect } from "react";
 import type { Viewer } from "../../contracts/viewer";
 import { placeFor, safeNext, type StepPage } from "./place";
 import { useResource, viewerResource } from "./resource";
+import { isReady, pageOwner } from "./session-return";
+import { useStore } from "./store";
 
-/** `signedOut` is for registering and recovery. `signedIn` is for pages that need every step to be done. */
-type Audience = StepPage | "signedOut" | "signedIn";
+/** `signedOut` is for registering and recovery. */
+type Audience = StepPage | "signedOut";
 
 /**
  * Reads who is signed in, and moves the person on when this page is not where they belong.
@@ -14,21 +16,45 @@ type Audience = StepPage | "signedOut" | "signedIn";
  */
 export function usePlace(page: Audience, isHeld = false) {
   const locale = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
-  const wanted = useSearchParams().get("next");
-  // Signing in leads back to a page that needs it.
-  const next = safeNext(page === "signedIn" ? pathname : wanted, locale);
+  const next = safeNext(useSearchParams().get("next"), locale);
   const { data, failure } = useResource(viewerResource);
 
   const viewer: Viewer | null = data?.viewer ?? null;
   const place = data && placeFor(viewer, locale, next);
-  const belongsHere =
-    isHeld || (page === "signedOut" ? viewer === null : place?.page === (page === "signedIn" ? null : page));
+  const belongsHere = isHeld || (page === "signedOut" ? viewer === null : place?.page === page);
   const moveTo = place && !belongsHere ? place.href : null;
-  useEffect(() => {
-    if (moveTo) router.replace(moveTo);
-  }, [moveTo, router]);
+  useMove(moveTo);
 
   return { locale, next, viewer, failure, isLoading: !failure && (!data || moveTo !== null) };
+}
+
+/**
+ * For pages that need every step to be done. Someone who is not ready goes to sign in first.
+ * Once the page is open it stays, also when the session ends: `SessionDialog` then asks the person to sign in on top.
+ */
+export function useSignedIn() {
+  const locale = useLocale();
+  const next = safeNext(usePathname(), locale);
+  const { data, failure } = useResource(viewerResource);
+  const owner = useStore(pageOwner);
+
+  const current = data?.viewer ?? null;
+  const ready = isReady(current) ? current : null;
+  // Someone else's page. `SessionDialog` loads it again from nothing.
+  const isOther = ready !== null && owner !== null && ready.id !== owner.id;
+  const viewer = isOther ? null : (ready ?? owner);
+  useEffect(() => {
+    if (ready && !isOther) pageOwner.set(ready);
+  }, [ready, isOther]);
+  useEffect(() => pageOwner.reset, []);
+  useMove(data && !viewer && !isOther ? placeFor(current, locale, next).href : null);
+
+  return { viewer, failure: viewer ? null : failure, isLoading: !viewer && !failure };
+}
+
+function useMove(to: string | null) {
+  const router = useRouter();
+  useEffect(() => {
+    if (to) router.replace(to);
+  }, [to, router]);
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { SignedInWorkspace } from "../../contracts/routes";
 import { Button } from "../controls/button";
 import { Menu } from "../controls/menu";
 import { callApi } from "../identity/api-client";
@@ -14,11 +15,13 @@ type AccountMenuProps = {
   signIn: string;
   account: string;
   security: string;
+  /** The first page of every workspace. The menu lists only the person's own. */
+  workspaces: Record<SignedInWorkspace, { label: string; href: string }>;
   labels: Record<"account" | "myAccount" | "security" | "signIn" | "signOut" | "signOutFailed" | "continueSignIn", string>;
 };
 
 /** The person's own menu, or the way to sign in. It only decides what to show: the server checks every request. */
-export function AccountMenu({ home, signIn, account, security, labels }: AccountMenuProps) {
+export function AccountMenu({ home, signIn, account, security, workspaces, labels }: AccountMenuProps) {
   const { data, failure } = useResource(viewerResource);
   const [hasFailed, setHasFailed] = useState(false);
   const viewer = data?.viewer;
@@ -62,6 +65,7 @@ export function AccountMenu({ home, signIn, account, security, labels }: Account
             ...(viewer.nextStep
               ? [{ id: "continue", label: labels.continueSignIn, href: signIn }]
               : [
+                  ...viewer.workspaces.map((workspace) => ({ id: `workspace-${workspace}`, ...workspaces[workspace] })),
                   { id: "account", label: labels.myAccount, href: account },
                   { id: "security", label: labels.security, href: security },
                 ]),
