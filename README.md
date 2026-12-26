@@ -3,7 +3,25 @@ under-dev DSE app
 
 ## Set up
 
-You need Git and Node 24.24.0. Install pnpm once with `npm install --global pnpm@12.31.0`.
+You need Git and Node 24.24.0. Newer versions such as Node 26 are not supported.
+
+Work from `staging`. A plain clone gives you `main`, which holds approved releases only:
+
+```sh
+git clone --branch staging https://github.com/officialsukhad/DSE.git
+cd DSE
+```
+
+**If you already have another Node version on Windows**, you can keep it. Download [Node 24.24.0 as a zip](https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip) and unpack it into a folder of its own. Then run this in each PowerShell window you use for this project, with your own folder:
+
+```powershell
+$env:PATH = "C:\path\to\node-v24.24.0-win-x64;$env:PATH"
+node --version
+```
+
+It must print `v24.24.0`. Other windows keep your usual version.
+
+Install pnpm once with `npm install --global pnpm@12.31.0`. Then install the project's packages:
 
 ```sh
 pnpm install --frozen-lockfile
