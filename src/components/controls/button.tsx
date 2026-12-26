@@ -7,9 +7,17 @@ import focus from "./focus.module.css";
 type ButtonProps = Omit<AriaButtonProps, "className" | "style"> & {
   /** Use one primary action per context. */
   variant?: "primary" | "outline" | "plain";
+  /** Its request is running. It keeps focus, and the caller ignores more presses. */
+  isBusy?: boolean;
 };
 
-export function Button({ variant = "plain", ...props }: ButtonProps) {
+export function Button({ variant = "plain", isBusy = false, ...props }: ButtonProps) {
   const look = variant === "plain" ? "" : styles[variant];
-  return <AriaButton {...props} className={`${styles.button} ${focus.ring} ${look}`} />;
+  return (
+    <AriaButton
+      {...props}
+      data-busy={isBusy || undefined}
+      className={`${styles.button} ${focus.ring} ${look}`}
+    />
+  );
 }

@@ -5,9 +5,11 @@ const skipLink = (page: Page) => page.getByRole("link", { name: "Skip to main co
 const toChinese = (page: Page) => page.getByRole("link", { name: "繁體中文" });
 const toEnglish = (page: Page) => page.getByRole("link", { name: "English" });
 
-/** Checks the finished page. Contrast is lower part of the way through a fade. */
+/** Checks the finished page. Contrast is lower part of the way through a fade. A cancelled fade is over too. */
 async function expectAccessible(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map(({ finished }) => finished)));
+  await page.evaluate(async () => {
+    await Promise.allSettled(document.getAnimations().map(({ finished }) => finished));
+  });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
 

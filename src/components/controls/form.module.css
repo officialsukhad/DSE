@@ -45,6 +45,15 @@
   font: var(--weight-normal) 1rem / var(--leading-body) var(--font-body);
 }
 
+.withButton {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.withButton > button {
+  flex: none;
+}
+
 textarea.box {
   resize: vertical;
 }

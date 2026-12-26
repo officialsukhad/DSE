@@ -1,0 +1,57 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+.heading {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.heading h1 {
+  font: var(--weight-normal) var(--text-2xl) / var(--leading-heading) var(--font-display);
+}
+
+/* Focus arrives here when the step changes, not from a control. */
+.heading h1:focus {
+  outline: none;
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.problem {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-danger);
+  border-left-width: 4px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+}
+
+.problem strong {
+  color: var(--color-danger);
+}
+
+/* An alert is announced only if it was on the page before its text. */
+.problem:not(:has(strong)) {
+  display: contents;
+}
