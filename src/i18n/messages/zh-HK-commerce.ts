@@ -182,6 +182,7 @@ export const commerce: Pick<
   refund: {
     title: "退款",
     ask: "申請退款",
+    askRule: "以下頁面說明何時可獲全數退款。其他情況下，我們會先了解你使用課程的情況，再作決定：",
     askIntro: "由財務團隊決定。如課程獲全數退款，你將不能再使用該課程。款項會按原本的付款方式退回。",
     courses: "要退款的課程",
     chooseCourse: "請選擇最少一個課程",
@@ -386,6 +387,8 @@ export const commerce: Pick<
     amountWrong: "請輸入不超過 {price} 的金額，例如 480.50",
     amountNeeded: "請輸入最少一個金額",
     paidLine: "已付 {paid}，尚可退回 {left}",
+    paidAndAsked: "於 {paid} 付款，並於 {asked} 申請或開始退款。",
+    rule: "退款政策說明何時應全數退款。其他情況下，請按學生使用課程的情況決定。",
     endsAccess: "課程獲全數退款後，學生不能再使用該課程。",
     wholePayment: "此筆 {price} 的付款沒有購買任何課程，因此會全數退回，學生現有的課程不受影響。",
     disputed: "付款人已就此付款向銀行提出爭議。在爭議解決前不能退款，以免重複退款。",

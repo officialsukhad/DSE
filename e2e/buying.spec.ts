@@ -380,6 +380,7 @@ test.describe("purchases", () => {
     await page.goto("/en/student/purchases");
     await page.getByRole("link", { name: /^Order DSE-/ }).click();
     await page.getByText(refund.ask, { exact: true }).click();
+    await expect(page.getByRole("main").getByRole("link", { name: en.coursePage.refunds })).toHaveAttribute("href", "/en/policies/refunds");
     await button(page, refund.send).click();
     await expect(page.getByText(refund.chooseCourse)).toBeVisible();
     await page.getByRole("group", { name: refund.courses }).getByText("Algebra").click();

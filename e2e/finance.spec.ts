@@ -101,6 +101,8 @@ test.describe("refunds", () => {
     await page.goto("/en/finance/refunds");
     await page.getByRole("link", { name: /DSE-EXAMPLE1/ }).click();
     await expect(page.getByText(exampleManagedRefund.details!)).toBeVisible();
+    await expect(page.getByText("Paid 4 Jan 2027")).toBeVisible();
+    await expect(page.getByText(staffRefunds.rule)).toBeVisible();
     await button(page, staffRefunds.approve).click();
     const pay = page.getByRole("textbox", { name: amount });
     await expect(pay).toHaveValue("567");

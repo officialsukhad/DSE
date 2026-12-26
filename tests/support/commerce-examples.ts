@@ -248,7 +248,7 @@ export const exampleManagedRefund: ManagedRefund = {
   amountCents: null,
   requestedAt: "2027-01-05T03:00:00.000Z",
   version: 1,
-  payment: { id: commerceIds.payment, reference: "example-payment-1", amountCents: 56_700 },
+  payment: { id: commerceIds.payment, reference: "example-payment-1", amountCents: 56_700, paidAt },
   isDisputed: false,
   reason: "timetable",
   details: "The class is at the same time as my school lesson.",
