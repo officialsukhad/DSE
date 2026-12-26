@@ -1,0 +1,81 @@
+.placeholder {
+  position: relative;
+}
+
+.block {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-sand);
+}
+
+/* One light band crosses each block while it waits. */
+.block::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(100deg, transparent 30%, var(--color-cream) 50%, transparent 70%);
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* The same band then uncovers the content, so there is no hard swap. */
+.revealed {
+  animation: reveal var(--duration-slow) ease-out;
+}
+
+@keyframes reveal {
+  from {
+    mask: linear-gradient(100deg, #000 40%, #0003 60%) 100% 0 / 300% 100% no-repeat;
+  }
+
+  to {
+    mask: linear-gradient(100deg, #000 40%, #0003 60%) 0 0 / 300% 100% no-repeat;
+  }
+}
+
+.slow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  color: var(--color-text);
+  font: var(--text-sm) / var(--leading-body) var(--font-body);
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block::after,
+  .revealed {
+    animation: none;
+  }
+
+  .block::after {
+    content: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .block {
+    border: 1px solid GrayText;
+  }
+}

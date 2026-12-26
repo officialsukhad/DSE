@@ -1,0 +1,9 @@
+/* The gap keeps the ring visible beside a control of any colour. */
+.ring {
+  outline: none;
+}
+
+.ring[data-focus-visible] {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

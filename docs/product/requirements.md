@@ -113,11 +113,11 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 | E05 | Cursor paging | No server | S03 | Partner | S02 | Insert between pages | None | Unstarted |
 | E06 | No N+1 queries | No server | S03 | Partner | S02 | Query count at 1, 20 and 50 items | None | Unstarted |
 | E07 | Brotli | No server | S01 | Partner | S00 | Response with and without the header | None | Unstarted |
-| E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | None | Unstarted |
+| E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | `docs/handoffs/S01.3b.md` | In progress |
 | E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | None | Unstarted |
 | E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | None | Unstarted |
 | E11 | Responsive layouts | No server | S01 | Eshan | S00 | Nine widths, touch and zoom | None | Unstarted |
-| E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | None | Unstarted |
+| E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | `docs/handoffs/S01.3b.md` | In progress |
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | None | Unstarted |
 | E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | None | Unstarted |
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | In progress |
@@ -145,13 +145,13 @@ Source: DSC-02 section J, from "For Better UI" in Appendix O.
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| U01 | Toggle squash: preferences | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U01 | Toggle squash: preferences | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
 | U02 | Hold to confirm: deleting drafts and content | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | None | Unstarted |
 | U03 | Magnetic button: one discovery action | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | None | Unstarted |
-| U04 | Tab pill glide: course and dashboard tabs | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
-| U05 | Skeleton handoff: course and dashboard loading | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U04 | Tab pill glide: course and dashboard tabs | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
+| U05 | Skeleton handoff: course and dashboard loading | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
 | U06 | Button to progress: uploads | Not assessed | S05 | Eshan | S04 | Keyboard, reduced motion, visual test | None | Unstarted |
-| U07 | Origin-aware menu: header and row menus | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U07 | Origin-aware menu: header and row menus | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
 | U08 | Search expand: header search | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | None | Unstarted |
 | U09 | Velocity tilt: planner tasks | Not assessed | S08 | Eshan | S05, S06 | Keyboard, reduced motion, visual test | None | Unstarted |
 | U10 | Liquid heart: wishlist | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | None | Unstarted |
