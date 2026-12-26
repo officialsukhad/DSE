@@ -43,7 +43,7 @@ Do not start this until all four are ready:
 | Needed | Owner | Why |
 | --- | --- | --- |
 | Workers Paid, from $5 a month | Eshan | One password check needs 100 to 150 ms. The free plan allows 10 ms. The site stays on the free plan until then. |
-| The site's own domain on Cloudflare DNS, added to Email Sending (decision 7) | Eshan, then Sukhad connects it | Registration is off online until codes can be sent. Email to anyone outside the account also needs Workers Paid. Do the check in record 0013 first. |
+| A Brevo account with the site's own domain, set up as record 0013 says (decision 7) | Eshan, then Sukhad connects it | Registration is off online until codes can be sent. Brevo's address blocking must be off, because Workers have no fixed address. |
 | A way to prepare a hosted database | Sukhad | `db:bootstrap` and `db:migrate` refuse any database that is not on your own computer. |
 | A tested encrypted connection from a Worker, with or without Hyperdrive | Sukhad | Only local connections were tested. If Hyperdrive is used, turn its caching off. |
 

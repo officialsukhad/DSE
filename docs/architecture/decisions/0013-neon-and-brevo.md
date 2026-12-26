@@ -1,11 +1,11 @@
-# 0013 Neon for the database, Cloudflare for email
+# 0013 Neon for the database, Brevo for email
 
-Status: Proposed, 26 December 2026. Eshan Jain asked for better choices than Supabase and Resend, after seeing their free limits. Prices and limits were read in each provider's own pages that day.
+Status: Proposed, 26 December 2026. Both chosen by Eshan Jain, replacing Supabase and Resend after seeing their free limits. Prices and limits were read in each provider's own pages that day.
 
 ## Decision
 
 - **Database: Neon**, in Singapore, with Postgres 17. One project for staging and another for production.
-- **Email: Cloudflare Email Sending**, called from the Worker. If it falls short in the check below, use Brevo.
+- **Email: Brevo**, called from the Worker over its web API.
 
 Nothing already built is lost. The app uses plain Postgres through `pg`, and emails are still written to files, so no code names either company. The folder `supabase/migrations/` keeps its name, because renaming it changes nothing that matters.
 
@@ -45,10 +45,26 @@ What to take care of:
 | [Brevo](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) | 300 a day | [From $9](https://help.brevo.com/hc/en-us/articles/208589409-About-Brevo-s-pricing-plans) for 5,000 a month | Every free email says "Sent with Brevo". Removing that costs extra. |
 | [Resend](https://resend.com/docs/knowledge-base/what-is-resend-pricing) | 100 a day, 3,000 a month | $20 a month for 50,000 | Established, with a simple connection |
 
-Cloudflare fits because the $5 plan is already needed for sign-in (record 0012). The site sends no email before that day, so its free limit does not matter. Whichever we use, students should get email from a domain of our own. Cloudflare's service needs that domain to use Cloudflare DNS.
+Eshan chose Brevo over Cloudflare. Its free limit is published and larger than Resend's, and Cloudflare's service is still in beta.
 
-**Check before sign-in opens:** read the daily limit in Cloudflare's dashboard, ask for more if it is under 300, and send a code to Gmail, Outlook, Yahoo and iCloud addresses. If the limit stays under 300, or codes arrive late or as spam, use Brevo instead. Only the last step of sending differs, so changing is small.
+### What Brevo needs
+
+Before sign-in opens, Eshan does these in Brevo:
+
+1. **A domain of our own.** Add it under Senders and domains, then add [the DNS records Brevo shows](https://help.brevo.com/hc/en-us/articles/17286219877778-FAQs-About-domain-authentication-Brevo-code-DKIM-DMARC): the Brevo code, DKIM and DMARC. Free addresses such as Gmail cannot be used. Once the domain is authenticated, single senders need no separate check.
+2. **Sending switched on.** A new account may have to [ask Brevo's support](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP) to activate transactional email. Ask early.
+3. **Address blocking switched off for API keys.** Brevo learns which network addresses use the key, and [starts blocking new ones by itself](https://help.brevo.com/hc/en-us/articles/5740111683858-Authorize-and-block-IP-addresses-for-API-and-SMTP-security) after 30 days without a new one. Workers have no fixed address, so codes could stop arriving weeks after launch. Under Settings, Security, Authorized IPs, choose Deactivate for API, and check it again after launch. The key alone then protects the account, so keep it only in Cloudflare's secrets, and replace it if it may have leaked.
+4. **Short storage.** Brevo [keeps a copy of every email for ever](https://help.brevo.com/hc/en-us/articles/4415743225746-Configure-a-custom-retention-period-for-your-transactional-logs-and-email-previews) unless told otherwise. Choose 1 month, the shortest. Someone signed in to Brevo may be able to read a code that still works, so give few people access and turn on its second step.
+
+The server's side:
+
+- `POST https://api.brevo.com/v3/smtp/email`, [with the key in the `api-key` header](https://developers.brevo.com/docs/send-a-transactional-email).
+- Our own daily total stays below 300. Over that, Brevo holds emails and tries again later, but our codes last 10 minutes.
+- Send our own text in both languages, not a Brevo template, so the wording is reviewed with the code.
+- Before opening, send a code to Gmail, Outlook, Yahoo and iCloud addresses.
+
+The free plan adds "Sent with Brevo" to every email. Removing it needs a Starter plan, from $9 a month, and [$9 a month more](https://help.brevo.com/hc/en-us/articles/4409354969746-Customize-your-plan-with-add-ons).
 
 ## Not tested
 
-No account exists yet, so nothing was run on Neon, Cloudflare Email or Brevo. Whether emails arrive promptly is not known for any of them.
+No account exists yet, so nothing was run on Neon or Brevo. Whether emails arrive promptly is not known.

@@ -88,9 +88,9 @@ Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operat
 
 **Unchanged:** typing names and phone at every sign-in, comparing them with the saved ones, the limit on wrong details, shared phones, the check that a number can exist, recovery, the staff second step, and the parent contact.
 
-**The daily email total.** Every email service has a daily limit. Cloudflare's for a new account is not published, so the number is a setting (record 0013). Proposed:
+**The daily email total.** Brevo's free plan sends 300 emails a day and holds the rest until later, when our codes have expired (record 0013). Proposed:
 
-- The server counts every email it sends in a day, in Postgres, with the most allowed in a setting.
+- The server counts every email it sends in a day, in Postgres, with the most allowed in a setting, below 300 on the free plan.
 - The last part of the day's total is kept for people who already have an account, so registrations cannot use up everything.
 - When registration's part is used up, `registration` in `GET /auth/availability` is false, so the page says so before anyone fills in the form.
 - The replies never show whether an email has an account, as now.
@@ -101,7 +101,7 @@ Status: proposed by Eshan Jain on 26 December 2026, after [decision 7](../operat
 2. **Eshan, pages:** remove the phone code step, its wording and its tests, in both languages.
 3. **Sukhad, clean-up:** remove the two requests, the two fields, the step name, the SMS messages, limits and setting.
 
-Connecting the email service is separate and can happen at any time.
+Connecting Brevo is separate and can happen at any time.
 
 ## Defaults
 

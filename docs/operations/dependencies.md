@@ -37,7 +37,7 @@ No provider account has been seen or verified. Request the slow ones early.
 | Cloudflare | S01 | Client-owned account, both developers as members, Access for staging | Low |
 | Neon, for the database | S02 staging | Separate staging and production projects, in Singapore | Low. Its history covers the database only, so files need their own backup. |
 | Upstash | S03, for public data | Separate Redis and queue per environment | Low. Attempt limits no longer need it. |
-| Cloudflare Email Sending | S02 staging | A domain we own that uses Cloudflare DNS, the Workers Paid plan and test recipients | Medium. The daily limit for a new account is not published. There is no SMS. |
+| Brevo, for email | S02 staging | A domain we own, authenticated in Brevo, transactional email activated, and test recipients | Medium. Activation may need their support. There is no SMS. |
 | Payments | S04 | Merchant account, HKD methods, sandbox keys | High. Start now. |
 | Bunny Stream | S05 | Test library with signed playback | Low |
 | Zoom | S11 | App with Meeting SDK credentials | High. Confirm review and host licence rules in S05. |
@@ -64,7 +64,7 @@ S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring it
 
 - [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
 - [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
-- [Neon plans](https://neon.com/docs/introduction/plans) and [Cloudflare Email pricing](https://developers.cloudflare.com/email-service/platform/pricing/)
+- [Neon plans](https://neon.com/docs/introduction/plans) and [Brevo's free plan](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan)
 - [Better Auth email and password](https://better-auth.com/docs/authentication/email-password)
 - [Zoom Meeting SDK authorisation](https://developers.zoom.us/docs/meeting-sdk/auth/) and [Bunny Stream security](https://bunny.net/docs/stream/security)
 - [Shopify access scopes](https://shopify.dev/docs/api/usage/access-scopes)

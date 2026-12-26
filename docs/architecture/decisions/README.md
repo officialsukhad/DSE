@@ -16,4 +16,4 @@ Proposed records become Accepted when both developers approve the pull request t
 | [0010 Release and rollback](0010-release.md) | Accepted, hosting changed by 0012 |
 | [0011 Branch model](0011-branches.md) | Accepted |
 | [0012 Hosting on Cloudflare](0012-cloudflare.md) | Proposed |
-| [0013 Neon for the database, Cloudflare for email](0013-database-and-email.md) | Proposed |
+| [0013 Neon for the database, Brevo for email](0013-neon-and-brevo.md) | Proposed |
