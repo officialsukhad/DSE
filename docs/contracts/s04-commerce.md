@@ -99,7 +99,7 @@ This replaces what S03 says about `notOpenYet`.
 - **A new try never makes the hold longer.** `canPay` is false when less than 10 minutes are left and no page is open, so that there are always 5 minutes to pay. The student can then check out again.
 - **One unpaid order for each student.** A new checkout cancels the earlier one. If its payment is `processing`, the new checkout is a `CONFLICT`, and `unpaidOrderId` says which order it is.
 - **The cart is emptied of what was bought** when the payment is confirmed, not before.
-- **The checkout is open** only when a payment company is set, the receipt details are set, and the `refunds` page is published. Otherwise the reply is `FEATURE_UNAVAILABLE` and `isOpen` is false. Outside production, the made-up service and made-up details count.
+- **The checkout is open** only when a payment company is set, the seller's details are set, and the `refunds` page is published. Otherwise the reply is `FEATURE_UNAVAILABLE` and `isOpen` is false. Outside production, the made-up service and made-up details count.
 - **`methods`** are those tested with the payment company. With the made-up service it can be any of the nine.
 
 ### Order states
@@ -192,6 +192,27 @@ From the client on 26 December 2026. They may change it.
 - It carries the student's name and email, whoever paid, as decision 22 says.
 - `GET /receipts/{id}` is for the student it belongs to, and for `payment.view`.
 
+## The seller's details
+
+Proposed by Sukhad Sahay on 26 December 2026, for checks A4 and G2 of the Hong Kong checklist. The seller's name and usual address have to be public beside a price.
+
+- **One setting holds them:** `RECEIPT_ISSUER`, which slice 4 of the server adds. It has the name and address in both languages, and the business registration number or null. Receipts, `GET /seller` and emails all read it, so they never differ.
+- **The page shows** the name and address on every page with a price and at the checkout, and the name in the footer, each in the page's language.
+- **Emails** end with the name, in the email's language.
+- **Outside production** the values are made up and say so. **In production** nothing is made up: until the client's values are set, `seller` is null, the pages leave it out, emails have no name, and the checkout is closed. Sign-in emails are still sent.
+- **Prices can still be seen while the checkout is closed.** So the details are set before the first course is published.
+- **A receipt keeps the details it was issued with.** A later change to the setting changes no receipt.
+- **The server cannot tell whether an address is a post office box.** The person who sets it checks that.
+
+## The refund terms of an order
+
+Proposed by Sukhad Sahay on 26 December 2026, for check I5 of the Hong Kong checklist.
+
+- **`GET /orders/{id}/refund-terms`** gives the `refunds` page as it was when the order was made, in either language. It is the same reply as `GET /pages/refunds`, so the same page can show it. `version` is the one the order keeps, and `updatedAt` is when that version was published.
+- **It works for every order of that student**, in any state, also after the page was replaced or withdrawn. A published version is never changed or deleted.
+- **It is never cached**, because it belongs to one person's order.
+- **The page links to it from the order**, and says that these are the terms of that purchase when a newer version is public.
+
 ## My Courses
 
 - One row for each course. A bundle shows its courses, not itself.
@@ -232,6 +253,7 @@ Every address starts with `/api/v1`. The usual errors and rules in [api-v1.md](a
 | Request | Sends | Success | Notes |
 | --- | --- | --- | --- |
 | `GET /courses/{slug}/enrolment` | None | `courseEnrolmentSchema` | `NOT_FOUND`, `RATE_LIMITED` by network. Never cached. The page asks once, when it opens. |
+| `GET /seller` | None | `sellerResponseSchema` | Both languages at once. Needs no database. |
 
 ### A student
 
@@ -247,6 +269,7 @@ All need the Student workspace, except the last three. Anyone else signed in get
 | `POST /checkout` | `checkoutRequestSchema` | 201, `paymentPageSchema` | `CONFLICT`, `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `PROVIDER_UNAVAILABLE` |
 | `GET /orders` | `ordersQuerySchema` | `ordersResponseSchema` | None |
 | `GET /orders/{id}` | `localeQuerySchema` | `orderSchema` | `NOT_FOUND` |
+| `GET /orders/{id}/refund-terms` | `localeQuerySchema` | `publicPageSchema` | `NOT_FOUND` |
 | `POST /orders/{id}/pay` | None | `paymentPageSchema` | `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `PROVIDER_UNAVAILABLE` |
 | `POST /orders/{id}/cancel?locale=` | None | `orderSchema`, also when already cancelled | `NOT_FOUND`, `CONFLICT` |
 | `POST /orders/{id}/refunds?locale=` | `askRefundRequestSchema` | 201, `orderSchema` | `NOT_FOUND`, `CONFLICT`, `ACTION_FORBIDDEN` when `canAskRefund` is false, `RATE_LIMITED` |

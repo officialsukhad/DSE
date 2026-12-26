@@ -6,6 +6,7 @@ import {
   emailSchema,
   languageSchema,
   legalVersionsSchema,
+  marketingShownSchema,
   nameOrderSchema,
   nameSchema,
   newPasswordSchema,
@@ -62,7 +63,11 @@ export const accountResponseSchema = z.strictObject({
 export type Account = z.infer<typeof accountResponseSchema>;
 
 /** `PUT /account/marketing-consent` */
-export const marketingConsentRequestSchema = z.strictObject({ marketingConsent: z.boolean() });
+export const marketingConsentRequestSchema = z.strictObject({
+  marketingConsent: z.boolean(),
+  /** Optional only until the page sends it. Then it becomes required. */
+  marketingShown: marketingShownSchema("account").optional(),
+});
 
 /** `POST /account/confirm-password` */
 export const confirmPasswordRequestSchema = z.strictObject({ password: currentPasswordSchema });

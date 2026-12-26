@@ -188,6 +188,19 @@ Each step opens only after the one before it. The server enforces the order.
 
 A code confirms only the registration that sent it. Otherwise someone could register another person's email and wait for its owner to confirm the wrong password.
 
+### Proof of the marketing choice
+
+Proposed by Sukhad Sahay on 26 December 2026, for check L2 of the Hong Kong checklist. We already keep the answer and the time. This adds the text that was shown, and its language.
+
+- **Each text has a name:** `registration-1` for the checkbox at registration, and `account-1` for the switch in the account. It covers the label and the sentence about use beside it, in both languages.
+- **The full texts are kept** in `src/contracts/marketing-wording.ts`, which the server's pull request adds. An entry is never edited or removed, because saved choices point to it. Changing a text on the page adds an entry with the next number. A unit test fails if the page and the newest entry differ.
+- **The page sends the name and language it showed**, as `marketingShown`. The server refuses a name it does not have, as `VALIDATION_FAILED`. It accepts an older one, because a page can stay open while a new version of the site goes live.
+- **Turning it off** is recorded in the same way.
+- **The same answer again adds no record**, as now. The first one stays the proof.
+- **A new text gives no new permission.** If it adds a use, that use covers only people who agree after it.
+- **Invited staff** are not asked when they join. They have no record, and get no news unless they turn it on in their account.
+- **Order of work:** the server accepts and saves `marketingShown` first, then the pages send it, then it becomes required. A choice saved without it has no text, and nobody fills that in later.
+
 ### Invited and imported people
 
 This is the only way in for new staff. They have an account but no password, and have accepted no terms.
@@ -247,7 +260,7 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | --- | --- | --- | --- | --- |
 | `GET /viewer` | Anyone | None | `viewer`, or null when signed out | None |
 | `GET /auth/availability` | Anyone | None | Whether registration and recovery are switched on, and the current terms | None |
-| `POST /auth/register` | Signed out | Email, password, names, name order, phone, consent versions, marketing choice, language | 202 and a code challenge | `VALIDATION_FAILED`, `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `CONFLICT` for old terms |
+| `POST /auth/register` | Signed out | Email, password, names, name order, phone, consent versions, marketing choice and which text was shown, language | 202 and a code challenge | `VALIDATION_FAILED`, `RATE_LIMITED`, `FEATURE_UNAVAILABLE`, `CONFLICT` for old terms |
 | `POST /auth/register/confirm` | Signed out | Challenge, code | `viewer` | `CODE_INVALID`, `RATE_LIMITED` |
 | `POST /auth/register/resend` | Signed out | Challenge | 202 and a new code challenge | `RATE_LIMITED` |
 | `POST /auth/sign-in` | Signed out | Email, password | `viewer` | `SIGN_IN_FAILED`, `RATE_LIMITED` |
@@ -262,7 +275,7 @@ Every address starts with `/api/v1`. All replies are private and never stored. E
 | `GET /account` | Signed in | None | Own names, email, phone, consents, second step status, and `parentContact` or null | None |
 | `PUT /account/parent-contact` | Student, password confirmed | Parent's name and phone | The saved contact | `VALIDATION_FAILED`, `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `ACTION_FORBIDDEN` without the Student workspace |
 | `DELETE /account/parent-contact` | Student, password confirmed | None | 204, even if repeated | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `ACTION_FORBIDDEN` without the Student workspace |
-| `PUT /account/marketing-consent` | Signed in | On or off | 204 | None |
+| `PUT /account/marketing-consent` | Signed in | On or off, and which text was shown | 204 | None |
 | `POST /account/confirm-password` | Signed in | Password | 204, valid for 10 minutes in this session | `SIGN_IN_FAILED`, `RATE_LIMITED` |
 | `PUT /account/password` | Signed in, password confirmed | New password | 204, and every other session ends | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `VALIDATION_FAILED` |
 | `POST /account/email` and `/account/email/confirm` | Signed in, password confirmed | New email and language, then challenge and code | 202, then 204. The old address is told. | `PASSWORD_REQUIRED`, `SECOND_STEP_REQUIRED`, `CODE_INVALID`, `RATE_LIMITED` |

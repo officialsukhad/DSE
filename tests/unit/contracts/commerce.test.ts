@@ -20,6 +20,8 @@ describe("the shared examples", () => {
       [commerce.ownedCourseSchema, examples.exampleOwnedCourse(locale)],
       [commerce.courseEnrolmentSchema, examples.exampleEnrolment],
       [commerce.receiptSchema, exampleReceipt],
+      [commerce.sellerResponseSchema, { seller: examples.exampleSeller }],
+      [commerce.sellerResponseSchema, { seller: null }],
       [commerce.notificationSchema, examples.exampleNotification],
       [staff.managedOrderSchema, examples.exampleManagedOrder],
       [staff.managedPaymentSchema, examples.exampleManagedPayment],
@@ -98,6 +100,16 @@ describe("a checkout", () => {
   it.each(["http://payments.example.invalid/pay", "javascript:alert(1)", "/en"])("never sends a student to %s", (url) => {
     expect(accepts(commerce.paymentPageSchema, { orderId: commerceIds.order, url: examples.examplePaymentUrl })).toBe(true);
     expect(accepts(commerce.paymentPageSchema, { orderId: commerceIds.order, url })).toBe(false);
+  });
+});
+
+describe("the seller", () => {
+  it.each([
+    ["a Chinese name", { name: { en: "Example Education" } }],
+    ["an address", { address: undefined }],
+    ["an empty address", { address: { en: "", "zh-HK": "" } }],
+  ])("is never shown without %s", (_, change) => {
+    expect(accepts(commerce.sellerResponseSchema, { seller: { ...examples.exampleSeller, ...change } })).toBe(false);
   });
 });
 

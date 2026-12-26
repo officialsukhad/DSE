@@ -1,4 +1,4 @@
-import type { Cart, CartItem, CourseEnrolment, Notification, Order, OwnedCourse, Receipt } from "../../src/contracts/commerce";
+import type { Cart, CartItem, CourseEnrolment, Notification, Order, OwnedCourse, Receipt, Seller } from "../../src/contracts/commerce";
 import type { Coupon, FailedEmail, ManagedOrder, ManagedPayment, ManagedRefund } from "../../src/contracts/commerce-staff";
 import type { ManagedTicket, Ticket } from "../../src/contracts/tickets";
 import type { Locale } from "../../src/i18n/locales";
@@ -149,6 +149,12 @@ export const paidOrder = (locale: Locale): Order => {
   };
 };
 
+export const exampleSeller: Seller = {
+  name: { en: "Example Education (made up)", "zh-HK": "示例教育（虛構）" },
+  address: { en: "1 Example Road, Hong Kong", "zh-HK": "香港示例道1號" },
+  registrationNumber: null,
+};
+
 export const exampleReceipt: Receipt = {
   id: commerceIds.receipt,
   number: "R-EXAMPLE1",
@@ -156,11 +162,7 @@ export const exampleReceipt: Receipt = {
   issuedAt: paidAt,
   orderNumber,
   receiptNumber: null,
-  issuer: {
-    name: { en: "Example Education (made up)", "zh-HK": "示例教育（虛構）" },
-    address: { en: "1 Example Road, Hong Kong", "zh-HK": "香港示例道1號" },
-    registrationNumber: null,
-  },
+  issuer: exampleSeller,
   student,
   lines: [{ title, priceCents: 63_000, discountCents: 6_300 }],
   ...money,
