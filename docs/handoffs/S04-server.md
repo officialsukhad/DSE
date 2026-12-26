@@ -3,12 +3,12 @@
 | Item | Value |
 | --- | --- |
 | Stage and owner | S04 Commerce, server side, Sukhad Sahay. GitHub issue 37. |
-| Contract | `docs/contracts/s04-commerce.md`. Pull requests 52 and 57 added to it. |
+| Contract | `docs/contracts/s04-commerce.md`. Pull requests 52, 57, 60 and 63 added to it. |
 | Slice 1 | `feat/s04-1-orders`, with `staging` at `08134be`. **Reviewed alone.** |
 | Slice 2 | `feat/s04-2-cart`, from slice 1 |
 | Slice 3 | `feat/s04-3-payments`, from slice 2. **Reviewed alone.** |
 | Slice 4 | `feat/s04-4-jobs-review`, on `staging` at `0fff4ab` |
-| Slice 5 | `feat/s04-5-refunds-review`, from slice 4. **Reviewed alone.** |
+| Slice 5 | `feat/s04-5-refunds-final`, on `staging` at `3115021`. **Reviewed alone.** |
 
 ## Slice 1: orders, payments, the money record and access
 
@@ -177,16 +177,16 @@ In a throwaway copy, joined with `staging` 18fa545 and slices 3 and 4: a student
 
 ## Checks
 
-These are for slice 4 on `staging` at `0fff4ab`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
+These are for slice 5 on `staging` at `3115021`, with the pages. Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 16. CI uses 17.
 
 | Check | Result |
 | --- | --- |
 | `pnpm install --frozen-lockfile`, lint, typecheck, build, `check:bundle` | Passed |
-| Unit tests | 1,993 passed |
-| `db:rehearse` on a new database | All 15 migrations worked and were undone |
-| Database tests, as the restricted logins | 628 passed, run in two parts on two separate Postgres servers |
+| Unit tests | 2,019 passed |
+| `db:rehearse` on a new database | All 17 migrations worked and were undone |
+| Database tests, as the restricted logins | 689 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
-| Browser tests | 233 passed. Two throwaway tests that buy a course on the real server passed too. |
+| Browser tests | 245 passed, with the two that buy a course on the real server. A throwaway test of W09 (refunds) on the real server passed too, in English. |
 | `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
