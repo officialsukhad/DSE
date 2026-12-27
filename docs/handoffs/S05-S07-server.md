@@ -200,7 +200,7 @@ Run on 27 December 2026, Hong Kong time, on this branch.
 | --- | --- |
 | `lint`, `typecheck` | Clean |
 | `test:unit` | 2,110 passed |
-| `test:integration` | 910 passed, on Postgres 16. GitHub's checks use 17. |
+| `test:integration` | 911 passed, on Postgres 16. GitHub's checks use 17. |
 | `db:rehearse` | All ten new migrations work and can be undone |
 | `build`, `check:bundle`, `test:built` | Work. No server setting in the browser's files. 11 passed. |
 | `test:e2e` | 250 passed, 30 of them against the real server and database. |
@@ -219,6 +219,17 @@ those. The pages for these stages were not joined, because no copy of them has a
    `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR` too.
 3. Staff help (SB1 to SB3) waits for the client's answer. While `STAFF_HELP` is off, no test or task with staff as its marker can
    be finished.
+
+## Known faults, for a later pull request
+
+Found by Eshan's side in their review of pull request 81.
+
+| Fault | Where | When it matters |
+| --- | --- | --- |
+| A video whose captions the company refuses holds up the captions of the videos after it | `sendCaptions` in `src/server/videos/videos.ts` | Once Bunny Stream is connected |
+| `\u0000` or half an emoji in a written test answer gives `INTERNAL`, not `VALIDATION_FAILED` | The written answer in `src/contracts/assessment.ts`, a shared file | Rare, from the first test on |
+| On Windows, a piece of a file that is too large can stay in the local folder | `receiveLocally` in `src/server/files/local-storage.ts` | Never online |
+| With 25 or more attempts marked by hand, a correction never finishes | `app.mark_answers` and `app.mark_again` | Before staff help |
 
 ## Questions
 
