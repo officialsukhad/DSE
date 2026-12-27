@@ -109,9 +109,11 @@ export const managedDocumentSchema = z.strictObject({
   language: z.enum(contentLanguages),
   /** The file of the draft. */
   file: fileSchema.nullable(),
+  /** The pages of the draft's file. Null exactly when there is no file. */
+  pages: z.int().positive().nullable(),
   /** Newest first. */
   versions: z.array(z.strictObject({ number: numberSchema, fileId: id, pages: z.int().positive(), finishedAt: moment, change: lineSchema(300) })),
-});
+}).refine(({ file, pages }) => (file === null) === (pages === null), { path: ["pages"] });
 export type ManagedDocument = z.infer<typeof managedDocumentSchema>;
 export const managedDocumentsResponseSchema = pageSchema(managedDocumentSchema);
 const documentContentShape = {

@@ -111,7 +111,7 @@ Each is one setting on the server, so that a change is one line.
 ## Reading and notes
 
 - **A note belongs to one version of a document.** After a new version, a student who opened the old one can still open it, with the notes on it, and `update` says that there is a newer one. Nobody moves a note by guessing.
-- **`documentUpdated`** is sent once for each student and version, when a course version with a newer document is published, to those who opened the old one.
+- **`documentUpdated`** is sent once for each student and version, when a course version with a newer document is published, to those who opened the old one. For a scheduled publication it goes out with the next job, not at that minute.
 - **Notes are private.** No staff request returns them.
 - **After the access ends**, `text` stays readable and can be deleted. `quote` is null, and the place does not open.
 - **A bookmark** is a note of kind `bookmark`. "Saved Resources" lists those, and "My Notebook" the rest.
@@ -163,8 +163,8 @@ Each is one setting on the server, so that a change is one line.
 - **An `essay` is in the Writing Studio** and an `assignment` under Assignments. The rules are the same.
 - **`dueAt`** is counted from the start of the student's own access. `refuse` makes a late submission `ACTION_FORBIDDEN`. The other two accept it, and `acceptAndMarkLate` sets `isLate`.
 - **`submit`** makes version 1, 2 and so on, with the time from the server. An empty one is `VALIDATION_FAILED`. The draft stays, so the student can improve it. With `self`, they can submit again when they have changed it.
-- **`canSubmit`** is false when the draft is empty or the same as the newest version, when it is late and the task refuses late work, while the work is being marked, and after 20 versions. The plan does not count for either. Submitting the same draft again makes no new version, and the reply is the task as it is. After 20 versions it is `ACTION_FORBIDDEN`.
-- **After the first submission, a student stays on that version of the task**, with its marking scheme and criteria. Someone who has only a draft gets the version that the course names now.
+- **`canSubmit`** is false when the draft is empty or the same as the newest version, when it is late and the task refuses late work, while the work is being marked, and after 20 versions. The plan does not count for either. Submitting the same draft again makes no new version, and the reply is the task as it is. After 20 versions it is `ACTION_FORBIDDEN`. Saving a draft answers with `canSubmit` too, by the same rule.
+- **After the first submission, a student stays on that version of the task**, with its marking scheme and criteria. Someone who has only a draft gets the version that the course names now. If it names none, they get the last version it named while they had access.
 - **After the task closed to them**, a student can still read their own text: `GET /written-work` lists it, and `GET /written-work/{taskId}` has the title, the dates, the submitted versions and the draft. It never has the prompt, the marking scheme, a self-check or a file.
 - **The marking scheme and example answer** appear after the first submission, never before.
 - **Words** are counted by the page, for the student only.
