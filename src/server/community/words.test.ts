@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasContactDetails, isGoodPseudonym } from "./words";
+import { hasContactDetails, isGoodPseudonym, withoutContactDetails } from "./words";
 
 describe("what waits for a moderator", () => {
   it.each([
@@ -17,4 +17,12 @@ describe("what waits for a moderator", () => {
 describe("a name", () => {
   it.each(["QuietPanda", "安靜熊貓", "Panda 27"])("can be %s", (name) => expect(isGoodPseudonym(name)).toBe(true));
   it.each(["DSE Celestial", "Site Admin", "官方客服", "Ｍoderator", "91234567", "me@example.com", "...", "Quiet\u200BPanda", "a\u202Ebc"])("cannot be %s", (name) => expect(isGoodPseudonym(name)).toBe(false));
+});
+
+describe("what goes to a company", () => {
+  it.each([
+    ["Write to someone@example.com or +852 9123 4567, please", "Write to […] or […], please"],
+    ["電話９１２３ ４５６７，謝謝", "電話[…],謝謝"],
+    ["What is 12345678 ÷ 2？", "What is 12345678 ÷ 2？"],
+  ])("holds no address and no phone: %s", (typed, sent) => expect(withoutContactDetails(typed)).toBe(sent));
 });

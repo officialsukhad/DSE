@@ -64,6 +64,30 @@ Code: `src/server/learning/games.ts`. Migration: `20261230120000_daily_game.sql`
 - **`schedule_date`** puts the question into the set of that day when it is approved, if there is room.
 - **Pictures of a question in the game** can be read by editors and Super admins.
 
+## S12: AI and help chat
+
+Code: `src/server/ai/`, and `openTicketFromChat` in `src/server/support/tickets.ts`. Migration: `20261230130000_assistant.sql`. Tests: `assistant` in `tests/integration/`, `src/server/ai/ai.test.ts`.
+
+To try it: `AI_ALLOWED=true` and `AI_PROVIDER=simulated` in `.env.local`, then `PUT /managed-ai` with the switches on and `monthlyLimitCents` above 0. `SIMULATED_AI` is `answers`, `fails`, `slow` (4 seconds), `locked` or `commands`. Production refuses to start with a stand-in.
+
+| Request | Reply |
+| --- | --- |
+| `POST /ai-conversations` | 201 and the conversation, in the language of the account. The same `id` and place give it again. Another place is `CONFLICT`. |
+| `POST /ai-conversations/{id}/messages` with an `id` that was answered | The same two messages. While it is being answered, `CONFLICT`. |
+| The same during a test or game | `ACTION_FORBIDDEN` |
+| The same without a message left, or at the month's limit | `RATE_LIMITED`, with the seconds until midnight or the next month in Hong Kong |
+| The same when the provider fails, takes over 30 seconds, or failed 5 times in a row | `PROVIDER_UNAVAILABLE` |
+| `PUT /ai-messages/{id}/rating`, `DELETE` of a conversation or draft, `POST /managed-ai/reports/{id}/done` | 204 |
+| `POST /ai-drafts` | 201 and the draft, `ready` or `failed`. It answers when the draft is done, so the page waits for up to 30 seconds. |
+| `POST /ai-drafts/{id}/keep` | The draft. One that was kept is not kept again. |
+| `POST /help-chats/ticket` | 201 and the ticket. It needs an `Idempotency-Key`, like `POST /tickets`. |
+| `PUT /managed-ai` that turns something on without the server's setting | `ACTION_FORBIDDEN` |
+
+- **Our server recognises danger itself**, before anything is sent anywhere, and also when messages are used up or a test is open. The text and the numbers (999, 18111, 2896 0000) are in `src/server/ai/safety.ts`. A person who knows this work has to check them before the AI is ever on.
+- **Only text goes to a provider:** the question, the name of the place, for a mistake the text of the question without its answer, and up to 12 pieces of lessons that are open to the student. No history goes along, so each question stands alone.
+- **A PDF is not read.** Only its title is searched and sent, because reading one needs a new package. Transcripts of videos are read.
+- **`rating` is counted** in `ratedWrong` for ever. The words go with the conversation.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -88,3 +112,5 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 11. A day of the game counts for a streak when the student finished it with at least one answer, also if midnight finished it.
 12. A set of six becomes one of five when only five questions are left.
 13. A hint is refused when it has the right option or the right number in it.
+14. An answer uses transcripts and titles only, until the text of PDFs is read.
+15. A question to the AI tutor stands alone. Earlier messages of the conversation are not sent.

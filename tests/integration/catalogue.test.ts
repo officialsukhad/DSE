@@ -156,6 +156,7 @@ describe("the list of courses", () => {
       expect(counts[0]).toBeLessThanOrEqual(3);
     } finally {
       spy.mockRestore();
+      await server.sql("delete from app.boards where course_id in (select id from app.courses where slug like 'example-many-%')");
       await server.sql("delete from app.course_versions where course_id in (select id from app.courses where slug like 'example-many-%')");
       await server.sql("delete from app.courses where slug like 'example-many-%'");
     }

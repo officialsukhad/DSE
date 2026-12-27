@@ -2,6 +2,7 @@ import "server-only";
 import { sql, type Transaction } from "kysely";
 import type { z } from "zod";
 import type { pageQuerySchema } from "../../contracts/api";
+import type { HelpTopic, ticketFromChatRequestSchema } from "../../contracts/assistant";
 import type { openTicketRequestSchema, Ticket, TicketSummary, ticketsResponseSchema } from "../../contracts/tickets";
 import { toIso } from "../commerce/orders";
 import { asSignedIn } from "../database/signed-in";
@@ -69,6 +70,34 @@ export function openTicket(session: Session, request: z.infer<typeof openTicketR
     const id = await once(transaction, { personId: session.personId, kind: "tickets.open", key, body: request }, async () => {
       const { rows } = await sql<{ id: string }>`select app.open_ticket(${orderId}, ${topic}, ${subject}, ${message}) as id`.execute(transaction);
       return rows[0]!.id;
+    });
+    return findTicket(transaction, id);
+  });
+}
+
+const topicOf: Record<HelpTopic, Ticket["topic"]> = { enrol: "other", findLessons: "access", notes: "access", payment: "payment", refund: "refund", moreHelp: "other" };
+
+/** The lines that the student ticked, as messages that are short enough. Each says who said it. */
+export function toMessages(history: z.infer<typeof ticketFromChatRequestSchema>["history"], most = 4000): string[] {
+  const messages: string[] = [];
+  for (const { from, text } of history) {
+    const line = `${from === "student" ? "Student / 學生" : "Help chat / 求助對話"}: ${text}`;
+    const last = messages.at(-1);
+    if (last !== undefined && last.length + line.length + 2 <= most) messages[messages.length - 1] = `${last}\n\n${line}`;
+    else messages.push(line);
+  }
+  return messages;
+}
+
+/** An ordinary ticket. It works with the AI off, and holds only what the student chose to send. */
+export function openTicketFromChat(session: Session, request: z.infer<typeof ticketFromChatRequestSchema>, key: string): Promise<Ticket> {
+  const { topic, subject, message, history } = request;
+  return asSignedIn(session, async (transaction) => {
+    const id = await once(transaction, { personId: session.personId, kind: "tickets.fromChat", key, body: request }, async () => {
+      const { rows } = await sql<{ id: string }>`select app.open_ticket(null, ${topic ? topicOf[topic] : "other"}, ${subject}, ${message}) as id`.execute(transaction);
+      const ticketId = rows[0]!.id;
+      for (const text of toMessages(history)) await sql`select app.write_ticket(${ticketId}, ${text})`.execute(transaction);
+      return ticketId;
     });
     return findTicket(transaction, id);
   });

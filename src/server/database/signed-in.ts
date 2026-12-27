@@ -12,6 +12,7 @@ const refusals: Record<string, ErrorCode> = {
   DS403: "ACTION_FORBIDDEN",
   DS404: "NOT_FOUND",
   DS409: "CONFLICT",
+  DS502: "PROVIDER_UNAVAILABLE",
   DS503: "FEATURE_UNAVAILABLE",
 };
 
