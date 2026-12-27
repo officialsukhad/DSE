@@ -13,7 +13,7 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The Linux jobs run on our own server. docs/operations/check-server.md has its setup and rules.
+# These jobs run on our own computers. docs/operations/check-server.md has its setup and rules.
 jobs:
   already-passed:
     name: Look for the same files in a passed pull request
@@ -64,9 +64,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: Linux, runner: [self-hosted, linux, x64] }
-          # Paused by Sukhad on 27 December 2026, until Eshan's PC has a runner.
-          # - { system: Windows, runner: [self-hosted, windows, x64] }
+          - { system: Linux, shell: bash, runner: [self-hosted, linux, x64] }
+          # Windows refuses GitHub's usual PowerShell scripts by default. `cmd` needs no change to the PC's settings.
+          - { system: Windows, shell: cmd, runner: [self-hosted, windows, x64] }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       # Made-up settings. The browser file check searches the build for this address.
