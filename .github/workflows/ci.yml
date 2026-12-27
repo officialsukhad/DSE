@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# On a small server Node allows itself too little memory for the build. The rest comes from swap.
+env:
+  NODE_OPTIONS: --max-old-space-size=2048
+
 # The Linux jobs run on our own server. docs/operations/check-server.md has its setup and rules.
 jobs:
   already-passed:

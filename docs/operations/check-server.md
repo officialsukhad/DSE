@@ -16,6 +16,8 @@ apt-get update && apt-get install -y git gh curl
 
 `gh` lets the first job see that the same files already passed. Without it, every check runs again after a merge.
 
+A server with less than 4 GB of memory also needs 4 GB of swap, or the build runs out of memory. `free -h` shows whether it is on.
+
 The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's setup gives it. Each run installs Node, pnpm, the test browser and its system packages.
 
 ## Rules
@@ -28,5 +30,6 @@ The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's
 ## If something goes wrong
 
 - **Checks stay "Queued":** the runner is offline. Restart its service on the server.
+- **"JavaScript heap out of memory", or a step is "Killed":** the server has too little memory. Check that the swap is on.
 - **The disk is full:** `docker system prune -f` removes old containers and images. The runner's `_work` folder can be emptied while no check runs.
 - **The server is gone:** put `ubuntu-latest` back in `ci.yml`, in place of `[self-hosted, linux, x64]`. That uses GitHub's minutes again.
