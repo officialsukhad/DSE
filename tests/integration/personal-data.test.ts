@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { codeChallengeSchema } from "../../src/contracts/identity";
@@ -9,6 +9,7 @@ import { notificationsResponseSchema } from "../../src/contracts/commerce";
 import { managedTaskSchema, savedWorkSchema } from "../../src/contracts/marking";
 import type { ManagedCourse } from "../../src/contracts/publishing";
 import { dataRequestSchema, dataRequestsResponseSchema, managedDataRequestSchema, managedDataRequestsResponseSchema, retentionResponseSchema, type DataRequest } from "../../src/contracts/requests";
+import { accessPreviewSchema } from "../../src/contracts/operations";
 import { managedTicketSchema, ticketSchema } from "../../src/contracts/tickets";
 import { exampleTask } from "../support/learning-examples";
 import { Browser, codesTo, kindsTo, password, registerFully, registration, startServer, type TestServer } from "./browser";
@@ -242,6 +243,35 @@ describe("deleting an account", () => {
     await expect.poll(() => codesTo(server, who.email).length).toBeGreaterThan(earlier);
     await again.viewer("POST /auth/register/confirm", { challengeId, code: codesTo(server, who.email).at(-1) });
     expect(await idOf(server, who.email)).not.toBe(who.id);
+  });
+
+  it("leaves no copy that was being made, no name in a preview, and no post that can come back", async () => {
+    const [who, other] = [await person(), await person()];
+    const { line, threadId } = await live(who, other);
+    await takeCourse(server, line);
+    const [post] = await server.sql<{ id: string }>("select id from app.posts where thread_id = $1", [threadId]);
+    await ok(who.browser.send("PUT /community/posts/[id]", { revision: 1, body: "Call me on 9123 4567", title: `${who.word} asks something`, tags: [] }, { id: post!.id }));
+    await read(accessPreviewSchema, admin.browser, "POST /access-changes/previews", { learnerIds: [who.id], change: { change: "grant", courseId: course.id, endsOn: "2999-01-01" } });
+    expect(await tablesWith(who.word)).toContain("app.access_previews");
+    const copy = await say(who, "copy");
+    await ok(act(copy.id, "take"));
+    await server.sql("update app.data_requests set copy_asked_at = now() where id = $1", [copy.id]);
+    expect(await server.sql("select id from app.take_copy()")).toEqual([{ id: copy.id }]);
+    // The server that was making it had saved the bytes, and stopped before it could say so.
+    const path = join(server.files, "copies", copy.id);
+    mkdirSync(join(server.files, "copies"), { recursive: true });
+    writeFileSync(path, who.word);
+
+    const { id, number } = await say(who, "deletion");
+    await ok(act(id, "take"));
+    await ok(act(id, "delete", { confirm: number }));
+    expect(await server.sql("select app.copy_is_ready($1) as ready", [copy.id])).toEqual([{ ready: false }]);
+    await run();
+    await expect.poll(() => existsSync(path)).toBe(false);
+    await expect.poll(() => server.sql("select from app.files where sender_id = $1", [who.id])).toEqual([]);
+    expect(await tablesWith(who.word)).toEqual([]);
+    expect(await server.sql("select state from app.data_requests where id = $1", [copy.id])).toEqual([{ state: "withdrawn" }]);
+    expect(await server.sql("select state from app.moderation_cases where post_id = $1", [post!.id])).toEqual([{ state: "closed" }]);
   });
 
   it("is refused for staff, and with an open order, refund or dispute", async () => {

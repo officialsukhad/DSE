@@ -271,10 +271,10 @@ export function listPostHistory(session: Session, id: string, { cursor, limit }:
   const cursors = pageCursors("postHistory", id);
   const after = cursors.read(cursor);
   return asSignedIn(session, async (transaction) => {
-    const { rows } = await sql<{ revision: number; at: Date; body: string }>`
+    const { rows } = await sql<{ revision: number; at: Date; body: string; title: string | null }>`
       select * from app.post_history(${id}) where ${after ? sql`revision < ${after.value}` : sql`true`} order by revision desc limit ${limit + 1}
     `.execute(transaction);
-    return cursors.page(rows, limit, ({ revision }) => ({ value: revision, id }), ({ revision, at, body }) => ({ revision, at: at.toISOString(), body }));
+    return cursors.page(rows, limit, ({ revision }) => ({ value: revision, id }), ({ revision, at, body, title }) => ({ revision, at: at.toISOString(), body, ...(title !== null && { title }) }));
   });
 }
 

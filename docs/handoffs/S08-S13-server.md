@@ -44,6 +44,8 @@ Code: `src/server/community/` and `src/server/support/cases.ts`. Migrations: `20
 - **The id of an author** is another one for each reader, so that two readers cannot compare. It works in `PUT /community/blocks/{authorId}` for the reader who got it.
 - **A post that is gone, or by someone who is blocked,** stays as a gap (`body` and `author` null) only while it has a visible reply below it.
 - **The feed without `boardId`** leaves course boards out.
+- **Hiding or removing a post** closes its other open cases too, with the same line in their history, so that none of them can bring it back. An appeal goes on. `approve` exists only while the post is held.
+- **`GET /community/posts/{id}/history`** also gives `title` for the first post of a thread, so a moderator sees the title that was reported.
 - **A moderator who wrote the post** gets `NOT_FOUND` for its case.
 - **The history of a ticket** is kept as private notes in both languages, because the ticket has no other place for it.
 - **`app.site_settings`** is one row with the opening hours, holidays and switches. Its page comes with S13.
@@ -140,7 +142,8 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 ### Settlement, disputes, reports and earnings
 
 - **A lost dispute** ends the access and writes one new line, `dispute`, to the ledger, in one transaction. The company's message can now carry a reason and a last day for the answer. Losses from before this change get their line when the migration runs.
-- **An answer to a dispute** is saved first, sent after the transaction, and marked as sent after that. If the company's reply is lost, the dispute still says that nothing was sent, and the same request sends it again under the same name.
+- **An answer to a dispute** is saved first, sent after the transaction, and marked as sent after that. If the company's reply is lost, the dispute still says that nothing was sent, and the same words send it again under the same name, by anyone in Finance. Other words are a `CONFLICT` until then, because the company keeps the first ones. `triedWords` says what was sent.
+- **A refund that fails after its payment's dispute was lost** gets a second `dispute` line for its amount, because the payer has that money too. If the company later says that it was paid after all, that is kept as a contradiction and changes nothing.
 - **A statement** is a CSV file with the agreed first row. It is refused as a whole if one line is wrong. The same content twice is the first settlement, also in another file. No line of the ledger can belong to two statements.
 - **Money by course** (`app.money_parts`) is the only place that shares money out. The report, the exported file and the earnings all read it. A test compares it with the ledger.
 - **Prices for sharing out a bundle** are kept from now on when an order is made. For orders from before this change, the migration uses the prices of today.
@@ -166,6 +169,7 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **Deletion** empties the account and keeps its row (`deleted-<id>@account.invalid`), because orders and the audit list point to it. `app.blocks_deletion` says what stands in the way. If the person gives up a course that still runs, staff end that access first.
 - Deleted: the learning, the written work, notes, chats, tickets, feedback and files. Posts lose their words and leave their gap. Orders stay for 7 years.
 - **A new table about a person** needs a line in `app.erase_person` and in `app.personal_copy`. The test "knows every table that names a person" fails until someone decided about it.
+- **What else the person had asked for** is `withdrawn`, and a copy that was being made is removed. Previews of access that name the person go too.
 - **The email `accountDeleted`** goes to the old address once. If it fails, nobody can send it again, because the address is gone. Brevo needs a template for it.
 - **Not covered:** backups of the database, and what the email, payment and video companies keep. Staff have to ask those companies.
 - **Refused requests** are to be kept for 4 years. Nothing removes them after that yet.
@@ -175,6 +179,7 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **Both are off** unless `SUBSCRIPTIONS` or `REFERRALS` is `true`, and production has no payment company that could renew. While one is off, its requests answer `FEATURE_UNAVAILABLE`, nothing is charged, and a friend's code is worth nothing.
 - **Each period is an ordinary order** with its own payment and receipt. So refunds, disputes, the ledger, reports and earnings needed nothing new. The price is shared out among the courses by what they cost alone.
 - **A renewal** is saved first and then asked for, always under the same payment, so a repeated wake-up charges once. The payment company has a new method for it, `chargeAgain`, and `createPage` gets `renews`. **The page of a real company has to ask the student to agree to later charges.**
+- **Nobody who is blocked is charged.** If they are let in again within 3 days after the paid time, the renewal goes on. Otherwise the subscription ends.
 - **A renewal order** can wait for its money while the student buys something else. For that, the rule "one unpaid order for each student" leaves renewals out.
 - **A student's referral code** is typed where a coupon goes. The agreement has no other field for it.
 - The amounts and times are made up: `friendCents` and `rewardCents` in `src/server/commerce/rules.ts`, and the days in the migration.
@@ -224,7 +229,7 @@ Git found one conflict, in `docs/contracts/s08-s13-operations.md`. The version t
 On 27 December 2026, on Linux with Postgres 16, on the joined code of both sides:
 
 - `lint`, `typecheck` and 6,061 unit tests.
-- 1,189 tests with a real database. One failed in the full run and showed fault 7 above. It passed after the correction.
+- 1,195 tests with a real database, after the review of pull request 83 added six.
 - 415 browser tests of the pages with stand-ins, and 49 against the real server and a fresh database.
 - `build`, `check:bundle` and `test:built` (11 tests).
 - `db:rehearse` on a database that stands at today's `staging`: all 18 new migrations work and can be undone. They were then applied.

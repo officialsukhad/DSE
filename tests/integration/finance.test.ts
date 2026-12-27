@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { managedOrderSchema } from "../../src/contracts/commerce-staff";
+import { managedOrderSchema, managedRefundSchema } from "../../src/contracts/commerce-staff";
 import {
   compensationRuleSchema, compensationRulesResponseSchema, disputeSchema, disputesResponseSchema, earningSchema, earningsResponseSchema, financeReportSchema, settlementProblemSchema,
   settlementProblemsResponseSchema, settlementSchema, settlementsResponseSchema, type Earning, type Settlement,
 } from "../../src/contracts/finance";
 import { managedTutorsResponseSchema } from "../../src/contracts/operations";
 import type { DisputeEvidence } from "../../src/server/payments/company";
-import { messageAboutDispute, signatureOf } from "../support/simulated-payments";
+import { messageAboutDispute, messageAboutRefund, signatureOf } from "../support/simulated-payments";
 import { origin, registerFully, startServer, type Browser, type TestServer } from "./browser";
 import { sendFile } from "./file-records";
 import { paidOrder, publicCourse, together } from "./order-records";
@@ -78,7 +78,10 @@ async function courseOf(owner: Staff): Promise<string> {
 }
 
 async function say(payment: string, state: "open" | "won" | "lost", changes: { reason?: string; answerBy?: string; reference?: string } = {}): Promise<number> {
-  const body = JSON.stringify(messageAboutDispute(payment, state, { paymentReference: `made-up-${payment}`, ...changes }));
+  return tell(messageAboutDispute(payment, state, { paymentReference: `made-up-${payment}`, ...changes }));
+}
+async function tell(message: object): Promise<number> {
+  const body = JSON.stringify(message);
   const { POST } = await import("../../src/app/api/v1/payment-messages/route");
   return (await POST(new Request(`${origin}/api/v1/payment-messages`, { method: "POST", body, headers: signatureOf(body, secret) }))).status;
 }
@@ -124,6 +127,25 @@ describe("a dispute", () => {
     expect(await disputeOf(order)).toMatchObject({ state: "evidenceSent", version: 2, canSendEvidence: false });
     expect(await refusal(evidence(finance, seen.id, 2, "Something else"))).toBe("ACTION_FORBIDDEN");
     expect(await refusal(evidence(second, seen.id, 1))).toBe("CONFLICT");
+  });
+
+  it("is answered with the same words until the company has them, by anyone in Finance", async () => {
+    const { id: order, payment } = await paidOrder(server, person, [{ course: await publicCourse(server) }]);
+    await say(payment, "open");
+    const { id, ...before } = await disputeOf(order);
+    expect(before).not.toHaveProperty("triedWords");
+    company.fails = true;
+    expect(await refusal(evidence(finance, id, 1))).toBe("PROVIDER_UNAVAILABLE");
+    expect(await refusal(evidence(second, id, 1, "Something else"))).toBe("CONFLICT");
+    expect(await disputeOf(order)).toMatchObject({ state: "open", canSendEvidence: true, triedWords: words });
+    company.fails = false;
+    // What we know has changed since, and what was sent has not.
+    await server.sql("insert into app.dispute_notes (dispute_id, text) values ($1, 'Made up')", [id]);
+    expect((await evidence(second, id, 1)).status).toBe(200);
+    expect(company.sent).toHaveLength(2);
+    expect(company.sent[1]).toEqual(company.sent[0]);
+    expect(await disputeOf(order)).toMatchObject({ state: "evidenceSent", canSendEvidence: false });
+    expect(await disputeOf(order)).not.toHaveProperty("triedWords");
   });
 
   it("takes an answer only from Finance, and in time", async () => {
@@ -275,6 +297,36 @@ describe("the finance report", () => {
     expect(Number(ledger!.cents)).toBe(9_999);
     const rows = await exported("ledger", day, day);
     for (const name of ["salesCents", "discountCents", "refundedCents", "disputedCents", "otherCents", "netCents"] as const) expect([name, sum(rows, name)]).toEqual([name, told.total[name]]);
+  });
+
+  it("counts money once that was being paid back when the dispute was lost, whatever becomes of it", async () => {
+    const pays = async (day: string) => {
+      const [course, other] = [await publicCourse(server), await publicCourse(server)];
+      const bought = await paidOrder(server, person, [{ course, price: 40_000 }, { course: other, price: 23_000 }]);
+      const lines = [{ lineId: bought.lineIds[0], amountCents: 20_000 }];
+      const { id, version } = await read(managedRefundSchema, finance.browser, "POST /managed-refunds", { orderId: bought.id, lines, note: "Agreed", message: null });
+      await read(managedRefundSchema, second.browser, "POST /managed-refunds/[id]/actions", { action: "confirm", version, note: "Agreed" }, { id });
+      await say(bought.payment, "lost");
+      expect(await ledgerOf(bought.payment)).toEqual([{ kind: "payment", amount_cents: 63_000 }, { kind: "dispute", amount_cents: -43_000 }]);
+      const settle = async () => {
+        for (const kind of ["payment", "refund", "dispute"]) await backdate(bought.payment, day, kind);
+        const { total, courses } = await report(day, day);
+        return { total, courses: Object.fromEntries(courses.map((part) => [part.courseId === course ? "one" : "two", part.netCents])) };
+      };
+      return { ...bought, refund: id, settle };
+    };
+    const [failed, paid] = [await pays(dayIn(7, 3)), await pays(dayIn(7, 5))];
+    // Two copies of the same message at once.
+    const failure = messageAboutRefund(failed.refund, 20_000, "failed");
+    expect(await Promise.all([tell(failure), tell(failure)])).toEqual([200, 200]);
+    expect((await ledgerOf(failed.payment)).slice(1)).toEqual([{ kind: "dispute", amount_cents: -43_000 }, { kind: "dispute", amount_cents: -20_000 }]);
+    // The company cannot have paid that money back as well.
+    expect(await tell(messageAboutRefund(failed.refund, 20_000, "succeeded"))).toBe(200);
+    expect(await ledgerOf(failed.payment)).toHaveLength(3);
+    expect(await failed.settle()).toMatchObject({ total: { salesCents: 63_000, refundedCents: 0, disputedCents: 63_000, netCents: 0 }, courses: { one: 0, two: 0 } });
+
+    expect(await tell(messageAboutRefund(paid.refund, 20_000, "succeeded"))).toBe(200);
+    expect(await paid.settle()).toMatchObject({ total: { salesCents: 63_000, refundedCents: 20_000, disputedCents: 43_000, netCents: 0 }, courses: { one: 0, two: 0 } });
   });
 
   it("has every day, needs its role, and refuses a wrong range", async () => {

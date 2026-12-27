@@ -159,6 +159,7 @@ begin
   -- The title of a thread is words of whoever began it.
   update app.threads set title = '(deleted)', tags = '{}' where id in (select thread_id from app.posts where author_id = p_person and is_first);
   update app.threads set answer_id = null where answer_id in (select id from app.posts where author_id = p_person);
+  update app.moderation_cases set state = 'closed', version = version + 1 where kind = 'held' and state = 'open' and post_id in (select id from app.posts where author_id = p_person);
   delete from app.post_revisions where post_id in (select id from app.posts where author_id = p_person);
   update app.posts set body = null, state = 'deleted', is_hidden_by_reports = false, deleted_at = coalesce(deleted_at, clock_timestamp()) where author_id = p_person;
   update app.moderation_cases set appeal = '–' where appeal is not null and post_id in (select id from app.posts where author_id = p_person);
@@ -184,7 +185,8 @@ begin
   update app.banner_showings set person_id = null where person_id = p_person;
   delete from app.learner_notes where person_id = p_person;
   delete from app.learner_states where person_id = p_person;
-  delete from app.access_previews where actor_id = p_person;
+  -- Also those of staff that name this person.
+  delete from app.access_previews where actor_id = p_person or p_person = any (learners) or change ->> 'toLearnerId' = p_person::text;
   delete from app.publishing_requests where person_id = p_person;
   delete from app.parent_contacts where person_id = p_person;
   delete from app.phones where person_id = p_person;
@@ -203,6 +205,10 @@ begin
   delete from identity.second_steps where user_id = p_person;
   delete from identity.codes where user_id = p_person;
   update identity.users set email = 'deleted-' || p_person || '@account.invalid', email_verified = false, name = '', image = null, updated_at = clock_timestamp() where id = p_person;
+  -- What else they asked for has nobody to answer. A copy that is being made now counts as one that has ended, so its bytes go.
+  update app.data_requests set state = 'withdrawn', ended_at = clock_timestamp(), version = version + 1,
+      copy_ready_at = case when copy_asked_at is not null then clock_timestamp() end, copy_ends_at = case when copy_asked_at is not null then clock_timestamp() end
+    where person_id = p_person and kind <> 'deletion' and state in ('open', 'inWork');
   -- What they wrote in their requests, and the copies. That there were requests stays.
   update app.data_requests set message = '', copy_ends_at = case when copy_ends_at > clock_timestamp() then clock_timestamp() else copy_ends_at end where person_id = p_person;
 end $$;
@@ -337,7 +343,7 @@ create function app.personal_copy(p_person uuid) returns jsonb
       'community', jsonb_build_object(
         'profile', (select app.readable(to_jsonb(known), 'pseudonym_key') from app.community_profiles known where person_id = p_person),
         'posts', (select jsonb_agg(jsonb_build_object('at', posts.created_at, 'state', posts.state, 'text', posts.body, 'title', case when posts.is_first then threads.title end,
-            'earlier', (select jsonb_agg(jsonb_build_object('at', at, 'text', body) order by revision) from app.post_revisions where post_id = posts.id)) order by posts.created_at)
+            'earlier', (select jsonb_agg(jsonb_build_object('at', at, 'text', body, 'title', title) order by revision) from app.post_revisions where post_id = posts.id)) order by posts.created_at)
           from app.posts join app.threads on threads.id = posts.thread_id where posts.author_id = p_person),
         'reports', (select jsonb_agg(jsonb_build_object('at', reported_at, 'reason', reason, 'note', note) order by reported_at) from app.post_reports where person_id = p_person),
         'decisions', (select jsonb_agg(jsonb_build_object('at', at, 'kind', kind, 'reason', reason, 'until', until, 'appeal', appeal) order by at) from app.decisions where person_id = p_person)),
@@ -377,13 +383,15 @@ begin
   return query select v_known.id, jsonb_pretty(jsonb_build_object('madeAt', clock_timestamp()) || app.personal_copy(v_known.person_id));
 end $$;
 
--- False if it was withdrawn in between. Its bytes are then removed again.
+-- False if it was withdrawn or the account was deleted in between. Its bytes are then removed again.
 create function app.copy_is_ready(p_id uuid) returns boolean
   language plpgsql security definer set search_path = ''
 as $$
 declare
   v_known app.data_requests;
 begin
+  -- The account first, as in a deletion, so that neither waits for the other.
+  perform from identity.users where id = (select person_id from app.data_requests where id = p_id) for key share;
   update app.data_requests set copy_ready_at = clock_timestamp(), copy_ends_at = clock_timestamp() + interval '7 days', state = 'done', ended_at = clock_timestamp(), version = version + 1
     where id = p_id and state = 'inWork' and copy_asked_at is not null and copy_ready_at is null returning * into v_known;
   if not found then return false; end if;

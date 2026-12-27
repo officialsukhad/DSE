@@ -14,9 +14,9 @@ import { traced } from "../tracing";
 /** Payments that a payer questioned with their bank. The company opens and decides them, and Finance answers once. */
 
 type Database = Parameters<Parameters<typeof asSignedIn>[1]>[0];
-type Row = Omit<Dispute, "order" | "openedAt" | "answerBy"> & { readonly orderId: string; readonly orderNumber: string; readonly openedAt: Date; readonly answerBy: Date | null };
+type Row = Omit<Dispute, "order" | "openedAt" | "answerBy" | "triedWords"> & { readonly triedWords: string | null; readonly orderId: string; readonly orderNumber: string; readonly openedAt: Date; readonly answerBy: Date | null };
 
-const columns = sql`id, version, order_id, order_number, method, amount_cents, state, reason, opened_at, answer_by, facts, notes, can_send_evidence`;
+const columns = sql`id, version, order_id, order_number, method, amount_cents, state, reason, opened_at, answer_by, facts, notes, can_send_evidence, tried_words`;
 const toDispute = (row: Row): Dispute => ({
   id: row.id,
   version: row.version,
@@ -30,6 +30,7 @@ const toDispute = (row: Row): Dispute => ({
   facts: row.facts,
   notes: row.notes,
   canSendEvidence: row.canSendEvidence,
+  ...(row.triedWords !== null && { triedWords: row.triedWords }),
 });
 
 async function findOne(transaction: Database, id: string): Promise<Dispute> {
@@ -64,7 +65,7 @@ export const addDisputeNote = (session: Session, id: string, body: z.infer<typeo
 
 /**
  * What is sent is kept first, and the company takes it once however often it is sent. If its answer was lost, the
- * dispute still says that nothing was sent, and the same request sends it again.
+ * dispute still says that nothing was sent, and the same words send it again. Other words are refused until then.
  */
 export async function sendEvidence(session: Session, id: string, { version, words }: z.infer<typeof disputeEvidenceRequestSchema>): Promise<Dispute> {
   const evidence = await asSignedIn(session, async (transaction) => {

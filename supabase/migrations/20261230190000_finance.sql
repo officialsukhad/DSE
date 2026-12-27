@@ -54,49 +54,76 @@ create table app.dispute_notes (
 create index on app.dispute_notes (dispute_id, id);
 alter table app.dispute_notes enable row level security;
 
--- What a lost dispute took from each line of the order.
+-- What an entry of a lost dispute took from each line of the order.
 create table app.dispute_lines (
-  dispute_id uuid not null references app.disputes,
+  entry_id uuid not null references app.ledger_entries,
   line_id uuid not null references app.order_lines,
   amount_cents integer not null check (amount_cents > 0),
-  primary key (dispute_id, line_id)
+  primary key (entry_id, line_id)
 );
+create index on app.dispute_lines (line_id);
 alter table app.dispute_lines enable row level security;
 create trigger fixed after update or delete on app.dispute_lines for each row execute function app.keep_unchanged();
 
 alter table app.ledger_entries
-  add column dispute_id uuid unique references app.disputes,
+  add column dispute_id uuid references app.disputes,
   drop constraint ledger_entries_kind_check,
   add constraint ledger_entries_kind_check check (kind in ('payment', 'refund', 'correction', 'dispute')),
   add constraint ledger_entries_dispute_check check ((dispute_id is not null) = (kind = 'dispute') and (kind <> 'dispute' or amount_cents < 0));
 create index on app.ledger_entries (recorded_at, id);
+create index on app.ledger_entries (dispute_id) where dispute_id is not null;
 
--- The payer has the money back. What was paid back before is not lost twice.
+-- As before, less what lost disputes took. So a refund that failed is not believed to have been paid after all, once the
+-- payer had that money through the dispute.
+create or replace function app.payment_left(p_payment uuid, p_except uuid) returns integer
+  language sql stable security definer set search_path = ''
+  begin atomic
+    select received_cents - coalesce((
+      select sum(amount_cents)::integer from app.refunds
+      where payment_id = p_payment and id is distinct from p_except and app.counts_as_refunded(state)
+    ), 0) + coalesce((select sum(amount_cents)::integer from app.ledger_entries where payment_id = p_payment and kind = 'dispute'), 0)
+    from app.payments where id = p_payment;
+  end;
+
+-- Writes what a lost dispute takes: everything that is still ours. What was paid back before is not lost twice.
+create function app.write_loss(p_dispute uuid) returns void
+  language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_dispute app.disputes;
+  v_payment app.payments;
+  v_left integer;
+  v_entry uuid;
+begin
+  select * into v_dispute from app.disputes where id = p_dispute;
+  select * into v_payment from app.payments where id = v_dispute.payment_id;
+  -- A refund that is on its way takes its part itself. If it fails, this is done again.
+  v_left := (select coalesce(sum(amount_cents), 0) from app.ledger_entries where payment_id = v_payment.id)
+    - (select coalesce(sum(amount_cents), 0) from app.refunds where payment_id = v_payment.id and state = 'processing');
+  if v_left <= 0 then return; end if;
+  insert into app.ledger_entries (order_id, payment_id, kind, currency, amount_cents, reference, dispute_id)
+    values (v_payment.order_id, v_payment.id, 'dispute', v_payment.received_currency, -v_left, v_dispute.reference, p_dispute) returning id into v_entry;
+  if v_payment.buys_order then
+    insert into app.dispute_lines (entry_id, line_id, amount_cents)
+      select v_entry, id, left_cents from (
+        select lines.id, lines.paid_cents - (select coalesce(sum(parts.amount_cents), 0) from app.refund_lines parts join app.refunds on refunds.id = parts.refund_id
+          where parts.line_id = lines.id and refunds.state in ('refunded', 'processing')) - (select coalesce(sum(taken.amount_cents), 0) from app.dispute_lines taken where taken.line_id = lines.id) as left_cents
+        from app.order_lines lines where lines.order_id = v_payment.order_id
+      ) lines where left_cents > 0;
+  end if;
+end $$;
+
+-- The payer has the money back.
 create function app.lose_dispute(p_dispute uuid) returns void
   language plpgsql security definer set search_path = ''
 as $$
 declare
   v_now timestamptz(3) := clock_timestamp();
-  v_dispute app.disputes;
   v_payment app.payments;
-  v_left integer;
 begin
-  select * into v_dispute from app.disputes where id = p_dispute;
-  select * into v_payment from app.payments where id = v_dispute.payment_id;
-  -- A refund that is on its way takes its part itself.
-  v_left := (select coalesce(sum(amount_cents), 0) from app.ledger_entries where payment_id = v_payment.id)
-    - (select coalesce(sum(amount_cents), 0) from app.refunds where payment_id = v_payment.id and state = 'processing');
-  if v_left > 0 then
-    insert into app.ledger_entries (order_id, payment_id, kind, currency, amount_cents, reference, dispute_id)
-      values (v_payment.order_id, v_payment.id, 'dispute', v_payment.received_currency, -v_left, v_dispute.reference, p_dispute);
-  end if;
+  perform app.write_loss(p_dispute);
+  select payments.* into v_payment from app.payments join app.disputes on disputes.payment_id = payments.id where disputes.id = p_dispute;
   if v_payment.buys_order then
-    insert into app.dispute_lines (dispute_id, line_id, amount_cents)
-      select p_dispute, id, left_cents from (
-        select lines.id, lines.paid_cents - (select coalesce(sum(parts.amount_cents), 0) from app.refund_lines parts join app.refunds on refunds.id = parts.refund_id
-          where parts.line_id = lines.id and refunds.state in ('refunded', 'processing')) as left_cents
-        from app.order_lines lines where lines.order_id = v_payment.order_id
-      ) lines where left_cents > 0;
     -- Also for whoever has it now, after it was moved.
     update app.course_access set withdrawn_at = v_now, ended_by = 'dispute', version = version + 1
       where withdrawn_at is null and line_id in (select id from app.order_lines where order_id = v_payment.order_id);
@@ -109,6 +136,17 @@ begin
   end if;
 end $$;
 select app.lose_dispute(id) from app.disputes where outcome = 'lost';
+
+-- Its part was left out while it was on its way. Now it never leaves, so the lost dispute has it as well.
+create function app.lose_failed_refund() returns trigger
+  language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform app.write_loss(id) from (select id from app.disputes where payment_id = new.payment_id and outcome = 'lost' order by ended_at limit 1) lost;
+  return null;
+end $$;
+create trigger lost_after_all after update of state on app.refunds for each row
+  when (old.state = 'processing' and new.state = 'failed') execute function app.lose_failed_refund();
 
 -- As before. Now losing one ends the access and writes the loss, and the company may say why and until when we can answer.
 drop function app.apply_dispute_report(text, uuid, text, text, text, text, text, timestamptz);
@@ -192,7 +230,8 @@ create view app.managed_disputes with (security_barrier) as
     coalesce(disputes.evidence -> 'facts', app.dispute_facts(payments.id)) as facts,
     (select coalesce(jsonb_agg(jsonb_build_object('at', app.iso(notes.at), 'byName', coalesce(app.staff_name(notes.author_id), '–'), 'text', notes.text) order by notes.id), '[]')
       from (select * from app.dispute_notes where dispute_id = disputes.id order by id desc limit 100) notes) as notes,
-    disputes.outcome is null and disputes.evidence_at is null and coalesce(disputes.answer_by > clock_timestamp(), true) as can_send_evidence
+    disputes.outcome is null and disputes.evidence_at is null and coalesce(disputes.answer_by > clock_timestamp(), true) as can_send_evidence,
+    case when disputes.evidence_at is null then disputes.evidence ->> 'words' end as tried_words
   from app.disputes join app.payments on payments.id = disputes.payment_id join app.orders on orders.id = payments.order_id where (select app.holds('finance'));
 
 create function app.add_dispute_note(p_dispute uuid, p_text text) returns uuid
@@ -206,7 +245,8 @@ begin
 end $$;
 
 -- Keeps what is about to be sent, facts and words. Null if it was sent already. Our server then sends it, after this
--- transaction, under the name of the dispute, so that the company takes it once.
+-- transaction, under the name of the dispute, so that the company takes it once. Until it is known to have arrived, only
+-- exactly the same can be sent again, by anyone in Finance: the company keeps the first one, and so do we.
 create function app.prepare_evidence(p_dispute uuid, p_version integer, p_words text, p_proved boolean) returns jsonb
   language plpgsql security definer set search_path = ''
 as $$
@@ -221,7 +261,8 @@ begin
   if v_dispute.evidence_at is not null and v_dispute.evidence ->> 'words' = p_words and v_dispute.evidence_by = app.current_person() then return null; end if;
   if v_dispute.version <> p_version then raise exception 'changed since' using errcode = 'DS409'; end if;
   if v_dispute.outcome is not null or v_dispute.evidence_at is not null or v_dispute.answer_by <= clock_timestamp() then raise exception 'not now' using errcode = 'DS403'; end if;
-  update app.disputes set evidence = jsonb_build_object('words', p_words, 'facts', app.dispute_facts(payment_id)), evidence_by = app.current_person() where id = p_dispute returning * into v_dispute;
+  if v_dispute.evidence ->> 'words' <> p_words then raise exception 'something else is on its way' using errcode = 'DS409'; end if;
+  update app.disputes set evidence = coalesce(evidence, jsonb_build_object('words', p_words, 'facts', app.dispute_facts(payment_id))), evidence_by = app.current_person() where id = p_dispute returning * into v_dispute;
   return jsonb_build_object('disputeId', v_dispute.id, 'reference', v_dispute.reference) || v_dispute.evidence;
 end $$;
 
@@ -420,7 +461,7 @@ create function app.money_parts(p_from timestamptz, p_to timestamptz) returns ta
   language sql stable security definer set search_path = ''
   begin atomic
     with entries as (
-      select ledger.id, ledger.recorded_at, ledger.kind, ledger.order_id, ledger.payment_id, ledger.refund_id, ledger.dispute_id, ledger.amount_cents, payments.method, payments.buys_order, payments.paid_at, settled.fee_cents
+      select ledger.id, ledger.recorded_at, ledger.kind, ledger.order_id, ledger.payment_id, ledger.refund_id, ledger.amount_cents, payments.method, payments.buys_order, payments.paid_at, settled.fee_cents
       from app.ledger_entries ledger join app.payments on payments.id = ledger.payment_id
       left join (select lines.entry_id, lines.fee_cents from app.settlement_lines lines join app.settlements on settlements.id = lines.settlement_id where settlements.accepted_at is not null) settled on settled.entry_id = ledger.id
       where ledger.recorded_at >= p_from and ledger.recorded_at < p_to and ledger.currency = 'HKD'
@@ -430,7 +471,7 @@ create function app.money_parts(p_from timestamptz, p_to timestamptz) returns ta
       union all select entries.id, lines.id, lines.position, 0, 0, parts.amount_cents, 0
         from entries join app.refund_lines parts on parts.refund_id = entries.refund_id join app.order_lines lines on lines.id = parts.line_id where parts.amount_cents is not null
       union all select entries.id, lines.id, lines.position, 0, 0, 0, parts.amount_cents
-        from entries join app.dispute_lines parts on parts.dispute_id = entries.dispute_id join app.order_lines lines on lines.id = parts.line_id
+        from entries join app.dispute_lines parts on parts.entry_id = entries.id join app.order_lines lines on lines.id = parts.line_id
     ), weights as (
       -- Courses that had no price count alike.
       select shares.line_id, shares.course_id, courses.position, case when sum(shares.weight) over (partition by shares.line_id) = 0 then 1 else shares.weight end as weight
