@@ -1,7 +1,7 @@
 # S05 to S07, the pages
 
 Branch `claude/project-thread-kmyt8e`. It stands in for `feat/s05-s07-pages`. No pull request yet.
-The server is built apart. Everything here was tested against stand-ins in `e2e/support/`, never against the real server, Bunny or a real file service.
+The server is built apart. The pages were tested against stand-ins in `e2e/support/`, and on 27 December 2026 also joined with the real server on this computer. Bunny and a real file service were never tried.
 
 ## What works
 
@@ -33,7 +33,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **After the access ends** a note shows the student's own words and where it was written, without the quote and without a link.
 - **The refund page** says that the student's browser reports the watching time, so it can be left out.
 - **A new question** starts without a chosen right answer or rights, so that nobody saves a guess.
-- **With one part**, the question is saved as the shared text and the part has no text of its own. Sukhad: `finish` and the import must accept that.
+- **With one part**, the question has one field for its words. They are saved in the part, where the server and the import have them too.
 - **A chosen language without text** is saved as an empty list, and a language that was not chosen as null.
 - **"Look at it" in the test builder** shows the saved draft of a question, because no request gives a tutor an older version. The page says so.
 - **The menu of the workspace is hidden during a test**, and comes back with the result. The header of the site stays.
@@ -51,7 +51,7 @@ The server is built apart. Everything here was tested against stand-ins in `e2e/
 - **The first handing in asks once more**, because the marking scheme shows after it. Later versions go at once.
 - **The timer** is only for practice, lives in the open tab and stops nothing.
 - **A new task** starts with one point, "Content", worth 10 marks, because the agreement wants at least one.
-- **A task can be finished** on the page once the prompt and the marking scheme are there in every chosen language. Sukhad: the agreement does not say what `finish` needs for a task, so please check that the server asks for the same.
+- **A task can be finished** on the page once the prompt and the marking scheme are there in every chosen language. The server also takes a task without a marking scheme. The page is stricter, because students check their own work with it.
 - **Home links every due task to its page under Assignments**, also an essay, because the reply does not have its kind. The page is the same.
 - **What was typed when the access ended** and could not be saved stays on the page to copy, until the tab closes.
 
@@ -88,20 +88,43 @@ Run on 27 December 2026 on Eshan's computer, after the last slice.
 | Browser tests against the real server, of the earlier stages | 30 passed |
 | `db:rehearse` | Nothing new to apply. This branch has no migration. |
 
-Not run: anything of S05 to S07 against the real server, Bunny, a real file service, `build:cloudflare`, a real phone or a real screen reader.
+Not run: Bunny, a real file service, `build:cloudflare`, a real phone or a real screen reader.
 The browser tests check names, roles and contrast with axe, both languages, phone width and the keyboard.
 No test zooms to 200%. Each new spec file checks its main pages at 320 px, which is narrower than a 1280 px window at 200%.
+
+## Joined with the server
+
+Tried on 27 December 2026 with `feat/s05-s07-server` at `1acee11`, from Sukhad's bundle, on a local branch that was not pushed.
+
+| Check of the joined code | Result |
+| --- | --- |
+| Lint, types, build, `check:bundle` | Passed |
+| Unit tests | 3,081 passed |
+| Integration tests | 908 passed, 1 failed (second fault below) |
+| `db:rehearse` and `db:migrate` | All nine new migrations work |
+| `test:built` | 11 passed |
+| Browser tests of the pages | 279 passed |
+| Browser tests on the real server | 32 passed, 2 of them new in `e2e/learning-real.spec.ts` |
+
+**Faults for the server:**
+
+1. **A test with unlimited tries shows "0 attempts left"** and no button to start it. In `app.my_tests` (`20261228110000_attempts.sql`, line 591), `greatest(0, null)` is 0 in Postgres. It has to stay null when the test has no limit.
+2. **On Windows, a file that is too large leaves a piece behind** in `LOCAL_FILES_DIR/incoming`. `receiveLocally` seems to remove it before it is really there. The test "refuses more bytes than were announced, and fewer" fails each time. Only the local folder is affected.
+
+**Repaired on the pages:** a question with one part could not be finished, and the message after repairing an answer key did not stay.
+
+**Answers to Sukhad's questions:** `GET /managed-documents/{id}` does not need the draft's `pages`, because the page counts them itself before each save. The Writing Studio leaves empty paragraphs out before it saves, so the format can stay.
 
 ## Not built, and waiting
 
 - **Part B, staff help** (EB1 to EB3: marking, reports, doubts). It waits for the client's answer. No page offers it or promises that a tutor marks or answers.
-- **The real server.** `feat/s05-s07-server` is not on GitHub yet, so the two halves were never run together. `e2e/learning-real.spec.ts` is written when it is there.
+- **Sukhad's two repairs** below, and his branch on GitHub. It came as a file so far.
 - **One small shared commit from Sukhad:** `canSubmit` in the reply to a saved draft. The pages work without it.
 - **A report to download** for a result, in row P15c, is not in the agreement for these stages.
 - **No pull request yet.** Eshan opens it.
 
 ## What is next
 
-1. Fetch Sukhad's branch, join it with this one in a throwaway copy, and run every test.
-2. Write `e2e/learning-real.spec.ts` against the real server.
+1. Sukhad repairs the two faults and puts his branch on GitHub.
+2. Join both branches again and run every test. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR`, or `e2e/learning-real.spec.ts` is skipped there.
 3. Eshan looks at the pages and at the choices above, and then asks for the pull request into `staging`.
