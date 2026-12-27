@@ -112,5 +112,4 @@ Another check ran on the same computer at that time. "Ends after thirty days, ho
 
 1. Pull request 82, these pages, is merged when Sukhad approves it and its checks pass, as Eshan asked.
 2. The smaller points 5 to 10 of Sukhad's review of pull request 82 are still open.
-3. "Follows a corrected answer key" in `tests/integration/revision.test.ts` can fail by itself: the reply starts the same job in the background, and the job that the test runs then skips the locked work. That file is Sukhad's.
-4. Eshan looks at the pages and at the choices above.
+3. Eshan looks at the pages and at the choices above.
