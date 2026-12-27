@@ -171,6 +171,7 @@ export const catalogue = {
     subjects: "Find a course by subject",
     allCourses: "All courses",
     newest: "Newest courses",
+    featured: "Courses to start with",
     batches: "Upcoming batches",
     moreBatches: "Show more batches",
     notes: "Digital Notes",

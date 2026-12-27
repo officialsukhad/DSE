@@ -34,20 +34,47 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
   const isMarketing = workspace === "marketing" || workspace === "admin";
   const isSupport = workspace === "support" || workspace === "admin";
   const { documents, attached, bank, cards, exam, files, home, imports, items, kept, materials, mistakes, myTasks, myTests, notebook, notes, paper, pdf, reader, results, revision, startTest, study, tasks, tests, video, videos, work } = messages;
+  const { access, ai, aiDrafts, aiSettings, aiTutor, certificates, community, coursePerformance, escalations, examDates, exports: exporting, game, learners, managedCertificates, performance, releases, staffGame, supportDesk, supportReport, ticketStars } = messages;
+  const { failedEmails, helpArticles, helpChat, planner, settings, shared, teaching } = messages;
   const { batch, content, courseEditor, publishing, reviews, site, subjects } = messages;
+  const { announcePolicy, audit, dataDesk, dataRequests, emailDeliveries, feedback, integrations, jupas, jupasData, library, announcements, banners, campaigns, disputes, earnings, financeReport, analytics, staffHome, period, settlements, subscriptions, referral, maintenance, menusEditor, moderation, permissionTable, siteMedia, siteSettings, staffFeedback } = messages;
+  // The words of a list that a person puts in order. The rest of `publishing` is for staff.
+  const { moved, moveUpNamed, moveDownNamed, removeNamed } = publishing;
+  const ordering = { moved, moveUpNamed, moveDownNamed, removeNamed };
   return (
     <NextIntlClientProvider
       locale={locale}
       messages={{
-        ...{ a11y, account, action, course, coursePage, error, form, identity, staff, state, wishlist },
+        ...{ a11y, account, action, course, coursePage, error, form, identity, staff, shared, state, wishlist },
         ...(isPublishing && { batch, content, courseEditor, publishing, reviews, site, subjects }),
         ...((workspace === "tutor" || workspace === "admin") && { attached, bank, documents, files, items, materials, paper, pdf, tasks, tests, video, videos }),
-        ...(workspace === "tutor" && { buying, imports }),
+        ...(workspace === "tutor" && { ai, aiDrafts, buying, imports }),
         ...(workspace === "student" && { attached, cards, exam, files, home, kept, materials, mistakes, myTasks, myTests, notebook, notes, paper, pdf, reader, results, revision, startTest, study, video, work }),
         ...(workspace === "student" && { buying, cart, myCourses, notifications, orders, payment, refund, tickets }),
         ...(isFinance && { buying, orders, refund, review, staffOrders, staffRefunds }),
         ...(isMarketing && { buying, coupons, publishing, staffOrders }),
-        ...(isSupport && { buying, orders, staffOrders, staffTickets, tickets }),
+        ...(isSupport && { community, moderation, buying, orders, staffOrders, staffTickets, supportDesk, supportReport, tickets }),
+        ...((isFinance || workspace === "tutor") && { escalations, staffOrders }),
+        ...((workspace === "student" || workspace === "tutor") && { settings }),
+        ...(workspace === "student" && { certificates, ai, aiTutor, community, examDates, game, performance, planner, ticketStars }),
+        ...((workspace === "admin" || workspace === "content") && { examDates, kept, releases }),
+        ...(workspace === "tutor" && { coursePerformance, performance, teaching }),
+        ...(workspace === "admin" && { ai, aiSettings, failedEmails, managedCertificates }),
+        ...(isSupport && { access, learners }),
+        ...((isFinance || isMarketing || isSupport) && { exports: exporting, period }),
+        ...(workspace === "finance" && { attached, disputes, earnings, files, financeReport, library, publishing, settlements }),
+        ...((workspace === "student" || workspace === "admin") && { subscriptions, referral }),
+        ...(workspace !== "student" && { analytics, staffHome }),
+        ...(workspace === "tutor" && { earnings }),
+        ...(workspace === "admin" && { announcePolicy, audit, dataDesk, dataRequests, emailDeliveries, integrations, maintenance, permissionTable, siteSettings }),
+        ...((workspace === "admin" || workspace === "content") && { files, jupas, jupasData, menusEditor }),
+        ...(isPublishing && { bank, library, paper, staffGame }),
+        ...(workspace === "content" && { siteMedia, staffOrders }),
+        ...((isPublishing || isMarketing) && { announcements, campaigns, kept }),
+        ...(isMarketing && { library }),
+        ...(workspace === "student" && { banners, feedback, jupas, publishing: ordering }),
+        ...((isPublishing || workspace === "support") && { feedback, staffFeedback }),
+        ...(workspace === "support" && { helpArticles, helpChat, site }),
         workspace: names,
         workspacePage,
       }}

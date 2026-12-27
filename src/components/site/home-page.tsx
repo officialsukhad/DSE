@@ -19,6 +19,7 @@ import {
   tutorsResponseSchema,
   type PublicPage,
 } from "../../contracts/site-content";
+import { BannerPlace } from "../campaigns/banner-place";
 import { CourseGrid } from "../catalogue/course-card";
 import { shownPrice } from "../catalogue/format";
 import { usePublicList, usePublicRead, withQuery } from "../catalogue/public-read";
@@ -50,10 +51,11 @@ type HomePageProps = {
 export function HomePage({ hero, announcement }: HomePageProps) {
   return (
     <div className={styles.home}>
-      <Announcement given={announcement} />
+      <BannerPlace place="strip" fallback={<Announcement given={announcement} />} />
       <Hero given={hero} />
+      <BannerPlace place="homeTop" />
       <Subjects />
-      <NewestCourses />
+      <HomeCourses />
       <Batches />
       <OneType type="digitalNotes" title="notes" destination="digitalNotes" />
       <OneType type="mockExamSeries" title="mocks" destination="mockTests" />
@@ -141,6 +143,20 @@ function Subjects() {
           </li>
         ))}
       </ul>
+    </HomeSection>
+  );
+}
+
+/** What a Super admin chose for this page. The newest courses, while nothing is chosen or the choice cannot be read. */
+function HomeCourses() {
+  const t = useTranslations();
+  const locale = useLocale();
+  const { data, isLoading } = usePublicRead(withQuery("/courses", { locale, sort: "featured", limit: "12" }), coursesResponseSchema);
+  if (isLoading) return <Skeleton height="24rem" />;
+  if (!data?.items.length) return <NewestCourses />;
+  return (
+    <HomeSection title={t("site.featured")} all={destinationPath(locale, "public", "courses")}>
+      <CourseGrid courses={data.items} level={3} />
     </HomeSection>
   );
 }

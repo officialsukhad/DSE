@@ -127,6 +127,7 @@ function Earlier({ attempt: { id, title, state, startedAt, marks, outOf, canOpen
 
 const any = "any";
 const mostQuestions = 50;
+const mostTopics = 20;
 
 function ByTopic() {
   const t = useTranslations();
@@ -152,14 +153,14 @@ function ByTopic() {
   if (subjects.length === 0) return <p>{t("myTests.noTopics")}</p>;
   const subject = subjects.some(({ id }) => id === values.subject) ? values.subject : subjects[0]!.id;
   const topics = data.items.filter((item) => item.subject === subject);
+  // No topic means all of them.
+  const named = values.topics.filter((topic) => topics.some((other) => other.topic === topic));
   const start = () => {
     const count = /^\s*\d{1,3}\s*$/.test(values.count) ? Number(values.count) : 0;
     const isRight = count >= 1 && count <= mostQuestions;
     setError(isRight ? "" : t("form.outOfRange", { min: 1, max: mostQuestions }));
-    if (!isRight) return;
+    if (!isRight || named.length > mostTopics) return;
     const difficulty = difficulties.find((name) => name === values.difficulty) ?? null;
-    // No topic means all of them. More than 20 cannot be named.
-    const named = values.topics.filter((topic) => topics.some((other) => other.topic === topic)).slice(0, 20);
     void request.start({ from: "practice", subject, topics: named, difficulty, count });
   };
   return (
@@ -193,6 +194,7 @@ function ByTopic() {
         value={values.topics}
         onChange={(chosen) => change({ topics: chosen })}
       />
+      <div role="alert">{named.length > mostTopics && <p>{t("myTests.tooManyTopics", { count: named.length, max: mostTopics })}</p>}</div>
       {request.failure?.code === "NOT_FOUND" ? <p role="alert">{t("myTests.nothingFits")}</p> : <FormProblem failure={request.failure} waitSeconds={request.waitSeconds} />}
       <div>
         <Button type="submit" variant="primary" isBusy={request.isPending} isDisabled={request.waitSeconds > 0}>

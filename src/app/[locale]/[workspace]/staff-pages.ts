@@ -12,10 +12,11 @@ export const inWorkspaces = (...workspaces: SignedInWorkspace[]) =>
   workspaces.map((workspace) => ({ workspace: workspaceSegments[workspace] }));
 
 /** The workspace of this address, or "not found" when it has no such page. */
-export function requireWorkspace(segment: string, ...workspaces: SignedInWorkspace[]): SignedInWorkspace {
+export function requireWorkspace<Own extends SignedInWorkspace>(segment: string, ...workspaces: Own[]): Own {
   const workspace = workspaceWithSegment(segment);
-  if (!workspace || !workspaces.includes(workspace)) notFound();
-  return workspace;
+  const own = workspaces.find((one) => one === workspace);
+  if (!own) notFound();
+  return own;
 }
 
 /** Titles the browser tab with the words of the menu entry. */

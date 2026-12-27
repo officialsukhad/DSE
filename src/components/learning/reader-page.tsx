@@ -8,12 +8,14 @@ import { noteColours, noteSchema, studentDocumentSchema, type Note, type Student
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { withQuery } from "../catalogue/public-read";
+import { AskAi } from "../assistant/ask-ai";
 import commerce from "../commerce/commerce.module.css";
 import { Button } from "../controls/button";
 import { Tabs } from "../controls/tabs";
 import { TextField } from "../controls/text-field";
 import { callApi } from "../identity/api-client";
 import { atSignOut } from "../identity/drafts";
+import { SendFeedback } from "../feedback/send-feedback";
 import { FormProblem } from "../identity/form-problem";
 import { useResource, viewerResource } from "../identity/resource";
 import { createStore, useStore } from "../identity/store";
@@ -70,7 +72,9 @@ function ReaderLoader({ documentId, number }: { documentId: string; number: numb
       {data && (
         <>
           <Versions document={data} />
+          <AskAi place={{ kind: "document", documentId: data.id, page: null }} />
           <Reader document={data} />
+          <SendFeedback kind="contentMistake" about={{ kind: "document", documentId: data.id, page: null }} />
         </>
       )}
     </StudentFrame>
@@ -122,8 +126,9 @@ function Reader({ document: { id, number, fileId, canDownload, lastPage, pages }
   const total = pdf?.numPages ?? pages;
   const key = `${id} ${number}`;
   const asked = numberIn(useSearchParams().get("page"));
-  const [firstPage] = useState(() => openPages.get()[key] ?? asked ?? lastPage);
-  const page = Math.min(useStore(openPages)[key] ?? firstPage, total);
+  const open = useStore(openPages)[key];
+  // A link to a page wins over the page that was open in this tab. Turning the page takes it out of the address.
+  const page = Math.min(asked ?? open ?? lastPage, total);
   const zoom = useStore(zoomChoice);
   const frame = useRef<HTMLDivElement>(null);
   /** The page that is drawn now. The one before it stays until then. */
@@ -139,6 +144,11 @@ function Reader({ document: { id, number, fileId, canDownload, lastPage, pages }
   const goTo = (next: number) => {
     const target = Math.min(Math.max(1, next), total);
     openPages.set({ ...openPages.get(), [key]: target });
+    if (asked !== null) {
+      const address = new URL(location.href);
+      address.searchParams.delete("page");
+      history.replaceState(null, "", address);
+    }
     if (target !== page) setSelected(null);
   };
   const found = useMemo(() => (drawn && search ? findOnPage(drawn.layer, search.words) : []), [drawn, search]);

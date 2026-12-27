@@ -5,10 +5,13 @@ import Link from "next/link";
 import { studentHomeSchema, type StudentHome } from "../../contracts/learning";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
+import { BannerPlace } from "../campaigns/banner-place";
 import { shownDay, shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import commerce from "../commerce/commerce.module.css";
 import { PageFrame, Section } from "../commerce/parts";
+import { ThisWeek } from "../figures/period-page";
+import { TodaysPlan } from "../planning/todays-plan";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import { StateMessage } from "../states/state-message";
 import styles from "./learning.module.css";
@@ -48,6 +51,7 @@ function Home({ home }: { home: StudentHome }) {
   ].filter((item) => item !== false);
   return (
     <>
+      {openAttempts.length === 0 && <BannerPlace place="studentHome" />}
       {openAttempts.length > 0 && (
         <Section title={t("openAttempts")}>
           <ul className={commerce.list}>
@@ -108,6 +112,8 @@ function Home({ home }: { home: StudentHome }) {
           </ul>
         )}
       </Section>
+      <TodaysPlan />
+      <ThisWeek />
       <div className={styles.halves}>
         <Section title={t("today")}>
           {today.length + dueTasks.length + revisionTasks.length === 0 ? (

@@ -5,10 +5,11 @@ import Link from "next/link";
 import { studentCourseSchema, type StudentCourse } from "../../contracts/learning";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
-import { shownDay } from "../catalogue/format";
+import { shownDay, shownLastDay } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import commerce from "../commerce/commerce.module.css";
 import { StateBadge } from "../commerce/parts";
+import { SendFeedback } from "../feedback/send-feedback";
 import styles from "./learning.module.css";
 import { ProgressBar } from "./progress";
 import { StudentFrame } from "./student-frame";
@@ -33,8 +34,8 @@ function CourseLoader({ courseId }: { courseId: string }) {
         data && (
           <p className={commerce.note}>
             {data.state === "upcoming"
-              ? t("myCourses.from", { date: shownDay(locale, data.startsAt), date2: shownDay(locale, data.endsAt) })
-              : t("myCourses.until", { date: shownDay(locale, data.endsAt) })}
+              ? t("myCourses.from", { date: shownDay(locale, data.startsAt), date2: shownLastDay(locale, data.endsAt) })
+              : t("myCourses.until", { date: shownLastDay(locale, data.endsAt) })}
           </p>
         )
       }
@@ -102,6 +103,7 @@ function Outline({ course: { courseId, state, progress, continueWith, modules } 
           </ol>
         </section>
       ))}
+      {isOpen && <SendFeedback kind="tutorRating" about={{ kind: "course", courseId }} />}
     </>
   );
 }

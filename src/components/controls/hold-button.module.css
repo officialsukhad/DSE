@@ -1,0 +1,48 @@
+/* The fill grows from the left while the button is held, and drains when it is let go. */
+.label {
+  margin: -0.5rem -1rem;
+  padding: 0.5rem 1rem;
+  border-radius: calc(var(--radius-control) - 1px);
+  background: linear-gradient(var(--color-blush), var(--color-blush)) no-repeat left / 0% 100%;
+  transition: background-size var(--duration-slow) ease-out;
+  user-select: none;
+}
+
+.label[data-holding] {
+  background-size: 100% 100%;
+  transition: background-size var(--hold) linear;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #241c1a66;
+}
+
+.modal {
+  width: min(26rem, 100%);
+  border-radius: var(--radius-panel);
+  background: var(--color-page);
+}
+
+.dialog {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  outline: none;
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

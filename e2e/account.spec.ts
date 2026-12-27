@@ -457,7 +457,7 @@ for (const [locale, messages] of [["en", en], ["zh-HK", zhHK]] as const) {
     await expect(page.getByRole("switch", { name: words.marketing })).toHaveAccessibleDescription(words.marketingUse);
     const data = page.getByRole("region", { name: words.ownData, exact: true });
     await expect(data).toContainText(words.ownDataRights);
-    await expect(data.getByRole("link", { name: words.ownDataAsk })).toHaveAttribute("href", `/${locale}/student/tickets`);
+    await expect(data.getByRole("link", { name: words.ownDataAsk })).toHaveAttribute("href", `/${locale}/account/data`);
     await button(page, words.addParent).click();
     await expect(page.getByText(words.parentTell)).toBeVisible();
     await expectAccessible(page);

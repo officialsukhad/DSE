@@ -314,7 +314,7 @@ export const commerce = {
     none: "Nothing matches",
     search: "Search",
     searchHelp: "An order or receipt number, a payment reference, or a student's name or email",
-    searchShort: "Enter at least 2 characters",
+    searchShort: "Enter at least {count} characters",
     filters: "Filters",
     clear: "Clear filters",
     needs: "Needs attention",

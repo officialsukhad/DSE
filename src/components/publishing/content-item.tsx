@@ -6,6 +6,7 @@ import type { z } from "zod";
 import {
   contentHistoryResponseSchema,
   contentItemSchema,
+  legalPageKeys,
   type ContentDraft,
   type ContentItem,
   type ContentKind,
@@ -19,6 +20,7 @@ import { useRequest } from "../identity/use-request";
 import { ActionPanel } from "./action-panel";
 import { checkContent, contentName, emptyContent, missingFromContent, refusedContent, type ContentForm } from "./content-draft";
 import { isAcceptedByAll } from "../site/accepted-pages";
+import { AnnouncePolicy } from "../site/announce-policy";
 import { contentFields, type FieldsProps } from "./content-fields";
 import { ContentPreview } from "./content-preview";
 import { DraftForm } from "./draft-form";
@@ -138,6 +140,9 @@ function ContentEditor({ kind, item, onChanged, onOutdated }: ContentEditorProps
         onDone={onChanged}
         onOutdated={onOutdated}
       />
+      {"key" in content && item.working?.state === "scheduled" && legalPageKeys.some((key) => key === content.key) && (
+        <AnnouncePolicy itemId={id} version={version} pageKey={content.key} onOutdated={onOutdated} />
+      )}
       <ContentPreview id={id} kind={kind} content={content} updatedAt={updatedAt} />
       <ContentHistory
         key={live?.number ?? 0}

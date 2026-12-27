@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { z } from "zod";
-import type { PageKey } from "../../contracts/publishing";
+import { legalPageKeys, type PageKey } from "../../contracts/publishing";
 import { articleSchema, publicPageSchema, type Article, type PublicPage } from "../../contracts/site-content";
 import { Artwork } from "../catalogue/artwork";
 import { shownDay } from "../catalogue/format";
@@ -13,6 +13,7 @@ import { failureWording } from "../identity/failure-wording";
 import { Loading, Skeleton } from "../states/loading";
 import { StateMessage } from "../states/state-message";
 import { isAcceptedByAll } from "./accepted-pages";
+import { PolicyChanges } from "./policy-changes";
 import styles from "./site.module.css";
 import { TextBlocks } from "./text-blocks";
 
@@ -64,8 +65,11 @@ export function InformationPage({ pageKey, initial }: { pageKey: PageKey; initia
   return (
     <Reading path={withQuery(`/pages/${pageKey}`, { locale })} reply={publicPageSchema} initial={initial}>
       {({ version, ...page }) => (
-        // The number that sign-up and sign-in name.
-        <InformationContent page={page} {...(isAcceptedByAll(pageKey) && { version })} />
+        <>
+          {legalPageKeys.some((key) => key === pageKey) && <PolicyChanges only={pageKey} />}
+          {/* The number that sign-up and sign-in name. */}
+          <InformationContent page={page} {...(isAcceptedByAll(pageKey) && { version })} />
+        </>
       )}
     </Reading>
   );

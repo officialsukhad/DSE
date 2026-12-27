@@ -46,3 +46,14 @@
 .frame:has([data-quiet]) .side {
   display: none;
 }
+
+/* Paper has only what the page says. */
+@media print {
+  .frame {
+    display: block;
+  }
+
+  .side {
+    display: none;
+  }
+}

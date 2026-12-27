@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
+import { useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import type { z } from "zod";
 import type { progressResponseSchema, StudentLesson } from "../../contracts/learning";
 import commerce from "../commerce/commerce.module.css";
@@ -32,11 +32,13 @@ type LessonVideoProps = {
   next: { href: string; title: string } | null;
   /** From a link to a moment, such as in a note. */
   startAt: number | null;
+  /** What stands below the video, for the moment that is open. */
+  ask: (seconds: number) => ReactNode;
   onProgress: (progress: z.infer<typeof progressResponseSchema>) => void;
 };
 
 /** The video of a lesson, with its chapters and words. Nothing is asked of the video company before the student presses play. */
-export function LessonVideo({ path, video, next, startAt, notes, onProgress }: LessonVideoProps) {
+export function LessonVideo({ path, video, next, startAt, notes, ask, onProgress }: LessonVideoProps) {
   const t = useTranslations("video");
   const locale = useLocale();
   const { title, durationSeconds, chapters, resumeAt } = video;
@@ -168,6 +170,7 @@ export function LessonVideo({ path, video, next, startAt, notes, onProgress }: L
         )}
         {playing && <p className={commerce.note}>{t("keys")}</p>}
         <p className={commerce.note}>{t("watched", { percent: video.watchedPercent })}</p>
+        {ask(Math.floor(playing ? time : from))}
       </div>
       <Tabs
         label={t("beside")}

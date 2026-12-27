@@ -30,8 +30,11 @@ import {
 import { errorDefinitions, isRetryable, type ErrorCode } from "../../src/contracts/errors";
 import { sellerResponseSchema } from "../../src/contracts/commerce";
 import { codeChallengeSchema, confirmCodeRequestSchema } from "../../src/contracts/identity";
+import { studyPlanSchema } from "../../src/contracts/planner";
 import { studentHomeSchema } from "../../src/contracts/learning";
+import { siteMenusSchema, statusSchema } from "../../src/contracts/operations";
 import type { Permission } from "../../src/contracts/permissions";
+import { policyChangesResponseSchema } from "../../src/contracts/requests";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
 import { publicPagesResponseSchema } from "../../src/contracts/site-content";
 import {
@@ -44,6 +47,7 @@ import {
   type StaffMember,
   type StaffWorkspace,
 } from "../../src/contracts/staff";
+import { exampleAssistantOptions, examplePreferences } from "../../tests/support/operations-examples";
 import { currentViewerResponseSchema, viewerResponseSchema, type SignInStep, type Viewer } from "../../src/contracts/viewer";
 
 /** The server refuses this one as too common. */
@@ -84,7 +88,7 @@ type Session = {
   /** Waits for its code. Until then the old email stays. */
   newEmail?: string;
 };
-export type Reply = { status: number; json?: unknown };
+export type Reply = { status: number; json?: unknown; csv?: string };
 type Received = { path: string; key: string | undefined; body: unknown };
 
 /** What the pages so far ask about. The real list is in src/server/identity/permissions.ts. */
@@ -98,14 +102,14 @@ const siteContent = [
   "review.moderate",
 ] as const satisfies Permission[];
 const money = ["payment.view", "refund.approve"] as const satisfies Permission[];
-const tickets = ["ticket.view", "ticket.reply"] as const satisfies Permission[];
+const tickets = ["ticket.view", "ticket.reply", "ticket.escalate", "analytics.view"] as const satisfies Permission[];
 const permissionsOf: Partial<Record<SignedInWorkspace, readonly Permission[]>> = {
-  tutor: ["course.create", "course.edit", "course.submit", "video.manage", "bankQuestion.edit", "bankQuestion.import"],
-  admin: ["role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", "coupon.manage", ...siteContent, ...money, ...tickets],
-  content: siteContent,
-  finance: money,
-  marketing: ["coupon.manage"],
-  support: tickets,
+  tutor: ["course.create", "course.edit", "course.submit", "video.manage", "bankQuestion.edit", "bankQuestion.import", "game.edit", "aiDraft.create", "announcement.send"],
+  admin: ["community.moderate", "community.manage", "learner.view", "game.approve", "access.grant", "access.revoke", "announcement.send", "campaign.manage", "banner.manage", "subscription.manage", "video.manage", "audit.view", "setting.edit", "dataRequest.manage", "feedback.answer", "referenceData.publish", "certificate.revoke", "integration.manage", "role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", "coupon.manage", ...siteContent, ...money, ...tickets],
+  content: [...siteContent, "referenceData.edit", "media.manage", "feedback.answer", "game.edit", "game.approve", "banner.manage", "note.publish"],
+  finance: [...money, "order.view", "subscription.manage", "dispute.manage", "settlement.manage", "earning.approve", "financeReport.view"],
+  marketing: ["coupon.manage", "campaign.manage", "banner.manage", "announcement.send", "analytics.view"],
+  support: [...tickets, "feedback.answer", "community.moderate", "learner.view"],
 };
 
 export class Refusal extends Error {
@@ -286,6 +290,13 @@ export class IdentityServer {
       // Null, as in production until the company's details are set. `CommerceServer` has them.
       case "GET /seller":
         return { status: 200, json: sellerResponseSchema.parse({ seller: null }) };
+      // Every page asks whether a repair is announced, and which links staff chose. `OperationsServer` has them.
+      case "GET /status":
+        return { status: 200, json: statusSchema.parse({ checkedAt: "2027-01-05T02:00:00.000Z", items: [], maintenance: { state: "off", startsAt: null, endsAt: null, message: { en: "", "zh-HK": "" } } }) };
+      case "GET /site-menus":
+        return { status: 200, json: siteMenusSchema.parse({ header: [], footer: [] }) };
+      case "GET /policy-changes":
+        return { status: 200, json: policyChangesResponseSchema.parse({ items: [] }) };
       case "GET /viewer":
         return {
           status: 200,
@@ -540,8 +551,22 @@ export class IdentityServer {
           if (!workspacesOf(signedIn().account).includes("student")) throw new Refusal("FORBIDDEN");
           return { status: 200, json: studentHomeSchema.parse({ ...emptyHome, firstName: "Test" }) };
         }
+        if (name === "GET /study-plan") {
+          if (!workspacesOf(signedIn().account).includes("student")) throw new Refusal("FORBIDDEN");
+          return { status: 200, json: studyPlanSchema.parse({ version: 0, settings: null, today: "2027-01-05", isOutdated: false, reminders: { dailyAt: null, weekly: false } }) };
+        }
+        if (name === "GET /account/preferences") {
+          signedIn();
+          return { status: 200, json: { ...examplePreferences, avatar: "none" } };
+        }
+        if (name === "GET /offer-options") return { status: 200, json: { subscriptions: false, referrals: false } };
+        if (name === "GET /assistant-options") {
+          signedIn();
+          return { status: 200, json: exampleAssistantOptions };
+        }
+        if (name === "GET /performance/periods") return { status: 200, json: { items: [], nextCursor: null } };
         // Signing out opens the home page. Here nothing on it is published.
-        if (/^GET \/(pages|courses|catalogue|batches|tutors|articles|reviews|faqs)\b/.test(name)) throw new Refusal("NOT_FOUND");
+        if (/^GET \/(pages|courses|catalogue|batches|tutors|articles|reviews|faqs|banners)\b/.test(name) || /^GET \/(analytics|managed-[a-z]+(-requests)?|escalations|disputes|campaigns|moderation-cases)$/.test(name)) throw new Refusal("NOT_FOUND");
         throw new Error(`${name} is not part of these tests`);
       }
     }

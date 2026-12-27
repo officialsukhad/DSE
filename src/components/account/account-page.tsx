@@ -20,6 +20,7 @@ import { viewerResource } from "../identity/resource";
 import { useStore } from "../identity/store";
 import { useSignedIn } from "../identity/use-place";
 import { useRequest } from "../identity/use-request";
+import { PreferencesForm } from "../preferences/preferences-form";
 import { shownDate } from "./dates";
 import { Editor } from "./editor";
 import { OwnData } from "./own-data";
@@ -49,6 +50,12 @@ function OwnAccount({ viewer }: { viewer: Viewer }) {
   const t = useTranslations("account");
   const locale = useLocale();
   const { data: account, failure, reload } = useOwn("/account", accountResponseSchema);
+  const all = useTranslations();
+  const pages = [
+    { page: "accountSecurity", title: t("securityTitle") },
+    { page: "accountNotifications", title: all("noticePreferences.title") },
+    { page: "accountFeedback", title: all("feedback.title") },
+  ] as const;
   return (
     <IdentityFrame
       title={t("title")}
@@ -68,10 +75,15 @@ function OwnAccount({ viewer }: { viewer: Viewer }) {
             <ParentContact contact={account.parentContact} onChanged={reload} />
           )}
           <Consents account={account} onChanged={reload} />
-          <OwnData isStudent={viewer.workspaces.includes("student")} />
-          <p>
-            <Link href={linkedPagePath(locale, "accountSecurity")}>{t("securityTitle")}</Link>
-          </p>
+          <PreferencesForm isStudent={viewer.workspaces.includes("student")} />
+          <OwnData />
+          <ul className={styles.links}>
+            {pages.map(({ page, title }) => (
+              <li key={page}>
+                <Link href={linkedPagePath(locale, page)}>{title}</Link>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </IdentityFrame>

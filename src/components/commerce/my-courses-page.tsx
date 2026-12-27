@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { ownedCoursesResponseSchema, type OwnedCourse } from "../../contracts/commerce";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
-import { shownDay } from "../catalogue/format";
+import { shownDay, shownLastDay } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import { StateMessage } from "../states/state-message";
@@ -40,7 +40,7 @@ export function MyCoursesPage() {
 function Owned({ course: { courseId, state, title, type, slug, batch, startsAt, endsAt } }: { course: OwnedCourse }) {
   const t = useTranslations();
   const locale = useLocale();
-  const end = shownDay(locale, endsAt);
+  const end = shownLastDay(locale, endsAt);
   return (
     <li className={styles.item}>
       <div className={styles.itemHead}>

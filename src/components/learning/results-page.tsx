@@ -13,6 +13,7 @@ import commerce from "../commerce/commerce.module.css";
 import { Said, Section, StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { Select } from "../controls/select";
+import { SendFeedback } from "../feedback/send-feedback";
 import { FormProblem } from "../identity/form-problem";
 import { useStore } from "../identity/store";
 import { useRequest } from "../identity/use-request";
@@ -130,6 +131,7 @@ function Results({ result, onChanged }: { result: Result; onChanged: (result: Re
                   <Link href={linkedPagePath(locale, "lesson", { courseId: one.lesson.courseId, lessonId: one.lesson.lessonId })}>{t("toLesson", { title: one.lesson.title })}</Link>
                 </p>
               )}
+              <SendFeedback kind="contentMistake" about={{ kind: "question", questionId: one.id, attemptId }} named={all("exam.question", { number: index + 1 })} />
             </li>
           ))}
         </ol>

@@ -30,7 +30,7 @@ const waitMilliseconds = 700;
 const triesAfter = [2, 4, 8, 15];
 
 type Asked = { attemptId: string; partId: string };
-type Send = (asked: Asked & { body: { revision: number; answer: Answer | null; isFlagged: boolean; seconds: number } }) => Promise<{ ok: true; data: SavedAnswer } | { ok: false; failure: Failure }>;
+export type Send = (asked: Asked & { body: { revision: number; answer: Answer | null; isFlagged: boolean; seconds: number } }) => Promise<{ ok: true; data: SavedAnswer } | { ok: false; failure: Failure }>;
 /** The answer that the server has now. Null once nothing can be answered any more. */
 type Look = (asked: Asked) => Promise<PartWork["other"] | null | Failure>;
 type Wires = { send: Send; look: Look; sessionBack: () => Promise<boolean> };
@@ -194,10 +194,12 @@ export class AnswerKeeper {
   }
 }
 
-const wires = (look: Look): Wires => ({
+const sendToTest: Send = ({ attemptId, partId, body }) =>
+  callApi({ method: "PUT", path: `/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(partId)}`, body, reply: savedAnswerSchema });
+
+const wires = (look: Look, send: Send): Wires => ({
   look,
-  send: ({ attemptId, partId, body }) =>
-    callApi({ method: "PUT", path: `/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(partId)}`, body, reply: savedAnswerSchema }),
+  send,
   async sessionBack() {
     await viewerResource.load();
     return sameSessionReturned();
@@ -230,9 +232,9 @@ atSignOut(() => {
   lostAnswers.reset();
 });
 
-/** The same one for as long as the tab is open. */
-export function keeperOf(attemptId: string, look: Look): AnswerKeeper {
-  const keeper = keepers.get(attemptId) ?? new AnswerKeeper(attemptId, wires(look));
+/** The same one for as long as the tab is open. The daily game sends its answers to another address. */
+export function keeperOf(attemptId: string, look: Look, send: Send = sendToTest): AnswerKeeper {
+  const keeper = keepers.get(attemptId) ?? new AnswerKeeper(attemptId, wires(look, send));
   keepers.set(attemptId, keeper);
   return keeper;
 }

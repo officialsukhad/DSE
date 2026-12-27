@@ -333,7 +333,7 @@ export const commerce: Pick<
     none: "沒有相符的記錄",
     search: "搜尋",
     searchHelp: "訂單或收據編號、付款參考編號，或學生的姓名或電郵",
-    searchShort: "請輸入最少 2 個字元",
+    searchShort: "請輸入最少 {count} 個字元",
     filters: "篩選",
     clear: "清除篩選",
     needs: "需要處理",

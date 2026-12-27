@@ -35,6 +35,11 @@ type FileUploadProps = {
   | { receive: (file: FileRecord) => void; onReady?: never }
 );
 
+/** What the upload with this name is doing, if there is one. */
+export function useUpload(id: string): UploadState | undefined {
+  return useStore(uploads)[`${useWorkspaceViewer()?.id} ${id}`];
+}
+
 /** A button that sends one file, with real progress and what the server found. */
 export function FileUpload({ id, purpose, label, isDisabled = false, onReady, receive }: FileUploadProps) {
   const t = useTranslations("files");

@@ -26,6 +26,9 @@ export const shownMoment = (locale: Locale, moment: string) =>
 export const shownDay = (locale: Locale, moment: string) =>
   new Intl.DateTimeFormat(dateLocale[locale], { dateStyle: "long", timeZone: hongKong }).format(new Date(moment));
 
+/** The last day of something that ends at this moment. What ends at midnight was open on the day before. */
+export const shownLastDay = (locale: Locale, end: string) => shownDay(locale, new Date(Date.parse(end) - 1).toISOString());
+
 export function shownLength(t: CourseWording, totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;

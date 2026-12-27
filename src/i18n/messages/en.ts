@@ -2,6 +2,7 @@ import type { Destination } from "../../components/icons/destination-paths";
 import { catalogue } from "./en-catalogue";
 import { commerce } from "./en-commerce";
 import { learning } from "./en-learning";
+import { operations } from "./en-operations";
 import { publishing } from "./en-publishing";
 
 /** Labels that replace a destination's usual name in some workspaces. */
@@ -14,6 +15,7 @@ export const en = {
   ...catalogue,
   ...commerce,
   ...learning,
+  ...operations,
   ...publishing,
   brand: {
     name: "DSE Celestial",
@@ -352,7 +354,7 @@ export const en = {
     ownDataRights:
       "You can ask for a copy of what we hold about you, and ask us to correct it. We answer within 40 days. You can also ask us to close your account and delete your data.",
     ownDataKept: "We must keep some records for longer, such as those of payments for at least 7 years.",
-    ownDataAsk: "Write to support about your data",
+    ownDataAsk: "Ask about your data",
     ownDataPolicy: "Read the privacy policy",
     saved: "Saved.",
     removed: "Removed.",
@@ -384,7 +386,6 @@ export const en = {
     noWorkspace: "Your account works, but nobody has given it a workspace. Contact the school if you expected one.",
   },
   workspacePage: {
-    empty: "The pages of this workspace appear here as they are built.",
     menu: "{workspace} menu",
     open: "{workspace} workspace",
     switch: "Switch workspace",

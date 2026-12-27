@@ -20,6 +20,12 @@ export type DraftWork<Form> = {
   saved: (sent: Form, version: number) => void;
 };
 
+/** For an item that got its identifier only now: what is typed and not saved goes with it. */
+export function carryDraft(viewerId: string, from: string, to: string) {
+  const { [`${viewerId} ${from}`]: work, ...others } = keptWork.get();
+  if (work) keptWork.set({ ...others, [`${viewerId} ${to}`]: work });
+}
+
 /** What someone is writing about one item, until it is saved. `saved` is the form of what the server has. */
 export function useDraft<Form extends object>(item: string, version: number, savedForm: Form): DraftWork<Form> {
   const viewer = useWorkspaceViewer();

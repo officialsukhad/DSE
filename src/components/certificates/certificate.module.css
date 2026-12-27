@@ -1,0 +1,73 @@
+.page h2 {
+  font: var(--weight-normal) var(--text-xl) / var(--leading-heading) var(--font-display);
+}
+
+.paper {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 2.5rem 1.5rem;
+  border: 2px solid var(--color-heading);
+  border-radius: var(--radius-panel);
+  outline: 1px solid var(--color-border-control);
+  outline-offset: -0.75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.paper img {
+  max-width: 100%;
+  height: auto;
+  filter: contrast(1.27);
+  mix-blend-mode: multiply;
+}
+
+.paper :is(h2, p, dt, dd) {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.name {
+  color: var(--color-heading);
+  font: var(--weight-normal) var(--text-2xl) / var(--leading-heading) var(--font-display);
+}
+
+.course {
+  color: var(--color-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  width: 100%;
+  margin: 0;
+}
+
+.facts dt,
+.small {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.code {
+  color: var(--color-heading);
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.08em;
+}
+
+/* Only the paper itself goes to the printer, on one page. */
+@media print {
+  .page :is(nav, h1),
+  .page p:has(> a),
+  .tools {
+    display: none;
+  }
+
+  .paper {
+    break-inside: avoid;
+  }
+}

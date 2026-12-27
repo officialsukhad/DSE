@@ -12,11 +12,11 @@ export default async function PublicLayout({ params, children }: LayoutProps) {
   if (!isLocale(locale)) return null;
   setRequestLocale(locale);
   const messages = await getMessages({ locale });
-  const { a11y, action, batch, brand, buying, catalogue, compare, course, coursePage, error, reviews, search, site, state } = messages;
+  const { a11y, action, banners, batch, brand, buying, catalogue, compare, course, coursePage, error, policyChanges, reviews, search, site, state } = messages;
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={{ a11y, action, batch, brand, buying, catalogue, compare, course, coursePage, error, reviews, search, site, state }}
+      messages={{ a11y, action, banners, batch, brand, buying, catalogue, compare, course, coursePage, error, policyChanges, reviews, search, site, state }}
     >
       {children}
       <Suspense>

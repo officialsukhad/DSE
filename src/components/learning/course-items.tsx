@@ -6,27 +6,18 @@ import { useState, type ReactNode } from "react";
 import type { z } from "zod";
 import { learningOptionsSchema } from "../../contracts/materials";
 import type { Permission } from "../../contracts/permissions";
-import { managedCoursesResponseSchema } from "../../contracts/publishing";
-import { destinationPath, linkedPagePath } from "../../contracts/routes";
+import { linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import { OwnList, Said, StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { Select } from "../controls/select";
-import { atSignOut } from "../identity/drafts";
 import { FormProblem } from "../identity/form-problem";
-import { createStore, useStore } from "../identity/store";
 import { useRequest } from "../identity/use-request";
-import { shownIn } from "../publishing/form-values";
 import styles from "../publishing/publishing.module.css";
 import { NeedsPermission, StaffFrame } from "../publishing/staff-frame";
-import { useAll } from "../publishing/use-all";
-import { StateMessage } from "../states/state-message";
-
-/** The course that the tutor works on now. It stays while they move between its videos, notes, tests and tasks. */
-const chosenCourse = createStore<string | null>(null);
-atSignOut(chosenCourse.reset);
+import { OwnCourse } from "./own-course";
 
 /** What this site can do now. The server refuses the rest as well. */
 export const useLearningOptions = () => useOwn("/learning-options", learningOptionsSchema).data;
@@ -59,46 +50,10 @@ export function CourseItemsPage<Item>(props: CourseItemsPageProps<Item>) {
 
 function InCourse<Item>({ path, reply, title, none, create, children }: CourseItemsPageProps<Item>) {
   const t = useTranslations();
-  const locale = useLocale();
-  const courses = useAll(withQuery("/managed-courses", { view: "own" }), managedCoursesResponseSchema);
-  const chosen = useStore(chosenCourse);
   const [archived, setArchived] = useState(false);
-  if (!courses.items) {
-    if (!courses.hasFailed) return <p role="status">{t("a11y.loadingContent")}</p>;
-    return (
-      <StateMessage
-        kind="error"
-        title={t("items.coursesFailed")}
-        actions={
-          <Button variant="outline" onPress={courses.reload}>
-            {t("action.tryAgain")}
-          </Button>
-        }
-      />
-    );
-  }
-  const course = courses.items.find(({ id }) => id === chosen) ?? courses.items[0];
-  if (!course) {
-    return (
-      <StateMessage
-        kind="empty"
-        title={t("items.noCourse")}
-        message={t("items.noCourseHelp")}
-        actions={<Link href={destinationPath(locale, "tutor", "courseBuilder")}>{t("courseEditor.listTitle")}</Link>}
-      />
-    );
-  }
-  const list = withQuery(path, { courseId: course.id, archived: archived ? "true" : undefined });
   return (
-    <>
-      <div className={styles.pair}>
-        <Select
-          label={t("items.course")}
-          placeholder={t("publishing.choose")}
-          options={courses.items.map(({ id, title: name }) => ({ id, label: shownIn(locale, name) || t("publishing.untitled") }))}
-          value={course.id}
-          onChange={(key) => chosenCourse.set(String(key))}
-        />
+    <OwnCourse
+      beside={
         <Select
           label={t("publishing.show")}
           placeholder={t("publishing.choose")}
@@ -109,12 +64,20 @@ function InCourse<Item>({ path, reply, title, none, create, children }: CourseIt
           value={archived ? "archived" : "current"}
           onChange={(key) => setArchived(key === "archived")}
         />
-      </div>
-      <div key={course.id}>{create(course.id)}</div>
-      <OwnList key={list} path={list} reply={reply} label={title} empty={archived ? t("items.noArchived") : none}>
-        {children}
-      </OwnList>
-    </>
+      }
+    >
+      {(courseId) => {
+        const list = withQuery(path, { courseId, archived: archived ? "true" : undefined });
+        return (
+          <>
+            <div key={courseId}>{create(courseId)}</div>
+            <OwnList key={list} path={list} reply={reply} label={title} empty={archived ? t("items.noArchived") : none}>
+              {children}
+            </OwnList>
+          </>
+        );
+      }}
+    </OwnCourse>
   );
 }
 

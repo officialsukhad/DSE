@@ -40,3 +40,9 @@
   color: var(--color-heading);
   font: var(--weight-normal) var(--text-xl) / var(--leading-heading) var(--font-display);
 }
+
+/* Many columns of short numbers: they scroll sideways on a phone and never break inside a word. */
+.numbers th,
+.numbers td {
+  white-space: nowrap;
+}

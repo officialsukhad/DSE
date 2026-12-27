@@ -1,6 +1,6 @@
 import type { Locale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { ContentPage } from "../../../../components/publishing/content-pages";
+import { TutorsPage } from "../../../../components/library/tutors-page";
 import { inWorkspaces, requireWorkspace, titledAs } from "../staff-pages";
 
 type Props = { params: Promise<{ locale: Locale; workspace: string }> };
@@ -13,5 +13,5 @@ export default async function Page({ params }: Props) {
   const { locale, workspace } = await params;
   requireWorkspace(workspace, "admin");
   setRequestLocale(locale);
-  return <ContentPage kinds={["tutors"]} />;
+  return <TutorsPage />;
 }

@@ -166,6 +166,22 @@ test("a newer version is told, an older one keeps its notes, and the end of acce
   await expect(page.getByText(r.goneHelp)).toBeVisible();
 });
 
+test("a link to a page wins over the page that was open, until the student turns it", async ({ page, signedInAs }) => {
+  signedInAs("student");
+  await page.goto(`/en/${path}`);
+  await expect(text(page, "The made-up island")).toBeVisible();
+  await button(page, en.pdf.next).click();
+  await expect(page.getByRole("textbox", { name: r.pageField })).toHaveValue("2");
+  // As a link inside the site does.
+  await page.evaluate((address) => history.pushState(null, "", address), `/en/${path}?page=1`);
+  await expect(page.getByRole("textbox", { name: r.pageField })).toHaveValue("1");
+  await button(page, en.pdf.next).click();
+  await expect(page.getByRole("textbox", { name: r.pageField })).toHaveValue("2");
+  await expect(page).not.toHaveURL(/page=/);
+  await page.getByRole("link", { name: "繁體中文" }).click();
+  await expect(page.getByRole("textbox", { name: zh.reader.pageField })).toHaveValue("2");
+});
+
 test("a file or notes that do not load can be tried again", async ({ page, site, signedInAs }) => {
   signedInAs("student");
   site.refuseNext("GET /notes", "INTERNAL");

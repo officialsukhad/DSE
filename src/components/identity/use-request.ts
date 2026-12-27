@@ -12,6 +12,8 @@ type Write<T> = {
   reply?: z.ZodType<T>;
   /** For a request that sends a message or creates something. Trying again then sends the same key. */
   isKeyed?: boolean;
+  timeoutSeconds?: number;
+  isText?: boolean;
 };
 
 /** The step was done in another tab, the session ended, or someone's access was changed. */

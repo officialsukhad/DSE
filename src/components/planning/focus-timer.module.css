@@ -1,0 +1,37 @@
+.panel {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--radius-panel);
+  background: var(--color-cream);
+}
+
+.panel[data-phase="break"] {
+  background: var(--color-sage);
+}
+
+.panel p {
+  margin: 0;
+}
+
+.phase {
+  color: var(--color-heading);
+  font-weight: var(--weight-strong);
+}
+
+.time {
+  color: var(--color-heading);
+  font: var(--weight-normal) var(--text-display) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.said:empty {
+  display: none;
+}

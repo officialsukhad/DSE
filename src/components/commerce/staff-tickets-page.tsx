@@ -19,14 +19,18 @@ import {
 import type { Locale } from "../../i18n/locales";
 import { SaveForm } from "../account/save-form";
 import { useOwn } from "../account/use-own";
-import { shownDay, shownList, shownMoment } from "../catalogue/format";
+import { shownDay, shownLastDay, shownList, shownMoment } from "../catalogue/format";
 import { Button } from "../controls/button";
 import { Tabs } from "../controls/tabs";
 import { TextField } from "../controls/text-field";
 import { FormProblem } from "../identity/form-problem";
 import { mayHaveWorked, useRequest } from "../identity/use-request";
 import { shownIn } from "../publishing/form-values";
+import { ticketCaseSchema } from "../../contracts/support-desk";
 import { NeedsPermission } from "../publishing/staff-frame";
+import { ReplyTemplates, StartFromTemplate } from "../support/reply-templates";
+import { CasePanel } from "../support/ticket-case";
+import { WorkList } from "../support/work-list";
 import styles from "./commerce.module.css";
 import { shownCents } from "./money";
 import { PageFrame, Said, Section, StateBadge } from "./parts";
@@ -39,13 +43,30 @@ export type SupportWorkspace = "support" | "admin";
 const ticketPath = (locale: Locale, workspace: SupportWorkspace, ticketId: string) =>
   linkedPagePath(locale, workspace === "admin" ? "adminTicket" : "supportTicket", { ticketId });
 
-/** The basic part of P30b. */
+/** P30b. Three views of the same work: every ticket with a search, the work list, and the texts to start from. */
 export function StaffTicketsPage({ workspace }: { workspace: SupportWorkspace }) {
   const t = useTranslations();
   const locale = useLocale();
   return (
     <NeedsPermission anyOf={["ticket.view"]}>
       <PageFrame title={t("staffTickets.title")} intro={t("staffTickets.intro")} isWide>
+        <Tabs
+          label={t("supportDesk.views")}
+          items={[
+            { id: "all", label: t("supportDesk.allTickets"), content: <div className={styles.stack}><AllTickets workspace={workspace} /></div> },
+            { id: "work", label: t("supportDesk.workList"), content: <div className={styles.stack}><WorkList hrefOf={(id) => ticketPath(locale, workspace, id)} /></div> },
+            { id: "templates", label: t("supportDesk.templates"), content: <ReplyTemplates /> },
+          ]}
+        />
+      </PageFrame>
+    </NeedsPermission>
+  );
+}
+
+function AllTickets({ workspace }: { workspace: SupportWorkspace }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  return (
         <StaffList
           path="/managed-tickets"
           reply={managedTicketsResponseSchema}
@@ -91,8 +112,6 @@ export function StaffTicketsPage({ workspace }: { workspace: SupportWorkspace })
             </li>
           )}
         </StaffList>
-      </PageFrame>
-    </NeedsPermission>
   );
 }
 
@@ -117,10 +136,15 @@ function StaffTicket({ ticketId, workspace }: PageProps) {
   const locale = useLocale();
   const path = `/managed-tickets/${encodeURIComponent(ticketId)}` as const;
   const { data: ticket, failure, reload, set } = useOwn(path, managedTicketSchema);
+  const own = useOwn(`${path}/case`, ticketCaseSchema);
   const [said, setSaid] = useState("");
   const done = (next: ManagedTicket, message: string) => {
     set(next);
     setSaid(message);
+    void own.reload();
+  };
+  const readAgain = async () => {
+    await Promise.all([reload(), own.reload()]);
   };
   const isMine = ticket?.assignee?.isMe === true && ticket.canReply && ticket.state !== "closed";
   return (
@@ -145,7 +169,7 @@ function StaffTicket({ ticketId, workspace }: PageProps) {
               <TakenBy assignee={ticket.assignee} />
             </p>
             <Said>{said}</Said>
-            <Actions ticket={ticket} path={path} reload={reload} onDone={done} />
+            <Actions ticket={ticket} path={path} reload={readAgain} onDone={done} />
             <Section title={t("tickets.messages")}>
               <ol className={styles.list}>
                 {ticket.messages.map(({ id, at, from, byName, text }) => (
@@ -160,9 +184,17 @@ function StaffTicket({ ticketId, workspace }: PageProps) {
                 ))}
               </ol>
             </Section>
-            {ticket.canReply && <Write ticket={ticket} path={path} reload={reload} onDone={done} />}
+            {ticket.canReply && <Write ticket={ticket} path={path} reload={readAgain} onDone={done} />}
           </div>
           <div className={styles.stack}>
+            <CasePanel
+              own={own}
+              onDone={(message) => {
+                setSaid(message);
+                void readAgain();
+              }}
+              onOutdated={() => void readAgain()}
+            />
             <Context context={ticket.context} />
             {isMine && <Parent key={ticket.id} ticket={ticket} path={path} onDone={done} />}
           </div>
@@ -248,6 +280,7 @@ function WriteForm({ kind, ticket, path, reload, onDone }: TicketPartProps & { k
   return (
     <div className={styles.stack}>
       {isReply && <p className={styles.note}>{t("staffTickets.moneyRule")}</p>}
+      {isReply && <StartFromTemplate onChoose={(text) => draft.change({ message: [draft.values.message.trimEnd(), text].filter(Boolean).join("\n\n") })} />}
       <SaveForm
         request={request}
         errors={errors}
@@ -311,7 +344,7 @@ function Context({ context }: Pick<ManagedTicket, "context">) {
             <li key={index}>
               {shownIn(locale, title)} · {t(`staffOrders.accessState.${state}`)}{" "}
               <span className={styles.note}>
-                ({shownDay(locale, startsAt)} – {shownDay(locale, endsAt)})
+                ({shownDay(locale, startsAt)} – {shownLastDay(locale, endsAt)})
               </span>
             </li>
           ))}

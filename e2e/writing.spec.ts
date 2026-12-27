@@ -292,7 +292,7 @@ test("the pages fit a phone in Chinese, by keyboard", async ({ page, site, signe
   await expect.poll(() => texts(site)).toEqual(["今天，我去了旅行。"]);
   await expect(button(page, zh.work.handIn)).toBeVisible();
   await handInZh(page);
-  await expect(page.getByText("已提交版本 1。")).toBeVisible();
+  await expect(page.getByText("已提交第 1 版。")).toBeVisible();
   await expectFits(page);
   await expectAccessible(page);
   site.addTask(ownCourse(page, site).id);

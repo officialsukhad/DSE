@@ -32,6 +32,18 @@ export async function choose(page: Page, select: string, option: string) {
   await page.getByRole("option", { name: option }).click();
 }
 
+/** For an option whose name is also the start of another one. */
+export async function chooseExactly(page: Page, select: string, option: string) {
+  await page.getByRole("button", { name: select }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+/** Answers the question of a button that is held to confirm. Holding itself is tried in `controls.spec.ts`. */
+export async function confirmHeld(page: Page, action: string) {
+  await button(page, `Hold to confirm: ${action}`).press("Enter");
+  await page.getByRole("alertdialog").getByRole("button", { name: action, exact: true }).click();
+}
+
 export type Details = Parameters<typeof giveDetails>[1] & { email?: string };
 
 export async function register(page: Page, details: Details = {}) {
@@ -46,4 +58,13 @@ export async function register(page: Page, details: Details = {}) {
 export async function enterCode(page: Page, code = goodCode) {
   await field(page, m.code).fill(code);
   await button(page, m.confirmCode).click();
+}
+
+/** Answers the questions before a sensitive change. Staff are asked for their second step as well. */
+export async function proveIdentity(page: Page, isStaff = true) {
+  await page.getByLabel(m.currentPassword, { exact: true }).fill(password);
+  await button(page, m.continue).click();
+  if (!isStaff) return;
+  await field(page, m.secondStepCode).fill(goodCode);
+  await button(page, m.continue).click();
 }

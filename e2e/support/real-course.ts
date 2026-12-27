@@ -28,18 +28,21 @@ export async function call<Reply>(page: Page, method: string, path: string, body
 export type Versioned = { id: string; version: number };
 
 /** Nothing can be bought before the refund terms are published. */
-export async function publishRefundTerms(admin: Page) {
-  const [page] = await asAdministrator("select id from app.content_items where kind = 'pages' and slug = 'refunds'");
+export const publishRefundTerms = (admin: Page) => publishPage(admin, "refunds", { en: "Made-up refund terms", "zh-HK": "虛構退款條款" });
+
+/** Publishes made-up words on this page of the site, unless it has some already. */
+export async function publishPage(admin: Page, key: "refunds" | "community", title: { en: string; "zh-HK": string }) {
+  const [page] = await asAdministrator("select id from app.content_items where kind = 'pages' and slug = $1", key);
   const path = `/site-content/pages/${(page as { id: string }).id}`;
   let item = await call<Versioned & { live: { state: string } | null }>(admin, "GET", path);
   if (item.live?.state === "published") return;
-  const content = { ...contentDrafts.pages, key: "refunds", title: { en: "Made-up refund terms", "zh-HK": "虛構退款條款" } };
+  const content = { ...contentDrafts.pages, key, title };
   item = await call(admin, "PUT", `${path}/draft`, { version: item.version, content });
   await call(admin, "POST", `${path}/actions`, { action: "publish", version: item.version, publishAt: null });
 }
 
 /** The draft of a course that nobody has seen yet. Its first lesson is the one that a test fills. */
-export async function draftCourse(tutor: Page) {
+export async function draftCourse(tutor: Page, includes: readonly string[] = algebraDraft.includes) {
   const mark = randomUUID().slice(0, 8);
   const title = { en: `Made-up course ${mark}`, "zh-HK": `虛構課程${mark}` };
   const slug = `made-up-${mark}`;
@@ -50,7 +53,7 @@ export async function draftCourse(tutor: Page) {
     id: randomUUID(),
     lessons: module.lessons.map((lesson) => ({ ...lesson, id: randomUUID() })),
   }));
-  const content = { ...algebraDraft, title, slug, modules, tutors: [] };
+  const content = { ...algebraDraft, title, slug, modules, includes, tutors: [] };
   await call(tutor, "PUT", `/managed-courses/${id}/draft`, { version, content });
   return { id, title, slug };
 }
@@ -69,9 +72,9 @@ export async function approveCourse(admin: Page, id: string, places?: number) {
   await call(admin, "POST", `/site-content/batches/${made.id}/actions`, { action: "publish", version: made.version, publishAt: null });
 }
 
-/** A published course with one class. The pages that make these have their own tests. */
-export async function publishCourse(tutor: Page, admin: Page, places: number) {
-  const course = await draftCourse(tutor);
+/** A published course, with one class if `places` is given. The pages that make these have their own tests. */
+export async function publishCourse(tutor: Page, admin: Page, places?: number, includes?: readonly string[]) {
+  const course = await draftCourse(tutor, includes);
   const { version } = await call<Versioned>(tutor, "GET", `/managed-courses/${course.id}`);
   await call(tutor, "POST", `/managed-courses/${course.id}/actions`, { action: "submit", version });
   await approveCourse(admin, course.id, places);
@@ -95,7 +98,7 @@ export async function playPaymentCompany(page: Page, origin: string) {
   };
 }
 
-/** Puts the course in the cart, pays for it and waits until the site knows. */
+/** Puts the course in the cart, pays for it and waits until the site knows. Returns what the payment page was about. */
 export async function buyCourse(page: Page, origin: string, slug: string) {
   const company = await playPaymentCompany(page, origin);
   await page.goto(`/en/courses/${slug}`);
@@ -103,8 +106,9 @@ export async function buyCourse(page: Page, origin: string, slug: string) {
   await expect(page.getByText(en.buying.added)).toBeVisible();
   await page.goto("/en/checkout");
   await button(page, "Pay HK$630").click();
-  await company.arrive();
+  const paid = await company.arrive();
   await company.say("paid");
   await company.comeBack();
   await expect(page.getByText(en.payment.paidTitle)).toBeVisible();
+  return paid;
 }

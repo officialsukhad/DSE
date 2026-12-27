@@ -7,7 +7,7 @@ import { useOwn } from "./use-own";
 type Page<Item> = { items: Item[]; nextCursor: string | null };
 
 /** A list that comes in pages. Each later page is added when the person asks for more. */
-export function useOwnPages<Item>(path: `/${string}`, reply: z.ZodType<Page<Item>>) {
+export function useOwnPages<Item, Reply extends Page<Item> = Page<Item>>(path: `/${string}`, reply: z.ZodType<Reply & Page<Item>>) {
   const { data: first, failure, reload } = useOwn(path, reply);
   const [more, setMore] = useState<(Page<Item> & { after: typeof first }) | null>(null);
   const [moreFailure, setMoreFailure] = useState<Failure | null>(null);
@@ -25,6 +25,8 @@ export function useOwnPages<Item>(path: `/${string}`, reply: z.ZodType<Page<Item
   };
 
   return {
+    /** The first page as it came, for what it says beside the items. */
+    first,
     items: [...(first?.items ?? []), ...(extra?.items ?? [])],
     isLoaded: first !== null,
     failure,

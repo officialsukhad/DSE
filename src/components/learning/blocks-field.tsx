@@ -7,7 +7,7 @@ import type { Locale } from "../../i18n/locales";
 import { Button } from "../controls/button";
 import { TextField } from "../controls/text-field";
 import styles from "../publishing/publishing.module.css";
-import { FileUpload } from "./file-upload";
+import { FileUpload, useUpload } from "./file-upload";
 import type { BothBlocks } from "./question-form";
 import { Picture } from "./question-text";
 import question from "./question.module.css";
@@ -27,7 +27,7 @@ type BothBlocksFieldProps = {
   rows?: number;
   /** Files can be uploaded on this site now. */
   canAddPictures: boolean;
-  /** Names the uploads of this item. */
+  /** Names the uploads of this text by identifiers. Its place in a list can change while a file is on its way. */
   uploadId: string;
 };
 
@@ -45,7 +45,7 @@ export function BothBlocksField({ name, label, languages, value, onChange, uploa
           lang={language}
           value={value[language]}
           onChange={(blocks) => onChange({ ...value, [language]: blocks })}
-          uploadId={`${uploadId} ${name}.${language}`}
+          uploadId={`${uploadId} ${language}`}
         />
       ))}
     </div>
@@ -60,7 +60,9 @@ type BlocksFieldProps = Omit<BothBlocksFieldProps, "languages" | "value" | "onCh
 
 function BlocksField({ name, label, help, isOptional = false, lang, value, onChange, rows = 3, canAddPictures, uploadId }: BlocksFieldProps) {
   const t = useTranslations();
-  const [isAdding, setIsAdding] = useState(false);
+  const [hasAsked, setIsAdding] = useState(false);
+  // Also after this page was closed, or the item was saved for the first time, during the upload.
+  const isAdding = useUpload(uploadId) !== undefined || hasAsked;
   // There is always a box to type in first.
   const blocks: readonly QuestionBlock[] = value[0]?.kind === "text" ? value : [{ kind: "text", text: "" }, ...value];
   const put = (index: number, block: QuestionBlock | null) => onChange(blocks.flatMap((other, place) => (place !== index ? [other] : block ? [block] : [])));

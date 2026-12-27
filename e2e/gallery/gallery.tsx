@@ -16,6 +16,7 @@ import { StateMessage } from "../../src/components/states/state-message";
 import "../../src/components/tokens/tokens.css";
 import { defaultLocale, isLocale } from "../../src/i18n/locales";
 import { messages } from "../../src/i18n/messages";
+import { OperationsParts } from "./operations";
 
 const requested = new URLSearchParams(location.search).get("lang");
 const locale = isLocale(requested) ? requested : defaultLocale;
@@ -158,6 +159,7 @@ function Gallery() {
       <MenuExample />
       <LoadingExample />
       <FormExample />
+      <OperationsParts m={m} locale={locale} />
     </main>
   );
 }

@@ -31,6 +31,7 @@ import {
   type ManagedSubject,
 } from "../../src/contracts/publishing";
 import * as examples from "../../tests/support/catalogue-examples";
+import { copyCourseRequestSchema, moveCourseRequestSchema } from "../../src/contracts/operations";
 import { Refusal, type IdentityServer, type Reply } from "./identity-server";
 import { ok, read, SiteServer } from "./site-server";
 
@@ -227,6 +228,23 @@ export class PublishingServer extends SiteServer {
       const content = { ...examples.emptyDraft, ...start };
       const course = this.addCourse(content, { ownerId: viewer.id, ownerName: "Tai Man Chan", writers: new Set([viewer.id]) });
       return reply(find(context, course.id), 201);
+    });
+    this.on("POST /managed-courses/*/copies", ({ context, request, parts: [id] }) => {
+      const { course, viewer, isOwner } = find(context, id!);
+      if (!isOwner) throw new Refusal("ACTION_FORBIDDEN");
+      const { title } = read(copyCourseRequestSchema, this.body(request));
+      const content = { ...structuredClone((course.working ?? course.live)!.content), title, slug: null, price: null };
+      return reply(find(context, this.addCourse(content, { ownerId: viewer.id, ownerName: "Tai Man Chan", writers: new Set([viewer.id]) }).id), 201);
+    });
+    this.on("POST /managed-courses/*/owner", ({ context, request, parts: [id] }) => {
+      this.staff(context, "role.grant");
+      const { course } = find(context, id!);
+      const { version, tutorId } = read(moveCourseRequestSchema, this.body(request));
+      if (version !== course.version) throw new Refusal("CONFLICT");
+      const missing = this.identity.missingProof(context);
+      if (missing) throw new Refusal(missing);
+      Object.assign(course, { ownerId: tutorId, ownerName: "Second Tutor", version: version + 1 });
+      return { status: 204 };
     });
     this.on("GET /managed-courses/*", ({ context, parts: [id] }) => reply(find(context, id!)));
     this.on("PUT /managed-courses/*/draft", ({ context, request, parts: [id] }) => {

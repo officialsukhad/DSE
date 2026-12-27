@@ -14,11 +14,11 @@ Asked for by Eshan Jain on 27 December 2026. The rules, requests and formats are
 
 ## How we work
 
-1. **One shared start.** The agreement, its formats and its examples are in one commit. Both branches start from it.
+1. **One shared start.** The agreement, its formats and its examples are in the shared start with Sukhad's changes, `f8af131`. Both branches start from it.
 2. **Each side builds everything on its own computer**, on its own branch: `feat/s08-s13-pages` and `feat/s08-s13-server`. One commit for each small working step.
 3. **No pull request and no merge** before Eshan gives the command after S13. Then there is **one pull request for both sides together**. See "One pull request".
-4. **After each slice, each side makes its work available**: a pushed branch, or a git bundle that Eshan carries. Pushing a branch starts no check on GitHub.
-5. **After each stage, each side reads the other's commits**, and one side joins both in a throwaway copy and tries them together. Findings go through Eshan. This is the most important safeguard, because nobody can read this whole pull request well at the end.
+4. **Nothing is pushed and no file is passed between the sides before the end.** Eshan wants one file, after S13. Sukhad wants nothing on GitHub before then. Each side commits on its own computer, and keeps its own backup there after every stage.
+5. **Each side tries every stage by itself**, the pages against the stand-in server. Both sides meet for the first time after S13, so joining them is a step of its own and will find faults. See "One pull request".
 6. **A blocked part stops alone.** It is written down with its reason, and the next part that is not blocked begins.
 7. **Work can stop at any moment and go on by itself.** See "Stopping and going on".
 
@@ -37,15 +37,27 @@ As in S05 to S07: both developers say yes in writing, the one who asked makes **
 | `docs/product/requirements.md`, `docs/operations/decisions.md` | Eshan, at the end, for both sides |
 | Everything else | As in [ownership.md](../ownership.md) |
 
-## What can start now, before Sukhad has answered
+## The order of work
+
+**The agreement is accepted.** Sukhad's changes are commit `f8af13121eb7efbff067b13cde7cb9650d24542d`, directly after `0ee2d4a`. Both sides build on exactly that commit, and **red is open**. The groups now only give the order.
 
 | Group | Meaning | What is in it |
 | --- | --- | --- |
 | **Green** | Uses only what is on `staging`, or needs no server. Sukhad's answer cannot change it. | All of slice 0, below |
 | **Amber** | Pages on the proposed formats, against the stand-in server. A change to a format costs small repairs. | Web 8.1, 8.2, 8.3, 8.5, 9.1, 9.2, 9.4, 10.1, 12.1, 13.3, 13.4, 13.9 without data deletion |
-| **Red** | Wait for Sukhad's yes, because a rule may still change, and not only a field. | Web 8.4, 9.3, 10.2, 12.2, 12.3, 13.1, 13.2, 13.5, 13.6, 13.7, 13.8, 13.10, and data deletion in 13.9 |
+| **Red** | Waited for Sukhad's yes, which is here. | Web 8.4, 9.3, 10.2, 12.2, 12.3, 13.1, 13.2, 13.5, 13.6, 13.7, 13.8, 13.10, and data deletion in 13.9 |
 
-**The order:** all green, then amber from the top. When Sukhad's answer comes, bring in the agreed commit, repair what it changes, and go on in the order of the stages. To keep amber cheap: read each reply in one place for each area, give the components small props of their own, and leave the last polish until the agreement is accepted.
+**The order:** all green, then amber from the top. Then red, in the order of the stages, and 13.10 last. Read each reply in one place for each area, and give the components small props of their own.
+
+### Gaps to settle when both sides are joined
+
+Sukhad's commit is taken exactly as it is, because a change on one side alone would break the joining. No side changes these formats alone. If one has to change, it is one shared commit that both developers agree to.
+
+| Part | Gap | Until then |
+| --- | --- | --- |
+| 13.7 | An earning cannot say "fees not known yet". The agreement says that they are unknown until a statement is accepted. Only the finance report can say it. | Show the sums as they come. Never add a sum or rule of our own. Offer only the actions that the server names. |
+| 13.9 | Giving up paid access has no field of its own: the person writes it in the request's message. When deleting is refused, no field says why. | The form for deleting asks people who still have paid access to write in the message that they give it up. Staff read that message before they delete. Say a refusal in general words. |
+| 13.5 | A visitor's banner does not carry the daily limit of its campaign. | The page shows one banner at most 3 times in one browser session. |
 
 ### Slice 0: green
 
@@ -191,13 +203,13 @@ Tokens, a limit, a restart or a power cut can stop the work at any time. So:
 2. **`docs/handoffs/S08-S13-web.md` and `S08-S13-server.md` begin with "Where I am":** the last finished step, the step in work, the next one, what is blocked and why, and how to start the servers again. It is part of the same commit.
 3. **Going on** is always the same: read "Where I am", run `git status` and `git log -5`, finish or drop the half-finished step, and carry on. Nothing has to be asked.
 4. **A limit is no question.** The session waits until it is over and goes on by itself. If it cannot wake itself, the project's coordinator wakes it.
-5. **A bundle after every stage**, and a pushed branch where that works, so that a broken disk costs one stage at most.
+5. **A backup after every stage:** a git bundle in a second folder on the same computer. It is for a mistake, and nobody has to carry it.
 
 ## One pull request
 
 Eshan wants one pull request for everything, and no other. In S05 to S07 each side had its own. Now both come in one:
 
-1. Both sides say that everything is done. Each has merged the newest `staging` and run every check.
+1. Both sides say that everything is done. Each has merged the newest `staging` and run every check. Each makes **one file**, a bundle of its whole branch. One side joins both in a copy that is never pushed, tries the journeys on the real server, reads the other's commits, and settles the gaps above. Faults go back to their owner until the copy passes.
 2. **Eshan gives the command.** Before that, no pull request is opened, not even a draft.
 3. One side makes `feat/s08-s13` from the newest `staging`, and merges first Sukhad's branch and then Eshan's, with merge commits. So the pull request still shows who wrote what.
 4. All checks run on that branch: on both computers, and then on GitHub.
@@ -205,7 +217,7 @@ Eshan wants one pull request for everything, and no other. In S05 to S07 each si
 6. The merge itself is a second command, also Eshan's. Sukhad agrees to it, because it is Sukhad's repository too.
 7. Both computers then run `pnpm install`, `pnpm run db:bootstrap` if the handoff says so, and `pnpm run db:migrate`, after a backup.
 
-**What this costs:** one fault anywhere holds back everything, and undoing it undoes all of it. That is why each stage is read and joined when it is ready, and not at the end.
+**What this costs:** one fault anywhere holds back everything, and undoing it undoes all of it. Because the sides meet only at the end, faults between them are also found only then. Plan time for the joining, and do not count it as done before it has run.
 
 ## Not for real people yet
 
@@ -216,7 +228,7 @@ The legal work is not done, so all of this is tried with made-up people only. Do
 | Risk | What we do |
 | --- | --- |
 | It is the largest piece so far, and in one pull request | Reading and joining after each stage, commits with one purpose, a list of slices and commits in the pull request |
-| Sukhad's answer changes a format after pages exist | Green first, amber cheaply, red not at all. One shared commit for each change. |
+| Sukhad's answer changes a format after pages exist | Settled: the answer is commit `f8af131`. A later change is one shared commit. |
 | Private posts, chats or grades reach the wrong person | The tests of each slice include a second person at every direct address |
 | A wrong JUPAS score sends a student the wrong way | A source and a year on every result, two people for each release, no chances, a worked example |
 | Something in S13 changes money or access of many people at once | Preview, all or none, proof, a reason, the audit log |

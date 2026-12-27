@@ -67,10 +67,12 @@ export function StartTest({ testId, title, minutes, label }: StartTestProps) {
       </div>
     );
   }
-  const total = Math.ceil((minutes ?? 0) * (1 + extra / 100));
+  // As the server counts it, to the second.
+  const seconds = ((minutes ?? 0) * 60 * (100 + extra)) / 100;
+  const total = t("time", { minutes: Math.floor(seconds / 60), seconds: Math.floor(seconds % 60) });
   return (
     <div role="group" aria-label={title} className={commerce.box}>
-      <p>{t("rules", { count: total })}</p>
+      <p>{t("rules", { time: total })}</p>
       <Select
         label={t("extra")}
         help={t("extraHelp")}

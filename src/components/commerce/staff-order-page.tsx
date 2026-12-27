@@ -14,7 +14,7 @@ import {
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { SaveForm } from "../account/save-form";
 import { useOwn } from "../account/use-own";
-import { shownDay, shownMoment } from "../catalogue/format";
+import { shownDay, shownLastDay, shownMoment } from "../catalogue/format";
 import { Button } from "../controls/button";
 import { TextField } from "../controls/text-field";
 import { mayHaveWorked, useRequest } from "../identity/use-request";
@@ -285,7 +285,7 @@ function Access({ order }: { order: ManagedOrder }) {
           <li key={courseId}>
             {shownIn(locale, title)} · {t(`staffOrders.accessState.${state}`)}{" "}
             <span className={styles.note}>
-              ({shownDay(locale, startsAt)} – {shownDay(locale, endsAt)})
+              ({shownDay(locale, startsAt)} – {shownLastDay(locale, endsAt)})
             </span>
           </li>
         ))}
