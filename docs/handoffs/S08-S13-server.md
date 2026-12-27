@@ -1,6 +1,6 @@
 # S08 to S13: the server
 
-**Where I am:** S08, S09, S10, S12 and S13 are finished and tested. S11 is left out (decision 34). Everything is only local, on `claude/project-thread-qmzdlt`, on top of the shared agreement `f8af131`. **Next:** both sides exchange their files once and join the two branches, then one pull request for both sides is opened when Sukhad says so.
+**Where I am:** S08, S09, S10, S12 and S13 are finished and tested. S11 is left out (decision 34). Everything is only local, on `claude/s08-s13-shared-changes`, on top of `claude/project-thread-qmzdlt` and the shared agreement `f8af131`. The first has one commit more than the second: the eight changes below. **Next:** both sides exchange their files once and join the two branches, then one pull request for both sides is opened when Sukhad says so.
 
 The formats and rules are in `docs/contracts/s08-s13-operations.md`. This page only says what is not there.
 
@@ -181,12 +181,12 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 
 On 27 December 2026, on Linux with Postgres 16, on the server alone and without Eshan's new pages:
 
-- `lint`, `typecheck` and 3,295 unit tests.
-- 1,187 tests with a real database in 51 files. After three later small changes only the tests of the changed parts were run again.
+- `lint`, `typecheck` and 3,300 unit tests.
+- 1,189 tests with a real database in 51 files. One failed in the last full run because the test itself sorted by a random identifier. It was corrected, and its file passed twice.
 - `db:rehearse`: every new migration works and can be undone.
 - `build`, `check:bundle` and `test:built` (11 tests).
 - 286 browser tests of the pages that exist, and 32 against the real server and database. The new requests have no page in them yet.
-- `build:cloudflare`: 3,258 KiB compressed, against 3,036 KiB in staging. Cloudflare's limit is 64 MiB since September 2026.
+- `build:cloudflare`, before the eight changes: 3,258 KiB compressed, against 3,036 KiB in staging. Cloudflare's limit is 64 MiB since September 2026.
 - `pnpm audit --prod`: nothing known.
 
 **Only tried with a stand-in:** the payment company (also disputes, statements and renewals), the AI, videos, private storage, and emails.
