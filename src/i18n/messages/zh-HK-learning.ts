@@ -11,6 +11,8 @@ export const learning: Pick<Messages, keyof typeof english> = {
       questionImport: "CSV 檔案，上限 {megabytes} MB",
       studentWork: "PDF、JPG、PNG 或 WebP，上限 {megabytes} MB",
       doubtPicture: "JPG、PNG 或 WebP，上限 {megabytes} MB",
+      sitePicture: "JPG、PNG 或 WebP，上限 {megabytes} MB",
+      settlementStatement: "CSV，上限 {megabytes} MB",
     },
     cancel: "取消上載",
     progress: "{name}的上載進度",

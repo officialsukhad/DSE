@@ -44,6 +44,7 @@ export const catalogue = {
       tests: "Tests",
       assignments: "Assignments",
       marking: "Marking and comments",
+      dailyGame: "Daily game",
     },
     enrolment: { notOpenYet: "Not open yet", open: "Open", full: "Full", closed: "Enrolment closed" },
     examYear: "HKDSE {year}",

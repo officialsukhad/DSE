@@ -28,7 +28,7 @@ export const forms = ["s4", "s5", "s6", "repeater", "privateCandidate"] as const
 export const courseLanguages = ["english", "chinese"] as const;
 
 /** What a course gives, as a promise in words. The things themselves come in later stages. */
-export const courseIncludes = ["videoLessons", "liveClasses", "notes", "tests", "assignments", "marking"] as const;
+export const courseIncludes = ["videoLessons", "liveClasses", "notes", "tests", "assignments", "marking", "dailyGame"] as const;
 
 /** Names of drawings that are part of the site. Nobody uploads a picture before S05. */
 export const artworks = [

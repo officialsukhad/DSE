@@ -328,7 +328,7 @@ export const failedEmailProblems = ["sendFailed", "cutShort"] as const;
  */
 export const failedEmailSchema = z.strictObject({
   id,
-  kind: z.enum(["orderPaid", "orderUnderReview", "refundPaid", "refundRefused", "ticketReply", "parentCall", "enrolmentOpen"]),
+  kind: z.enum(["orderPaid", "orderUnderReview", "refundPaid", "refundRefused", "ticketReply", "parentCall", "enrolmentOpen", "announcement", "policyChange", "dataRequestAnswered", "communityReply"]),
   createdAt: moment,
   /** When the server stopped trying. */
   failedAt: moment,

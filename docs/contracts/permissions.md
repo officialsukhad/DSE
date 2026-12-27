@@ -62,6 +62,16 @@ Status: names agreed in S01.2. Holders checked in S02.0b, and agreed. The server
 | `setting.edit` | Change system settings | Admin |
 | `integration.manage` | Manage integrations | Admin |
 | `migration.run` | Run the Shopify migration | Admin |
+| `community.moderate` | Decide about reported and held posts | Support, Admin |
+| `community.manage` | Open and change boards, and their limits | Admin |
+| `game.edit` | Offer questions for the daily game and plan its sets | Tutor (own questions), Content |
+| `game.approve` | Approve questions for the daily game | Content, Admin, never their own question |
+| `referenceData.edit` | Enter exam dates and JUPAS programmes with their source | Content |
+| `referenceData.publish` | Publish or withdraw exam dates and JUPAS programmes | Admin, never what they entered |
+| `certificate.revoke` | Revoke a certificate | Admin |
+| `aiDraft.create` | Ask for an AI draft for an own course, once AI is on | Tutor |
+| `feedback.answer` | Read and answer feedback | Support, Content, Admin. A tutor sees content mistakes of their own courses without this. |
+| `dataRequest.manage` | Handle requests about personal data and the yearly list | Admin |
 
 `class.schedule`, `class.host` and `attendance.record` have no use since [record 0015](../architecture/decisions/0015-no-live-classes.md). No request checks them. They stay in the lists until a change that both developers agree removes them.
 

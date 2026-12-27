@@ -49,6 +49,7 @@ export const catalogue: Pick<
       tests: "測驗",
       assignments: "功課",
       marking: "批改及評語",
+      dailyGame: "每日挑戰",
     },
     enrolment: { notOpenYet: "尚未開放報名", open: "接受報名", full: "已滿額", closed: "已截止報名" },
     examYear: "{year} 年文憑試",

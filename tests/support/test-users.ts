@@ -59,6 +59,16 @@ const holders: Record<Permission, SignedInWorkspace[]> = {
   "setting.edit": ["admin"],
   "integration.manage": ["admin"],
   "migration.run": ["admin"],
+  "community.moderate": ["support", "admin"],
+  "community.manage": ["admin"],
+  "game.edit": ["tutor", "content"],
+  "game.approve": ["content", "admin"],
+  "referenceData.edit": ["content"],
+  "referenceData.publish": ["admin"],
+  "certificate.revoke": ["admin"],
+  "aiDraft.create": ["tutor"],
+  "feedback.answer": ["support", "content", "admin"],
+  "dataRequest.manage": ["admin"],
 };
 
 export interface TestUser extends Viewer {

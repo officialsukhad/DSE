@@ -112,6 +112,13 @@ export const destinations = {
   studentDashboard: { page: "", workspaces: ["public"], opensIn: { public: "student" } },
   upcomingBatches: { page: "upcoming-batches", workspaces: ["admin", "content"] },
   studentReviews: { page: "student-reviews", workspaces: ["admin", "content"] },
+  /** From S08 to S13. The reference demo has no page for these. */
+  dailyGame: { page: "daily-game", workspaces: ["student", "tutor", "admin", "content"] },
+  moderation: { page: "moderation", workspaces: ["admin", "support"] },
+  referenceData: { page: "reference-data", workspaces: ["admin", "content"] },
+  dataRequests: { page: "data-requests", workspaces: ["admin"] },
+  feedback: { page: "feedback", workspaces: ["tutor", "admin", "support", "content"] },
+  escalations: { page: "escalations", workspaces: ["tutor", "admin", "finance"] },
 } as const satisfies Record<string, DestinationDefinition>;
 
 export type Destination = keyof typeof destinations;
@@ -178,6 +185,32 @@ export const linkedPages = {
   financeOrder: { path: "/finance/orders/[orderId]", audience: "finance" },
   financeRefund: { path: "/finance/refunds/[refundId]", audience: "finance" },
   supportTicket: { path: "/support-desk/tickets/[ticketId]", audience: "support" },
+  /** From S08 to S13. */
+  performancePeriod: { path: "/student/performance/[periodKey]", audience: "student" },
+  jupasProgramme: { path: "/student/jupas/[programmeCode]", audience: "student" },
+  certificate: { path: "/student/certificates/[certificateId]", audience: "student" },
+  certificateCheck: { path: "/certificates/[code]", audience: "anyone" },
+  thread: { path: "/student/community/[threadId]", audience: "student" },
+  communityDecisions: { path: "/student/community-decisions", audience: "student" },
+  game: { path: "/student/daily-game/[gameId]", audience: "student" },
+  announcement: { path: "/account/announcements/[announcementId]", audience: "signedIn" },
+  accountData: { path: "/account/data", audience: "signedIn" },
+  accountFeedback: { path: "/account/feedback", audience: "signedIn" },
+  accountNotifications: { path: "/account/notifications", audience: "signedIn" },
+  tutorStudents: { path: "/tutor/students/[courseId]", audience: "tutor" },
+  adminLearner: { path: "/admin/students/[learnerId]", audience: "admin" },
+  supportLearner: { path: "/support-desk/students/[learnerId]", audience: "support" },
+  adminModerationCase: { path: "/admin/moderation/[caseId]", audience: "admin" },
+  supportModerationCase: { path: "/support-desk/moderation/[caseId]", audience: "support" },
+  adminDataRequest: { path: "/admin/data-requests/[requestId]", audience: "admin" },
+  examRelease: { path: "/content/reference-data/exam-dates/[releaseId]", audience: "content" },
+  jupasRelease: { path: "/content/reference-data/jupas/[releaseId]", audience: "content" },
+  adminExamRelease: { path: "/admin/reference-data/exam-dates/[releaseId]", audience: "admin" },
+  adminJupasRelease: { path: "/admin/reference-data/jupas/[releaseId]", audience: "admin" },
+  adminCampaign: { path: "/admin/campaigns/[campaignId]", audience: "admin" },
+  marketingCampaign: { path: "/marketing/campaigns/[campaignId]", audience: "marketing" },
+  settlementDetails: { path: "/finance/settlement/[settlementId]", audience: "finance" },
+  dispute: { path: "/finance/disputes/[disputeId]", audience: "finance" },
   tutorClassroom: { path: "/tutor/live-classes/[classId]", audience: "tutor" },
 } as const satisfies Record<string, { path: `/${string}`; audience: Audience }>;
 

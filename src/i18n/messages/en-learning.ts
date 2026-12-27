@@ -8,6 +8,8 @@ export const learning = {
       questionImport: "CSV, up to {megabytes} MB",
       studentWork: "PDF, JPG, PNG or WebP, up to {megabytes} MB",
       doubtPicture: "JPG, PNG or WebP, up to {megabytes} MB",
+      sitePicture: "JPG, PNG or WebP, up to {megabytes} MB",
+      settlementStatement: "CSV, up to {megabytes} MB",
     },
     cancel: "Cancel upload",
     progress: "Upload of {name}",

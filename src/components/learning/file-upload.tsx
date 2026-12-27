@@ -18,6 +18,8 @@ const endings = {
   questionImport: ".csv",
   studentWork: ".pdf,.jpg,.jpeg,.png,.webp",
   doubtPicture: ".jpg,.jpeg,.png,.webp",
+  sitePicture: ".jpg,.jpeg,.png,.webp",
+  settlementStatement: ".csv",
 } as const satisfies Record<FilePurpose, string>;
 
 type FileUploadProps = {
