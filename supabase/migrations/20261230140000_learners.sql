@@ -205,20 +205,22 @@ create function app.sees_learner(p_person uuid) returns boolean
       and (app.holds('admin') or app.holds('support') and exists (select from app.tickets where person_id = p_person and app.has_taken(id)));
   end;
 
-create function app.learner_name(p_person uuid) returns text
+-- The same as `sees_learner` for Support, but asked once and not for each student of a long list.
+create function app.helped_learners() returns setof uuid
   language sql stable security definer set search_path = ''
   begin atomic
-    select app.shown_name(p_person) where app.sees_learner(p_person);
+    select distinct person_id from app.tickets where assignee_id = app.current_person() and person_id <> app.current_person() and state <> 'closed' and app.handles_tickets();
   end;
-
 create view app.managed_learners with (security_barrier) as
-  select users.id, users.created_at, app.learner_name(users.id) as name, users.email, case when states.blocked_at is null then 'active' else 'blocked' end as state,
+  select users.id, users.created_at,
+    nullif(btrim(case profiles.name_order when 'lastNameFirst' then concat_ws(' ', profiles.last_name, profiles.first_name) else concat_ws(' ', profiles.first_name, profiles.last_name) end), '') as name, users.email, case when states.blocked_at is null then 'active' else 'blocked' end as state,
     to_char(users.created_at at time zone 'Asia/Hong_Kong', 'YYYY-MM-DD') as joined_on,
     (select count(distinct course_id)::integer from app.course_access where person_id = users.id and withdrawn_at is null and ends_at > now()) as courses,
     coalesce(states.version, 1) as version,
     app.folded(concat_ws(' ', profiles.first_name, profiles.last_name, profiles.last_name || profiles.first_name, users.email)) as words
-  from identity.users join app.profiles on profiles.person_id = users.id left join app.learner_states states on states.person_id = users.id
-  where (select app.holds('admin') or app.holds('support')) and app.sees_learner(users.id);
+  from identity.users join app.profiles on profiles.person_id = users.id join app.workspace_access student on student.person_id = users.id and student.workspace = 'student'
+  left join app.learner_states states on states.person_id = users.id
+  where (select app.holds('admin')) or (select app.holds('support')) and users.id in (select app.helped_learners());
 
 -- The student had it, whatever became of it.
 create function app.was_refunded(p_person uuid, p_course uuid) returns boolean
@@ -237,8 +239,20 @@ create view app.managed_enrolments with (security_barrier) as
     case app.access_state(access.starts_at, access.ends_at, access.withdrawn_at) when 'withdrawn' then 'ended' else app.access_state(access.starts_at, access.ends_at, access.withdrawn_at) end as state,
     access.starts_at, coalesce(access.withdrawn_at, access.ends_at) as ends_at, access.source,
     (select jsonb_build_object('id', orders.id, 'number', orders.number) from app.order_lines lines join app.orders on orders.id = lines.order_id where lines.id = access.line_id) as "order",
-    access.withdrawn_at is null and app.holds('admin') as can_change
-  from app.course_access access where (select app.sees_enrolments()) and app.sees_learner(access.person_id);
+    access.withdrawn_at is null and (select app.holds('admin')) as can_change
+  from app.course_access access
+  where ((select app.holds('admin')) or (select app.holds('support')) and access.person_id in (select app.helped_learners()))
+    and exists (select from app.workspace_access where person_id = access.person_id and workspace = 'student') and exists (select from app.profiles where person_id = access.person_id);
+
+-- Who made an order, and who has a course from it now.
+create function app.learners_of_order(p_number text) returns setof uuid
+  language sql stable security definer set search_path = ''
+  begin atomic
+    select orders.person_id from app.orders where orders.number = p_number and app.sees_enrolments()
+    union
+    select access.person_id from app.orders join app.order_lines lines on lines.order_id = orders.id join app.course_access access on access.line_id = lines.id
+      where orders.number = p_number and app.sees_enrolments();
+  end;
 
 create function app.learner_actions(p_person uuid) returns text[]
   language sql stable security definer set search_path = ''
@@ -463,6 +477,6 @@ begin
   insert into app.audit_events (action, actor_id, record_key, record_number, reason, request_id) values ('site.exported', app.current_person(), p_kind, p_rows, p_reason, p_request);
 end $$;
 
-grant execute on function app.iso, app.course_title, app.learner_name, app.sees_learner, app.sees_enrolments, app.learner_details, app.record_look, app.add_learner_note, app.act_on_learner,
+grant execute on function app.iso, app.course_title, app.helped_learners, app.learners_of_order, app.sees_learner, app.sees_enrolments, app.learner_details, app.record_look, app.add_learner_note, app.act_on_learner,
   app.preview_access, app.change_access, app.record_export to dse_request;
 grant select on app.managed_learners, app.managed_enrolments, app.my_access_previews to dse_request;

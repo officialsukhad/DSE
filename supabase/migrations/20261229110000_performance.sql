@@ -152,7 +152,7 @@ create function app.active_days(p_person uuid, p_course uuid, p_from date, p_to 
         join app.course_items items on items.id = works.task_id where p_course is null or items.course_id = p_course
       union all select person_id, ended_at from app.study_sessions where seconds > 0 and p_course is null
     ) used (person_id, at)
-    where (p_person is null or used.person_id = p_person) and used.at >= app.start_of_day(p_from) and used.at < app.start_of_day(p_to + 1);
+    where (p_person is null or used.person_id = p_person) and used.at >= (select app.start_of_day(p_from)) and used.at < (select app.start_of_day(p_to + 1));
   end;
 
 -- ---- A student's own figures ----

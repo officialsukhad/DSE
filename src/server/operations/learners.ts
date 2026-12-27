@@ -35,7 +35,7 @@ export function listLearners(session: Session, { q, courseId, state, cursor, lim
     const { rows } = await sql<SummaryRow>`
       select id, name, email, state, joined_on, courses, created_at from app.managed_learners
       where ${q ? sql`(not exists (select from unnest(${words}::text[]) word where position(app.folded(word) in words) = 0)
-          or id in (select person_id from app.managed_enrolments where "order" ->> 'number' = ${number} union all select person_id from app.managed_orders where number = ${number}))` : sql`true`}
+          or id in (select app.learners_of_order(${number})))` : sql`true`}
         and ${courseId ? sql`id in (select person_id from app.managed_enrolments where course_id = ${courseId} and state <> 'ended')` : sql`true`}
         and ${state ? sql`state = ${state}` : sql`true`} and ${after ? sql`(created_at, id) < (${new Date(after.value)}, ${after.id})` : sql`true`}
       order by created_at desc, id desc limit ${limit + 1}
@@ -98,12 +98,17 @@ export function listEnrolments(session: Session, { courseId, state, source, ends
   const cursors = pageCursors("enrolments", courseId, state, source, endsBefore);
   const after = cursors.read(cursor);
   return asSignedIn(session, async (transaction) => {
-    const { rows } = await sql<AccessRow & { name: string | null; email: string }>`
-      select enrolments.*, learners.name, learners.email from app.managed_enrolments enrolments join app.managed_learners learners on learners.id = enrolments.person_id
+    // First which ones, then the rest of only those. The titles of everybody's courses take a second.
+    const { rows: found } = await sql<{ id: string }>`
+      select id from app.managed_enrolments enrolments
       where ${courseId ? sql`enrolments.course_id = ${courseId}` : sql`true`} and ${state ? sql`enrolments.state = ${state}` : sql`true`} and ${source ? sql`enrolments.source = ${source}` : sql`true`}
         and ${endsBefore ? sql`enrolments.ends_at < ${endsBefore}::date::timestamp at time zone 'Asia/Hong_Kong'` : sql`true`}
         and ${after ? sql`(enrolments.created_at, enrolments.id) < (${new Date(after.value)}, ${after.id})` : sql`true`}
       order by enrolments.created_at desc, enrolments.id desc limit ${limit + 1}
+    `.execute(transaction);
+    const { rows } = await sql<AccessRow & { name: string | null; email: string }>`
+      select enrolments.*, learners.name, learners.email from app.managed_enrolments enrolments join app.managed_learners learners on learners.id = enrolments.person_id
+      where enrolments.id = any (${found.map(({ id }) => id)}::uuid[]) order by enrolments.created_at desc, enrolments.id desc
     `.execute(transaction);
     const page = cursors.page(rows, limit, ({ createdAt, id }) => ({ value: createdAt.getTime(), id }), (row) => ({ ...toAccess(row), learner: { id: row.personId, name: row.name, email: row.email } }));
     await recordLook(transaction, "enrolments", null, page.items.length);

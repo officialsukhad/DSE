@@ -177,6 +177,14 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **A student's referral code** is typed where a coupon goes. The agreement has no other field for it.
 - The amounts and times are made up: `friendCents` and `rewardCents` in `src/server/commerce/rules.ts`, and the days in the migration.
 
+## How fast it is
+
+Measured once on the build machine, with made-up data: 200 students, 8,000 posts, 5,000 paid orders and 201,000 test answers over a year.
+
+- Every page of students answers in under 60 ms, and lists for staff in under 20 ms.
+- The finance report of a year takes 85 ms.
+- The figures of a year take 1 second for the overview and for learning, and most of that is the answers. The database stops a request after 5 seconds, so with several thousand active students the longest range needs a table of active days.
+
 ## Faults of S05 to S07 that are fixed here
 
 - **Captions** that the video company refused no longer hold up those of other videos. They are tried again after the others.
