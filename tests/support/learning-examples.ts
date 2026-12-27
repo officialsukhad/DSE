@@ -67,6 +67,7 @@ export const exampleDocument: ManagedDocument = {
   title: { en: "Example notes", "zh-HK": "示例筆記" },
   language: "en",
   file: exampleFile,
+  pages: 3,
   versions: [{ number: 1, fileId: learningIds.file, pages: 3, finishedAt: at, change: "" }],
 };
 export const exampleVideo: ManagedVideo = {
