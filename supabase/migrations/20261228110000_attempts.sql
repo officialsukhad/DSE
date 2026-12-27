@@ -588,7 +588,10 @@ create view app.my_tests with (security_barrier) as
   select tests.id, tests.course_id, tests.course_title, tests.content -> 'title' as title, tests.content ->> 'kind' as kind,
     (tests.content ->> 'minutes')::integer as minutes, jsonb_array_length(tests.content -> 'questions') as questions, tests.finished_at,
     app.marks_of_test(tests.content) as marks,
-    greatest(0, (tests.content ->> 'attempts')::integer - (select count(*)::integer from app.my_attempts mine where mine.test_id = tests.id)) as attempts_left,
+    -- Null without a limit, which `greatest` alone would turn into 0.
+    case when tests.content ->> 'attempts' is not null then
+      greatest(0, (tests.content ->> 'attempts')::integer - (select count(*)::integer from app.my_attempts mine where mine.test_id = tests.id))
+    end as attempts_left,
     (select mine.id from app.my_attempts mine where mine.test_id = tests.id and mine.submitted_at is null) as open_attempt_id,
     (select mine.id from app.my_attempts mine where mine.test_id = tests.id and mine.submitted_at is not null order by mine.submitted_at desc, mine.id limit 1) as last_attempt_id
   from app.open_tests() tests;

@@ -173,6 +173,15 @@ describe("an attempt", () => {
     expect((await read(attemptSchema, student, "GET /attempts/[id]", undefined, { id, query })).questions[0]!.parts[1]).toMatchObject({ revision: 2, isFlagged: true });
   });
 
+  it("without a limit has no number of tries left, before and after a try", async () => {
+    const { testId } = await make({ attempts: null });
+    const listed = async () => (await read(testsResponseSchema, student, "GET /tests", undefined, { query })).items.find(({ id }) => id === testId);
+    expect(await listed()).toMatchObject({ attemptsLeft: null });
+    const { id } = await begin(testId);
+    await finish(id);
+    expect(await listed()).toMatchObject({ attemptsLeft: null, lastAttemptId: id });
+  });
+
   it("is open once for each test, and only as often as allowed", async () => {
     const { testId } = await make({ attempts: 2 });
     const all = await Promise.all(Array.from({ length: 5 }, () => start(testId)));
