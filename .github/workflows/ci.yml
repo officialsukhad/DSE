@@ -85,6 +85,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # TRIAL ONLY, never merge: proves that a failing command fails its step on this PC.
+      - id: probe
+        continue-on-error: true
+        run: pnpm exec node -e "process.exit(3)"
+      - if: steps.probe.outcome != 'failure'
+        run: exit 1
       - run: pnpm run lint
       - run: pnpm run typecheck
       - run: pnpm run test:unit
