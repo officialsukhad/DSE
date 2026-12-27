@@ -2,9 +2,9 @@
 
 The Linux jobs in `.github/workflows/ci.yml` run on Sukhad's own Ubuntu server, through a GitHub runner that works as root. These minutes do not count against the GitHub allowance.
 
-The Windows check is paused while this server is tried. It cannot run on Ubuntu. To bring it back, remove the `#` before its line in `ci.yml`. It then runs on GitHub and uses the allowance, or on a Windows machine with its own runner.
+The runner is `cicd-vm`, an Azure machine with Ubuntu 26.04, 2 CPUs and 8 GB of memory. It replaced the first, smaller one, `ubuntu-vm`, on 27 December 2026.
 
-The first server has 1 CPU and 1 GB of memory, so the time limits are long. Shorten them after the move to a bigger one.
+The Windows check is paused until Eshan's PC has its own runner, because it cannot run on Ubuntu. To bring it back, remove the `#` before its line in `ci.yml`.
 
 ## Set up once
 
@@ -16,7 +16,7 @@ apt-get update && apt-get install -y git gh curl
 
 `gh` lets the first job see that the same files already passed. Without it, every check runs again after a merge.
 
-A server with less than 4 GB of memory also needs 4 GB of swap, or the build runs out of memory. `free -h` shows whether it is on.
+Use a server with at least 2 CPUs and 4 GB of memory. On 1 GB the type check and the build ran out of memory.
 
 The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's setup gives it. Each run installs Node, pnpm, the test browser and its system packages.
 
@@ -30,6 +30,6 @@ The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's
 ## If something goes wrong
 
 - **Checks stay "Queued":** the runner is offline. Restart its service on the server.
-- **"JavaScript heap out of memory", or a step is "Killed":** the server has too little memory. Check that the swap is on.
+- **"JavaScript heap out of memory", or a step is "Killed":** the server has too little memory. Use a bigger one.
 - **The disk is full:** `docker system prune -f` removes old containers and images. The runner's `_work` folder can be emptied while no check runs.
 - **The server is gone:** put `ubuntu-latest` back in `ci.yml`, in place of `[self-hosted, linux, x64]`. That uses GitHub's minutes again.

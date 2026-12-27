@@ -13,10 +13,6 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# On a small server Node allows itself too little memory for the build. The rest comes from swap.
-env:
-  NODE_OPTIONS: --max-old-space-size=2048
-
 # The Linux jobs run on our own server. docs/operations/check-server.md has its setup and rules.
 jobs:
   already-passed:
@@ -63,14 +59,14 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
           - { system: Linux, runner: [self-hosted, linux, x64] }
-          # Paused by Sukhad on 27 December 2026 while the new server is tried. It needs Windows, so it uses GitHub's minutes.
-          # - { system: Windows, runner: windows-latest }
+          # Paused by Sukhad on 27 December 2026, until Eshan's PC has a runner.
+          # - { system: Windows, runner: [self-hosted, windows, x64] }
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       # Made-up settings. The browser file check searches the build for this address.
@@ -102,7 +98,7 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: [self-hosted, linux, x64] # The Cloudflare tools do not fully support Windows.
-    timeout-minutes: 45
+    timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
@@ -125,7 +121,7 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: [self-hosted, linux, x64] # Windows runners cannot run the Postgres container.
-    timeout-minutes: 90
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
@@ -133,7 +129,7 @@ jobs:
           POSTGRES_PASSWORD: made-up-admin
           PGDATA: /var/lib/dse-postgres # Outside the image's volume, so that no data stays on the server after the job.
         ports: ["127.0.0.1:55432:5432"] # Not 5432, which a Postgres on the server would use.
-        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 60
+        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 15
     env:
       # Made-up logins for a database that disappears with this job.
       ADMIN_DATABASE_URL: postgres://postgres:made-up-admin@localhost:55432/postgres
@@ -170,7 +166,7 @@ jobs:
   security: # Always runs, because new warnings can appear for unchanged files.
     name: Dependencies and secrets
     runs-on: [self-hosted, linux, x64]
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
