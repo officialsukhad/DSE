@@ -88,8 +88,8 @@ export async function completeFile(session: Session, id: string): Promise<FileRe
   const { file } = await findFile(session, id);
   if (file.state === "ready" || file.state === "refused") return file;
   const size = await storage.sizeOf(incoming(id));
-  // A check that is going on may have moved them already.
-  if (size === null && file.state === "waiting") throw new ApiError("CONFLICT");
+  // Another request may have checked and moved them since the file was read. It removes them only after its end is saved.
+  if (size === null && (await readFile(session, id)).state === "waiting") throw new ApiError("CONFLICT");
   const taken = await asSignedIn(session, async (transaction) => {
     const { rows } = await sql<{ taken: { place: string; oldPlace: string | null } | null }>`
       select app.take_file(${id}, ${`${checkMinutes} minutes`}::interval) as taken

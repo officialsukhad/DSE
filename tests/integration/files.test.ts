@@ -94,6 +94,22 @@ describe("sending a file", () => {
     expect(await refusal(sendBytes(student, first.file.id, pdf("changed")))).toBe("CONFLICT");
   });
 
+  it("gives the file to a request that another one overtook", async () => {
+    const { file: { id } } = await startFile(student, { purpose: "studentWork" });
+    await sendBytes(student, id, pdf());
+    const storage = await import("../../src/server/files/storage");
+    const real = storage.fileStorage()!;
+    // The first request has read that the file waits. Before it looks for the bytes, a second one checks and moves them.
+    vi.spyOn(storage, "fileStorage").mockReturnValueOnce({
+      ...real,
+      sizeOf: async (place) => {
+        expect((await complete(student, id)).ok).toBe(true);
+        return real.sizeOf(place);
+      },
+    });
+    expect(await read(fileSchema, student, "POST /files/[id]/complete", undefined, { id })).toMatchObject({ state: "ready" });
+  });
+
   it.each([
     ["a page that is called a picture", { purpose: "questionPicture", bytes: Buffer.from("<html><script>made up</script></html>") }, "wrongType"],
     ["a picture that is called a document", { purpose: "document", bytes: png() }, "wrongType"],
