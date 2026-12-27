@@ -1,10 +1,10 @@
-# The server that runs our checks
+# The computers that run our checks
 
 The Linux jobs in `.github/workflows/ci.yml` run on Sukhad's own Ubuntu server, through a GitHub runner that works as root. These minutes do not count against the GitHub allowance.
 
 The runner is `cicd-vm`, an Azure machine with Ubuntu 26.04, 2 CPUs and 8 GB of memory. It replaced the first, smaller one, `ubuntu-vm`, on 27 December 2026.
 
-The Windows check is paused until Eshan's PC has its own runner, because it cannot run on Ubuntu. To bring it back, remove the `#` before its line in `ci.yml`.
+The Windows check runs on Eshan's PC, through its own runner. The PC must be on and online, or that check waits.
 
 ## Set up once
 
@@ -20,16 +20,19 @@ Use a server with at least 2 CPUs and 4 GB of memory. On 1 GB the type check and
 
 The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's setup gives it. Each run installs Node, pnpm, the test browser and its system packages.
 
+On the Windows PC, install Git for Windows and PowerShell 7 first, then the runner as a service. Its labels are `self-hosted`, `Windows` and `X64`. Without PowerShell 7, Windows may refuse to run the steps.
+
 ## Rules
 
 - **Keep the repository private** while this runner is connected. In a public one, a stranger's pull request could run commands on the server.
 - Anyone who can push a branch can run any command on the server as root. Keep nothing else on it: no live site, customer data, passwords or keys.
-- Connect one runner only. The browser tests use fixed ports, so two jobs at once would break each other.
+- They can also run commands on the Windows PC, as the runner's account. Keep the account that GitHub's setup suggests, and never use an administrator.
+- Connect one runner per computer. The browser tests use fixed ports, so two jobs at once would break each other.
 - The database listens on the server itself only, at port 55432. It is deleted after each job.
 
 ## If something goes wrong
 
-- **Checks stay "Queued":** the runner is offline. Restart its service on the server.
+- **Checks stay "Queued":** the runner is busy or offline. Start the computer, or restart its runner service.
 - **"JavaScript heap out of memory", or a step is "Killed":** the server has too little memory. Use a bigger one.
 - **The disk is full:** `docker system prune -f` removes old containers and images. The runner's `_work` folder can be emptied while no check runs.
 - **The server is gone:** put `ubuntu-latest` back in `ci.yml`, in place of `[self-hosted, linux, x64]`. That uses GitHub's minutes again.
