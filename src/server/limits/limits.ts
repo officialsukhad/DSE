@@ -43,6 +43,8 @@ const limits = {
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
+  // High, because a school can check a whole class. A code cannot be guessed.
+  certificateChecks: { most: 300, seconds: hour },
 } as const;
 
 function count(name: keyof typeof limits, ...who: string[]): AttemptCount {
@@ -118,3 +120,6 @@ export const attemptsStarted = (personId: string): AttemptCount[] => [count("att
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];
+
+/** Checks of a certificate's code, by visitors. */
+export const certificateChecks = (network: string): AttemptCount[] => [count("certificateChecks", network)];

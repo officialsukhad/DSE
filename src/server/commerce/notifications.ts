@@ -16,6 +16,8 @@ type Row = { readonly id: string; readonly createdAt: Date; readonly readAt: Dat
   | { readonly kind: "enrolmentOpen"; readonly slug: string; readonly title: Readonly<Record<Locale, string>> }
   | { readonly kind: "documentUpdated"; readonly documentId: string; readonly title: Readonly<Record<Locale, string>> }
   | { readonly kind: "resultCorrected"; readonly attemptId: string; readonly title: Readonly<Record<Locale, string>> }
+  | { readonly kind: "planToday" | "planWeek"; readonly detail: { readonly day: string } }
+  | { readonly kind: "certificateReady"; readonly detail: { readonly certificateId: string }; readonly title: Readonly<Record<Locale, string>> }
 );
 
 /** A person's own, newest first, with how many are unread in all. */
@@ -26,6 +28,8 @@ export function listNotifications(
   const cursors = pageCursors("notifications");
   const after = cursors.read(cursor);
   return asSignedIn(session, async (transaction) => {
+    // Without a queue nobody else makes them.
+    await sql`select app.remind_me()`.execute(transaction);
     const { rows } = await sql<Row>`
       select * from app.my_notifications
       where ${after ? sql`(created_at, id) < (${new Date(after.value)}, ${after.id})` : sql`true`}
@@ -57,6 +61,11 @@ function toNotice(row: Row, locale: Locale): Notice {
       return { kind: row.kind, documentId: row.documentId, title: row.title[locale] };
     case "resultCorrected":
       return { kind: row.kind, attemptId: row.attemptId, title: row.title[locale] };
+    case "planToday":
+    case "planWeek":
+      return { kind: row.kind, day: row.detail.day };
+    case "certificateReady":
+      return { kind: row.kind, certificateId: row.detail.certificateId, title: row.title[locale] };
     default:
       return { kind: row.kind, orderId: row.orderId, orderNumber: row.orderNumber };
   }

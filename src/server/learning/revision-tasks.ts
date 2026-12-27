@@ -12,7 +12,7 @@ import type { Session } from "../identity/session";
 import { once } from "../publishing/once";
 
 /** Agreed with the pages' side. */
-const mostTasks = 1000;
+export const mostTasks = 1000;
 
 interface Row extends Pick<RevisionTask, "id" | "version" | "title" | "dueOn" | "isDone"> {
   readonly rank: number;
