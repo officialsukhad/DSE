@@ -1,7 +1,7 @@
 # S05 to S07, the pages
 
 Branch `claude/project-thread-kmyt8e`. It stands in for `feat/s05-s07-pages`. All of it goes into one pull request, as Eshan asked.
-The server is pull request 81. The pages were tested against stand-ins in `e2e/support/`, and on 27 December 2026 also joined with the real server on this computer. Bunny and a real file service were never tried.
+The server went into `staging` with pull request 81. The pages were tested against stand-ins in `e2e/support/`, and on 27 December 2026 also joined with the real server on this computer. Bunny and a real file service were never tried.
 
 ## What works
 
@@ -107,7 +107,6 @@ Another check ran on the same computer at that time. "Ends after thirty days, ho
 
 ## What is next
 
-1. Pull request 81, the server, goes into `staging` first. Without it, the new pages get no data.
-2. This branch then takes in `staging`, and its one pull request is merged when its checks pass, as Eshan asked.
-3. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR` in the job "Database tests", or `e2e/learning-real.spec.ts` is skipped there. That file is Sukhad's.
-4. Eshan looks at the pages and at the choices above.
+1. Pull request 82, these pages, is merged when Sukhad approves it and its checks pass, as Eshan asked.
+2. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR` in the job "Database tests", or `e2e/learning-real.spec.ts` is skipped there. That file is Sukhad's.
+3. Eshan looks at the pages and at the choices above.
