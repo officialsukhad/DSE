@@ -390,6 +390,53 @@ describe("looking after them", () => {
     expect(await server.sql("select action from app.audit_events where action like 'community.%' and record_id = any ($1::uuid[]) order by id", [[id, asked!.id]])).toHaveLength(2);
   });
 
+  it("keeps a post away that was removed in one case while another was open", async () => {
+    const [asker, other] = [await student(), await student()];
+    const thread = await start(asker);
+    const reply = await answer(other, thread, "Something unkind");
+    expect((await report(asker, reply)).status).toBe(204);
+    const reported = await caseAbout(reply, "&kind=report");
+    const edited = await other.browser.send("PUT /community/posts/[id]", { revision: 1, body: "Call me on 9123 4567", title: null, tags: null }, { id: reply.id });
+    expect(postSchema.parse(await edited.json())).toMatchObject({ state: "held" });
+    const held = await caseAbout(reply, "&kind=held");
+    const seen = await readCase(admin, held);
+    expect(seen.actions).toContain("approve");
+
+    const act = (person: Staff, id: string, action: ModerationAction, version: number) =>
+      person.browser.send("POST /moderation-cases/[id]/actions", { action, version, reason: action === "remove" ? "spam" : null, note: "Looked at it", days: null }, { parts: { id } });
+    expect((await act(support, reported, "remove", (await readCase(support, reported)).version)).status).toBe(200);
+    // Whoever still has the other case open is told that it changed, and then finds it settled.
+    expect(await refusal(act(admin, held, "approve", seen.version))).toBe("CONFLICT");
+    const settled = await readCase(admin, held);
+    expect(settled).toMatchObject({ state: "closed", history: [{ action: "remove", reason: "spam", note: "Looked at it" }] });
+    expect(settled.actions).not.toContain("approve");
+    expect(await refusal(act(admin, held, "approve", settled.version))).toBe("ACTION_FORBIDDEN");
+    expect(await repliesOf(asker, thread)).toEqual([]);
+
+    // The other way round, and with both at the same moment.
+    const second = await answer(other, thread, "Also unkind");
+    await report(asker, second);
+    await other.browser.send("PUT /community/posts/[id]", { revision: 1, body: "Call me on 9123 4567", title: null, tags: null }, { id: second.id });
+    const both = [await caseAbout(second, "&kind=held"), await caseAbout(second, "&kind=report")];
+    const versions = await Promise.all(both.map(async (id) => (await readCase(support, id)).version));
+    const replies = await Promise.all([act(support, both[0]!, "remove", versions[0]!), act(admin, both[1]!, "remove", versions[1]!)]);
+    expect(replies.map(({ status }) => status).sort()).toEqual([200, 409]);
+    for (const id of both) expect(await readCase(support, id)).toMatchObject({ state: "closed" });
+    expect((await read(decisionsResponseSchema, other.browser, "GET /community/decisions")).items).toHaveLength(2);
+  });
+
+  it("shows moderators the title that was reported, after it was changed", async () => {
+    const [author, reporter] = [await student(), await student()];
+    const thread = await start(author, { title: "Something unkind about you" });
+    await report(reporter, thread.first);
+    const edited = await author.browser.send("PUT /community/posts/[id]", { revision: 1, body: thread.first.body, title: "A quiet question", tags: [] }, { id: thread.first.id });
+    expect(edited.status).toBe(200);
+    const history = async (browser: Browser, id: string) => (await read(postHistoryResponseSchema, browser, "GET /community/posts/[id]/history", undefined, { parts: { id } })).items;
+    for (const browser of [author.browser, support.browser]) expect((await history(browser, thread.first.id)).map(({ title }) => title)).toEqual(["A quiet question", "Something unkind about you"]);
+    const reply = await answer(reporter, thread);
+    expect((await history(reporter.browser, reply.id))[0]).not.toHaveProperty("title");
+  });
+
   it("limits and suspends a person, and what they report then counts less", async () => {
     const [author, limited, a, b] = [await student(), await student(), await student(), await student()];
     const theirs = await start(limited);

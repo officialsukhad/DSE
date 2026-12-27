@@ -139,6 +139,8 @@ create table app.post_revisions (
   revision integer not null,
   at timestamptz(3) not null,
   body text not null,
+  -- Of its thread, for the first post.
+  title text,
   primary key (post_id, revision)
 );
 alter table app.post_revisions enable row level security;
@@ -586,7 +588,7 @@ begin
   if v_post.revision <> p_revision then raise exception 'changed since' using errcode = 'DS409'; end if;
   perform app.check_writing(v_thread.board_id, false, false);
   if v_post.state not in ('visible', 'held') or v_thread.is_locked then raise exception 'not now' using errcode = 'DS403'; end if;
-  insert into app.post_revisions (post_id, revision, at, body) values (p_id, v_post.revision, v_post.revised_at, v_post.body);
+  insert into app.post_revisions (post_id, revision, at, body, title) values (p_id, v_post.revision, v_post.revised_at, v_post.body, case when v_post.is_first then v_thread.title end);
   -- What a moderator let through is looked at again on a board that holds every post.
   v_is_held := v_post.state = 'held' or p_held_for is not null or (select is_held_first from app.boards where id = v_thread.board_id);
   update app.posts set body = p_body, revision = revision + 1, revised_at = clock_timestamp(), state = case when v_is_held then 'held' else 'visible' end where id = p_id;
@@ -746,7 +748,7 @@ create function app.case_actions(p_case uuid) returns text[]
         case
           when cases.state = 'closed' then
             case when posts.state in ('hidden', 'removed') then array['restore'] else '{}' end || case when posts.state = 'hidden' then array['remove'] else '{}' end
-          when cases.kind = 'held' then array['approve', 'remove', 'limit', 'suspend']
+          when cases.kind = 'held' and posts.state = 'held' then array['approve', 'remove', 'limit', 'suspend']
           when posts.state = 'deleted' then array['dismiss', 'limit', 'suspend']
           when posts.state = 'visible' or posts.is_hidden_by_reports then array['dismiss', 'hide', 'remove', 'limit', 'suspend']
           else array['dismiss', 'remove', 'limit', 'suspend']
@@ -850,8 +852,15 @@ begin
   update app.moderation_cases set version = version + 1,
       state = case when p_action in ('dismiss', 'approve', 'hide', 'remove', 'uphold', 'overturn') then 'closed' else state end
     where id = p_case;
-  perform app.refresh_thread(v_post.thread_id);
   insert into app.moderation_actions (case_id, actor_id, action, reason, note) values (p_case, app.current_person(), p_action, p_reason, p_note);
+  if p_action in ('hide', 'remove') then
+    -- It settles the other cases about this post too, so that none of them brings it back. Only an appeal goes on.
+    with closed as (
+      update app.moderation_cases set state = 'closed', version = version + 1 where post_id = v_post.id and id <> p_case and state = 'open' and kind <> 'appeal' returning id
+    )
+    insert into app.moderation_actions (case_id, actor_id, action, reason, note) select id, app.current_person(), p_action, p_reason, p_note from closed;
+  end if;
+  perform app.refresh_thread(v_post.thread_id);
   insert into app.audit_events (actor_id, action, record_id, reason, request_id)
     values (app.current_person(), 'community.' || p_action, p_case, p_reason, p_request);
 end $$;
@@ -873,8 +882,8 @@ begin
     from (values (true)) one (row) left join app.profiles on profiles.person_id = v_person;
 end $$;
 
--- Earlier texts, for the author and moderators.
-create function app.post_history(p_id uuid) returns table (revision integer, at timestamptz, body text)
+-- Earlier texts, for the author and moderators. The first post of a thread has its titles too.
+create function app.post_history(p_id uuid) returns table (revision integer, at timestamptz, body text, title text)
   language plpgsql stable security definer set search_path = ''
 as $$
 begin
@@ -886,8 +895,8 @@ begin
   ) then
     raise exception 'no such post' using errcode = 'DS404';
   end if;
-  return query select posts.revision, posts.revised_at, posts.body from app.posts where id = p_id
-    union all select earlier.revision, earlier.at, earlier.body from app.post_revisions earlier where earlier.post_id = p_id;
+  return query select posts.revision, posts.revised_at, posts.body, case when posts.is_first then threads.title end from app.posts join app.threads on threads.id = posts.thread_id where posts.id = p_id
+    union all select earlier.revision, earlier.at, earlier.body, earlier.title from app.post_revisions earlier where earlier.post_id = p_id;
 end $$;
 
 create view app.managed_boards with (security_barrier) as

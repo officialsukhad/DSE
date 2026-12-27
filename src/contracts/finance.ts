@@ -86,6 +86,8 @@ export const disputeSchema = z.strictObject({
   facts: z.array(z.strictObject({ kind: z.enum(["orderedAt", "paidAt", "accessFrom", "lessonsOpened", "watchedPercent", "refundedCents"]), value: text })),
   notes: z.array(z.strictObject({ at: moment, byName: text, text })).max(100),
   canSendEvidence: z.boolean(),
+  /** Words that were sent while the company did not answer. Until it does, only the same words can be sent again. */
+  triedWords: text.optional(),
 });
 export type Dispute = z.infer<typeof disputeSchema>;
 export const disputesQuerySchema = pageQuerySchema.extend({ state: z.enum(disputeStates).optional() });

@@ -134,8 +134,8 @@ export const createThreadRequestSchema = z.strictObject({ id, boardId: id, title
 export const createReplyRequestSchema = z.strictObject({ id, parentId: id.nullable(), body: bodySchema });
 /** `PUT /community/posts/{id}`, and `DELETE /community/posts/{id}?revision=`. Title and tags only for the first post, and null for every other. */
 export const editPostRequestSchema = z.strictObject({ revision: z.int().positive(), body: bodySchema, title: threadTitleSchema.nullable(), tags: tagsSchema.nullable() });
-/** `GET /community/posts/{id}/history`, newest first. For the author and moderators. Others only see `editedAt`. */
-export const postHistoryResponseSchema = pageSchema(z.strictObject({ revision: z.int().positive(), at: moment, body: bodySchema }));
+/** `GET /community/posts/{id}/history`, newest first. For the author and moderators. Others only see `editedAt`. The first post of a thread also has the title of that time. */
+export const postHistoryResponseSchema = pageSchema(z.strictObject({ revision: z.int().positive(), at: moment, body: bodySchema, title: threadTitleSchema.optional() }));
 /** `PUT /community/posts/{id}/helpful`. Never on one's own. */
 export const helpfulRequestSchema = z.strictObject({ isHelpful: z.boolean() });
 /** `PUT /community/threads/{id}/mine` */

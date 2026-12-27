@@ -274,6 +274,29 @@ describe("a subscription", () => {
     expect((await mine(who))[0]!.state).toBe("ended");
   });
 
+  it("charges nobody who is blocked, and goes on if they are let in again in time", async () => {
+    const [back, gone] = [await person(), await person()];
+    const plan = await openPlan();
+    const [first, second] = [await subscribed(back, plan), await subscribed(gone, plan)];
+    const block = (who: Person, isBlocked: boolean) =>
+      server.sql("insert into app.learner_states (person_id, blocked_at) values ($1, case when $2 then now() end) on conflict (person_id) do update set blocked_at = excluded.blocked_at", [who.id, isBlocked]);
+    for (const who of [back, gone]) await block(who, true);
+    for (const { id } of [first, second]) await due(id);
+    await run();
+    expect(company.charged).toEqual([]);
+    expect(await ordersOf(first.id)).toHaveLength(1);
+    await block(back, false);
+    await due(first.id);
+    await run();
+    expect(company.charged).toHaveLength(1);
+    await say(about(company.charged[0]!, "paid"));
+    expect((await mine(back))[0]!.state).toBe("active");
+    await pass(second.id, 60);
+    await run();
+    expect(company.charged).toHaveLength(1);
+    expect(await server.sql("select ended_at is not null as ended, charge_at from app.subscriptions where id = $1", [second.id])).toEqual([{ ended: true, charge_at: null }]);
+  });
+
   it("is cancelled in one step, keeps what is paid, and is not charged again", async () => {
     const [who, other] = [await person(), await person()];
     const plan = await openPlan();

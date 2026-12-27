@@ -600,7 +600,8 @@ begin
       update app.subscriptions set charge_at = null, version = version + 1, ended_at = case when paid_until <= clock_timestamp() then clock_timestamp() end where id = v_known.id;
       continue;
     end if;
-    if p_provider is distinct from v_known.provider or v_known.agreement is null or app.refund_terms() is null then
+    -- Whoever is blocked cannot use it or cancel it, so nothing is charged. It ends as above, unless they are let in again before.
+    if app.is_blocked(v_known.person_id) or p_provider is distinct from v_known.provider or v_known.agreement is null or app.refund_terms() is null then
       update app.subscriptions set charge_at = clock_timestamp() + interval '12 hours' where id = v_known.id;
       continue;
     end if;

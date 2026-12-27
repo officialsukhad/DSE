@@ -237,7 +237,8 @@ describe("what works", () => {
       expect(await refusal(check("cache", content))).toBe("FORBIDDEN");
     } finally {
       vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
+      // Only these two. The server of this file needs its other settings.
+      for (const name of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"]) vi.stubEnv(name, undefined);
     }
   });
 
