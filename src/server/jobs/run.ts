@@ -30,6 +30,9 @@ const compareBackHours = 72;
 /** What one wake-up does at most. If there is more, it asks to be woken again. */
 const mostAtOnce = 25;
 
+/** What goes to many people at once. It never takes the room of an email about an order. */
+const toMany: ReadonlySet<JobContent["kind"]> = new Set(["enrolmentOpen", "announcement", "policyChange"]);
+
 /** One email that has to be sent. The database keeps it until it is done. */
 interface Job {
   readonly id: string;
@@ -70,6 +73,7 @@ export async function runJobs(): Promise<void> {
   await sql`select app.expire_orders(${mostAtOnce})`.execute(database);
   await sql`select app.tell_waitlist(${isSelling()})`.execute(database);
   await sql`select app.tell_readers()`.execute(database);
+  await sql`select app.send_announcements()`.execute(database);
   await sql`select app.remind_plans()`.execute(database);
   await sql`select app.fix_game_sets()`.execute(database);
   await sql`select app.forget_deleted_posts()`.execute(database);
@@ -124,7 +128,7 @@ async function compareIfDue(): Promise<void> {
 async function runJob({ id, attempt, to, language, content }: Job): Promise<void> {
   const database = jobsDatabase();
   try {
-    await countEmail(content.kind === "enrolmentOpen" ? "waitlist" : "job", () => sendMessage({ ...content, to, language, key: id }));
+    await countEmail(toMany.has(content.kind) ? "many" : "job", () => sendMessage({ ...content, to, language, key: id }));
   } catch (error) {
     if (error instanceof ApiError && error.code === "RATE_LIMITED") {
       await sql`select app.postpone_job(${id}, ${attempt}, ${`${error.retryAfterSeconds ?? 3600} seconds`}::interval)`.execute(database);

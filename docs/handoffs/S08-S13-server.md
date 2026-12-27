@@ -114,6 +114,16 @@ Code: `src/server/operations/courses.ts`, `site.ts`, `integrations.ts`, `src/ser
 - **`POST /integrations/{key}/check`** answers with the integration. Real companies are also tried by the jobs, at most once an hour.
 - **`GET /status`** treats a stand-in as working, and what has no settings as `unknown`. If the database is down it still answers, with `website` `down`.
 
+### Preferences, notices, emails and announcements
+
+Code: `src/server/operations/preferences.ts`, `announcements.ts`. Migration: `20261230170000_notices_and_emails.sql`. Tests: `notices`.
+
+- **Turning a group off** drops the notice before it is saved. Notices about orders, money, tickets and access cannot be turned off.
+- **Quiet hours hold emails, never notices.** Emails about orders, refunds, tickets and codes are not held.
+- **Marketing follows the newest consent alone,** and it is looked at again just before the email goes out.
+- **An email about an announcement** has its title and a link, not its words.
+- **The email provider's templates** for `announcement`, `policyChange`, `dataRequestAnswered` and `communityReply` have to be written before launch.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -144,3 +154,8 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 15. A question to the AI tutor stands alone. Earlier messages of the conversation are not sent.
 16. A copy of a course takes everything but videos along.
 17. While the site is only to read, nobody can register.
+18. At the start, only announcements also come by email. Learning and reminders are on the site only.
+19. Withdrawing an announcement that is only scheduled makes it a draft again. A sent one disappears for everyone.
+20. Marketing sees all announcements to students, but not those for staff or for the students of one course.
+21. An announcement by email is refused when it would write to more people than one day's room for such emails: 70 of the 280 a day.
+22. A scheduled announcement of a tutor who no longer has the course becomes a draft.

@@ -152,7 +152,7 @@ create view app.managed_tutors with (security_barrier) as
   select users.id, users.created_at, app.staff_name(users.id) as name,
     (select count(*)::integer from app.courses where owner_id = users.id and not archived) as courses,
     (select count(distinct access.person_id)::integer from app.course_access access join app.courses on courses.id = access.course_id
-      where courses.owner_id = users.id and access.ends_at > now()) as students,
+      where courses.owner_id = users.id and access.withdrawn_at is null and access.ends_at > now()) as students,
     -- The one profile that all their courses name. Nothing else ties a profile to an account.
     (select case when count(distinct profile) = 1 then (array_agg(profile))[1] end
       from app.courses join app.course_versions versions on versions.course_id = courses.id

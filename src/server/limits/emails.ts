@@ -8,15 +8,15 @@ import { ApiError } from "../http/api-error";
 const day = 24 * 60 * 60 * 1000;
 
 /**
- * `waitlist` stops first, because hundreds may wait for one course. Then `job`, because what it sends can wait too. Then `registration`, so that people who already have an account
+ * `many` stops first, because one change or announcement can write to hundreds. Then `job`, because what it sends can wait too. Then `registration`, so that people who already have an account
  * or an invitation can still get in.
  */
-type Use = "waitlist" | "job" | "registration" | "other";
+type Use = "many" | "job" | "registration" | "other";
 
-const shares: Record<Use, number> = { waitlist: 1 / 4, job: 1 / 2, registration: 3 / 4, other: 1 };
+const shares: Record<Use, number> = { many: 1 / 4, job: 1 / 2, registration: 3 / 4, other: 1 };
 
-/** Brevo's free plan sends 300 a day and holds the rest, but our codes last 10 minutes. */
-function mostFor(use: Use): number {
+/** How many of these can go out in a day. Brevo's free plan sends 300 a day and holds the rest, but our codes last 10 minutes. */
+export function mostFor(use: Use): number {
   const total = readEnv(process.env).EMAIL_DAILY_LIMIT ?? 280;
   return Math.floor(total * shares[use]);
 }

@@ -350,6 +350,16 @@ const routes = {
   "GET /integrations": () => import("../../src/app/api/v1/integrations/route"),
   "POST /integrations/[key]/check": () => import("../../src/app/api/v1/integrations/[key]/check/route"),
   "GET /status": () => import("../../src/app/api/v1/status/route"),
+  "GET /account/preferences": () => import("../../src/app/api/v1/account/preferences/route"),
+  "PUT /account/preferences": () => import("../../src/app/api/v1/account/preferences/route"),
+  "GET /account/notification-preferences": () => import("../../src/app/api/v1/account/notification-preferences/route"),
+  "PUT /account/notification-preferences": () => import("../../src/app/api/v1/account/notification-preferences/route"),
+  "GET /email-deliveries": () => import("../../src/app/api/v1/email-deliveries/route"),
+  "GET /managed-announcements": () => import("../../src/app/api/v1/managed-announcements/route"),
+  "POST /managed-announcements": () => import("../../src/app/api/v1/managed-announcements/route"),
+  "PUT /managed-announcements/[id]": () => import("../../src/app/api/v1/managed-announcements/[id]/route"),
+  "POST /managed-announcements/[id]/actions": () => import("../../src/app/api/v1/managed-announcements/[id]/actions/route"),
+  "GET /announcements/[id]": () => import("../../src/app/api/v1/announcements/[id]/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];

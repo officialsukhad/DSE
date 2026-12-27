@@ -19,6 +19,10 @@ type Row = { readonly id: string; readonly createdAt: Date; readonly readAt: Dat
   | { readonly kind: "planToday" | "planWeek"; readonly detail: { readonly day: string } }
   | { readonly kind: "threadReply"; readonly detail: { readonly threadId: string }; readonly title: Readonly<Record<Locale, string>> }
   | { readonly kind: "postDecided"; readonly detail: { readonly decisionId: string } }
+  | { readonly kind: "announcement"; readonly detail: { readonly announcementId: string }; readonly title: Readonly<Record<Locale, string>> }
+  | { readonly kind: "policyChange"; readonly detail: Omit<Extract<Notice, { kind: "policyChange" }>, "kind"> }
+  | { readonly kind: "dataRequestAnswered"; readonly detail: { readonly requestId: string } }
+  | { readonly kind: "feedbackAnswered"; readonly detail: { readonly feedbackId: string } }
   | { readonly kind: "certificateReady"; readonly detail: { readonly certificateId: string }; readonly title: Readonly<Record<Locale, string>> }
 );
 
@@ -72,6 +76,14 @@ function toNotice(row: Row, locale: Locale): Notice {
       return { kind: row.kind, threadId: row.detail.threadId, title: row.title[locale] };
     case "postDecided":
       return { kind: row.kind, decisionId: row.detail.decisionId };
+    case "announcement":
+      return { kind: row.kind, announcementId: row.detail.announcementId, title: row.title[locale] };
+    case "policyChange":
+      return { kind: row.kind, policy: row.detail.policy, startsOn: row.detail.startsOn };
+    case "dataRequestAnswered":
+      return { kind: row.kind, requestId: row.detail.requestId };
+    case "feedbackAnswered":
+      return { kind: row.kind, feedbackId: row.detail.feedbackId };
     default:
       return { kind: row.kind, orderId: row.orderId, orderNumber: row.orderNumber };
   }
