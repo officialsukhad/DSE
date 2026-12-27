@@ -327,6 +327,7 @@ export class MaterialsServer extends CommerceServer {
         title,
         language,
         file: fileOf(fileId),
+        pages,
         latest: null,
         hasChanges: false,
         updatedAt: this.now(),
@@ -342,7 +343,7 @@ export class MaterialsServer extends CommerceServer {
       const { version, title, language, fileId, pages, change } = read(saveDocumentRequestSchema, this.body(request));
       if (version !== document.version || document.archived) throw new Refusal("CONFLICT");
       drafts.set(document.id, { pages, change });
-      this.change(document, { title, language, file: fileOf(fileId), hasChanges: document.latest !== null });
+      this.change(document, { title, language, file: fileOf(fileId), pages, hasChanges: document.latest !== null });
       return ok(managedDocumentSchema, document);
     });
     this.on("POST /managed-documents/*/actions", ({ context, request, parts: [id] }) => {

@@ -73,17 +73,14 @@ function Work({ task, onChanged, reload }: WorkProps) {
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
   }, [isWaiting]);
-  // The reply to a save does not say whether the work can be handed in now, so the task is read again.
-  const isBehind = kept.state === "saved" && kept.revision > draft.revision;
-  useEffect(() => {
-    if (isBehind) reload();
-  }, [isBehind, kept.revision, reload]);
+  // The task was read before the first save.
+  const state = task.state === "notStarted" && kept.revision > 0 ? "draft" : task.state;
   return (
     <>
       <div className={commerce.stack}>
         <p className={commerce.note}>{task.courseTitle}</p>
         <div className={commerce.row}>
-          <StateBadge look={task.state === "submitted" || task.state === "marked" ? "good" : "wait"}>{all(`myTasks.state.${task.state}`)}</StateBadge>
+          <StateBadge look={state === "submitted" || state === "marked" ? "good" : "wait"}>{all(`myTasks.state.${state}`)}</StateBadge>
           {dueAt && <span>{t("due", { time: shownMoment(locale, dueAt) })}</span>}
         </div>
         {dueAt && <p className={commerce.note}>{t(`late.${late}`)}</p>}
@@ -204,7 +201,9 @@ function reasonAgainst({ task, kept }: Pick<HandInProps, "task" | "kept">, isLat
   if (kept.state === "tooLong" || kept.state === "refused") return "notSavedYet";
   if (kept.paragraphs.length === 0 && kept.fileIds.length === 0) return "empty";
   if (newest && isSameWork(kept, { paragraphs: newest.paragraphs, fileIds: newest.files.map(({ id }) => id) })) return "same";
-  if (kept.state === "saved" && kept.revision === draft.revision && !canSubmit) return "notNow";
+  // The reply to the last save is newer than the task. When neither knows, the server decides.
+  const isAllowed = kept.revision === draft.revision ? canSubmit : (kept.canSubmit ?? true);
+  if (kept.state === "saved" && !isAllowed) return "notNow";
   return null;
 }
 

@@ -17,6 +17,8 @@ export type KeptDraft = Writing & {
   paragraphs: readonly Paragraph[];
   /** The last one that the server gave. */
   revision: number;
+  /** Whether that one can be handed in, from the reply to its save. Null when it came another way. */
+  canSubmit: boolean | null;
   /** `waiting` is not on the server yet. The last three wait for the student. */
   state: "saved" | "waiting" | "conflict" | "tooLong" | "refused";
   /** What the server has, when it is something else. */
@@ -29,7 +31,7 @@ export type KeptDraft = Writing & {
 type ServerDraft = StudentTask["draft"];
 type Body = z.infer<typeof saveWorkRequestSchema>;
 type Wires = {
-  send: (body: Body) => Promise<{ ok: true; data: { revision: number } } | { ok: false; failure: Failure }>;
+  send: (body: Body) => Promise<{ ok: true; data: { revision: number; canSubmit: boolean } } | { ok: false; failure: Failure }>;
   /** The draft that the server has now. Null once the task is closed. */
   look: () => Promise<ServerDraft | null | Failure>;
   sessionBack: () => Promise<boolean>;
@@ -38,7 +40,7 @@ type Wires = {
 const waitMilliseconds = 1500;
 const triesAfter = [2, 4, 8, 15];
 
-const writingOf = ({ paragraphs, plan, files, revision }: ServerDraft) => ({ text: textOf(paragraphs), plan, fileIds: files.map(({ id }) => id), paragraphs, revision });
+const writingOf = ({ paragraphs, plan, files, revision }: ServerDraft) => ({ text: textOf(paragraphs), plan, fileIds: files.map(({ id }) => id), paragraphs, revision, canSubmit: null });
 type Comparable = Pick<KeptDraft, "paragraphs" | "plan" | "fileIds">;
 /** What a version is made of. The plan does not count. */
 export const isSameWork = (a: Omit<Comparable, "plan">, b: Omit<Comparable, "plan">) => textOf(a.paragraphs) === textOf(b.paragraphs) && a.fileIds.join() === b.fileIds.join();
@@ -87,7 +89,7 @@ export class DraftKeeper {
     const { other } = this.store.get();
     if (!other) return;
     if (which === "other") return this.put({ ...other, state: "saved", other: null });
-    this.put({ revision: other.revision, state: "waiting", other: null });
+    this.put({ revision: other.revision, canSubmit: null, state: "waiting", other: null });
     this.plan(0);
   }
 
@@ -137,14 +139,14 @@ export class DraftKeeper {
     if (this.isStopped) return;
     if (!result.ok) return this.refused(sent, result.failure);
     this.failed = 0;
-    this.arrived(sent, result.data.revision);
+    this.arrived(sent, result.data.revision, result.data.canSubmit);
   }
 
   /** `sent` is on the server. What was typed meanwhile still has to go. */
-  private arrived(sent: Comparable, revision: number) {
+  private arrived(sent: Comparable, revision: number, canSubmit: boolean | null = null) {
     this.unclear = [];
     const isDone = isSame(this.store.get(), sent);
-    this.put({ revision, state: isDone ? "saved" : "waiting", other: null, isCutOff: false });
+    this.put({ revision, canSubmit, state: isDone ? "saved" : "waiting", other: null, isCutOff: false });
     if (!isDone) this.plan(0);
   }
 

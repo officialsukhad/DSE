@@ -64,9 +64,9 @@ function DocumentEditor({ document, onChanged, reload }: EditorProps) {
   const savedForm = useMemo<DocumentForm>(() => ({ title, language, file }), [title, language, file]);
   const work = useDraft<DocumentForm>(`document ${id}`, version, savedForm);
   const { form, change } = work;
-  // The server does not count pages, and its reply does not have them. So the file is opened, which also shows it.
+  // The server does not count the pages of a new file. So the file is opened, which also shows it.
   const opened = usePdf(form.file?.id ?? null);
-  const pages = form.file ? (opened.pdf?.numPages ?? null) : null;
+  const pages = form.file ? (opened.pdf?.numPages ?? (form.file.id === file?.id ? document.pages : null)) : null;
 
   const check = (typed: DocumentForm): { content: { title: Both; language: string; fileId: string | null; pages: number | null } } | { problems: Problem[] } => {
     const problems: Problem[] = [];

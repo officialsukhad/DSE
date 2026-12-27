@@ -21,7 +21,7 @@ The server is built apart. The pages were tested against stand-ins in `e2e/suppo
 - **What is new in a version of the notes** is asked beside "Finish". The server keeps `change` with the draft, but its reply does not have it, so a field in the form could not show what is saved.
 - **The approver sees the kind and version of each material first**, and its title after opening it. The course holds no titles. The page counts what was opened and does not block approval.
 - **An upload goes on** while the tutor looks at other pages or changes the language. It stops when the tab closes or on sign-out. Nothing about it is kept on the computer.
-- **PDF pages are counted in the tutor's browser**, again for every save, because the reply does not have the number.
+- **PDF pages are counted in the tutor's browser**, once for each new file.
 - **`public/pdf/`** holds the letter tables and fonts of the PDF reader, 3 MB, loaded only when a file needs them.
 - **The video company is asked for nothing before the student presses play.** The transcript comes with the player's address, so it shows only then.
 - **What was watched** is sent every 15 seconds, on pause, at the end and on leaving. Skipped parts are left out. If a report fails, the page says so and sends the same parts with the next one.
@@ -47,7 +47,7 @@ The server is built apart. The pages were tested against stand-ins in `e2e/suppo
 - **After a `CONFLICT`** on a mistake, a revision task or a card, the page looks for the newest version in its list, because there is no request for a single one.
 - **A paragraph ends at an empty line.** It keeps its identifier while it is edited, so two versions are compared paragraph by paragraph. Inside a changed paragraph, the changed words are not marked. Spaces at the start of a paragraph are not kept, because the agreement trims them.
 - **The count** is words for an English text, and characters with and without punctuation for a Chinese one.
-- **A draft is sent 1.5 seconds after the typing stops.** The page then reads the task again, because the reply to a save does not say whether the work can be handed in. It can stop doing that once `savedWorkSchema` has `canSubmit`.
+- **A draft is sent 1.5 seconds after the typing stops.** The reply says whether the work can be handed in.
 - **The first handing in asks once more**, because the marking scheme shows after it. Later versions go at once.
 - **The timer** is only for practice, lives in the open tab and stops nothing.
 - **A new task** starts with one point, "Content", worth 10 marks, because the agreement wants at least one.

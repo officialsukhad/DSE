@@ -169,7 +169,7 @@ export class TasksServer extends RevisionServer {
         return file;
       });
       this.writeDraft(task, { plan, paragraphs, files });
-      return ok(savedWorkSchema, { revision: task.draft.revision, savedAt: task.draft.savedAt! });
+      return ok(savedWorkSchema, { revision: task.draft.revision, savedAt: task.draft.savedAt!, canSubmit: this.shownTask(task).canSubmit });
     });
     this.on("POST /tasks/*/submit", ({ context, request, parts: [id] }) => {
       const task = this.taskOf(context, id!);

@@ -22,7 +22,7 @@ function made(...replies: ("lost" | Failure["code"])[]) {
     if (body.revision !== server.draft.revision) return refusal("CONFLICT");
     server.draft = { ...server.draft, plan: body.plan, paragraphs: body.paragraphs, revision: body.revision + 1 };
     if (reply === "lost") return refusal("LOST");
-    return { ok: true as const, data: { revision: server.draft.revision } };
+    return { ok: true as const, data: { revision: server.draft.revision, canSubmit: true } };
   });
   const keeper = new DraftKeeper(empty, { send, look: async () => server.draft, sessionBack: async () => true });
   return { server, bodies, keeper, kept: keeper.store.get };
