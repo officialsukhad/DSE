@@ -2257,6 +2257,8 @@ export const operations: Pick<Messages, keyof typeof english> = {
     sendHelp: "以上已知的資料和你的說明會發送給支付公司，而且只能發送一次。",
     words: "我們的回覆",
     wordsHelp: "只寫與這次購買有關的事實，不要加入個人資料。",
+    tried: "支付公司未確認收到以下回覆。請再次發送相同內容，只會計算一次。",
+    sendAgain: "再次發送",
     sent: "回覆已發送。",
     notes: "財務備註",
     notesHelp: "只有財務人員看到，不會發送。",

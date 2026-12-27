@@ -3,11 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { editPostRequestSchema, postHistoryResponseSchema, reportPostRequestSchema, reportReasons, type CommunityProfile, type Post, type Thread } from "../../contracts/community";
+import { editPostRequestSchema, reportPostRequestSchema, reportReasons, type CommunityProfile, type Post, type Thread } from "../../contracts/community";
 import { linkedPagePath } from "../../contracts/routes";
 import { shownMoment } from "../catalogue/format";
 import commerce from "../commerce/commerce.module.css";
-import { OwnList, StateBadge } from "../commerce/parts";
+import { StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { HoldButton } from "../controls/hold-button";
 import { Menu } from "../controls/menu";
@@ -20,6 +20,7 @@ import { Action } from "../operations/action";
 import { errorsOfInput, errorsOfReply } from "../operations/errors";
 import { useDraft } from "../publishing/use-draft";
 import styles from "./community.module.css";
+import { EarlierTexts } from "./earlier-texts";
 import { PostText } from "./post-text";
 import { MayWrite } from "./profile-form";
 import { ReplyForm } from "./reply-form";
@@ -142,14 +143,7 @@ export function PostCard({ post, thread, answers, profile, onProfile, onChanged 
       {open === "history" && (
         <div className={commerce.box}>
           <p className={commerce.note}>{t("historyHelp")}</p>
-          <OwnList path={`${path}/history`} reply={postHistoryResponseSchema} label={t("history")} empty={t("noHistory")}>
-            {({ revision: number, at, body: earlier }) => (
-              <li key={number} className={commerce.item}>
-                <span className={commerce.note}>{shownMoment(locale, at)}</span>
-                <PostText text={earlier} />
-              </li>
-            )}
-          </OwnList>
+          <EarlierTexts postId={post.id} />
           <div>
             <Button variant="outline" onPress={() => setOpen(null)}>
               {all("action.close")}

@@ -2255,6 +2255,8 @@ export const operations = {
     sendHelp: "What we know, as shown above, and your words go to the payment company. It can be sent once.",
     words: "Our answer",
     wordsHelp: "Only facts about this purchase. Leave out personal details.",
+    tried: "The payment company did not confirm that it got this answer. Send the same words again. They count only once.",
+    sendAgain: "Send it again",
     sent: "The answer is sent.",
     notes: "Notes for Finance",
     notesHelp: "Only Finance reads them. They are not sent.",

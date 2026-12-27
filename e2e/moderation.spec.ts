@@ -18,6 +18,11 @@ test("a moderator reads a report without names and hides the post with a reason"
   await cases.getByRole("link").click();
   await expect(heading(page)).toHaveText("How do you plan a week?");
   await expect(page.getByRole("region", { name: m.post })).toContainText("LoudTiger wrote");
+  // What was reported can have been changed since, also the title.
+  site.history = [{ revision: 1, at: site.moderationCases[0]!.post.at, body: "My number is …", title: "Who wants my number?" }];
+  await page.getByText(en.community.history).click();
+  await expect(page.getByRole("list", { name: en.community.history })).toContainText("Who wants my number?");
+  await expect(page.getByRole("list", { name: en.community.history })).toContainText("My number is …");
   // Whose account it is, is only for a Super admin.
   await expect(page.getByRole("region", { name: m.whoTitle })).toHaveCount(0);
   await choose(page, m.whatToDo, m.actions.hide);

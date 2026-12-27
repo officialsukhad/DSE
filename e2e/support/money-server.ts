@@ -123,10 +123,11 @@ export class MoneyServer extends CampaignsServer {
     });
     this.on("POST /disputes/*/evidence", ({ context, request, parts: [id] }) => {
       this.staff(context, "dispute.manage");
-      const { version } = read(disputeEvidenceRequestSchema, this.body(request));
+      const { version, words } = read(disputeEvidenceRequestSchema, this.body(request));
       const dispute = this.moneyRecord(this.disputes, id);
-      if (dispute.version !== version || !dispute.canSendEvidence) throw new Refusal("CONFLICT");
+      if (dispute.version !== version || !dispute.canSendEvidence || (dispute.triedWords ?? words) !== words) throw new Refusal("CONFLICT");
       this.proven(context);
+      delete dispute.triedWords;
       Object.assign(dispute, { state: "evidenceSent", canSendEvidence: false, version: version + 1 });
       return { status: 204 };
     });

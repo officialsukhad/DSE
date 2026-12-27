@@ -79,6 +79,26 @@ test("a dispute shows what we know and until when, takes notes, and is answered 
   await expect(button(page, d.send)).toHaveCount(0);
 });
 
+test("an answer to a dispute that the company did not confirm goes out again with the same words", async ({ page, site, signedInAs }) => {
+  signedInAs("finance");
+  await page.goto(`/en/finance/disputes/${exampleDispute.id}`);
+  await button(page, d.send).click();
+  await field(page, d.words).fill("Other words.");
+  // Someone else sent an answer since, and the company did not reply.
+  site.disputes[0]!.triedWords = "The course was opened on the day of the payment.";
+  await confirmHeld(page, d.send);
+  await expect(page.getByText(d.tried)).toBeVisible();
+  await expect(page.getByText("The course was opened on the day of the payment.")).toBeVisible();
+  await expect(field(page, d.words)).toHaveCount(0);
+  await button(page, d.sendAgain).click();
+  await expectAccessible(page);
+  site.identity.forgetConfirmations();
+  await confirmHeld(page, d.sendAgain);
+  await proveIdentity(page);
+  await expect(said(page, d.sent)).toBeVisible();
+  await expect(page.getByText(d.what.evidenceSent)).toBeVisible();
+});
+
 test("the report shows other money, lost disputes and unknown fees as their own rows", async ({ page, site, signedInAs }) => {
   signedInAs("finance");
   Object.assign(site.financeReport.total, { disputedCents: 5000, otherCents: 700, feesCents: null });

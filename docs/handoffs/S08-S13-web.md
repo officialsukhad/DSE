@@ -1,11 +1,11 @@
 # S08 to S13, pages
 
 ## Where I am
-- Last finished step: both sides are joined in a copy, and every check ran on it
+- Last finished step: the server as corrected after its review (`13fc1bb`) is joined in, and every check ran on it
 - In work: nothing
-- Next: merge the pull request of the server first, then the one with these pages, both into `staging`
+- Next: merge this after the pull request of the server, both into `staging`
 - Blocked, and why: the pages wait for the pull request of the server
-- Start again with: folder `DSE-s08-s13-joined` beside `DSE`, branch `joined/s08-s13-local` (kept on this computer), port 3400, databases `dse_joined` (5441) and `dse_joined_e2e` (5442). Node 24.24.0 from `.tools`. The pages alone are in `DSE-s08-s13`, branch `feat/s08-s13-pages`.
+- Start again with: branch `feat/s08-s13-pages-final`, in the folder `DSE-s08-s13-final-check` beside `DSE`, with the database `dse_final_e2e` (5442) and Node 24.24.0 from `.tools`
 - Agreement: accepted in commit f8af131, taken unchanged, with all eight later changes of the server's side
 
 ## What works
@@ -79,10 +79,11 @@ No side changes these formats alone. None of them stops a journey. The final ver
 
 ## Checked, and not checked
 
-Run on 27 December 2026 on both sides joined, on Windows with Postgres 17:
+Run on 28 December 2026 (Hong Kong time) on both sides joined, on Windows with Postgres 17:
 
-- Lint, types, 6,058 unit tests, the search of the build for server settings, all 1,189 server tests with a real database, the build, and 11 tests of the built server passed. On an empty database, `db:rehearse` ran and undid every migration, and `db:migrate` then ran them for good. `pnpm audit` knows of no fault.
-- All 460 browser tests passed in one run: the pages with stand-ins, and the real ones with the server and its database. In the run before it one failed, because the test pressed a button before the page had read the list again. Only the test was changed.
+- Lint, types, 6,063 unit tests, the search of the build for server settings, all 1,195 server tests with a real database, the build, and 11 tests of the built server passed. On an empty database, `db:rehearse` ran and undid every migration, and `db:migrate` then ran them for good. `pnpm audit` knew of no fault on the version before.
+- Of 465 browser tests, 464 passed in one run: the pages with stand-ins, and the real ones with the server and its database. The last one was new, and left out a step that the page rightly asks for. It passed 3 times after that was corrected.
+- A moderator reads the earlier texts and titles of a post on the page of its case. An answer to a dispute that the company did not confirm can only go out again with the same words. Both have a browser test.
 - `e2e/operations-real.spec.ts` has the journeys W03, W07, W11, D03 and D04, and one of money and access. In each, a second person is refused. It also opens every page in the menu of all seven workspaces, in both languages.
 
 Not checked:

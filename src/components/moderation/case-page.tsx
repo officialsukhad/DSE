@@ -18,6 +18,7 @@ import { useOwn } from "../account/use-own";
 import { shownMoment } from "../catalogue/format";
 import commerce from "../commerce/commerce.module.css";
 import { PageFrame, Said, Section } from "../commerce/parts";
+import { EarlierTexts } from "../community/earlier-texts";
 import { PostText } from "../community/post-text";
 import { Select } from "../controls/select";
 import { Action, type ActionField } from "../operations/action";
@@ -45,6 +46,7 @@ function OneCase({ workspace, caseId }: { workspace: Workspace; caseId: string }
   const permissions = useWorkspaceViewer()?.permissions;
   const { data, failure, reload, set } = useOwn(`/moderation-cases/${encodeURIComponent(caseId)}`, moderationCaseSchema);
   const [said, setSaid] = useState("");
+  const [wasOpened, setWasOpened] = useState(false);
   return (
     <PageFrame title={data ? data.threadTitle : t("title")} back={{ href: destinationPath(locale, workspace, "moderation"), label: t("title") }} isLoading={!data && !failure} failure={failure} onRetry={() => void reload()}>
       {data && (
@@ -82,6 +84,10 @@ function OneCase({ workspace, caseId }: { workspace: Workspace; caseId: string }
             <p className={commerce.note}>
               {shownMoment(locale, data.post.at)} · {all(`state.${data.post.state}`)}
             </p>
+            <details className={commerce.fold} onToggle={({ currentTarget }) => currentTarget.open && setWasOpened(true)}>
+              <summary>{all("history")}</summary>
+              {wasOpened && <EarlierTexts postId={data.post.id} />}
+            </details>
             <p>
               {t(`person.${data.author.state}`)} {t("earlier", { count: data.author.earlierDecisions })}
             </p>

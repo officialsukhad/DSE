@@ -116,7 +116,23 @@ function OneDispute({ disputeId }: { disputeId: string }) {
             </p>
           </Section>
           <Section title={t("known")}>{facts.length > 0 ? <Facts facts={facts} /> : <p>{t("noFacts")}</p>}</Section>
-          {data.canSendEvidence && (
+          {data.canSendEvidence && data.triedWords !== undefined && (
+            <Section title={t("send")}>
+              <p>{t("tried")}</p>
+              <p className={commerce.words}>{data.triedWords}</p>
+              <Action
+                id={`evidence again ${disputeId}`}
+                label={t("sendAgain")}
+                variant="primary"
+                isHeld
+                schema={disputeEvidenceRequestSchema}
+                call={() => ({ path: `${path}/evidence`, body: { version: data.version, words: data.triedWords } })}
+                onOutdated={() => void reload()}
+                onDone={() => done(t("sent"))}
+              />
+            </Section>
+          )}
+          {data.canSendEvidence && data.triedWords === undefined && (
             <Section title={t("send")}>
               <Action
                 id={`evidence ${disputeId}`}

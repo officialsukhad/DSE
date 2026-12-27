@@ -45,7 +45,7 @@ export class CommunityServer extends CertificatesServer {
     { ...structuredClone(examplePost), id: operationsIds.entry, author: { ...other, name: "Test Tutor", id: "tutor-1", role: "tutor" }, body: "Try https://example.test/plan. <b>It helps</b>", helpful: 0 },
     structuredClone(exampleRemovedReply),
   ];
-  history: { revision: number; at: string; body: string }[] = [];
+  history: { revision: number; at: string; body: string; title?: string }[] = [];
   blocks: { authorId: string; name: string; blockedAt: string }[] = [];
   decisions: Decision[] = [];
   reports: { postId: string; reason: string; note: string | null }[] = [];
@@ -69,6 +69,8 @@ export class CommunityServer extends CertificatesServer {
     if (!thread) throw new Refusal("NOT_FOUND");
     return thread;
   }
+  /** A moderator reads the earlier texts of a post with a case. */
+  protected readsAsModerator: (context: BrowserContext, postId: string) => boolean = () => false;
   private post(context: BrowserContext, id: string) {
     this.learner(context, false);
     const post = [...this.threads.map(({ first }) => first), ...this.replies].find((one) => one.id === id);
@@ -166,9 +168,9 @@ export class CommunityServer extends CertificatesServer {
       const { revision, body, title, tags } = read(editPostRequestSchema, this.body(request));
       if (!post.actions.includes("edit")) throw new Refusal("ACTION_FORBIDDEN");
       if (revision !== post.revision) throw new Refusal("CONFLICT");
-      this.history.unshift({ revision, at: post.createdAt, body: post.body! });
-      Object.assign(post, { body, revision: revision + 1, editedAt: "2027-01-05T03:00:00.000Z" });
       const thread = this.threads.find(({ first }) => first === post);
+      this.history.unshift({ revision, at: post.createdAt, body: post.body!, ...(thread && { title: thread.title }) });
+      Object.assign(post, { body, revision: revision + 1, editedAt: "2027-01-05T03:00:00.000Z" });
       if (thread && title && tags) Object.assign(thread, { title, tags });
       return ok(postSchema, post);
     });
@@ -181,7 +183,7 @@ export class CommunityServer extends CertificatesServer {
       return { status: 204 };
     });
     this.on("GET /community/posts/*/history", ({ context, parts: [id] }) => {
-      if (!this.post(context, id!).author!.isMe) throw new Refusal("NOT_FOUND");
+      if (!this.readsAsModerator(context, id!) && !this.post(context, id!).author!.isMe) throw new Refusal("NOT_FOUND");
       return ok(postHistoryResponseSchema, { items: this.history, nextCursor: null });
     });
     this.on("PUT /community/posts/*/helpful", ({ context, request, parts: [id] }) => {

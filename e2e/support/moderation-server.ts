@@ -30,6 +30,12 @@ export class ModerationServer extends JupasServer {
     this.addBoards();
   }
 
+  protected override readsAsModerator = (context: BrowserContext, postId: string) => {
+    if (!this.moderationCases.some(({ post }) => post.id === postId)) return false;
+    this.staff(context, "community.moderate");
+    return true;
+  };
+
   private moderationCase(context: BrowserContext, id: string | undefined) {
     this.staff(context, "community.moderate");
     const found = this.moderationCases.find((one) => one.id === id);
