@@ -135,6 +135,16 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **After 8 days** nobody can see who pressed a banner. The orders that followed stay counted.
 - **`POST /banner-events`** needs no `Idempotency-Key`, because `showId` already does that.
 
+### Settlement, disputes, reports and earnings
+
+- **A lost dispute** ends the access and writes one new line, `dispute`, to the ledger, in one transaction. The company's message can now carry a reason and a last day for the answer. Losses from before this change get their line when the migration runs.
+- **An answer to a dispute** is saved first, sent after the transaction, and marked as sent after that. If the company's reply is lost, the dispute still says that nothing was sent, and the same request sends it again under the same name.
+- **A statement** is a CSV file with the agreed first row. It is refused as a whole if one line is wrong. The same content twice is the first settlement, also in another file. No line of the ledger can belong to two statements.
+- **Money by course** (`app.money_parts`) is the only place that shares money out. The report, the exported file and the earnings all read it. A test compares it with the ledger.
+- **Prices for sharing out a bundle** are kept from now on when an order is made. For orders from before this change, the migration uses the prices of today.
+- **Earnings** are worked out at each request and saved only at the approval. Nobody can approve their own.
+- **Only the stand-in was tried.** A real company has its own form of statement and of answers to disputes. Both get one translation, in `src/server/finance/statement.ts` and in the company's file.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -143,6 +153,7 @@ Nothing of this is done. Both sides agree first, and it can wait.
 2. A programme cannot be taken out of a JUPAS draft. It needs `DELETE /managed-jupas/{id}/programmes/{code}`.
 3. The agreement says that a student is told by a notice when staff change their access, but no kind of notice says it. It needs `accessChanged` with the course's title. Until then nobody is told.
 4. No public request gives the featured courses. It needs `featured` in `courseSorts` of `GET /courses`. Until then the choice is saved and the home page cannot show it.
+5. The lines of the ledger on the page of an order need the kind `dispute`. Until then a lost dispute is shown there as `correction`.
 
 ## Choices to review
 
@@ -174,3 +185,8 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 24. The orders of a campaign are those after a press, and those with its coupon while it runs.
 25. Content staff can add and change banners of a campaign that runs. Only Marketing and Super admins see the campaign itself.
 26. A banner cannot move to another campaign.
+27. A lost dispute takes all that is left of the payment, unless a refund of a part is already on its way.
+28. The finance report and settlement are in HK dollars only. A payment in another currency is not in them.
+29. A tutor bears a later refund by the rule of the day of the sale.
+30. A settlement whose payout differs from the statement's own lines needs a note, also when every line was explained.
+31. Money that belongs to no course, such as a second payment, is "other", also when it is paid back.

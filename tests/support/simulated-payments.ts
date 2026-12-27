@@ -29,6 +29,8 @@ export interface DisputeSaid extends Said {
     readonly paymentId: string;
     readonly paymentReference: string;
     readonly state: "open" | "won" | "lost";
+    readonly reason?: string | null;
+    readonly answerBy?: string | null;
   };
 }
 

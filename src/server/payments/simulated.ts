@@ -31,7 +31,7 @@ const messageSchema = z.union([
   }),
   z.strictObject({
     ...base,
-    dispute: z.strictObject({ reference, paymentId: z.uuid(), paymentReference: reference, state: z.enum(["open", "won", "lost"]) }),
+    dispute: z.strictObject({ reference, paymentId: z.uuid(), paymentReference: reference, state: z.enum(["open", "won", "lost"]), reason: z.string().min(1).max(500).nullable().default(null), answerBy: z.iso.datetime().nullable().default(null) }),
   }),
 ]);
 
@@ -56,6 +56,7 @@ export function simulatedCompany(): PaymentCompany {
     createRefund: ({ refundId, try: number, currency, amountCents }) =>
       Promise.resolve({ refundId, try: number, reference: `simulated-${refundId}-${number}`, state: "processing", currency, amountCents }),
     findRefund: () => Promise.resolve(null),
+    sendEvidence: () => Promise.resolve(),
     listRecords: () => Promise.resolve(null),
     readMessage(headers, body) {
       const time = headers.get("X-Timestamp") ?? "";
@@ -66,7 +67,10 @@ export function simulatedCompany(): PaymentCompany {
       const message = messageSchema.parse(JSON.parse(body.toString("utf8")));
       const about = { key: message.id, happenedAt: new Date(message.happenedAt) };
       if ("refund" in message) return { ...about, kind: "refund", report: message.refund };
-      if ("dispute" in message) return { ...about, kind: "dispute", report: message.dispute };
+      if ("dispute" in message) {
+        const { answerBy, ...report } = message.dispute;
+        return { ...about, kind: "dispute", report: { ...report, answerBy: answerBy === null ? null : new Date(answerBy) } };
+      }
       const { id: paymentId, ...report } = message.payment;
       return { ...about, kind: "payment", report: { paymentId, ...report } };
     },

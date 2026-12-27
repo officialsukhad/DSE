@@ -59,6 +59,19 @@ export interface DisputeReport {
   readonly paymentReference: string;
   /** `won` means that we keep the money. */
   readonly state: "open" | "won" | "lost";
+  /** In the company's words, if it says why. */
+  readonly reason: string | null;
+  /** The last moment for our answer, if there is one. */
+  readonly answerBy: Date | null;
+}
+
+/** Our answer to a dispute. It has figures about the order and what Finance wrote, and never what a student learned. */
+export interface DisputeEvidence {
+  /** Ours. Sending the same one again must change nothing. */
+  readonly disputeId: string;
+  readonly reference: string;
+  readonly facts: readonly { readonly kind: string; readonly value: string }[];
+  readonly words: string;
 }
 
 export type PaymentMessage = {
@@ -89,6 +102,8 @@ export interface PaymentCompany {
   createRefund(request: RefundRequest): Promise<RefundReport>;
   /** Asks what became of a try. Null if the company does not know it, so it can be asked for again. */
   findRefund(refund: RefundTry & { readonly reference: string | null }): Promise<RefundReport | null>;
+  /** Gives the company our side of a dispute. Sending the same one again must change nothing. */
+  sendEvidence(evidence: DisputeEvidence): Promise<void>;
   /**
    * Every payment and refund that the company has from this time, to compare with ours. One that did not come from us
    * gets the identifier of all zeros. Null if this company cannot say.

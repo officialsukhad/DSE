@@ -50,6 +50,43 @@ const exports: Partial<Record<Kind, Export>> = {
         and ${request.courseId ? sql`id in (select order_id from app.managed_order_lines where course_id = ${request.courseId})` : sql`true`}
       order by created_at, id limit ${most}`,
   },
+  // One row for each course in each line of the ledger. The sums are those of the finance report.
+  ledger: {
+    permission: "financeReport.view",
+    columns: ["entryId", "recordedAt", "kind", "orderNumber", "payment", "method", "courseId", "courseTitleEn", "courseTitleZh", "salesCents", "discountCents", "refundedCents", "disputedCents", "otherCents", "feeCents", "netCents"],
+    query: (request, most) => sql`
+      select money.*, title ->> 'en' as course_title_en, title ->> 'zh-HK' as course_title_zh from app.export_money(${request.from}, ${request.to}) money
+      where ${ofCourse("course_id", request)} order by recorded_at, entry_id, course_id limit ${most}`,
+  },
+  settlements: {
+    permission: "settlement.manage",
+    columns: ["statement", "receivedAt", "acceptedAt", "payment", "orderNumber", "kind", "amountCents", "feeCents", "paidOn", "ledgerCents"],
+    query: (request, most) => sql`
+      select * from app.managed_settlement_lines where paid_on::date between ${request.from}::date and ${request.to}::date order by received_at, settlement_id, position limit ${most}`,
+  },
+  // Whole months, from the month of the first day to the month of the last.
+  earnings: {
+    permission: "earning.approve",
+    columns: ["month", "tutorId", "tutorName", "state", "paidOn", "courseId", "courseTitleEn", "courseTitleZh", "sold", "refunded", "salesCents", "refundsCents", "shareBasisPoints", "earnedCents"],
+    query: (request, most) => sql`
+      select months.month, months.tutor_id, months.tutor_name, months.state, months.paid_on, line #>> '{course,id}' as course_id, line #>> '{course,title,en}' as course_title_en, line #>> '{course,title,zh-HK}' as course_title_zh,
+        (line ->> 'sold')::integer as sold, (line ->> 'refunded')::integer as refunded, (line ->> 'salesCents')::integer as sales_cents, (line ->> 'refundsCents')::integer as refunds_cents,
+        (line ->> 'shareBasisPoints')::integer as share_basis_points, (line ->> 'earnedCents')::integer as earned_cents
+      from app.show_earnings(null, null) months cross join lateral jsonb_array_elements(months.figures -> 'lines') line
+      where months.month between left(${request.from}, 7) and left(${request.to}, 7) and ${request.courseId ? sql`line #>> '{course,id}' = ${request.courseId}` : sql`true`}
+      order by months.month, months.tutor_name, months.tutor_id, course_id, share_basis_points limit ${most}`,
+  },
+  supportReport: {
+    permission: "ticket.view",
+    columns: ["figure", "queue", "value"],
+    query: (request, most) => sql`
+      with report as (select app.support_report(${request.from}, ${request.to}) as told)
+      select key as figure, null as queue, value #>> '{}' as value from report, jsonb_each(told) where jsonb_typeof(value) <> 'object' and jsonb_typeof(value) <> 'array'
+      union all select 'stars.' || key, null, value #>> '{}' from report, jsonb_each(told -> 'stars')
+      union all select 'answeredInTime.' || key, null, value #>> '{}' from report, jsonb_each(case jsonb_typeof(told -> 'answeredInTime') when 'object' then told -> 'answeredInTime' else '{}' end)
+      union all select figures.key, line ->> 'queue', figures.value #>> '{}' from report, jsonb_array_elements(told -> 'queues') line, jsonb_each(line) figures where figures.key <> 'queue'
+      order by queue nulls first, figure limit ${most}`,
+  },
 };
 
 /** RFC 4180. A cell that a spreadsheet could run as a formula gets a quote in front. Numbers of ours stay numbers. */

@@ -37,7 +37,7 @@ async function apply(event: "payment" | "refund" | "dispute", call: RawBuilder<{
   const { outcome } = rows[0]!;
   if (outcome === "contradicts" || outcome === "unknown") log("error", `${event}.${outcome}`);
   if (outcome !== "applied") return;
-  // Finance finds it with the filter for disputes. S13 has the work on it.
+  // Finance has a list of them.
   if (event === "dispute") log("error", "payment.disputed");
   else afterReply("jobs.failed", wakeJobs);
 }
@@ -70,11 +70,11 @@ export const applyRefund = (
     ) as outcome`,
   );
 
-const applyDispute = (company: string, { paymentId, paymentReference, reference, state }: DisputeReport, source: Source): Promise<void> =>
+const applyDispute = (company: string, { paymentId, paymentReference, reference, state, reason, answerBy }: DisputeReport, source: Source): Promise<void> =>
   apply(
     "dispute",
     sql`select app.apply_dispute_report(
-      ${company}, ${paymentId}::uuid, ${paymentReference}, ${reference}, ${state}, ${source.key}, ${source.bodyHash}, ${source.happenedAt}
+      ${company}, ${paymentId}::uuid, ${paymentReference}, ${reference}, ${state}, ${reason}, ${answerBy}, ${source.key}, ${source.bodyHash}, ${source.happenedAt}
     ) as outcome`,
   );
 

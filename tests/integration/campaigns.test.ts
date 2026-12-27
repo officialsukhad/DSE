@@ -179,7 +179,7 @@ describe("a campaign", () => {
     await addBanner(draft);
     expect(await refusal(act(draft, "schedule"))).toBe("VALIDATION_FAILED, audience INVALID_FORMAT");
     expect(await refusal(marketing.browser.send("POST /campaigns", plan({ audience: { ...everyone, who: "visitors", forms: ["s5"], hasCourseIds: [randomUUID()] } })))).toBe("VALIDATION_FAILED, audience.who INVALID_FORMAT, audience.hasCourseIds.0 INVALID_FORMAT");
-    await server.sql(`with people as (insert into identity.users (email, name, language) select 'crowd-' || n || '@example.invalid', 'Crowd', 'en' from generate_series(1, 20) n returning id),
+    await server.sql(`with people as (insert into identity.users (email, name, language) select 'crowd-' || n || '@example.invalid', '', 'en' from generate_series(1, 20) n returning id),
       roles as (insert into app.workspace_access (person_id, workspace) select id, 'student' from people),
       agreed as (insert into app.consents (person_id, kind, given) select id, 'marketing', true from people)
       insert into app.preferences (person_id, avatar, form, display) select id, 'none', 's5', '{}' from people`);
