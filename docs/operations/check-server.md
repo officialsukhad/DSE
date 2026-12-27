@@ -20,7 +20,7 @@ Use a server with at least 2 CPUs and 4 GB of memory. On 1 GB the type check and
 
 The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's setup gives it. Each run installs Node, pnpm, the test browser and its system packages.
 
-On the Windows PC, install Git for Windows and PowerShell 7 first, then the runner as a service. Its labels are `self-hosted`, `Windows` and `X64`. Without PowerShell 7, Windows may refuse to run the steps.
+On the Windows PC, install Git for Windows first, then the runner as a service. Its labels are `self-hosted`, `Windows` and `X64`.
 
 ## Rules
 
