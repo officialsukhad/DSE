@@ -243,7 +243,13 @@ export async function sendCaptions(): Promise<void> {
     select * from app.captions_to_send(${company.name}, ${mostCaptions}, '5 minutes')
   `.execute(database);
   for (const { videoId, reference, language, cues } of rows) {
-    await company.setCaptions(reference, language, cues);
+    try {
+      await company.setCaptions(reference, language, cues);
+    } catch (error) {
+      // It is tried again after the others, and never holds them up.
+      log("error", "video.captionsFailed", {}, error);
+      continue;
+    }
     await sql`select app.captions_sent(${videoId}, ${language}, ${cues && JSON.stringify(cues)}::jsonb)`.execute(database);
   }
 }

@@ -177,6 +177,14 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **A student's referral code** is typed where a coupon goes. The agreement has no other field for it.
 - The amounts and times are made up: `friendCents` and `rewardCents` in `src/server/commerce/rules.ts`, and the days in the migration.
 
+## Faults of S05 to S07 that are fixed here
+
+- **Captions** that the video company refused no longer hold up those of other videos. They are tried again after the others.
+- **Characters that the database cannot keep**, in any request, are now `VALIDATION_FAILED` and no longer a server error. No shared file changed for it.
+- **A file that is too large** no longer leaves a piece behind on Windows. This was not tried on Windows.
+- **A correction** now ends, however many parts a person marked.
+- Two tests compared the database's clock with the server's, and could fail by chance.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.

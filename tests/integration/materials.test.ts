@@ -165,6 +165,32 @@ describe("a video", () => {
   });
 });
 
+describe("captions at the company", () => {
+  it("that are refused go behind the others", async () => {
+    const start = await course();
+    const videos = [await addVideo(tutor, start.id, "One"), await addVideo(tutor, start.id, "Two")].sort((a, b) => (a.id < b.id ? -1 : 1));
+    for (const video of videos) await setCaptions(video, "en", "words");
+    const company = await import("../../src/server/videos/company");
+    const [first] = await server.sql<{ reference: string }>("select reference from app.videos where id = $1", [videos[0]!.id]);
+    const asked: string[] = [];
+    const real = company.videoCompany()!;
+    vi.spyOn(company, "videoCompany").mockReturnValue({ ...real, setCaptions: (reference: string) => {
+      asked.push(reference);
+      return reference === first!.reference ? Promise.reject(new Error("not known")) : Promise.resolve();
+    } });
+    await publishWith(tutor, admin, start, ...videos.map((video) => [asVideo(video)]));
+    await run();
+    await expect.poll(async () => (await server.sql("select video_id from app.sent_captions where cues is not null and video_id = any($1)", [videos.map(({ id }) => id)]))).toEqual([{ video_id: videos[1]!.id }]);
+    await run();
+    expect(new Set(asked).size).toBe(2);
+    expect(asked.filter((reference) => reference === first!.reference)).toHaveLength(1);
+    await server.sql("update app.sent_captions set taken_until = now() - interval '1 second' where taken_until is not null");
+    await run();
+    expect(asked.filter((reference) => reference === first!.reference)).toHaveLength(2);
+    vi.restoreAllMocks();
+  });
+});
+
 describe("a document", () => {
   it("has a draft and finished versions that never change", async () => {
     const { id: courseId } = await course();

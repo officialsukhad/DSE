@@ -332,6 +332,43 @@ describe("after a change", () => {
     expect(await server.sql("select count(*)::int as left from app.question_corrections where done_at is null")).toEqual([{ left: 0 }]);
   });
 
+  it("a correction ends, however many parts a person marked", async () => {
+    const { testId, questions: [question] } = await make();
+    const number = async () => {
+      const attempt = await begin(testId);
+      await put(attempt.id, parts(attempt)[1]!.id, { kind: "number", typed: "13" });
+      await finish(attempt.id);
+      return attempt.id;
+    };
+    const first = await number();
+    // As a person would have marked the written part of each, once staff help is built. There are more of them than one round takes.
+    await server.sql(
+      `with copies as (
+        insert into app.attempts select (jsonb_populate_record(attempts, jsonb_build_object('id', gen_random_uuid()))).* from app.attempts, generate_series(1, 29) where id = $1 returning id
+      ), asked as (
+        insert into app.attempt_questions select (jsonb_populate_record(questions, jsonb_build_object('attempt_id', copies.id))).* from app.attempt_questions questions, copies where attempt_id = $1
+      )
+      insert into app.attempt_answers select (jsonb_populate_record(answers, jsonb_build_object('attempt_id', copies.id))).* from app.attempt_answers answers, copies where attempt_id = $1`,
+      [first],
+    );
+    await server.sql("alter table app.attempt_answers disable trigger step");
+    await server.sql("update app.attempt_answers set outcome = 'marked', marks = 0.5 where part_id in (select id from app.question_parts where question_id = $1) and outcome in ('notMarked', 'unanswered')", [question!.id]);
+    await server.sql("alter table app.attempt_answers enable trigger step");
+    const content = { ...question!.content, parts: question!.content.parts.map((part) => (part.kind === "number" ? { ...part, answer: "13" } : part)) };
+    await actOnQuestion(tutor, await saveQuestion(tutor, await read(bankQuestionSchema, tutor.browser, "GET /bank-questions/[id]", undefined, { id: question!.id }), content), "correct");
+    await markAgain(server);
+    const of = "from app.attempt_answers join app.attempts on attempts.id = attempt_id where test_id = $1";
+    expect(await server.sql(`select count(*)::int as right ${of} and outcome = 'right'`, [testId])).toEqual([{ right: 30 }]);
+    expect((await server.sql<{ kept: number }>(`select count(*)::int as kept ${of} and outcome = 'marked' and attempt_answers.marks = 0.5`, [testId]))[0]!.kept).toBeGreaterThanOrEqual(30);
+  });
+
+  it("refuses characters that cannot be kept, instead of failing", async () => {
+    const { testId } = await make();
+    const attempt = await begin(testId);
+    const part = parts(attempt).find(({ kind }) => kind === "written") ?? parts(attempt)[1]!;
+    for (const text of ["a\u0000b", "half \ud83d"]) expect(await refusal(put(attempt.id, part.id, written(text)))).toBe("VALIDATION_FAILED, answer.text INVALID_FORMAT");
+  });
+
   it("files of a written answer stay with the student", async () => {
     const [, , open_] = questionLike().parts;
     const { testId } = await make({}, [await addQuestion(tutor, { parts: [{ ...open_!, canAttach: true } as never] })]);

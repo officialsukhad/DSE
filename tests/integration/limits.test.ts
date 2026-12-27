@@ -124,7 +124,7 @@ describe("guessing a password", () => {
   it("starts again when the window ends", async () => {
     await pretend("passwordAttempts", 0, 10, known, "192.0.2.1");
     expect((await signIn(known, password)).status).toBe(429);
-    await server.sql("update identity.attempts set window_ends_at = now()");
+    await server.sql("update identity.attempts set window_ends_at = now() - interval '1 minute'");
     expect((await signIn(known, password)).status).toBe(200);
   });
 

@@ -106,7 +106,7 @@ describe("a recovery code", () => {
     await passAMinute();
     const third = await ask();
     const thirdCode = await third.code();
-    await server.sql("update identity.codes set expires_at = now() where id = $1", [third.challengeId]);
+    await server.sql("update identity.codes set expires_at = now() - interval '1 minute' where id = $1", [third.challengeId]);
     expect((await errorOf(await confirm(third.challengeId, thirdCode))).code).toBe("CODE_INVALID");
     expect(await signInStatus(password)).toBe(200);
   });
@@ -128,7 +128,7 @@ describe("a recovery code", () => {
     await passAMinute();
     const next = await ask();
     const nextCode = await next.code();
-    await server.sql("update identity.codes set expires_at = now() where id = $1", [next.challengeId]);
+    await server.sql("update identity.codes set expires_at = now() - interval '1 minute' where id = $1", [next.challengeId]);
     expect((await confirm(next.challengeId, nextCode)).status).toBe(422);
     expect(hash).not.toHaveBeenCalled();
     hash.mockRestore();

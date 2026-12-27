@@ -64,10 +64,13 @@ export async function receiveLocally(place: Place, body: ReadableStream<Uint8Arr
       yield chunk;
     }
   }
+  const written = createWriteStream(unfinished);
   try {
-    await pipeline(counted, createWriteStream(unfinished));
+    await pipeline(counted, written);
     await rename(unfinished, path);
   } catch (error) {
+    // Windows removes no file that is still open.
+    if (!written.closed) await new Promise<void>((resolve) => written.once("close", resolve));
     await rm(unfinished, { force: true });
     throw error;
   }
