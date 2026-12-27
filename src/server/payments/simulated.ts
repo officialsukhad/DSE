@@ -50,6 +50,9 @@ export function simulatedCompany(): PaymentCompany {
       url.search = new URLSearchParams({ order: orderNumber, amount: String(amountCents), currency, return: returnUrl }).toString();
       return Promise.resolve({ reference: `simulated-${paymentId}`, url: url.href });
     },
+    // It has the money only once a message says so.
+    chargeAgain: ({ paymentId, amountCents, currency }) =>
+      Promise.resolve({ paymentId, reference: `simulated-${paymentId}`, state: "processing", currency, amountCents, method: null }),
     // It has nothing to add to the messages it sent.
     findPayment: () => Promise.resolve(null),
     closePage: () => Promise.resolve(),

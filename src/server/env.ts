@@ -54,6 +54,8 @@ const schema = z
     AI_ALLOWED: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     AI_PROVIDER: optional(z.enum(["simulated"], { error: "must be simulated, because no real provider is connected yet" })),
     SIMULATED_AI: optional(z.enum(simulatedAi, { error: `must be one of ${simulatedAi.join(", ")}` })),
+    SUBSCRIPTIONS: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    REFERRALS: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     RECEIPT_ISSUER: optional(z.string().transform(readJson).pipe(receiptSchema.shape.issuer)),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })

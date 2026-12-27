@@ -16,6 +16,19 @@ export interface PaymentRequest {
   readonly closesAt: Date;
   /** Where the student is sent afterwards. Arriving there proves nothing. */
   readonly returnUrl: string;
+  /** Whether the student agreed that later payments are charged the same way. The page has to say so. */
+  readonly renews: boolean;
+}
+
+/** A renewal, which the student agreed to when they paid the first time. */
+export interface ChargeRequest {
+  /** Ours. Asking again with the same one must give the same payment, never a second one. */
+  readonly paymentId: string;
+  /** The company's name for the payment that they agreed with. */
+  readonly agreement: string;
+  readonly orderNumber: string;
+  readonly amountCents: number;
+  readonly currency: string;
 }
 
 /** What the company says about one payment. Our server believes nothing else. */
@@ -94,6 +107,8 @@ export interface PaymentCompany {
   readonly methods: readonly PaymentMethod[];
   /** Makes the company's own page. Card details are typed there and never reach us. */
   createPage(request: PaymentRequest): Promise<{ readonly reference: string; readonly url: string }>;
+  /** Charges a renewal without a page. Asking again for the same payment must give the same one. */
+  chargeAgain(request: ChargeRequest): Promise<PaymentReport>;
   /** Asks what became of a payment. Null if the company does not know it. */
   findPayment(payment: { readonly paymentId: string; readonly reference: string | null }): Promise<PaymentReport | null>;
   /** Stops a page from taking money. The money can still arrive if someone was quicker. */

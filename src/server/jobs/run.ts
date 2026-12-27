@@ -5,6 +5,7 @@ import { isSelling } from "../commerce/rules";
 import { jobsDatabase } from "../database/access";
 import { readEnv } from "../env";
 import { removeUnusedFiles } from "../files/files";
+import { renewSubscriptions, rewardReferrals } from "../finance/offers";
 import { ApiError } from "../http/api-error";
 import { readRaw } from "../http/read-body";
 import { countEmail } from "../limits/emails";
@@ -91,6 +92,8 @@ export async function runJobs(): Promise<void> {
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
   await sendCaptions().catch((error: unknown) => log("error", "video.captionsFailed", {}, error));
   await checkIntegrations().catch((error: unknown) => log("error", "integration.checkFailed", {}, error));
+  await renewSubscriptions().catch((error: unknown) => log("error", "subscription.renewFailed", {}, error));
+  await rewardReferrals().catch((error: unknown) => log("error", "referral.rewardFailed", {}, error));
   await makeCopies().catch((error: unknown) => log("error", "personalData.copyFailed", {}, error));
   await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();

@@ -169,7 +169,7 @@ describe("a copy", () => {
     // Neither the words nor the names of others, nor anything that opens an account.
     for (const never of [other.word, other.id, "walrus", support.id, admin.id, tutor.id, "password", "token", password]) expect(text.toLowerCase()).not.toContain(never.toLowerCase());
     const copy = JSON.parse(text) as Record<string, unknown>;
-    expect(Object.keys(copy).sort()).toEqual(["account", "aiChats", "community", "dataRequests", "feedback", "learning", "madeAt", "notes", "orders", "parentContact", "records", "tickets", "writtenWork"]);
+    expect(Object.keys(copy).sort()).toEqual(["account", "aiChats", "community", "dataRequests", "feedback", "learning", "madeAt", "notes", "orders", "parentContact", "records", "referralCodes", "subscriptions", "tickets", "writtenWork"]);
     expect(copy).toMatchObject({ orders: [{ totalCents: 63_000, courses: [{ priceCents: 63_000 }], receipts: [{}] }], learning: { tests: [{}], lessons: [{}], courses: [{}] } });
 
     await server.sql("update identity.sessions set password_confirmed_at = now() - interval '1 day' where user_id = $1", [who.id]);

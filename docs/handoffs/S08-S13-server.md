@@ -168,6 +168,15 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **Not covered:** backups of the database, and what the email, payment and video companies keep. Staff have to ask those companies.
 - **Refused requests** are to be kept for 4 years. Nothing removes them after that yet.
 
+### Subscriptions and referrals
+
+- **Both are off** unless `SUBSCRIPTIONS` or `REFERRALS` is `true`, and production has no payment company that could renew. While one is off, its requests answer `FEATURE_UNAVAILABLE`, nothing is charged, and a friend's code is worth nothing.
+- **Each period is an ordinary order** with its own payment and receipt. So refunds, disputes, the ledger, reports and earnings needed nothing new. The price is shared out among the courses by what they cost alone.
+- **A renewal** is saved first and then asked for, always under the same payment, so a repeated wake-up charges once. The payment company has a new method for it, `chargeAgain`, and `createPage` gets `renews`. **The page of a real company has to ask the student to agree to later charges.**
+- **A renewal order** can wait for its money while the student buys something else. For that, the rule "one unpaid order for each student" leaves renewals out.
+- **A student's referral code** is typed where a coupon goes. The agreement has no other field for it.
+- The amounts and times are made up: `friendCents` and `rewardCents` in `src/server/commerce/rules.ts`, and the days in the migration.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -218,3 +227,9 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 34. Tickets, essays, notes and chats are deleted with the account, not made anonymous.
 35. Staff cannot delete an account while paid access runs, also when the person gives it up. They end the access first, so that both steps are on record.
 36. An item of the yearly list that somebody keeps comes back after a year.
+37. A renewal is charged one day before the paid time ends. A failed one is tried on the next two days, and then the subscription ends.
+38. Nothing is charged for a period more than 3 days after the last one ended.
+39. `POST /subscriptions/{id}/cancel` accepts an old `version`, because cancelling is never refused. Money that was already on its way still gives its period.
+40. A refund, a lost dispute, or staff taking or moving a course of the newest period ends the subscription.
+41. A subscription can have a course that the student already bought.
+42. A friend gets HK$50 off a first order. The student gets a coupon of HK$50 for a year, 14 days later, if the money did not go back.

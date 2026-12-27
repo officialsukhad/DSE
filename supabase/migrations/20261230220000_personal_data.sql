@@ -174,6 +174,9 @@ begin
   delete from app.ai_conversations where person_id = p_person;
   delete from app.ai_drafts where person_id = p_person;
 
+  -- Nothing is charged any more, and their codes are worth nothing.
+  update app.subscriptions set ended_at = clock_timestamp(), charge_at = null, version = version + 1 where person_id = p_person and ended_at is null;
+  update app.coupons set is_paused = true, version = version + 1 where p_person in (referrer_id, holder_id) and not is_paused;
   delete from app.cart_coupons where person_id = p_person;
   delete from app.cart_items where person_id = p_person;
   delete from app.saved_courses where person_id = p_person;

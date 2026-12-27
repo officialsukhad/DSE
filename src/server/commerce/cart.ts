@@ -14,7 +14,7 @@ import { asSignedIn } from "../database/signed-in";
 import type { PersonTables } from "../database/tables";
 import type { Session } from "../identity/session";
 import { keyed } from "../keyed";
-import { isSelling, methodsOffered } from "./rules";
+import { allowReferrals, isSelling, methodsOffered } from "./rules";
 
 type Text = Readonly<Record<Locale, string>>;
 
@@ -47,6 +47,7 @@ type SavedPart = Pick<CartItem["parts"][number], "courseId" | "isOwned" | "chose
 const quoteOf = (personId: string, basis: string) => keyed("quote", personId, basis);
 
 async function savedCart(transaction: Transaction<PersonTables>): Promise<SavedCart> {
+  await allowReferrals(transaction);
   const { rows } = await sql<{ cart: SavedCart }>`select app.my_cart() as cart`.execute(transaction);
   return rows[0]!.cart;
 }

@@ -410,6 +410,16 @@ const routes = {
   "GET /retention": () => import("../../src/app/api/v1/retention/route"),
   "POST /retention/[id]": () => import("../../src/app/api/v1/retention/[id]/route"),
   "POST /data-requests/[id]/copy": () => import("../../src/app/api/v1/data-requests/[id]/copy/route"),
+  "GET /offer-options": () => import("../../src/app/api/v1/offer-options/route"),
+  "GET /subscription-plans": () => import("../../src/app/api/v1/subscription-plans/route"),
+  "GET /managed-plans": () => import("../../src/app/api/v1/managed-plans/route"),
+  "POST /managed-plans": () => import("../../src/app/api/v1/managed-plans/route"),
+  "PUT /managed-plans/[id]": () => import("../../src/app/api/v1/managed-plans/[id]/route"),
+  "GET /subscriptions": () => import("../../src/app/api/v1/subscriptions/route"),
+  "POST /subscriptions": () => import("../../src/app/api/v1/subscriptions/route"),
+  "POST /subscriptions/[id]/cancel": () => import("../../src/app/api/v1/subscriptions/[id]/cancel/route"),
+  "GET /managed-subscriptions": () => import("../../src/app/api/v1/managed-subscriptions/route"),
+  "GET /referral": () => import("../../src/app/api/v1/referral/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];
