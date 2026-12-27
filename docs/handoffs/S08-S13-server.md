@@ -1,6 +1,6 @@
 # S08 to S13: the server
 
-**Where I am:** S08, S09, S10 and S12 are finished and tested, and of S13 the parts below. The rest of S13 is next. Everything is only local, on `claude/project-thread-qmzdlt`, on top of the shared agreement `f8af131`. The one pull request for both sides is opened when Sukhad says so.
+**Where I am:** S08, S09, S10, S12 and S13 are finished and tested. S11 is left out (decision 34). Everything is only local, on `claude/project-thread-qmzdlt`, on top of the shared agreement `f8af131`. **Next:** both sides exchange their files once and join the two branches, then one pull request for both sides is opened when Sukhad says so.
 
 The formats and rules are in `docs/contracts/s08-s13-operations.md`. This page only says what is not there.
 
@@ -177,6 +177,22 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **A student's referral code** is typed where a coupon goes. The agreement has no other field for it.
 - The amounts and times are made up: `friendCents` and `rewardCents` in `src/server/commerce/rules.ts`, and the days in the migration.
 
+## What was tested
+
+On 27 December 2026, on Linux with Postgres 16, on the server alone and without Eshan's new pages:
+
+- `lint`, `typecheck` and 3,295 unit tests.
+- 1,187 tests with a real database in 51 files. After three later small changes only the tests of the changed parts were run again.
+- `db:rehearse`: every new migration works and can be undone.
+- `build`, `check:bundle` and `test:built` (11 tests).
+- 286 browser tests of the pages that exist, and 32 against the real server and database. The new requests have no page in them yet.
+- `build:cloudflare`: 3,258 KiB compressed, against 3,036 KiB in staging. Cloudflare's limit is 64 MiB since September 2026.
+- `pnpm audit --prod`: nothing known.
+
+**Only tried with a stand-in:** the payment company (also disputes, statements and renewals), the AI, videos, private storage, and emails.
+
+**Not tried:** Windows, Postgres 17 (the check server has it), a real Cloudflare or Neon account, and many people at once.
+
 ## How fast it is
 
 Measured once on the build machine, with made-up data: 200 students, 8,000 posts, 5,000 paid orders and 201,000 test answers over a year.
@@ -202,6 +218,9 @@ Nothing of this is done. Both sides agree first, and it can wait.
 3. The agreement says that a student is told by a notice when staff change their access, but no kind of notice says it. It needs `accessChanged` with the course's title. Until then nobody is told.
 4. No public request gives the featured courses. It needs `featured` in `courseSorts` of `GET /courses`. Until then the choice is saved and the home page cannot show it.
 5. The lines of the ledger on the page of an order need the kind `dispute`. Until then a lost dispute is shown there as `correction`.
+6. A course with 1 to 4 buyers is missing from the figures, because `sold` cannot be empty.
+7. A problem in `media_id` or `schedule_date` of an import names no column. Both need a place in the list of columns.
+8. A student cannot read back the rating they gave to a ticket. The ticket needs `feedback`.
 
 ## Choices to review
 
