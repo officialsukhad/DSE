@@ -124,6 +124,17 @@ Code: `src/server/operations/preferences.ts`, `announcements.ts`. Migration: `20
 - **An email about an announcement** has its title and a link, not its words.
 - **The email provider's templates** for `announcement`, `policyChange`, `dataRequestAnswered` and `communityReply` have to be written before launch.
 
+### Pictures, menus, campaigns and banners
+
+Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/server/campaigns/`. Migration: `20261230180000_campaigns.sql`. Tests: `campaigns`, `files`, `tests/unit/files/picture.test.ts`.
+
+- **Every picture that anyone sends** loses its hidden details before it is kept: place, time, camera, names, smaller pictures inside, and whatever follows its end. Only the direction and the colours stay. The length does not change. A picture that is not whole is refused as `unreadable`.
+- **The address of a site picture** is `/api/v1/site-media/{id}/picture`. Anyone gets it while a banner that runs now shows it. A browser may keep it for one hour.
+- **A campaign's state** follows from its times. No job starts or ends one.
+- **`showId`** carries the banner, the time and our signature, so asking for banners saves nothing. It works for one day.
+- **After 8 days** nobody can see who pressed a banner. The orders that followed stay counted.
+- **`POST /banner-events`** needs no `Idempotency-Key`, because `showId` already does that.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -159,3 +170,7 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 20. Marketing sees all announcements to students, but not those for staff or for the students of one course.
 21. An announcement by email is refused when it would write to more people than one day's room for such emails: 70 of the 280 a day.
 22. A scheduled announcement of a tutor who no longer has the course becomes a draft.
+23. A campaign can be without an end, and then runs until someone ends it. A start in the past means now.
+24. The orders of a campaign are those after a press, and those with its coupon while it runs.
+25. Content staff can add and change banners of a campaign that runs. Only Marketing and Super admins see the campaign itself.
+26. A banner cannot move to another campaign.

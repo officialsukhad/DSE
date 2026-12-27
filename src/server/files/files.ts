@@ -12,7 +12,8 @@ import { hasStaffHelp } from "../staff-help";
 import { fileChecker } from "./checker";
 import { contentProblem } from "./content-type";
 import { receiveLocally } from "./local-storage";
-import { fileStorage, type ByteRange, type FileStorage, type Place } from "./storage";
+import { cleanPicture } from "./picture";
+import { fileStorage, readAll, type ByteRange, type FileStorage, type Place } from "./storage";
 
 /** Longer than any check takes. Afterwards another request may take over, because the first was cut short. */
 const checkMinutes = 2;
@@ -131,7 +132,15 @@ async function problemOf(
   if (size === null) return "unreadable";
   if (size > bytes) return "tooLarge";
   if (size < bytes) return "unreadable";
-  await storage.copy(from, to);
+  if (type.startsWith("image/")) {
+    const problem = await contentProblem(storage, from, { type, bytes });
+    if (problem) return problem;
+    const picture = await readAll(await storage.read(from));
+    if (picture.length !== bytes || !cleanPicture(picture, type)) return "unreadable";
+    await storage.write(to, new Uint8Array(picture), type);
+  } else {
+    await storage.copy(from, to);
+  }
   // The original could have changed since its size was read.
   if ((await storage.sizeOf(to)) !== bytes) return "unreadable";
   return (await contentProblem(storage, to, { type, bytes })) ?? ((await checker.isHarmful(await storage.read(to))) ? "unsafe" : null);

@@ -20,6 +20,7 @@ export interface FileStorage {
   /** Null if nothing is there. */
   sizeOf(place: Place): Promise<number | null>;
   copy(from: Place, to: Place): Promise<void>;
+  write(place: Place, bytes: Uint8Array<ArrayBuffer>, type: string): Promise<void>;
   /** All of it, or a part. Throws if nothing is there. */
   read(place: Place, range?: ByteRange): Promise<ReadableStream<Uint8Array>>;
   /** Removing what is not there succeeds. */

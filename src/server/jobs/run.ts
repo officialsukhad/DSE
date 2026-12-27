@@ -78,6 +78,7 @@ export async function runJobs(): Promise<void> {
   await sql`select app.fix_game_sets()`.execute(database);
   await sql`select app.forget_deleted_posts()`.execute(database);
   await sql`select app.forget_conversations()`.execute(database);
+  await sql`select app.forget_showings()`.execute(database);
   for (let count = 0; count < mostAtOnce; count += 1) {
     const { rows } = await sql<{ job: Job | null }>`
       select app.take_job(${`${leaseMinutes} minutes`}::interval, ${mostTries}) as job

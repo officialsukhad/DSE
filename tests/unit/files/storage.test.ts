@@ -131,6 +131,8 @@ describe.each(kinds)("%s", (name, create) => {
     expect(await storage.sizeOf(`kept/${other}`)).toBe(10);
     expect((await readAll(await storage.read(`kept/${other}`))).toString()).toBe("0123456789");
     expect((await readAll(await storage.read(`kept/${other}`, { from: 2, to: 4 }))).toString()).toBe("234");
+    await storage.write(`kept/${other}`, new Uint8Array(Buffer.from("written")), "image/png");
+    expect((await readAll(await storage.read(`kept/${other}`))).toString()).toBe("written");
   });
 });
 

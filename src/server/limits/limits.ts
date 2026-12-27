@@ -49,6 +49,8 @@ const limits = {
   staffInvitations: { most: 30, seconds: hour },
   // High, because a school can check a whole class. A code cannot be guessed.
   certificateChecks: { most: 300, seconds: hour },
+  // High, because a whole school can share one connection, and each page can show three.
+  bannerEvents: { most: 3000, seconds: hour },
 } as const;
 
 function count(name: keyof typeof limits, ...who: string[]): AttemptCount {
@@ -133,3 +135,6 @@ export const communityChanges = (personId: string): AttemptCount[] => [count("co
 
 /** Files that one member of staff takes out. */
 export const filesTaken = (personId: string): AttemptCount[] => [count("filesTaken", personId)];
+
+/** Banners that were shown or pressed, by everyone at one place. */
+export const bannerEvents = (network: string): AttemptCount[] => [count("bannerEvents", network)];

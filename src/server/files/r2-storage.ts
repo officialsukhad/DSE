@@ -71,7 +71,7 @@ export function r2Storage({ endpoint, bucket, keyId, secret }: R2Settings): File
   const region = "auto";
   const urlOf = (place: Place) => new URL(`/${bucket}/${place}`, endpoint);
 
-  async function send(method: string, place: Place, extra: Record<string, string> = {}): Promise<Response> {
+  async function send(method: string, place: Place, extra: Record<string, string> = {}, body?: Uint8Array<ArrayBuffer>): Promise<Response> {
     const url = urlOf(place);
     const now = new Date();
     const headers = { ...extra, "x-amz-content-sha256": unsigned, "x-amz-date": now.toISOString().replace(/[-:]|\.\d{3}/g, "") };
@@ -82,6 +82,7 @@ export function r2Storage({ endpoint, bucket, keyId, secret }: R2Settings): File
         ...headers,
         Authorization: `AWS4-HMAC-SHA256 Credential=${signature.credential}, SignedHeaders=${signature.names}, Signature=${signature.sign()}`,
       },
+      body,
       cache: "no-store",
       signal: AbortSignal.timeout(30_000),
     });
@@ -117,6 +118,12 @@ export function r2Storage({ endpoint, bucket, keyId, secret }: R2Settings): File
         // It can answer 200 and then say in the text that the copy failed.
         if (!response.ok) return refuse(response);
         if (!(await response.text()).includes("<CopyObjectResult")) throw new Error("The file storage did not copy a file");
+      }),
+    write: (place, bytes, type) =>
+      traced("storage.write", async () => {
+        const response = await send("PUT", place, { "content-type": type }, bytes);
+        if (!response.ok) return refuse(response);
+        await response.body?.cancel();
       }),
     read: (place, range) =>
       traced("storage.read", async () => {

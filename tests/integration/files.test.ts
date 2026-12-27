@@ -77,6 +77,15 @@ describe("sending a file", () => {
     expect([beyond.status, beyond.headers.get("Content-Range")]).toEqual([416, `bytes */${bytes.length}`]);
   });
 
+  it("keeps no hidden details of a picture", async () => {
+    // After the end of the picture, as phones do it.
+    const bytes = Buffer.concat([png(), Buffer.from("22.302 N, 114.177 E")]);
+    const file = await sendFile(student, { purpose: "studentWork", type: "image/png", bytes });
+    expect(file).toMatchObject({ state: "ready", bytes: bytes.length });
+    const opened = Buffer.from(await (await content(student, file.id)).arrayBuffer());
+    expect(opened.equals(Buffer.concat([png(), Buffer.alloc(19)]))).toBe(true);
+  });
+
   it("waits for the bytes, and gives the same file however often it is finished", async () => {
     const key = randomUUID();
     const first = await startFile(student, { purpose: "studentWork" }, key);
@@ -113,6 +122,7 @@ describe("sending a file", () => {
   it.each([
     ["a page that is called a picture", { purpose: "questionPicture", bytes: Buffer.from("<html><script>made up</script></html>") }, "wrongType"],
     ["a picture that is called a document", { purpose: "document", bytes: png() }, "wrongType"],
+    ["a picture that broke off", { purpose: "questionPicture", bytes: png().subarray(0, 50) }, "unreadable"],
     ["a document that broke off", { purpose: "document", bytes: pdf().subarray(0, 12) }, "unreadable"],
     ["a table that is not text", { purpose: "questionImport", bytes: Buffer.from([0x50, 0x4b, 3, 4, 0, 0xff]) }, "wrongType"],
     ["the test text of a harmful file", { purpose: "document", bytes: pdf("X5O!P%@AP[4\\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*") }, "unsafe"],
@@ -224,8 +234,9 @@ describe("removing files that nobody uses", () => {
     await age(file.id, 8);
     const storage = await import("../../src/server/files/storage");
     const real = storage.fileStorage()!;
-    vi.spyOn(storage, "fileStorage").mockReturnValueOnce({ ...real, remove: () => Promise.reject(new Error("made up")) });
+    const broken = vi.spyOn(storage, "fileStorage").mockReturnValue({ ...real, remove: () => Promise.reject(new Error("made up")) });
     await run();
+    broken.mockRestore();
     expect(logLines.join("\n")).toContain("files.removeFailed");
     expect(await refusal(content(student, file.id))).toBe("NOT_FOUND");
     await server.sql("update app.files set removing_at = now() - interval '2 hours'");

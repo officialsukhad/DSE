@@ -1,6 +1,6 @@
 import "server-only";
 import { createReadStream, createWriteStream } from "node:fs";
-import { copyFile, mkdir, rename, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -34,6 +34,10 @@ export function localStorage(folder: string, origin: string): FileStorage {
     async copy(from, to) {
       await mkdir(dirname(pathOf(to)), { recursive: true });
       await copyFile(pathOf(from), pathOf(to));
+    },
+    async write(place, bytes) {
+      await mkdir(dirname(pathOf(place)), { recursive: true });
+      await writeFile(pathOf(place), bytes);
     },
     async read(place, range) {
       const path = pathOf(place);
