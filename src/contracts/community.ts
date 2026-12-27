@@ -134,7 +134,7 @@ export const createThreadRequestSchema = z.strictObject({ id, boardId: id, title
 export const createReplyRequestSchema = z.strictObject({ id, parentId: id.nullable(), body: bodySchema });
 /** `PUT /community/posts/{id}`, and `DELETE /community/posts/{id}?revision=`. Title and tags only for the first post, and null for every other. */
 export const editPostRequestSchema = z.strictObject({ revision: z.int().positive(), body: bodySchema, title: threadTitleSchema.nullable(), tags: tagsSchema.nullable() });
-/** `GET /community/posts/{id}/history`, newest first. For everyone who may read the post. */
+/** `GET /community/posts/{id}/history`, newest first. For the author and moderators. Others only see `editedAt`. */
 export const postHistoryResponseSchema = pageSchema(z.strictObject({ revision: z.int().positive(), at: moment, body: bodySchema }));
 /** `PUT /community/posts/{id}/helpful`. Never on one's own. */
 export const helpfulRequestSchema = z.strictObject({ isHelpful: z.boolean() });
@@ -207,6 +207,13 @@ export const moderationActionRequestSchema = z
   .strictObject({ action: z.enum(moderationActions), version: versionSchema, reason: z.enum(reportReasons).nullable(), note: messageSchema(1000), days: z.int().min(1).max(365).nullable() })
   .refine(({ action, days }) => (action === "limit" || action === "suspend") === (days !== null), { path: ["days"] })
   .refine(({ action, reason }) => !(decisionKinds as readonly string[]).includes(action) || reason !== null, { path: ["reason"] });
+
+/**
+ * `POST /moderation-cases/{id}/author`. Whose account it is, for when someone is in danger or the police ask. Needs
+ * `learner.view` in the Super admin workspace and `requireProof`. Each look is recorded with its reason.
+ */
+export const revealAuthorRequestSchema = z.strictObject({ reason: lineSchema(500).min(1) });
+export const revealAuthorResponseSchema = z.strictObject({ learnerId: id, name: text.nullable() });
 
 /** `GET` and `POST /managed-boards`, `PUT /managed-boards/{id}`. The global board and course boards cannot be made or removed here. */
 export const managedBoardSchema = z.strictObject({

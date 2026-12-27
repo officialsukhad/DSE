@@ -73,8 +73,8 @@ export const performanceSchema = z.strictObject({
 export type Performance = z.infer<typeof performanceSchema>;
 
 /**
- * `GET /performance/periods?kind=`, newest first. Weeks start on Monday. A finished period keeps the figures it had
- * three days after it ended, so a report read again says the same.
+ * `GET /performance/periods?kind=`, newest first. Weeks start on Monday. A finished period is kept as it is
+ * at the first read or job that comes three days or more after its end, so a report read again says the same.
  */
 export const periodsQuerySchema = pageQuerySchema.extend({ kind: z.enum(["week", "month"]) });
 export const periodSchema = z.strictObject({

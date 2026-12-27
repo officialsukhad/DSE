@@ -93,6 +93,8 @@ export const gameQuestionSchema = z.strictObject({
   /** Both languages are complete. Only then can it be approved. */
   isBilingual: z.boolean(),
   usedOn: daySchema.nullable(),
+  /** A test names it, so a result of the game would give away its answer. It cannot be offered or approved. */
+  isInTest: z.boolean(),
   /** False for one's own question. */
   canDecide: z.boolean(),
 });

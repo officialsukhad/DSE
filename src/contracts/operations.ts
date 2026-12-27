@@ -31,7 +31,7 @@ export const learnerSummarySchema = z.strictObject({ id, name: text.nullable(), 
 export type LearnerSummary = z.infer<typeof learnerSummarySchema>;
 export const learnersResponseSchema = pageSchema(learnerSummarySchema);
 
-export const accessSources = ["order", "staff", "transfer"] as const;
+export const accessSources = ["order", "staff", "transfer", "subscription"] as const;
 export const learnerAccessSchema = z.strictObject({
   id,
   version: versionSchema,
@@ -52,6 +52,7 @@ export const learnerSchema = learnerSummarySchema.extend({
   notes: z.array(z.strictObject({ id, at: moment, byName: text, text })).max(100),
   devices: count,
   openTickets: count,
+  /** Always empty for Support, who may only see learners of their own tickets. */
   mayBeSameAs: z.array(learnerSummarySchema).max(5),
   actions: z.array(z.enum(["changeAccess", "resetDevices", "block", "unblock", "addNote"])),
 });
@@ -105,7 +106,7 @@ export const exportRequestSchema = z.strictObject({ kind: z.enum(exportKinds), f
 export const managedTutorSchema = z.strictObject({ id, name: text.nullable(), courses: count, students: count, waitingWork: count, profileId: id.nullable() });
 export type ManagedTutor = z.infer<typeof managedTutorSchema>;
 export const managedTutorsResponseSchema = pageSchema(managedTutorSchema);
-/** `POST /managed-courses/{id}/owner`. Moves the course and everything in it. Needs `requireProof`. */
+/** `POST /managed-courses/{id}/owner`. Moves the course and its materials. Sales until then stay with the earlier tutor. Needs `requireProof`. */
 export const moveCourseRequestSchema = z.strictObject({ version: versionSchema, tutorId: id, reason: reasonSchema });
 /** `POST /managed-courses/{id}/copies`. A new draft of one's own course, without a price, students or an address. The reply is `managedCourseSchema`. */
 export const copyCourseRequestSchema = z.strictObject({ title: titleSchema });
@@ -208,7 +209,7 @@ export const siteSettingsSchema = z.strictObject({
   holidays: z.array(daySchema).max(60).refine(noRepeats),
   communityOpen: z.boolean(),
   gameOpen: z.boolean(),
-  /** While `readOnly`, the server refuses every write with `FEATURE_UNAVAILABLE`, except signing in, messages from the payment company, and this setting. */
+  /** While `readOnly`, the server refuses every write with `FEATURE_UNAVAILABLE`, except what the agreement lists. */
   maintenance: z.strictObject({ state: z.enum(["off", "announced", "readOnly"]), startsAt: moment.nullable(), endsAt: moment.nullable(), message: noticeText }),
 });
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;

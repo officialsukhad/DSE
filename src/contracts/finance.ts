@@ -78,8 +78,8 @@ export const disputeSchema = z.strictObject({
   method: z.enum(paymentMethods),
   amountCents: paidCentsSchema,
   state: z.enum(disputeStates),
-  /** The company's words. */
-  reason: text,
+  /** The company's words. Null when it gave none. */
+  reason: text.nullable(),
   openedAt: moment,
   answerBy: moment.nullable(),
   /** What we know: when it was bought, when access began, and how much was used. No learning content. */
@@ -118,7 +118,7 @@ export const compensationRulesResponseSchema = pageSchema(compensationRuleSchema
 export const addCompensationRuleRequestSchema = z.strictObject({ tutorId: id, courseId: id.nullable(), shareBasisPoints: basisPointsSchema, feesTakenOffFirst: z.boolean(), startsOn: daySchema, reason: lineSchema(500).min(1) });
 
 export const earningStates = ["working", "approved", "paid"] as const;
-/** `GET /earnings?month=` for Finance, and `GET /my-earnings` for a tutor, who sees only their own. A refund later is a line in a later month. */
+/** `refundsCents` also has lost disputes. `GET /earnings?month=` for Finance, and `GET /my-earnings` for a tutor, who sees only their own. A refund later is a line in a later month. */
 export const earningSchema = z.strictObject({
   id,
   version: versionSchema,
@@ -147,7 +147,21 @@ export const earningActionRequestSchema = z
 
 // ---- Reports ----
 
-const moneyShape = { orders: count, salesCents: balanceSchema, discountCents: balanceSchema, refundedCents: balanceSchema, feesCents: balanceSchema.nullable(), netCents: balanceSchema };
+/**
+ * `salesCents` is before discounts. `disputedCents` is what lost disputes took, and `otherCents` is money that belongs to
+ * no course, such as a second payment for the same order, and corrections. So sales, less discounts, refunds and
+ * disputes, plus other, is the sum of the ledger's lines. `netCents` is that sum less the fees that are known.
+ */
+const moneyShape = {
+  orders: count,
+  salesCents: balanceSchema,
+  discountCents: balanceSchema,
+  refundedCents: balanceSchema,
+  disputedCents: balanceSchema,
+  otherCents: balanceSchema,
+  feesCents: balanceSchema.nullable(),
+  netCents: balanceSchema,
+};
 /** `GET /finance-report?from=&to=`. The totals are the sum of the ledger's lines of these days, and equal the exported file. */
 export const financeReportSchema = z.strictObject({
   from: daySchema,

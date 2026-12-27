@@ -49,7 +49,7 @@ export const campaignSchema = z.strictObject({
   startsAt: moment.nullable(),
   endsAt: moment.nullable(),
   audience: audienceSchema,
-  /** How often one person is shown each banner in a day. */
+  /** How often one signed-in person is shown each banner in a day. For a visitor, whom the server does not know, the page counts. */
   showsPerDay: z.int().min(1).max(20),
   /** A coupon that exists. Orders that used it are counted for the campaign. */
   couponId: id.nullable(),

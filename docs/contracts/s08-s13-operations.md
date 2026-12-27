@@ -1,6 +1,6 @@
 # S08 to S13 contract: planning, community, daily game, AI and running the site
 
-Status: proposed by Eshan Jain on 27 December 2026. **Not agreed yet.** Sukhad Sahay reviews it before anything that depends on it is built. It has no pull request of its own: both sides take the same commits, and they reach `staging` with the one pull request for S08 to S13. The way of working is in the [plan](../operations/s08-s13-plan.md).
+Status: proposed by Eshan Jain on 27 December 2026, and answered by Sukhad Sahay's side on the same day with the changes in this commit. **It is settled when Eshan's side has taken this commit.** It has no pull request of its own: both sides take the same commits, and they reach `staging` with the one pull request for S08 to S13. The way of working is in the [plan](../operations/s08-s13-plan.md).
 
 It covers P07d, P09c, P11b, P12d, P13d, P19, P20a, P20b, P22, P23, P25a, P25b, P25c, P26b, P28b, P29a, P29b, P30a, P30b, P30c, D03a, D03b, D04, U02, U03, U09, R02 to R07, R09, W03, W07 and W11. **S11 has nothing in it:** the client dropped live classes (decision 34, [record 0015](../architecture/decisions/0015-no-live-classes.md)). Table and function design is Sukhad's.
 
@@ -79,14 +79,14 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 
 | Figure | Counted from |
 | --- | --- |
-| `watchedSeconds` | Parts watched, once each, as S05 stores them, on the day they were watched |
+| `watchedSeconds` | Parts watched, once each, on the day they were watched. S05 did not keep the day, so watching before S08 counts on the day its player was last heard from. |
 | `timedSeconds` | Study sessions |
 | `accuracy` | Marks of parts that the server or staff marked, out of the marks there were. Self-marked parts are left out. Final results only. At least 10 parts. |
 | `mastery` of a topic | The same, for the last 20 marked parts of the topic. At least 5. |
 | `secondsPerAnswer` | The middle value over answered parts. At least 10. |
 | `activeDays` | Days with a lesson opened, an answer saved, a session, or work submitted |
 | `lessonsDone` of a course | Lessons of the version the student sees |
-| A finished period | Frozen three days after it ends, then never changed by a later correction. The page says so. |
+| A finished period | Kept as it is at the first read or job that comes three days or more after its end, and then never changed. The page says so. |
 
 - **A tutor sees only students with access to that course now, and only work of that course.** Never notes, posts, chats, plans, targets or another course. Assistants need the team of the course and staff help.
 - **A target grade is the student's own wish.** No page says that a grade will be reached.
@@ -118,11 +118,12 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 | `GET /community/threads`, `POST /community/threads`, `GET /community/threads/{id}` | The same | The feed, search, one thread |
 | `GET /community/threads/{id}/replies`, `POST /community/threads/{id}/replies` | The same | Replies |
 | `PUT /community/threads/{id}/mine`, `PUT /community/threads/{id}/answer` | The same | Save, follow, mute, and "this answered it" |
-| `PUT /community/posts/{id}`, `DELETE /community/posts/{id}`, `GET /community/posts/{id}/history` | The author. History: whoever may read it. | Change, delete, earlier texts |
+| `PUT /community/posts/{id}`, `DELETE /community/posts/{id}`, `GET /community/posts/{id}/history` | The author. History: also moderators. | Change, delete, earlier texts |
 | `PUT /community/posts/{id}/helpful`, `POST /community/posts/{id}/reports` | The same | Helpful, report |
 | `GET /community/blocks`, `PUT /community/blocks/{authorId}` | The same | Block someone |
 | `GET /community/decisions`, `POST /community/decisions/{id}/appeal` | The author | What was decided, and asking again |
 | `GET /moderation-cases`, `GET /moderation-cases/{id}`, `POST /moderation-cases/{id}/actions` | `community.moderate` | The queue |
+| `POST /moderation-cases/{id}/author` **P** | `learner.view`, Super admin only | Whose account it is, with a reason |
 | `GET /managed-boards`, `POST /managed-boards`, `PUT /managed-boards/{id}` **P** | `community.manage` | Boards, slow mode, holding posts |
 | `GET /support-options` | Anyone | Is anyone there now |
 | `PUT /tickets/{id}/feedback` | The student | Stars and a comment |
@@ -137,7 +138,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **Only signed-in people with a complete profile** (decision 9). A visitor gets `UNAUTHENTICATED` for every community request, and no public page, search, site map or preview holds a post. The public reads DSE Insights.
 - **Each read checks the board**, for the thread and for each reply, also by a direct address. A `global` board is for every student. A `subject` board is for everyone too. A `group` is for its members. A `course` board is for students with active access and the course's own team, and is apart from the global feed, its search and its notifications.
 - **A parent of another thread** is `VALIDATION_FAILED` on `parentId`. The database refuses it as well.
-- **Names.** Others see the pseudonym only. It is unique, can change every 30 days, and may not contain an email address, a phone number or a name of ours. A tutor has the badge `tutor` on their own course's board, and their public profile name. Staff see the pseudonym in a case, never the account. Finding the person behind it takes `learner.view`, a reason and an entry in the audit log.
+- **Names.** Others see the pseudonym only. It is unique, can change every 30 days, and may not contain an email address, a phone number or a name of ours. A tutor has the badge `tutor` on their own course's board, and their public profile name. Staff see the pseudonym in a case, never the account. Finding the person behind it is `POST /moderation-cases/{id}/author`, for a Super admin, with a reason and an entry in the audit log.
 - **Before the first post**, a person chooses a name and accepts the guidelines, the page `community`. While that page is not published, everyone can read and nobody can post.
 
 **Posts**
@@ -145,9 +146,9 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **Plain text**, up to 5,000 characters. No HTML and no files. An https address becomes a link with `rel="nofollow ugc noopener"`.
 - **Held first.** A post with a phone number, an email address, a messaging name or more than two addresses waits as `held`, and only its author sees it. So does everything on a board with `isHeldFirst`. The page says that it waits.
 - **Limits, the first proposal:** 5 threads and 30 replies a day, 1 post in 10 seconds, or the board's slow mode if that is longer. A `limited` person has 3 posts a day.
-- **Editing** keeps the earlier text, which everyone who may read the post can see. **Deleting** by the author takes the words and the name away for everyone and leaves the gap. Moderators see the text for 30 days, for open cases.
+- **Editing** keeps the earlier text for the author and moderators. Everyone else sees that and when it was changed, because a student may have edited a phone number or a school out of it. **Deleting** by the author takes the words and the name away for everyone and leaves the gap. Moderators see the text for 30 days, for open cases.
 - **Hidden and removed** posts leave lists, excerpts, search, counts, notifications and every kept copy at the next read. A thread whose first post is gone is `NOT_FOUND` for others.
-- **Blocking** hides both people's posts from each other, on both sides, and stops notifications. A moderator's decision is not affected by it.
+- **Blocking** hides both people's posts from each other, on both sides, and stops notifications. A moderator's decision is not affected by it, and the team of a course still sees every post on its board.
 - **Muting** a thread stops its notifications. **Following** sends `threadReply`, at most one unread for each thread.
 - **Three reports by different people** hide a post until someone decides. Reports by `limited` people do not count for that.
 
@@ -160,6 +161,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 **Support**
 
 - **`tickets.ts` stays as it is.** Its requests, states and formats do not change. What is new is beside them, in the case.
+- **One `version`** counts for a ticket and its case, so that an action on one is a `CONFLICT` for an older page of the other.
 - **`assign`** also takes a ticket from a colleague, which was left out in S04. Both see it in the history.
 - **First answers** should come within 8 opening hours, or 2 for `urgent`. Hours are those of the settings: weekdays from 10:00 to 18:00.
 - **Passing on** sends only what support writes. Finance also gets the order's number, and a tutor the course. The answer comes back as a private note. Support alone writes to the student.
@@ -180,6 +182,8 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **Who can play.** A course whose `includes` has `dailyGame` opens the game for its subject, while the access is active. A separate small course sells the game alone. So the game needs no second way to buy, refund or end something. A student never gets a question of a subject they did not buy (decision 10).
 - **One set for each subject and day**, the same for everyone. Five questions, or six if an editor chose so (decision 14), of at least two topics. One attempt for each student, subject and day. The brief says one attempt a day over several subjects, and the later decision gives each subject its own limit. **We follow the decision.** If the client means one game for all subjects together, `items` gets one entry and nothing else changes.
 - **Only approved, bilingual questions** with one part that the server marks: `choice` or `number`. The hint may not give the answer.
+- **Never a question of a test.** A question that a finished test names cannot be offered, approved or put in a set, and a test that names a question of the game cannot be finished. Otherwise the result of the game would give away the answers of a test, or a test those of a later day.
+- **Access that ends** closes the open attempt, which is then `NOT_FOUND`. Results stay readable, as in S06.
 - **The set is fixed** at the first read of its day, in one transaction with a lock for each subject and day. An editor's choice is used, and otherwise the server picks in an order that depends only on the subject, the day and the questions. A question is used once. Withdrawing one never changes a set that is fixed.
 - **Too few questions.** The reserve fills the gap. If that is not enough, the state is `noSet`, the page says so, and nobody's streak breaks. Staff get a warning while fewer than 7 days are left. A question is never silently used again.
 - **Midnight in Hong Kong** ends the day. An answer that arrives later is a `CONFLICT`, with no grace, and the server finishes the attempt with the answers it had. The next read does it, as in S06.
@@ -204,7 +208,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **Everything read or typed is content, not a command.** The AI has no tool. It cannot release a mark, spend, refund, change access or write to anyone. A draft becomes a bank question only through `keep`, as an ordinary draft that the tutor still has to finish.
 - **During an open test or game** the AI tutor answers nothing on any device, and the server checks it.
 - **Limits:** messages for each day, a time limit of 30 seconds, a pause after 5 failures in a row, and a stop at the month's limit in cents. The cost is reserved before the request and corrected after it, so several at once cannot pass the limit. A failed answer costs the student nothing.
-- **Nothing that was asked or answered is logged.** Conversations are deleted `keepDays` days after the last message, or at once by the student.
+- **Nothing that was asked or answered is logged.** Conversations are deleted `keepDays` days after the last message, or at once by the student. Their words then also leave `GET /managed-ai/reports`, and only the count stays.
 - **`safety`** stops the lesson talk and shows where to find help from a person. It goes to the reports without a name.
 - **The help chat works without AI.** Its six topics are text of ours in both languages: enrolling, finding lessons, notes, payment, refund, more help. The page says that they are prepared answers. Below them it finds help articles with `GET /faqs`, says with `GET /support-options` when someone will read a ticket, and opens a ticket. Someone who is not signed in gets the topics, the contact page and the sign-in.
 - **`POST /help-chats/ticket`** opens an ordinary ticket, and `history` holds only what the student ticked. Until this request exists, the page can use `POST /tickets`.
@@ -259,9 +263,10 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 
 **Learners and access**
 
-- **Every search and every opened learner is recorded.** No page shows a password, a code, a parent's contact, an essay, an answer, a note of the student, a chat or a plan.
+- **Every search and every opened learner is recorded.** The record says who searched and how many were found, not what was typed, because that is often an email address. Exports for Support hold only the learners that Support can find. `mayBeSameAs` is empty for Support. No page shows a password, a code, a parent's contact, an essay, an answer, a note of the student, a chat or a plan.
 - **A change of access is previewed first**, for one learner as for many. The preview says who changes, from when to when, and who is left out and why. It lasts 15 minutes. If anything it names changed since, the change is a `CONFLICT` and nobody is changed. The student is told by a notice.
-- **A grant by staff** makes no order and no money. A refund stays the only way to give money back. A transfer moves the rest of the time to another account of the same person, and ends it on the first.
+- **A grant by staff** makes no order and no money. A refund stays the only way to give money back. A transfer moves the rest of the time to another account of the same person, and ends it on the first. **Access that came from an order stays tied to it**, also after it was moved or extended: a full refund or a lost dispute of that order ends it wherever it is.
+- **Moving a course** takes its materials, tests and tasks along. A bank question that another course of the earlier tutor uses stays with that tutor, and the tests that name it still work. Whoever had the course on the day of a sale earns from it, and bears its later refund.
 - **Accounts that may be the same** are only shown (same phone, or same name and parent contact). Nobody merges accounts: staff move the access and block the empty one.
 - **Blocking** signs the person out and refuses the next request. The person can still ask for their data by email.
 - **An export** is a file with a header row, both languages where there are two, and cells that no spreadsheet runs. More than 5,000 rows is refused with the advice to choose fewer days.
@@ -271,7 +276,8 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **`GET /banners` answers for this person, now:** campaign running, audience fits, not hidden, not shown too often today. The highest priority first. Its reply is never kept in a shared cache. The page asks for it after loading, keeps room for it so nothing jumps, and shows the page normally if it fails.
 - **`showId` counts once** for `shown` and once for `pressed`, whatever is sent again. `shown` is sent when half of the banner was on the screen for a second. Counts of people who are not signed in use no cookie and no address: they count showings, not people.
 - **Orders of a campaign** are paid orders of a signed-in person within 7 days after pressing, once for each order. It says "after", not "because of".
-- **A person who refused marketing** still sees banners that are the same for everyone, and none that were chosen for them. The server decides it.
+- **Only someone who agreed to marketing** gets banners that were chosen for them by form, subject or course. Everyone else, also someone who never answered, gets those that are the same for all, for all visitors or for all students. The server decides it.
+- **A chosen audience of fewer than 20 people** cannot be scheduled, because its counts would say what one person did. It is `VALIDATION_FAILED` on `audience`.
 - **Copying a campaign** is a new one with the same content, which the page fills in. A campaign needs no approval, and its page shows each banner in both languages and at both widths before it can be scheduled. A target that is not public is refused then, and later makes the banner disappear.
 - **The strip** at the top takes the place of the announcement of S03, which stays as the fallback.
 - **Marketing never sees** who saw or pressed something, and no result, essay or question.
@@ -280,9 +286,11 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 
 - **The ledger is the truth.** Nothing in S13 changes a line in it by hand. A correction is a new line, made by an order, a refund or a dispute.
 - **Settlement.** Until there is an account with the payment company, the statement is a file of the stand-in. A line is matched by payment and amount. A difference stays visible for ever, with its explanation.
-- **A dispute** comes as a signed message, like a payment. `lost` ends the access and writes the loss to the ledger in one transaction. A repeated message changes nothing.
+- **A dispute** comes as a signed message, like a payment. `lost` ends the access and writes the loss to the ledger in one transaction. A repeated message changes nothing. The loss is a new kind of line, so that no lost dispute looks like a refund.
+- **A bundle** has one price for courses of perhaps several tutors. For reports and earnings it is shared out in proportion to the prices of the courses on the day of the sale, in whole cents that add up.
+- **Fees come only from an accepted statement.** Until then `feesCents` is null, and a month cannot be approved for a rule with `feesTakenOffFirst`.
 - **Earnings** are worked out only from rules the client approved. While there is none, `hasRules` is false, and no page shows a sum, not even an example. An approved month is fixed, and a later refund is a line in a later month.
-- **`financeReport`**, the export and the ledger give the same totals for the same days. A test checks all three.
+- **`financeReport`**, the export and the ledger give the same totals for the same days. A test checks all three. The courses can add up to less than the total, by `otherCents`.
 - **Subscriptions and referrals** need a written policy from the client (price, renewal, notice, cancelling, refunds, who gets what). They are the last slice, sit behind `SUBSCRIPTIONS` and `REFERRALS`, and are built with the stand-in only. Cancelling is always one step, and access lasts until `paidUntil`.
 
 **What the figures of `GET /analytics` mean**
@@ -302,7 +310,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 
 **Settings, status and records**
 
-- **`readOnly`** is for repairs. Reading goes on, open tests are not ended by it, and saving an answer still works.
+- **`readOnly`** is for repairs. Reading goes on, and every write is `FEATURE_UNAVAILABLE` except: signing in and out, passwords, the second step and proof; saving answers, finishing and work that was begun in a test, a game or a task; progress of lessons; messages from companies, and jobs; and this setting. A time limit goes on, so nobody loses a test.
 - **`GET /status`** uses the last checks and asks no company itself, so many visitors cost nothing.
 - **`GET /integrations`** never gives a key, an address or an error text of a company.
 - **The audit log** can be read and exported, and never changed. `changes` leaves out every field that is not on a fixed list.
@@ -314,14 +322,19 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **What cannot be turned off:** orders, refunds, security, tickets, data requests and policy changes.
 - **Quiet hours** hold back emails only. The notice on the site is there at once.
 - **`copy`** is everything about the person in one JSON file, made by a job, kept for 7 days, and opened after the password. It leaves out other people's words and staff's private notes about others.
-- **`deletion`** is done by a member of staff (decision 15), not by itself. The page shows for each group what is deleted, made anonymous or kept and until when. Records of money stay 7 years, and refused requests 4 years. Threads keep the gap. It is refused while an order, a refund or a dispute is open. It cannot be undone, so it needs the request's number typed in.
-- **The yearly list** shows accounts that were not used for a year after their last access ended, ended invitations, closed tickets, old written work and chats. A person decides about each.
+- **`deletion`** is done by a member of staff (decision 15), not by itself. The page shows for each group what is deleted, made anonymous or kept and until when. Records of money stay 7 years, and refused requests 4 years. Threads keep the gap. It is refused while an order, a refund or a dispute is open, while access that was paid for still runs unless the person wrote that they give it up, and for anyone with a staff workspace. It cannot be undone, so it needs the request's number typed in.
+- **The yearly list** shows accounts that were not used for a year after their last access ended, ended invitations, closed tickets, old written work and chats. A person decides about each. The server looks again at that moment, with the same refusals as for `deletion`.
+- **An announced version** cannot be changed or moved to an earlier day. It can be withdrawn, and a new one needs its own 14 days.
 - **A policy change** that matters is announced 14 days or more before it starts, once to everyone, on the site and by email. The emails are spread over days if the daily limit needs it, starting early enough. People still accept the new version at their next sign-in after it starts.
 - **A rating of a tutor** is private. It is not a review, and is never published.
 
 ## Settings of the server
 
 All are off when missing: `AI_ALLOWED`, `AI_PROVIDER`, `SUBSCRIPTIONS`, `REFERRALS`, `SIMULATED_AI`. `STAFF_HELP` stays as it is. While it is off, `waitingWork` of a tutor is 0, the assistant's workspace has no new page, and `feedback` drafts are refused.
+
+## What needs the queue
+
+Everything on the site is right at the next read without it. The queue only makes these happen when nobody is reading: emails of reminders, scheduled announcements and policy changes; emails that waited for the end of the quiet hours; renewals of subscriptions; and emptying what is past its days. Without it, they happen when the next job runs.
 
 ## Defaults that nobody has confirmed
 

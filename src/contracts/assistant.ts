@@ -131,7 +131,7 @@ export const managedAiSchema = aiSettingsSchema.extend({
   ratedWrong: count,
 });
 export type ManagedAi = z.infer<typeof managedAiSchema>;
-/** `GET /managed-ai/reports`. Answers that students called wrong, or that had to do with safety. Without the student's name. */
+/** `GET /managed-ai/reports`. Answers that students called wrong, or that had to do with safety. Without the student's name. The words go when the conversation goes. */
 export const aiReportsResponseSchema = pageSchema(z.strictObject({ id, at: moment, why: z.enum(["wrong", "safety"]), question: text, answer: text, isDone: z.boolean() }));
 /** `POST /managed-ai/reports/{id}/done` */
 export const finishAiReportRequestSchema = z.strictObject({ note: messageSchema(1000) });

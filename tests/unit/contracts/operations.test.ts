@@ -105,6 +105,14 @@ describe("the shared examples of S08 to S13", () => {
   });
 });
 
+describe("the money of a report", () => {
+  it("adds up to what stays, so that no line of the ledger is left out", () => {
+    const { total } = examples.exampleFinanceReport;
+    const ledger = total.salesCents - total.discountCents - total.refundedCents - total.disputedCents + total.otherCents;
+    expect(ledger - (total.feesCents ?? 0)).toBe(total.netCents);
+  });
+});
+
 describe("what the formats refuse", () => {
   it("anything extra, so no answer or private field can slip into a reply", () => {
     expect(accepts(game.gameAttemptSchema, { ...examples.exampleGame, correctIds: [] })).toBe(false);

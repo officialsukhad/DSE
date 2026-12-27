@@ -70,7 +70,7 @@ export type DataRequest = z.infer<typeof dataRequestSchema>;
 export const dataRequestsResponseSchema = pageSchema(dataRequestSchema);
 /** `POST /data-requests`. Needs `requireProof`. One open request of each kind. */
 export const openDataRequestSchema = z.strictObject({ kind: z.enum(dataRequestKinds), message: messageSchema(4000) });
-/** `POST /data-requests/{id}/withdraw` has no body. `POST /data-requests/{id}/copy`: the reply is the file itself, as JSON. It has everything about this person and nothing about another. */
+/** `POST /data-requests/{id}/withdraw` has no body. `POST /data-requests/{id}/copy`: the reply is the file itself, as JSON. It has everything about this person and nothing about another. Files that they sent are in it by name and size. */
 
 /** What belongs to one person, and what happens to it when the account is deleted. The law or a purpose that goes on keeps some of it. */
 export const dataGroups = ["account", "parentContact", "learning", "writtenWork", "notes", "community", "tickets", "aiChats", "orders", "audit"] as const;
@@ -94,7 +94,7 @@ export const retentionItemSchema = z.strictObject({ id, kind: z.enum(["account",
 export type RetentionItem = z.infer<typeof retentionItemSchema>;
 export const retentionQuerySchema = pageQuerySchema.extend({ kind: retentionItemSchema.shape.kind.optional() });
 export const retentionResponseSchema = pageSchema(retentionItemSchema);
-/** `POST /retention/{id}`. `keep` asks again in a year. Needs `requireProof`. */
+/** `POST /retention/{id}`. `keep` asks again in a year. An item that was used since is `NOT_FOUND`. Needs `requireProof`. */
 export const retentionDecisionRequestSchema = z.strictObject({ decision: z.enum(["delete", "keep"]), reason: lineSchema(500).min(1) });
 
 // ---- Changes of the terms and other policies ----
