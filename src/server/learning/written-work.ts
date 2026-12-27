@@ -74,7 +74,7 @@ export async function saveWork(
 ): Promise<z.infer<typeof savedWorkSchema>> {
   const { rows } = await asSignedIn(session, (transaction) =>
     sql<{ saved: z.infer<typeof savedWorkSchema> }>`
-      select app.save_work(${taskId}, ${revision}, ${plan}, ${JSON.stringify(paragraphs)}::jsonb, ${fileIds}::uuid[]) as saved
+      select app.save_work(${taskId}, ${revision}, ${plan}, ${JSON.stringify(paragraphs)}::jsonb, ${fileIds}::uuid[], ${maximumWorkVersions}) as saved
     `.execute(transaction),
   );
   return rows[0]!.saved;

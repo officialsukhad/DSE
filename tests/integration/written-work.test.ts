@@ -55,7 +55,12 @@ const show = (id: string) => read(studentTaskSchema, student, "GET /tasks/[id]",
 const written = (...texts: string[]) => texts.map((text) => ({ id: randomUUID(), text }));
 const put = (id: string, revision: number, texts: string[], more: object = {}, browser = student) =>
   browser.send("PUT /tasks/[id]/draft", { revision, plan: "", paragraphs: written(...texts), fileIds: [], ...more }, { id, query });
-const keep = async (id: string, revision: number, texts: string[], more: object = {}) => savedWorkSchema.parse(await (await put(id, revision, texts, more)).json());
+/** Saves, and checks that the reply and the task agree on whether it can be submitted. */
+async function keep(id: string, revision: number, texts: string[], more: object = {}) {
+  const saved = savedWorkSchema.parse(await (await put(id, revision, texts, more)).json());
+  expect(saved.canSubmit).toBe((await show(id)).canSubmit);
+  return saved;
+}
 const submit = (id: string, revision: number, browser = student, key?: string) => browser.send("POST /tasks/[id]/submit", { revision }, { id, query, key });
 const hand = async (id: string, revision: number) => studentTaskSchema.parse(await (await submit(id, revision)).json());
 const selfCheck = (id: string, number: number | string, marks: { criterionId: string; marks: number }[], browser = student) =>
@@ -139,15 +144,13 @@ describe("a student's work", () => {
   it("is submitted as numbered versions that never change", async () => {
     const { task } = await make();
     expect(await refusal(submit(task.id, 1))).toBe("CONFLICT");
-    await keep(task.id, 0, []);
-    expect((await show(task.id)).canSubmit).toBe(false);
+    expect((await keep(task.id, 0, [])).canSubmit).toBe(false);
     expect(await refusal(submit(task.id, 1))).toBe("VALIDATION_FAILED, paragraphs REQUIRED");
-    await keep(task.id, 1, ["First"]);
+    expect((await keep(task.id, 1, ["First"])).canSubmit).toBe(true);
     const all = await Promise.all(Array.from({ length: 5 }, () => hand(task.id, 2)));
     for (const one of all) expect(one.versions).toHaveLength(1);
     // The plan does not count, and nor do the identifiers of the paragraphs.
-    await keep(task.id, 2, ["First"], { plan: "Another plan" });
-    expect(await show(task.id)).toMatchObject({ canSubmit: false });
+    expect((await keep(task.id, 2, ["First"], { plan: "Another plan" })).canSubmit).toBe(false);
     expect((await hand(task.id, 3)).versions).toHaveLength(1);
     await keep(task.id, 3, ["First", "Second"]);
     expect(await show(task.id)).toMatchObject({ canSubmit: true, state: "submitted" });
@@ -155,8 +158,7 @@ describe("a student's work", () => {
     expect(done.versions.map(({ number, paragraphs }) => [number, paragraphs.map(({ text }) => text)])).toEqual([[2, ["First", "Second"]], [1, ["First"]]]);
     await expect(server.sql("update app.work_versions set paragraphs = '[]'")).rejects.toMatchObject({ code: "23514" });
     await server.sql("insert into app.work_versions (work_id, number, task_number, is_late, paragraphs, file_ids) select id, version, 1, false, '[]', '{}' from app.works, generate_series(3, 20) version where task_id = $1", [task.id]);
-    await keep(task.id, 4, ["Third"]);
-    expect(await show(task.id)).toMatchObject({ canSubmit: false });
+    expect((await keep(task.id, 4, ["Third"])).canSubmit).toBe(false);
     expect(await refusal(submit(task.id, 5))).toBe("ACTION_FORBIDDEN");
   });
 
@@ -182,7 +184,7 @@ describe("a student's work", () => {
     expect(await show(refused.task.id)).toMatchObject({ canSubmit: false, state: "draft" });
     expect(await refusal(submit(refused.task.id, 1))).toBe("ACTION_FORBIDDEN");
     // The draft can still be saved.
-    await keep(refused.task.id, 1, ["More words"]);
+    expect((await keep(refused.task.id, 1, ["More words"])).canSubmit).toBe(false);
   });
 
   it("keeps the student's own files, and takes no others", async () => {
@@ -194,7 +196,8 @@ describe("a student's work", () => {
     expect(await refusal(put(task.id, 0, ["a"], { fileIds: [theirs.id] }))).toBe("VALIDATION_FAILED, fileIds INVALID_FORMAT");
     await keep(task.id, 0, [], { fileIds: [mine.id] });
     expect((await hand(task.id, 1)).versions[0]!.files).toMatchObject([{ id: mine.id }]);
-    await keep(task.id, 1, ["Without it"]);
+    // The same words with other files are a change.
+    expect((await keep(task.id, 1, ["Without it"])).canSubmit).toBe(true);
     // The version still uses it, so the job leaves it.
     expect(await server.sql("select unused_since from app.files where id = $1", [mine.id])).toEqual([{ unused_since: null }]);
   });
@@ -237,6 +240,36 @@ describe("after the course changes", () => {
     const late = await registerFully(server, "work-late@example.invalid");
     await giveCourse(server, await idOf(server, "work-late@example.invalid"), course.id);
     expect(await refusal(get(task.id, late))).toBe("NOT_FOUND");
+  });
+
+  it("a draft gets the last version that its course named while the student had access", async () => {
+    const { course, task, line } = await make();
+    const people = await Promise.all(["stays", "returns", "reads"].map(async (name) => {
+      const email = `work-${name}@example.invalid`;
+      const browser = await registerFully(server, email);
+      return { browser, id: await idOf(server, email) };
+    }));
+    const [stays, returns, reads] = people as [(typeof people)[number], (typeof people)[number], (typeof people)[number]];
+    const lines = [];
+    for (const { id } of people) lines.push((await giveCourse(server, id, course.id)).lineIds[0]!);
+    for (const { browser } of [stays, returns]) expect((await put(task.id, 0, ["Mine"], {}, browser)).ok).toBe(true);
+    expect((await get(task.id, reads.browser)).ok).toBe(true);
+    await takeCourse(server, lines[1]!);
+
+    // Version 2 is named, nobody saves again, and then the course names none.
+    await finishTask(await read(managedTaskSchema, tutor.browser, "PUT /managed-tasks/[id]", { version: task.version, content: taskLike({ title: names("New title") }) }, { id: task.id }));
+    await publishWith(tutor, admin, await managed(tutor, course.id), [{ kind: "task", id: task.id, number: 2 }]);
+    await publishWith(tutor, admin, await managed(tutor, course.id), []);
+    await giveCourse(server, returns.id, course.id);
+
+    const seen = ({ browser }: (typeof people)[number]) => read(studentTaskSchema, browser, "GET /tasks/[id]", undefined, { id: task.id, query });
+    expect(await seen(stays)).toMatchObject({ number: 2, title: "New title", draft: { revision: 1 }, canSubmit: true });
+    expect(await seen(returns)).toMatchObject({ number: 1, title: task.content.title.en });
+    // Someone who only read it started nothing.
+    expect(await refusal(get(task.id, reads.browser))).toBe("NOT_FOUND");
+    const done = studentTaskSchema.parse(await (await submit(task.id, 1, stays.browser)).json());
+    expect(done).toMatchObject({ number: 2, versions: [{ number: 1, taskNumber: 2 }] });
+    await takeCourse(server, line);
   });
 
   it("the student still reads their own words when the access ends, and nothing of the task", async () => {

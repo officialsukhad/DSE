@@ -169,13 +169,14 @@ describe("a document", () => {
   it("has a draft and finished versions that never change", async () => {
     const { id: courseId } = await course();
     const empty = await read(managedDocumentSchema, tutor.browser, "POST /managed-documents", { courseId, title: names("Notes"), language: "zh-HK", fileId: null, pages: null });
-    expect(empty).toMatchObject({ latest: null, hasChanges: true, file: null, versions: [] });
+    expect(empty).toMatchObject({ latest: null, hasChanges: true, file: null, pages: null, versions: [] });
     expect(await refusal(tutor.browser.send("POST /managed-documents/[id]/actions", { action: "finish", version: 1 }, { id: empty.id }))).toBe("VALIDATION_FAILED, fileId REQUIRED");
 
     const first = await addDocument(tutor, courseId);
-    expect(first).toMatchObject({ latest: 1, hasChanges: false, versions: [{ number: 1, pages: 3, change: "" }] });
+    expect(first).toMatchObject({ latest: 1, hasChanges: false, pages: 3, versions: [{ number: 1, pages: 3, change: "" }] });
     expect(await refusal(tutor.browser.send("POST /managed-documents/[id]/actions", { action: "finish", version: first.version }, { id: first.id }))).toBe("CONFLICT");
     const second = await changeDocument(tutor, first);
+    expect(second.pages).toBe(4);
     expect(second.versions).toMatchObject([{ number: 2, pages: 4, change: "Page 2 is new" }, { number: 1, fileId: first.file!.id }]);
     await expect(server.sql("update app.item_versions set content = '{}'")).rejects.toMatchObject({ code: "23514" });
     await expect(server.sql("delete from app.item_versions")).rejects.toMatchObject({ code: "23514" });

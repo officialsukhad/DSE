@@ -42,6 +42,7 @@ export const toDocument = (row: DocumentRow): ManagedDocument => ({
   ...itemStatus(row),
   language: row.content.language,
   file: row.file,
+  pages: row.content.pages,
   versions: (row.versions ?? []).map(({ number, content, finishedAt, change }) => ({
     number,
     // Nothing is finished without a file and its pages.

@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Stage and owner | S05 Lessons, S06 Tests, S07 Written work, server side, Sukhad Sahay |
-| Contract | `docs/contracts/s05-s07-learning.md`, with the shared commit `aa6c8c4` |
+| Contract | `docs/contracts/s05-s07-learning.md`, with the shared commits `aa6c8c4` and `571bdb4` |
 | Branch | `feat/s05-s07-server`, local only. It starts at `f5ea09c` and holds `staging` at `f9e573c`. |
-| Pull requests | None yet. One for each stage, when Sukhad says so. |
+| Pull request | None yet. One for all three stages, when Sukhad says so. The pages have their own, which merges after it. |
 
 ## S1: files
 
@@ -49,7 +49,6 @@ The requests under "Videos", "Documents", "Materials in a course" and "Approval"
 | --- | --- |
 | A signed address of a player works for a limited time, also after access ends | The company offers nothing shorter. Our own server gives no new one. |
 | Captions that the company refused wait for the next job | Every order, publication and refund wakes the jobs |
-| `GET /managed-documents/{id}` does not return the draft's `pages` | The agreement has no field for it. **Question for Eshan.** |
 
 ### Before it works online
 
@@ -159,6 +158,9 @@ All of it works as agreed.
 
 Tasks, drafts, submitted versions, the self-check and the student's own writing after the access ends work as agreed.
 
+- **Whether a draft can be submitted** is one database function, `app.can_submit`. A save and `GET /tasks/{id}` both ask it.
+- **A draft whose task the course no longer names** gets the last version that the course named while the student had access,
+  also if they never saved with it. `app.last_named` finds it. Someone who only read the task cannot open it any more.
 - **Deleting old student work** (decision 15) is not built. The tables leave room for it: a work's versions go with it, and
   its files are then removed by the job once nothing uses them.
 - **For the pages:** the agreed format trims each paragraph and refuses an empty one. So the page leaves empty paragraphs out
@@ -197,11 +199,11 @@ Run on 27 December 2026, Hong Kong time, on this branch.
 | Check | Result |
 | --- | --- |
 | `lint`, `typecheck` | Clean |
-| `test:unit` | 2,109 passed |
-| `test:integration` | 909 passed, on Postgres 16. GitHub's checks use 17. |
-| `db:rehearse` | All nine new migrations work and can be undone |
+| `test:unit` | 2,110 passed |
+| `test:integration` | 910 passed, on Postgres 16. GitHub's checks use 17. |
+| `db:rehearse` | All ten new migrations work and can be undone |
 | `build`, `check:bundle`, `test:built` | Work. No server setting in the browser's files. 11 passed. |
-| `test:e2e` | 250 passed, 30 of them against the real server and database |
+| `test:e2e` | 250 passed, 30 of them against the real server and database. Not repeated after the shared commit `571bdb4`, which changed no page. |
 | `build:cloudflare` | Works |
 | `pnpm audit` | No known vulnerabilities |
 | A test with 150 questions and 450 parts | Start, submit and result take less than 0.5 seconds each here |
@@ -215,8 +217,8 @@ those. The pages for these stages were not joined, because no copy of them has a
 2. Eshan's side fetches the bundle, joins the pages and tests both together. Each computer then needs `LOCAL_FILES_DIR` in
    `.env.local`, `pnpm run db:bootstrap` and `pnpm run db:migrate`. If the pages' browser tests on GitHub send files,
    `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR` too.
-3. When Sukhad says so, one pull request for each stage, in order: the commits that start with "S05", then "S06", then "S07". The
-   shared commit `aa6c8c4` and Eshan's start `f5ea09c` go first.
+3. When Sukhad says so, one pull request for S05, S06 and S07 from this branch into `staging`. It brings the shared commits. The
+   commits start with "S05", "S06" or "S07", so that each stage can be read alone.
 4. Staff help (SB1 to SB3) waits for the client's answer. While `STAFF_HELP` is off, no test or task with staff as its marker can
    be finished.
 
@@ -224,7 +226,6 @@ those. The pages for these stages were not joined, because no copy of them has a
 
 | For | Question |
 | --- | --- |
-| Eshan | Should `GET /managed-documents/{id}` return the draft's `pages`? |
 | Eshan | An empty paragraph makes a whole draft `VALIDATION_FAILED`. Does the page leave empty ones out, or should the format allow them? |
 | Client | Do staff answer questions and mark work? |
 | Sukhad | Accounts for Bunny Stream, R2 and a harmful-file checker. Which checker? |
