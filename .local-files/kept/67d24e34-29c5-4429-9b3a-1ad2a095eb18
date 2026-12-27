@@ -1,5 +1,0 @@
-﻿external_id,domain,subject,locale,translation_group,type,prompt,options_json,answer_json,explanation,difficulty,source_rights,status
-q1-en,Square roots,mathematics,en,q1,choice,Find \(\sqrt{9}\).,"[""9"",""3""]","{""correct"":[2],""marks"":1}",3 times 3 is 9.,easy,ownWork:,draft
-q1-zh,Square roots,mathematics,zh-HK,q1,choice,求 \(\sqrt{9}\)。,"[""9"",""3""]","{""correct"":[2],""marks"":1}",3 乘 3 等於 9。,easy,ownWork:,draft
-q2,Lines,mathematics,en,,number,Find the slope of \(y = 2x + 1\).,,"{""value"":""2"",""tolerance"":""0"",""unit"":""""}",It is the number before x.,medium,ownWork:,draft
-q3,Lines,mathematics,en,,written,Explain what a slope is.,,"{""guide"":""How much y changes when x goes up by 1."",""marks"":2}",,medium,ownWork:,draft
