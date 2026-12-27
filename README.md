@@ -99,6 +99,6 @@ The browser install is needed once, and again when Playwright is updated.
 
 The site is hosted on Cloudflare Workers. On Linux or macOS, `pnpm run build:cloudflare` and then `pnpm run preview:cloudflare` run the hosted version on your computer.
 
-CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`. After a merge it skips them if exactly the same files already passed in the pull request. The dependency and secret checks always run.
+CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`. After a merge it skips them if exactly the same files already passed in the pull request. The dependency and secret checks always run. They run on [our own computers](docs/operations/check-server.md).
 
 `CLAUDE.md` has the project rules. `docs/` has the brief, decisions and handoffs.
