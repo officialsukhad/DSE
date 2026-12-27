@@ -1,6 +1,6 @@
 # S05 to S07, the pages
 
-Branch `claude/project-thread-kmyt8e`. It stands in for `feat/s05-s07-pages`. No pull request yet.
+Branch `claude/project-thread-kmyt8e`. It stands in for `feat/s05-s07-pages`. All of it goes into one pull request, as Eshan asked.
 The server is built apart. The pages were tested against stand-ins in `e2e/support/`, and on 27 December 2026 also joined with the real server on this computer. Bunny and a real file service were never tried.
 
 ## What works
@@ -121,14 +121,20 @@ Tried on 27 December 2026 on a local branch that was not pushed: first with `fea
 ## Not built, and waiting
 
 - **Part B, staff help** (EB1 to EB3: marking, reports, doubts). It waits for the client's answer. No page offers it or promises that a tutor marks or answers.
-- **Sukhad's repairs** below, and his branch on GitHub. It came as a file so far.
-- **One small shared commit from Sukhad:** `canSubmit` in the reply to a saved draft. The pages work without it.
+- **Sukhad's repairs** above, and his pull request. His work came as a file so far.
+- **The second shared commit, `571bdb4`.** It comes with Sukhad's pull request. The pages work without it.
 - **A report to download** for a result, in row P15c, is not in the agreement for these stages.
-- **No pull request yet.** Eshan opens it.
 
 ## What is next
 
 1. Sukhad repairs the first two faults. The third can wait for Part B.
-2. One pull request for the server (S05 to S07) goes into `staging` first, as Sukhad and Eshan chose.
-3. This branch then takes in `staging`, runs every test again and gets its own pull request, when Eshan asks for it. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR`, or `e2e/learning-real.spec.ts` is skipped there.
-4. Eshan looks at the pages and at the choices above.
+2. His one pull request (S05 to S07) goes into `staging` first. Without it, the new pages get no data.
+3. This branch then takes in `staging`, adds the waiting page changes for `571bdb4`, and runs every check again. Then its one pull request is merged, as Eshan asked.
+4. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR`, or `e2e/learning-real.spec.ts` is skipped there.
+5. Eshan looks at the pages and at the choices above.
+
+## The database job that failed by itself
+
+On 27 December 2026 the job failed with "terminating connection due to administrator command", though every test passed. `pool.end()` returns before its connections have closed, and `remove()` in `tests/integration/test-database.ts` then deleted the database by force. It now waits for them, 5 seconds at most.
+
+With connections slowed by 20 ms, the old way was cut off 5 times in 15 rounds and the new way never.
