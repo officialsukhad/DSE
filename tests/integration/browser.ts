@@ -328,6 +328,14 @@ const routes = {
   "GET /managed-ai/reports": () => import("../../src/app/api/v1/managed-ai/reports/route"),
   "POST /managed-ai/reports/[id]/done": () => import("../../src/app/api/v1/managed-ai/reports/[id]/done/route"),
   "POST /help-chats/ticket": () => import("../../src/app/api/v1/help-chats/ticket/route"),
+  "GET /learners": () => import("../../src/app/api/v1/learners/route"),
+  "GET /learners/[id]": () => import("../../src/app/api/v1/learners/[id]/route"),
+  "POST /learners/[id]/notes": () => import("../../src/app/api/v1/learners/[id]/notes/route"),
+  "POST /learners/[id]/actions": () => import("../../src/app/api/v1/learners/[id]/actions/route"),
+  "GET /enrolments": () => import("../../src/app/api/v1/enrolments/route"),
+  "POST /access-changes/previews": () => import("../../src/app/api/v1/access-changes/previews/route"),
+  "POST /exports": () => import("../../src/app/api/v1/exports/route"),
+  "POST /access-changes": () => import("../../src/app/api/v1/access-changes/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];

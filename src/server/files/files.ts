@@ -188,7 +188,7 @@ export function rangeOf(header: string | null, bytes: number): ByteRange | "unsa
 }
 
 /** The name in its own letters, and in plain ones for old browsers. */
-function disposition(isAttachment: boolean, name: string): string {
+export function disposition(isAttachment: boolean, name: string): string {
   const plain = name.replace(/[^\x20-\x7e]|["\\%]/g, "_");
   const encoded = encodeURIComponent(name.toWellFormed()).replace(/['()*]/g, (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`);
   return `${isAttachment ? "attachment" : "inline"}; filename="${plain}"; filename*=UTF-8''${encoded}`;

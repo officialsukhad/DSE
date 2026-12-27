@@ -44,6 +44,8 @@ const limits = {
   communityChanges: { most: 200, seconds: hour },
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
+  // Each reads up to 5,000 rows of other people.
+  filesTaken: { most: 60, seconds: hour },
   staffInvitations: { most: 30, seconds: hour },
   // High, because a school can check a whole class. A code cannot be guessed.
   certificateChecks: { most: 300, seconds: hour },
@@ -128,3 +130,6 @@ export const certificateChecks = (network: string): AttemptCount[] => [count("ce
 
 /** What one person does in the community, other than writing something new. */
 export const communityChanges = (personId: string): AttemptCount[] => [count("communityChanges", personId)];
+
+/** Files that one member of staff takes out. */
+export const filesTaken = (personId: string): AttemptCount[] => [count("filesTaken", personId)];
