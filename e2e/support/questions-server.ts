@@ -103,7 +103,7 @@ export class QuestionsServer extends ReadingServer {
       if (asked.version !== item.version) throw new Refusal("CONFLICT");
       if (asked.action === "finish" || asked.action === "correct") {
         finished.push(item.content);
-        this.change(item, { latest: finished.length, hasChanges: false, isUsed: asked.action === "correct" });
+        this.change(item, { latest: finished.length, hasChanges: false, isUsed: false });
       } else this.change(item, { archived: asked.action === "archive" });
       return ok(bankQuestionSchema, item);
     });

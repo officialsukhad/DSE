@@ -156,7 +156,10 @@ export const refusedTask = (fields: readonly FieldError[], t: Translate): Proble
 export function missingInTask(content: TaskContent): string[] {
   const isEmpty = (blocks: readonly QuestionBlock[] | null) => !blocks || blocks.length === 0;
   const languages = taskLanguages(content);
-  return (languages.length > 0 ? languages : (["en"] as const)).flatMap((language) =>
-    (["prompt", "guide"] as const).filter((field) => isEmpty(content[field][language])).map((field) => `${field}.${language}`),
-  );
+  // Nobody has to write these. What one language has, the other needs too.
+  const optional = [["exampleAnswer", content.exampleAnswer], ...content.criteria.map(({ description }, index) => [`criteria.${index}.description`, description] as const)] as const;
+  return (languages.length > 0 ? languages : (["en"] as const)).flatMap((language) => [
+    ...(["prompt", "guide"] as const).filter((field) => isEmpty(content[field][language])).map((field) => `${field}.${language}`),
+    ...optional.filter(([, text]) => isEmpty(text[language]) && !(isEmpty(text.en) && isEmpty(text["zh-HK"]))).map(([name]) => `${name}.${language}`),
+  ]);
 }

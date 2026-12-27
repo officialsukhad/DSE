@@ -86,6 +86,8 @@ function QuestionEditor({ question, savedForm, onChanged, reload }: EditorProps)
   const id = question?.id ?? newQuestionId;
   const work = useDraft<QuestionForm>(`question ${id}`, question?.version ?? 0, savedForm);
   const checked = checkQuestion(work.form, t);
+  // Stays here, because nobody has answered the new version yet and the part that repairs an answer goes away.
+  const [corrected, setCorrected] = useState("");
   const missing = question ? missingIn(question.content) : [];
   return (
     <>
@@ -102,7 +104,7 @@ function QuestionEditor({ question, savedForm, onChanged, reload }: EditorProps)
           }
           reply={bankQuestionSchema}
           check={(form) => checkQuestion(form, t)}
-          refused={(fields) => refusedQuestion(fields, t)}
+          refused={(fields) => refusedQuestion(fields, t, work.form)}
           onSaved={onChanged}
           onOutdated={reload}
         >
@@ -132,8 +134,17 @@ function QuestionEditor({ question, savedForm, onChanged, reload }: EditorProps)
           onOutdated={reload}
         />
       )}
-      {question?.isUsed && !question.archived && (
-        <Correct question={question} isUnsaved={work.isChanged} onChanged={onChanged} reload={reload} />
+      <Said>{corrected}</Said>
+      {question?.isUsed && question.hasChanges && !question.archived && (
+        <Correct
+          question={question}
+          isUnsaved={work.isChanged}
+          onCorrected={(changed) => {
+            setCorrected(t("bank.corrected"));
+            onChanged(changed);
+          }}
+          reload={reload}
+        />
       )}
     </>
   );
@@ -335,15 +346,14 @@ function PartFields({ index, part, hasStem, change, ...shared }: PartFieldsProps
   );
 }
 
-type CorrectProps = { question: BankQuestion; isUnsaved: boolean; onChanged: (question: BankQuestion) => void; reload: () => void };
+type CorrectProps = { question: BankQuestion; isUnsaved: boolean; onCorrected: (question: BankQuestion) => void; reload: () => void };
 
 /** Repairs a wrong answer key, and has every submitted attempt marked again. */
-function Correct({ question: { id, version, latest, hasChanges }, isUnsaved, onChanged, reload }: CorrectProps) {
+function Correct({ question: { id, version, latest }, isUnsaved, onCorrected, reload }: CorrectProps) {
   const t = useTranslations();
   const { values, change, reset } = useFormDraft(`correct ${id}`, { reason: "" });
   const request = useRequest();
   const [error, setError] = useState("");
-  const [said, setSaid] = useState("");
   const correct = async () => {
     const reason = values.reason.trim();
     setError(reason ? "" : t("form.required"));
@@ -351,13 +361,10 @@ function Correct({ question: { id, version, latest, hasChanges }, isUnsaved, onC
     const result = await request.send({ method: "POST", path: `${questionPath(id)}/actions`, body: { action: "correct", version, reason }, reply: bankQuestionSchema, isKeyed: true });
     if (result?.ok) {
       reset();
-      setSaid(t("bank.corrected"));
-      onChanged(result.data);
+      onCorrected(result.data);
     } else if (result?.failure.code === "CONFLICT") reload();
   };
   const { failure } = request;
-  // Nothing was changed that would need it.
-  if (!hasChanges) return <Said>{said}</Said>;
   const isMore = failure?.code === "ACTION_FORBIDDEN" || failure?.code === "VALIDATION_FAILED";
   return (
     <section className={styles.section}>
@@ -392,7 +399,6 @@ function Correct({ question: { id, version, latest, hasChanges }, isUnsaved, onC
           </div>
         </>
       )}
-      <Said>{said}</Said>
     </section>
   );
 }

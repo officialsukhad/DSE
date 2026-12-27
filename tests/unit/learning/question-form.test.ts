@@ -24,6 +24,18 @@ describe("the form of a question", () => {
     expect(namesOf(checkQuestion(form, t))).toEqual(["rights.kind", "parts.0.correctIds"]);
     expect(namesOf(checkQuestion({ ...form, languages: [] }, t))).toEqual(["languages"]);
   });
+  it("keeps the words of a question with one part in that part, as the server and the import do", () => {
+    const words = { en: [{ kind: "text" as const, text: "Find 3." }], "zh-HK": [] };
+    const form = { ...questionFormOf(content), languages: ["en" as const], stem: words, parts: [{ ...questionFormOf(content).parts[1]!, prompt: { en: [], "zh-HK": [] } }] };
+    const checked = checkQuestion(form, t);
+    if (!("content" in checked)) throw new Error("It should be right.");
+    expect(checked.content.stem).toEqual({ en: [], "zh-HK": null });
+    expect(checked.content.parts[0]!.prompt).toEqual({ en: words.en, "zh-HK": null });
+    expect(questionFormOf(checked.content)).toMatchObject({ stem: words, parts: [{ prompt: { en: [], "zh-HK": [] } }] });
+    expect(questionField(["content", "parts", "0", "prompt", "en"], form)).toBe("stem.en");
+    const empty = { ...checked.content, parts: [{ ...checked.content.parts[0]!, prompt: { en: [], "zh-HK": null } }] };
+    expect(missingIn(empty)).toEqual(["stem.en"]);
+  });
   it("reads numbers as people type them", () => {
     const form = questionFormOf(content);
     const typed = (answer: string) => checkQuestion({ ...form, parts: form.parts.map((part) => ({ ...part, answer })) }, t);
@@ -43,6 +55,11 @@ describe("the form of a question", () => {
 
 describe("what is missing before a question can be finished", () => {
   it("is nothing for a complete one", () => expect(missingIn(content)).toEqual([]));
+  it("names a text that only one of the languages has", () => {
+    const [first, ...others] = content.parts;
+    const half = { ...content, stem: { ...content.stem, "zh-HK": [] }, parts: [{ ...first!, explanation: { ...first!.explanation, en: [] } }, ...others] };
+    expect(missingIn(half)).toEqual(["parts.0.explanation.en", "stem.zh-HK"]);
+  });
   it("names every empty text in a language that was started", () => {
     const half = questionContentSchema.parse({
       ...content,

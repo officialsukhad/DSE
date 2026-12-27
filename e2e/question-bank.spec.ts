@@ -74,7 +74,7 @@ test("a tutor writes a question with a formula and a picture, and finishes it", 
   await expect(page).toHaveURL(/\/en\/tutor\/question-bank\/[0-9a-f-]{36}$/);
   await expect(heading(page)).toHaveText("Square roots");
   const [saved] = site.questions;
-  expect(saved!.item.content.stem).toEqual({
+  expect(saved!.item.content.parts[0]!.prompt).toEqual({
     en: [{ kind: "text", text: "Find \\(\\sqrt{9}\\). <b>Take care</b>" }, { kind: "picture", fileId: expect.any(String), alt: "A square with three rows" }],
     "zh-HK": null,
   });

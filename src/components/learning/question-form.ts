@@ -63,8 +63,14 @@ export const newQuestion = (locale: Locale): QuestionForm => ({
 
 export const both = (text: Record<Locale, QuestionBlock[] | null>): BothBlocks => ({ en: text.en ?? [], "zh-HK": text["zh-HK"] ?? [] });
 
+const isEmptyText = (text: Record<Locale, readonly QuestionBlock[] | null>) => locales.every((language) => !text[language]?.length);
+
+/** A question with one part has one field for its words. They are saved in the part, where the server needs them. */
+const hasOneText = ({ parts }: Pick<QuestionForm, "parts">) => parts.length === 1 && isEmptyText(parts[0]!.prompt);
+
 export function questionFormOf(content: QuestionContent): QuestionForm {
   const languages = languagesOf(content);
+  const isOne = content.parts.length === 1 && isEmptyText(content.stem);
   return {
     subject: content.subject,
     topic: content.topic,
@@ -72,12 +78,12 @@ export function questionFormOf(content: QuestionContent): QuestionForm {
     paper: content.paper ?? "",
     rights: content.rights,
     languages: languages.length > 0 ? languages : ["en"],
-    stem: both(content.stem),
+    stem: both(isOne ? content.parts[0]!.prompt : content.stem),
     parts: content.parts.map((part) => ({
       id: part.id,
       kind: part.kind,
       marks: String(part.marks),
-      prompt: both(part.prompt),
+      prompt: isOne ? noBlocks() : both(part.prompt),
       explanation: both(part.explanation),
       // The same for every kind, so that the form of what is saved is always the same.
       options: part.kind === "choice" ? part.options.map(({ id, content: text }) => ({ id, content: both(text) })) : [],
@@ -107,15 +113,16 @@ export const line = (text: string) => cleanWords(text).replaceAll(/\s*\n\s*/g, "
 export function questionInput(form: QuestionForm): unknown {
   const chosen = (text: BothBlocks) =>
     Object.fromEntries(locales.map((language) => [language, form.languages.includes(language) ? kept(text[language]) : null]));
+  const isOne = hasOneText(form);
   return {
     subject: form.subject,
     topic: line(form.topic),
     difficulty: form.difficulty,
     paper: line(form.paper) || null,
     rights: { kind: form.rights.kind, note: line(form.rights.note) },
-    stem: chosen(form.stem),
+    stem: chosen(isOne ? noBlocks() : form.stem),
     parts: form.parts.map((part) => {
-      const shape = { id: part.id, kind: part.kind, marks: /^\s*\d{1,3}\s*$/.test(part.marks) ? Number(part.marks) : NaN, prompt: chosen(part.prompt), explanation: chosen(part.explanation) };
+      const shape = { id: part.id, kind: part.kind, marks: /^\s*\d{1,3}\s*$/.test(part.marks) ? Number(part.marks) : NaN, prompt: chosen(isOne ? form.stem : part.prompt), explanation: chosen(part.explanation) };
       switch (part.kind) {
         case "choice":
           return { ...shape, options: part.options.map(({ id, content }) => ({ id, content: chosen(content) })), correctIds: part.correctIds };
@@ -129,8 +136,9 @@ export function questionInput(form: QuestionForm): unknown {
 }
 
 /** The field on the page for a place in the question. A place inside a text belongs to its box, or to its picture. */
-export function questionField(path: readonly string[]): string {
-  const inside = path[0] === "content" ? path.slice(1) : path;
+export function questionField(path: readonly string[], form?: QuestionForm): string {
+  let inside = path[0] === "content" ? path.slice(1) : path;
+  if (form && hasOneText(form) && inside.slice(0, 3).join(".") === "parts.0.prompt") inside = ["stem", ...inside.slice(3)];
   const language = inside.findIndex(isLocale);
   if (language >= 0) return inside.slice(0, inside.at(-1) === "alt" ? language + 2 : language + 1).join(".");
   if (inside.includes("correctIds")) return inside.slice(0, inside.indexOf("correctIds") + 1).join(".");
@@ -165,7 +173,7 @@ export function checkQuestion(form: QuestionForm, t: Translate): { content: Ques
   if (result.success) return { content: result.data };
   const problems = result.error.issues.map((issue): Problem => {
     const path = issue.path.map(String);
-    const name = questionField(path);
+    const name = questionField(path, form);
     const value = path.reduce<unknown>((part, key) => (part as Record<string, unknown> | null)?.[key], input);
     const isEmpty = value === "" || value === null || (Array.isArray(value) && value.length === 0);
     const message = name.endsWith("correctIds")
@@ -182,10 +190,10 @@ export function checkQuestion(form: QuestionForm, t: Translate): { content: Ques
   return { problems: firstOfEach(problems) };
 }
 
-export const refusedQuestion = (fields: readonly FieldError[], t: Translate): Problem[] =>
+export const refusedQuestion = (fields: readonly FieldError[], t: Translate, form?: QuestionForm): Problem[] =>
   firstOfEach(
     fields.map(({ path, code, ...limits }) => {
-      const name = questionField(path.split("."));
+      const name = questionField(path.split("."), form);
       return { name, label: questionFieldName(t, name), message: t(fieldWordingKeys[code], limits) };
     }),
   );
@@ -195,13 +203,18 @@ export function missingIn({ rights, stem, parts }: QuestionContent): string[] {
   const missing: string[] = [];
   if (rights.kind !== "ownWork" && !rights.note) missing.push("rights.note");
   const isEmpty = (blocks: readonly QuestionBlock[] | null) => !blocks || blocks.length === 0;
+  const isOne = parts.length === 1 && isEmptyText(stem);
+  /** A text that nobody has to write is complete when every language has it, or none. */
+  const isHalf = (text: Record<Locale, readonly QuestionBlock[] | null>, language: Locale) => !text[language]?.length && !isEmptyText(text);
   for (const language of languagesOf({ stem, parts })) {
+    if (isHalf(stem, language)) missing.push(`stem.${language}`);
     parts.forEach((part, index) => {
       const place = `parts.${index}`;
-      if (isEmpty(part.prompt[language]) && isEmpty(stem[language])) missing.push(`${place}.prompt.${language}`);
+      if (isEmpty(part.prompt[language])) missing.push(`${isOne ? "stem" : `${place}.prompt`}.${language}`);
       if (part.kind === "choice") {
         part.options.forEach(({ content }, option) => isEmpty(content[language]) && missing.push(`${place}.options.${option}.content.${language}`));
       }
+      if (isHalf(part.explanation, language)) missing.push(`${place}.explanation.${language}`);
       if (part.kind === "written" && isEmpty(part.guide[language])) missing.push(`${place}.guide.${language}`);
     });
   }
