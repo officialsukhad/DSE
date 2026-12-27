@@ -4,7 +4,7 @@ import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { learningIds } from "../tests/support/learning-examples";
 import { button, choose, field, heading } from "./support/identity-pages";
 import type { LearningServer } from "./support/learning-server";
-import { expectAccessible, expectFits, test } from "./support/site-test";
+import { expectAccessible, expectAsksBeforeClosing, expectFits, test } from "./support/site-test";
 
 const x = en.exam;
 const r = en.results;
@@ -124,6 +124,96 @@ test("a lost reply is no conflict, and another tab's answer is", async ({ page, 
   await button(page, x.keepMine).click();
   await saved(page);
   expect(site.attempts[0]!.attempt.questions[0]!.parts[1]!.answer).toEqual({ kind: "number", typed: "11" });
+});
+
+const photo = { name: "drawing.png", mimeType: "image/png", buffer: Buffer.from("made-up picture") };
+/** The second question, with a photo that the server is still looking at. */
+async function sendPhoto(page: Page, site: LearningServer) {
+  site.fileCheck = "checking";
+  await start(page, practice);
+  await button(page, x.next).click();
+  await page.locator("input[type=file]").setInputFiles(photo);
+  await expect(page.getByText(en.files.checking).first()).toBeVisible();
+}
+const filesOf = (site: LearningServer) => {
+  const { answer } = site.attempts[0]!.attempt.questions[1]!.parts[0]!;
+  return answer?.kind === "written" ? answer.fileIds : [];
+};
+
+test("a file that finishes while another question is open is in the answer", async ({ page, site, signedInAs }) => {
+  signedInAs("student");
+  await sendPhoto(page, site);
+  await button(page, x.previous).click();
+  await expect(oneQuestion(page, 1)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: x.fileOnItsWay })).toBeVisible();
+  site.fileCheck = "ready";
+  await expect.poll(() => filesOf(site)).toHaveLength(1);
+  await saved(page);
+  await expect(place(page, 2)).toHaveAccessibleName("Question 2, answered");
+});
+
+test("the test is handed in only once a file has arrived", async ({ page, site, signedInAs }) => {
+  signedInAs("student");
+  await sendPhoto(page, site);
+  await button(page, x.toReview).click();
+  await expect(page.getByRole("list", { name: x.fileOnes }).getByRole("button")).toHaveText(["Question 2"]);
+  await expect(page.getByText(x.saved)).toHaveCount(0);
+  await expectAccessible(page);
+  await button(page, x.handIn).click();
+  await expect(page.getByText(x.fileFirst)).toBeVisible();
+  expect(submits(site)).toHaveLength(0);
+  site.fileCheck = "ready";
+  await expect(page).toHaveURL(/\/results$/);
+  expect(filesOf(site)).toHaveLength(1);
+});
+
+test("a file that is refused while the test is handed in is asked about", async ({ page, site, signedInAs }) => {
+  signedInAs("student");
+  await sendPhoto(page, site);
+  await button(page, x.toReview).click();
+  await button(page, x.handIn).click();
+  await expect(page.getByText(x.fileFirst)).toBeVisible();
+  site.fileCheck = "unsafe";
+  await expect(page.getByText(x.fileLeft)).toBeVisible();
+  await expectAccessible(page);
+  expect(submits(site)).toHaveLength(0);
+  await button(page, x.goBack).click();
+  await expect(oneQuestion(page, 2)).toBeVisible();
+  await expect(page.getByText(en.files.refused.unsafe)).toBeVisible();
+  await button(page, x.toReview).click();
+  await button(page, x.handIn).click();
+  await expect(page).toHaveURL(/\/results$/);
+});
+
+test("the result says which answers came too late", async ({ page, site, signedInAs }) => {
+  test.setTimeout(60_000);
+  signedInAs("student");
+  site.lengthSeconds = 4;
+  await start(page, "Example mock test");
+  await page.route("**/api/v1/attempts/**", (route) => route.abort());
+  await field(page, en.paper.answer).first().fill("12");
+  await expect(page.getByRole("heading", { name: x.timeUp })).toBeVisible();
+  // The server takes answers for 10 more seconds.
+  await expect.poll(() => Date.now() - Date.parse(site.attempts[0]!.attempt.endsAt!), { timeout: 20_000 }).toBeGreaterThan(10_500);
+  await page.unroute("**/api/v1/attempts/**");
+  await expect(page).toHaveURL(/\/results$/, { timeout: 20_000 });
+  await expect(page.getByText("1 answer did not arrive before the end")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "繁體中文" }).click();
+  await expect(page.getByText("有 1 個答案未能在結束前送達")).toBeVisible();
+});
+
+test("closing the tab asks while an answer needs the student", async ({ page, site, signedInAs }) => {
+  signedInAs("student");
+  await start(page, practice);
+  await field(page, en.paper.answer).first().click();
+  await field(page, en.paper.answer).first().fill("twelve");
+  await expect(page.getByRole("alert").filter({ hasText: x.notANumber })).toBeVisible();
+  await expectAsksBeforeClosing(page);
+  site.answerElsewhere(numberPart, { kind: "number", typed: "9" });
+  await field(page, en.paper.answer).first().fill("11");
+  await expect(page.getByRole("alert").filter({ hasText: x.twoAnswers })).toBeVisible();
+  await expectAsksBeforeClosing(page);
 });
 
 test("a number that cannot be read is not called saved", async ({ page, signedInAs }) => {

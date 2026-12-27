@@ -4,7 +4,9 @@ import { atSignOut } from "../identity/drafts";
 import { viewerResource } from "../identity/resource";
 import { sameSessionReturned, sessionHasEnded } from "../identity/session-return";
 import { createStore } from "../identity/store";
+import { holdTab } from "./before-closing";
 import { cleanAnswer } from "./paper";
+import { forgetUpload, isMoving, uploadOf, uploads } from "./uploads";
 
 export type PartWork = {
   answer: Answer | null;
@@ -80,6 +82,13 @@ export class AnswerKeeper {
     if (state === "waiting") this.plan(partId, isTyping ? waitMilliseconds : 0);
   }
 
+  /** A file that finished, whatever question is open by then. */
+  addFile(partId: string, id: string) {
+    const answer = this.store.get().parts[partId]?.answer;
+    const { text, fileIds } = answer?.kind === "written" ? answer : { text: "", fileIds: [] };
+    this.change(partId, { answer: { kind: "written", text, fileIds: [...fileIds, id] } });
+  }
+
   spent(partId: string, seconds: number) {
     this.seconds.set(partId, (this.seconds.get(partId) ?? 0) + seconds);
   }
@@ -101,10 +110,13 @@ export class AnswerKeeper {
   stop() {
     this.isStopped = true;
     for (const timer of this.timers.values()) clearTimeout(timer);
+    holdTab(this, false);
   }
 
   private set(change: Partial<KeptAnswers>) {
     this.store.set({ ...this.store.get(), ...change });
+    const { parts, end } = this.store.get();
+    holdTab(this, !this.isStopped && end !== "gone" && Object.values(parts).some(({ state }) => state !== "saved"));
   }
   private put(partId: string, change: Partial<PartWork>) {
     const { parts } = this.store.get();
@@ -192,13 +204,30 @@ const wires = (look: Look): Wires => ({
   },
 });
 
+/** Names the upload of a file for one answer. */
+export const answerUpload = (attemptId: string, partId: string) => `answer ${attemptId} ${partId}`;
+
 const keepers = new Map<string, AnswerKeeper>();
+/** How many answers of a test never reached the server. The result says so, for as long as the tab is open. */
+export const lostAnswers = createStore<Readonly<Record<string, number>>>({});
+
+/** Once the test is handed in. */
 export function forgetAnswers(attemptId: string) {
-  keepers.get(attemptId)?.stop();
+  const keeper = keepers.get(attemptId);
+  if (!keeper) return;
+  let lost = 0;
+  for (const [partId, { state }] of Object.entries(keeper.store.get().parts)) {
+    const upload = uploadOf(uploads.get(), answerUpload(attemptId, partId));
+    if (state !== "saved" || isMoving(upload?.[1]) || upload?.[1].step === "slow") lost++;
+    if (upload) forgetUpload(upload[0]);
+  }
+  keeper.stop();
   keepers.delete(attemptId);
+  if (lost > 0) lostAnswers.set({ ...lostAnswers.get(), [attemptId]: lost });
 }
 atSignOut(() => {
   for (const attemptId of [...keepers.keys()]) forgetAnswers(attemptId);
+  lostAnswers.reset();
 });
 
 /** The same one for as long as the tab is open. */

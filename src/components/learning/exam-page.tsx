@@ -10,14 +10,13 @@ import { useOwn } from "../account/use-own";
 import { shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import commerce from "../commerce/commerce.module.css";
-import { StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { callApi } from "../identity/api-client";
 import { FormProblem } from "../identity/form-problem";
 import { useStore } from "../identity/store";
 import { useRequest } from "../identity/use-request";
 import { StateMessage } from "../states/state-message";
-import { forgetAnswers, keeperOf, type AnswerKeeper, type KeptAnswers, type PartWork } from "./answer-keeper";
+import { answerUpload, forgetAnswers, keeperOf, type AnswerKeeper, type KeptAnswers, type PartWork } from "./answer-keeper";
 import { AddFiles } from "./attached-files";
 import { clockDifference, spokenMinutes, useSecondsLeft } from "./clock";
 import styles from "./exam.module.css";
@@ -27,6 +26,7 @@ import { QuestionText } from "./question-text";
 import question from "./question.module.css";
 import { StudentFrame } from "./student-frame";
 import { shownTime } from "./time";
+import { isMoving, uploadOf, uploads } from "./uploads";
 
 const attemptPath = (id: string): `/${string}` => `/attempts/${encodeURIComponent(id)}`;
 
@@ -72,6 +72,16 @@ function ExamLoader({ attemptId }: { attemptId: string }) {
 }
 
 const waitsFor = (parts: KeptAnswers["parts"], state: PartWork["state"]) => Object.keys(parts).filter((id) => parts[id]!.state === state);
+type Uploading = { moving: readonly string[]; left: readonly string[] };
+/** The parts with a file that is on its way, and those whose file needs the student. */
+function useUploading(attemptId: string, parts: KeptAnswers["parts"]): Uploading {
+  const all = useStore(uploads);
+  const found = Object.keys(parts).flatMap((partId) => {
+    const upload = uploadOf(all, answerUpload(attemptId, partId));
+    return upload ? [{ partId, isOnItsWay: isMoving(upload[1]) }] : [];
+  });
+  return { moving: found.filter(({ isOnItsWay }) => isOnItsWay).map(({ partId }) => partId), left: found.filter(({ isOnItsWay }) => !isOnItsWay).map(({ partId }) => partId) };
+}
 const isEmpty = (work: PartWork | undefined) => !work?.answer;
 
 function Exam({ attempt, results }: { attempt: Attempt; results: string }) {
@@ -110,13 +120,7 @@ function Exam({ attempt, results }: { attempt: Attempt; results: string }) {
     window.addEventListener("online", keeper.hurry);
     return () => window.removeEventListener("online", keeper.hurry);
   }, [keeper]);
-  const waiting = waitsFor(kept.parts, "waiting").length;
-  useEffect(() => {
-    if (waiting === 0) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [waiting]);
+  const uploading = useUploading(id, kept.parts);
   useTimeOn(keeper, current, isReviewing || isTimeUp);
 
   const open = (to: number) => {
@@ -141,6 +145,7 @@ function Exam({ attempt, results }: { attempt: Attempt; results: string }) {
         id={id}
         keeper={keeper}
         kept={kept}
+        uploading={uploading}
         isOver={isTimeUp || kept.end === "ended"}
         results={results}
         onBack={(partId) => {
@@ -159,7 +164,7 @@ function Exam({ attempt, results }: { attempt: Attempt; results: string }) {
             <span>{t("timeLeft")}</span> <strong>{shownTime(left)}</strong>
           </p>
         )}
-        <SaveState kept={kept} />
+        <SaveState kept={kept} isUploading={uploading.moving.length > 0} />
         {!isReviewing && index < questions.length - 1 && (
           <Button variant="outline" onPress={review}>
             {t("review")}
@@ -182,6 +187,7 @@ function Exam({ attempt, results }: { attempt: Attempt; results: string }) {
               heading={heading}
               attempt={attempt}
               kept={kept}
+              uploading={uploading}
               onOpen={open}
               onBack={() => open(index)}
               onHandIn={() => {
@@ -228,13 +234,13 @@ function useTimeOn(keeper: AnswerKeeper, { parts }: PaperQuestion, isAway: boole
   }, [keeper, partId, isAway]);
 }
 
-function SaveState({ kept }: { kept: KeptAnswers }) {
+function SaveState({ kept, isUploading }: { kept: KeptAnswers; isUploading: boolean }) {
   const t = useTranslations("exam");
   const waiting = waitsFor(kept.parts, "waiting").length;
   const stuck = waitsFor(kept.parts, "conflict").length + waitsFor(kept.parts, "unreadable").length;
   return (
     <p role="status" className={styles.saved} data-look={kept.isCutOff || stuck > 0 ? "wait" : undefined}>
-      {waiting > 0 && kept.isCutOff ? t("cutOff") : waiting > 0 ? t("saving") : stuck > 0 ? t("needsYou", { count: stuck }) : t("saved")}
+      {waiting > 0 && kept.isCutOff ? t("cutOff") : waiting > 0 ? t("saving") : stuck > 0 ? t("needsYou", { count: stuck }) : t(isUploading ? "fileOnItsWay" : "saved")}
     </p>
   );
 }
@@ -330,8 +336,9 @@ function OneQuestion({ heading, attemptId, index, total, current: { stem, parts,
               <AnswerField part={part} lang={language} answer={work.answer} onChange={(answer) => change(answer, part.kind !== "choice")}>
                 {part.kind === "written" && part.canAttach && (
                   <AddFiles
-                    uploadId={`answer ${attemptId} ${part.id}`}
+                    uploadId={answerUpload(attemptId, part.id)}
                     ids={files}
+                    receive={(fileId) => keeper.addFile(part.id, fileId)}
                     onChange={(fileIds) => {
                       const text = work.answer?.kind === "written" ? work.answer.text : "";
                       change(text || fileIds.length > 0 ? { kind: "written", text, fileIds } : null);
@@ -381,16 +388,18 @@ type ReviewProps = {
   heading: React.RefObject<HTMLHeadingElement | null>;
   attempt: Attempt;
   kept: KeptAnswers;
+  uploading: Uploading;
   onOpen: (index: number) => void;
   onBack: () => void;
   onHandIn: () => void;
 };
 
 /** What is empty or flagged, before the test is handed in. */
-function Review({ heading, attempt: { questions }, kept, onOpen, onBack, onHandIn }: ReviewProps) {
+function Review({ heading, attempt: { questions }, kept, uploading, onOpen, onBack, onHandIn }: ReviewProps) {
   const t = useTranslations("exam");
-  const places = questions.map(({ id, parts }, index) => ({ id, index, works: parts.map(({ part }) => kept.parts[part.id]) }));
+  const places = questions.map(({ id, parts }, index) => ({ id, index, works: parts.map(({ part }) => kept.parts[part.id]), ids: parts.map(({ part }) => part.id) }));
   const lists = {
+    fileOnes: places.filter(({ ids }) => ids.some((partId) => uploading.moving.includes(partId) || uploading.left.includes(partId))),
     emptyOnes: places.filter(({ works }) => works.some(isEmpty)),
     flaggedOnes: places.filter(({ works }) => works.some((work) => work?.isFlagged)),
     stuckOnes: places.filter(({ works }) => works.some((work) => work?.state === "conflict" || work?.state === "unreadable")),
@@ -401,7 +410,7 @@ function Review({ heading, attempt: { questions }, kept, onOpen, onBack, onHandI
         {t("reviewTitle")}
       </h2>
       <p>{lists.emptyOnes.length === 0 ? t("allAnswered") : t("someEmpty", { count: lists.emptyOnes.length, total: questions.length })}</p>
-      {(["stuckOnes", "emptyOnes", "flaggedOnes"] as const).map(
+      {(["stuckOnes", "fileOnes", "emptyOnes", "flaggedOnes"] as const).map(
         (key) =>
           lists[key].length > 0 && (
             <div key={key} className={commerce.box}>
@@ -435,6 +444,7 @@ type HandInProps = {
   id: string;
   keeper: AnswerKeeper;
   kept: KeptAnswers;
+  uploading: Uploading;
   /** The time is over, so there is no way back. */
   isOver: boolean;
   results: string;
@@ -442,9 +452,11 @@ type HandInProps = {
 };
 
 const tryAgainSeconds = 5;
+/** The server takes answers for 10 seconds after the end, so a file has almost that long to arrive. */
+const fileWaitSeconds = 8;
 
 /** Waits until every answer is saved, and only then sends the request that ends the test. */
-function HandIn({ id, keeper, kept, isOver, results, onBack }: HandInProps) {
+function HandIn({ id, keeper, kept, uploading: { moving, left }, isOver, results, onBack }: HandInProps) {
   const t = useTranslations("exam");
   const locale = useLocale();
   const router = useRouter();
@@ -452,7 +464,18 @@ function HandIn({ id, keeper, kept, isOver, results, onBack }: HandInProps) {
   const waiting = waitsFor(kept.parts, "waiting").length;
   const [stuck = null] = [...waitsFor(kept.parts, "conflict"), ...waitsFor(kept.parts, "unreadable")];
   // After the end, the server takes no more answers, so what is not there is not waited for.
-  const mayGo = kept.end !== null || (waiting === 0 && (isOver || !stuck));
+  const isSending = moving.length > 0;
+  const [isWaitOver, setIsWaitOver] = useState(false);
+  useEffect(() => {
+    if (!isOver) return;
+    const timer = setTimeout(() => setIsWaitOver(true), fileWaitSeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [isOver]);
+  // The page before this one named a file that had failed by then. One that fails now is asked about.
+  const [isWithout, setIsWithout] = useState(!isSending);
+  const asks = !isOver && !stuck && !isSending && left.length > 0 && !isWithout;
+  const isReady = isOver ? !isSending || isWaitOver : !stuck && !isSending && !asks;
+  const mayGo = kept.end !== null || (waiting === 0 && isReady);
   const isSent = useRef(false);
   const submit = useCallback(async () => {
     const result = await send({ method: "POST", path: withQuery(`${attemptPath(id)}/submit`, { locale }), reply: resultSchema, isKeyed: true });
@@ -485,7 +508,15 @@ function HandIn({ id, keeper, kept, isOver, results, onBack }: HandInProps) {
       <h2 ref={line} tabIndex={-1} className={styles.heading}>
         {t(isOver ? "timeUp" : "handingIn")}
       </h2>
-      <p role="status">{t(!mayGo && kept.isCutOff ? "waitingForNet" : !mayGo && waiting > 0 ? "savingFirst" : isPending ? "sending" : isOver ? "timeUpHelp" : "sending", { count: waiting })}</p>
+      <p role="status">
+        {!mayGo && waiting > 0
+          ? t(kept.isCutOff ? "waitingForNet" : "savingFirst", { count: waiting })
+          : !mayGo && isSending
+            ? t("fileFirst")
+            : asks
+              ? t("fileLeft")
+              : t(isOver && !isPending ? "timeUpHelp" : "sending")}
+      </p>
       {!isOver && stuck && <p>{t("stuckFirst")}</p>}
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
       {!isOver && !isPending && (
@@ -495,14 +526,14 @@ function HandIn({ id, keeper, kept, isOver, results, onBack }: HandInProps) {
               {t("tryAgain")}
             </Button>
           )}
-          <Button variant="outline" onPress={() => onBack(stuck)}>
+          {asks && (
+            <Button variant="outline" onPress={() => setIsWithout(true)}>
+              {t("handInWithout")}
+            </Button>
+          )}
+          <Button variant="outline" onPress={() => onBack(stuck ?? left[0] ?? moving[0] ?? null)}>
             {t("goBack")}
           </Button>
-        </div>
-      )}
-      {isOver && kept.end === "ended" && waiting > 0 && (
-        <div className={`${commerce.box} ${commerce.warning}`}>
-          <StateBadge look="wait">{t("tooLate", { count: waiting })}</StateBadge>
         </div>
       )}
     </section>

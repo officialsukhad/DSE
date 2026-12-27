@@ -47,10 +47,18 @@ function AttachedFile({ id, onRemove }: { id: string; onRemove?: () => void }) {
   );
 }
 
-type AddFilesProps = { uploadId: string; purpose?: FilePurpose; label?: string; ids: readonly string[]; onChange: (ids: string[]) => void };
+type AddFilesProps = {
+  uploadId: string;
+  purpose?: FilePurpose;
+  label?: string;
+  ids: readonly string[];
+  onChange: (ids: string[]) => void;
+  /** For work that is kept outside the page. Without it, a finished file waits until this page is open again. */
+  receive?: (id: string) => void;
+};
 
 /** The files, and a button for one more. */
-export function AddFiles({ uploadId, purpose = "studentWork", label, ids, onChange }: AddFilesProps) {
+export function AddFiles({ uploadId, purpose = "studentWork", label, ids, onChange, receive }: AddFilesProps) {
   const t = useTranslations();
   const options = useLearningOptions();
   return (
@@ -61,7 +69,13 @@ export function AddFiles({ uploadId, purpose = "studentWork", label, ids, onChan
       ) : ids.length >= mostFiles ? (
         <p className={commerce.note}>{t("attached.most", { count: mostFiles })}</p>
       ) : (
-        <FileUpload id={uploadId} purpose={purpose} label={t("attached.add")} isDisabled={!options} onReady={({ id }) => onChange([...ids, id])} />
+        <FileUpload
+          id={uploadId}
+          purpose={purpose}
+          label={t("attached.add")}
+          isDisabled={!options}
+          {...(receive ? { receive: ({ id }) => receive(id) } : { onReady: ({ id }) => onChange([...ids, id]) })}
+        />
       )}
     </div>
   );

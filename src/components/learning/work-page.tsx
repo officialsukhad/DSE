@@ -16,11 +16,12 @@ import { useStore } from "../identity/store";
 import { useRequest } from "../identity/use-request";
 import { AddFiles, AttachedFiles } from "./attached-files";
 import { ClosedWork, NotKept } from "./closed-work";
-import { draftKeeperOf, isSameWork, taskPath, type DraftKeeper, type KeptDraft } from "./draft-keeper";
+import { draftKeeperOf, isSameWork, taskPath, workUpload, type DraftKeeper, type KeptDraft } from "./draft-keeper";
 import exam from "./exam.module.css";
 import { QuestionText } from "./question-text";
 import question from "./question.module.css";
 import { StudentFrame } from "./student-frame";
+import { uploadOf, uploads } from "./uploads";
 import { WorkTimer } from "./work-timer";
 import { WorkVersions } from "./work-versions";
 import { WritingCount } from "./writing-count";
@@ -62,17 +63,10 @@ function Work({ task, onChanged, reload }: WorkProps) {
   const [keeper] = useState(() => draftKeeperOf(id, draft, locale));
   useEffect(() => keeper.take(draft), [keeper, draft]);
   const kept = useStore(keeper.store);
-  const isWaiting = kept.state === "waiting";
   useEffect(() => {
     window.addEventListener("online", keeper.hurry);
     return () => window.removeEventListener("online", keeper.hurry);
   }, [keeper]);
-  useEffect(() => {
-    if (!isWaiting) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [isWaiting]);
   // The task was read before the first save.
   const state = task.state === "notStarted" && kept.revision > 0 ? "draft" : task.state;
   return (
@@ -141,7 +135,9 @@ function Draft({ task: { id, canAttach }, keeper, kept }: { task: StudentTask; k
           {t(kept.state)}
         </p>
       )}
-      {(canAttach || kept.fileIds.length > 0) && <AddFiles uploadId={`task ${id}`} ids={kept.fileIds} onChange={(fileIds) => keeper.change({ fileIds })} />}
+      {(canAttach || kept.fileIds.length > 0) && (
+        <AddFiles uploadId={workUpload(id)} ids={kept.fileIds} onChange={(fileIds) => keeper.change({ fileIds })} receive={keeper.addFile} />
+      )}
     </>
   );
 }
@@ -191,19 +187,20 @@ function BothDrafts({ mine, other, onChoose }: { mine: Shown; other: Shown; onCh
 type HandInProps = WorkProps & { keeper: DraftKeeper; kept: KeptDraft };
 
 /** What keeps the work from being handed in. The server has the last word. */
-function reasonAgainst({ task, kept }: Pick<HandInProps, "task" | "kept">, isLate: boolean) {
+function reasonAgainst({ task, kept }: Pick<HandInProps, "task" | "kept">, isUploading: boolean, looksLate: boolean) {
   const { state, versions, canSubmit, late, draft } = task;
   const [newest] = versions;
   if (state === "beingMarked") return "beingMarked";
   if (versions.length >= maximumWorkVersions) return "most";
-  if (isLate && late === "refuse") return "tooLate";
   if (kept.state === "conflict") return "chooseFirst";
   if (kept.state === "tooLong" || kept.state === "refused") return "notSavedYet";
+  if (isUploading) return "uploading";
   if (kept.paragraphs.length === 0 && kept.fileIds.length === 0) return "empty";
   if (newest && isSameWork(kept, { paragraphs: newest.paragraphs, fileIds: newest.files.map(({ id }) => id) })) return "same";
   // The reply to the last save is newer than the task. When neither knows, the server decides.
   const isAllowed = kept.revision === draft.revision ? canSubmit : (kept.canSubmit ?? true);
-  if (kept.state === "saved" && !isAllowed) return "notNow";
+  // This computer's clock can be wrong, so it only chooses the words.
+  if (kept.state === "saved" && !isAllowed) return looksLate && late === "refuse" ? "tooLate" : "notNow";
   return null;
 }
 
@@ -217,7 +214,9 @@ function HandIn({ task, keeper, kept, onChanged, reload }: HandInProps) {
   const [openedAt] = useState(() => Date.now());
   const { id, dueAt, versions, markedBy } = task;
   const isFirst = versions.length === 0;
-  const reason = reasonAgainst({ task, kept }, dueAt !== null && Date.parse(dueAt) < openedAt);
+  const upload = uploadOf(useStore(uploads), workUpload(id))?.[1];
+  const isUploading = upload !== undefined && upload.step !== "failed" && upload.step !== "refused";
+  const reason = reasonAgainst({ task, kept }, isUploading, dueAt !== null && Date.parse(dueAt) < openedAt);
   if (kept.isGone) return null;
   const submit = async () => {
     if (isWaiting || isPending) return;

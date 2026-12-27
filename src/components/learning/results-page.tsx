@@ -14,8 +14,10 @@ import { Said, Section, StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { Select } from "../controls/select";
 import { FormProblem } from "../identity/form-problem";
+import { useStore } from "../identity/store";
 import { useRequest } from "../identity/use-request";
 import { useAll } from "../publishing/use-all";
+import { lostAnswers } from "./answer-keeper";
 import styles from "./learning.module.css";
 import { PartFrame } from "./paper";
 import { PartWithAnswer } from "./part-with-answer";
@@ -68,6 +70,7 @@ function Results({ result, onChanged }: { result: Result; onChanged: (result: Re
   const all = useTranslations();
   const locale = useLocale();
   const { attemptId, testId, title, state, submittedAt, endedByTime, extraPercent, marks, outOf, selfMarks, selfOutOf, correction, topics, questions, canRetry } = result;
+  const lost = useStore(lostAnswers)[attemptId] ?? 0;
   const [isOnlyWork, setIsOnlyWork] = useState(false);
   const shown = questions.map((one, index) => ({ one, index })).filter(({ one }) => !isOnlyWork || one.parts.some(needsWork));
   const hasMistakes = questions.some(({ parts }) => parts.some(({ outcome, part }) => part.kind !== "written" && (outcome === "wrong" || outcome === "unanswered")));
@@ -76,6 +79,7 @@ function Results({ result, onChanged }: { result: Result; onChanged: (result: Re
       <div className={commerce.stack}>
         {outOf > 0 && <p className={question.total}>{all("study.marks", { marks, outOf })}</p>}
         {questions.some(({ parts }) => parts.some(({ outcome }) => outcome === "selfMarked")) && <p>{t("selfMarks", { marks: selfMarks, outOf: selfOutOf })}</p>}
+        {lost > 0 && <p className={`${commerce.box} ${commerce.warning}`}>{t("lost", { count: lost })}</p>}
         {state === "provisional" && <p className={`${commerce.box} ${commerce.warning}`}>{t("waits")}</p>}
         {correction && (
           <p className={`${commerce.box} ${commerce.warning}`}>{t("corrected", { time: shownMoment(locale, correction.at), before: correction.marksBefore })}</p>

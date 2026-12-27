@@ -7,6 +7,7 @@ import { atSignOut } from "../identity/drafts";
 import { viewerResource } from "../identity/resource";
 import { sameSessionReturned, sessionHasEnded } from "../identity/session-return";
 import { createStore } from "../identity/store";
+import { holdTab } from "./before-closing";
 import { cleanWords } from "./words";
 import { paragraphsOf, textOf } from "./writing";
 
@@ -84,6 +85,9 @@ export class DraftKeeper {
     if (state === "waiting") this.plan(isTyping ? waitMilliseconds : 0);
   }
 
+  /** A file that finished, whatever page is open by then. */
+  readonly addFile = (id: string) => this.change({ fileIds: [...this.store.get().fileIds, id] });
+
   /** After a conflict. Mine is then saved over the other one. */
   choose(which: "mine" | "other") {
     const { other } = this.store.get();
@@ -116,10 +120,12 @@ export class DraftKeeper {
   stop() {
     this.isStopped = true;
     clearTimeout(this.planned);
+    holdTab(this, false);
   }
 
   private put(change: Partial<KeptDraft>) {
     this.store.set({ ...this.store.get(), ...change });
+    holdTab(this, !this.isStopped && this.store.get().state !== "saved");
   }
   private plan(wait: number) {
     clearTimeout(this.planned);
@@ -187,6 +193,8 @@ export class DraftKeeper {
   }
 }
 
+/** Names the upload of a task's file. */
+export const workUpload = (taskId: string) => `task ${taskId}`;
 export const taskPath = (id: string): `/${string}` => `/tasks/${encodeURIComponent(id)}`;
 
 const wires = (taskId: string, locale: Locale): Wires => ({

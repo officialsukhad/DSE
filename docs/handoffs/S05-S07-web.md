@@ -38,8 +38,11 @@ The server went into `staging` with pull request 81. The pages were tested again
 - **"Look at it" in the test builder** shows the saved draft of a question, because no request gives a tutor an older version. The page says so.
 - **The menu of the workspace is hidden during a test**, and comes back with the result. The header of the site stays.
 - **An answer is sent 0.7 seconds after the typing stops**, and again after 2, 4, 8 and then every 15 seconds while the server cannot be reached.
-- **When the time is up**, the page hands the test in by itself. What did not arrive within 10 seconds of the end is lost, and the page says how many answers that is.
-- **Handing in waits** while an answer is not saved, or while the student still has to choose between two answers.
+- **When the time is up**, the page hands the test in by itself. What did not arrive within 10 seconds of the end is lost, and the result says how many answers that is, for as long as the tab is open. A file has 8 seconds after the end.
+- **Handing in waits** while an answer is not saved, a file is still being sent, or the student still has to choose between two answers. A file that fails meanwhile is asked about.
+- **A finished file goes into the answer or the draft by itself**, whatever page is open by then.
+- **The browser asks before the tab closes** while anything a student typed is not on the server, on every page of the site.
+- **A due date is judged by the server only.** The clock of the computer just chooses the words after a refusal.
 - **Self-marking** offers half marks.
 - **The revision tasks are on the Mistake Book page**, because the menu has no entry for them before S08.
 - **"Try these again"** takes the chosen mistakes, or the first 50 that are shown when none is chosen.
@@ -90,7 +93,7 @@ Run on 27 December 2026 on Eshan's computer, with the server of pull request 81 
 | Integration tests, on Postgres 17 | 911 passed, one of them on a second run |
 | `db:rehearse` and `db:migrate`, on a new database | All ten new migrations work |
 | `test:built` | 11 passed |
-| Browser tests | 311 passed: 279 of the pages and 32 on the real server. One of them needed a longer wait. |
+| Browser tests | 318 passed: 286 of the pages and 32 on the real server |
 
 Another check ran on the same computer at that time. "Ends after thirty days, however much it is used" in `sign-in.test.ts` failed once and then passed five times. Why it failed is not known.
 
@@ -108,5 +111,6 @@ Another check ran on the same computer at that time. "Ends after thirty days, ho
 ## What is next
 
 1. Pull request 82, these pages, is merged when Sukhad approves it and its checks pass, as Eshan asked.
-2. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR` in the job "Database tests", or `e2e/learning-real.spec.ts` is skipped there. That file is Sukhad's.
-3. Eshan looks at the pages and at the choices above.
+2. The smaller points 5 to 10 of Sukhad's review of pull request 82 are still open.
+3. "Follows a corrected answer key" in `tests/integration/revision.test.ts` can fail by itself: the reply starts the same job in the background, and the job that the test runs then skips the locked work. That file is Sukhad's.
+4. Eshan looks at the pages and at the choices above.

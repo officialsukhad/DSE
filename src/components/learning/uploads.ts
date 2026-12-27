@@ -11,6 +11,7 @@ import { atSignOut } from "../identity/drafts";
 import { viewerResource } from "../identity/resource";
 import { sessionHasEnded } from "../identity/session-return";
 import { createStore } from "../identity/store";
+import { holdTab } from "./before-closing";
 
 /**
  * Files on their way to the server. They go on while someone looks at another page or changes the language, and stop at
@@ -31,7 +32,15 @@ export type UploadState = { name: string } & (
 );
 
 export const uploads = createStore<Readonly<Record<string, UploadState>>>({});
-const running = new Map<string, { stop: AbortController; again: () => void }>();
+/** Takes a finished file, whatever page is open by then. */
+type Receive = (file: FileRecord) => void;
+const running = new Map<string, { stop: AbortController; again: () => void; receive: Receive | undefined }>();
+
+export const isMoving = (state: UploadState | undefined) => state?.step === "starting" || state?.step === "sending" || state?.step === "checking";
+/** The key of an upload starts with the person, and `id` is the rest. */
+export const uploadOf = (all: Readonly<Record<string, UploadState>>, id: string) => Object.entries(all).find(([key]) => key.endsWith(` ${id}`));
+// Leaving the site would stop them.
+uploads.subscribe(() => holdTab(uploads, Object.values(uploads.get()).some(isMoving)));
 
 export function forgetUpload(key: string) {
   running.get(key)?.stop.abort();
@@ -77,10 +86,10 @@ export function wrongWith(purpose: FilePurpose, file: File): "wrongType" | "tooL
   return file.size > maximumBytes ? "tooLarge" : null;
 }
 
-function begin(key: string, name: string, again: () => void) {
+function begin(key: string, name: string, again: () => void, receive?: Receive) {
   running.get(key)?.stop.abort();
   const stop = new AbortController();
-  running.set(key, { stop, again });
+  running.set(key, { stop, again, receive });
   const { signal } = stop;
   const set = (state: UploadState) => {
     if (!signal.aborted) uploads.set({ ...uploads.get(), [key]: state });
@@ -88,6 +97,13 @@ function begin(key: string, name: string, again: () => void) {
   return {
     signal,
     set,
+    /** Handed over first, so that at no moment the file is nowhere. */
+    finish(file: FileRecord) {
+      if (signal.aborted) return;
+      if (!receive) return set({ name, step: "ready", file });
+      receive(file);
+      forgetUpload(key);
+    },
     fail(failure: Failure | null) {
       set({ name, step: "failed", failure });
       // Signing in again opens on top of the page.
@@ -97,10 +113,13 @@ function begin(key: string, name: string, again: () => void) {
 }
 type Run = ReturnType<typeof begin>;
 
-/** Sends one file and waits until the server has looked at it. */
-export function sendFile(key: string, purpose: FilePurpose, file: File): void {
+/**
+ * Sends one file and waits until the server has looked at it. Without `receive`, the finished file waits for the page that
+ * started it.
+ */
+export function sendFile(key: string, purpose: FilePurpose, file: File, receive?: Receive): void {
   const name = safeName(file.name);
-  const run = begin(key, name, () => sendFile(key, purpose, file));
+  const run = begin(key, name, () => sendFile(key, purpose, file, receive), receive);
   void (async () => {
     run.set({ name, step: "starting" });
     const body = { purpose, name, type: typeOf(file), bytes: file.size };
@@ -123,7 +142,7 @@ export function sendFile(key: string, purpose: FilePurpose, file: File): void {
 async function waitUntilChecked(first: FileRecord, name: string, run: Run) {
   let file = first;
   for (let waited = 0; !run.signal.aborted; waited += askEverySeconds) {
-    if (file.state === "ready") return run.set({ name, step: "ready", file });
+    if (file.state === "ready") return run.finish(file);
     if (file.state === "refused") return run.set({ name, step: "refused", because: file.refusedBecause ?? "unreadable" });
     if (waited >= longestWaitSeconds) return run.set({ name, step: "slow", fileId: file.id });
     await new Promise((resolve) => setTimeout(resolve, askEverySeconds * 1000));
@@ -135,9 +154,9 @@ async function waitUntilChecked(first: FileRecord, name: string, run: Run) {
 /** Looks again at a file that took very long to check. */
 export function checkAgain(key: string) {
   const state = uploads.get()[key];
-  const again = running.get(key)?.again;
-  if (state?.step !== "slow" || !again) return;
-  const run = begin(key, state.name, again);
+  const before = running.get(key);
+  if (state?.step !== "slow" || !before) return;
+  const run = begin(key, state.name, before.again, before.receive);
   run.set({ name: state.name, step: "checking" });
   void callApi({ method: "GET", path: `/files/${encodeURIComponent(state.fileId)}`, reply: fileSchema }).then((asked) =>
     asked.ok ? waitUntilChecked(asked.data, state.name, run) : run.fail(asked.failure),

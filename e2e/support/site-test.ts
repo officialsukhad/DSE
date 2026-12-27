@@ -67,3 +67,12 @@ export async function expectAccessible(page: Page) {
 export async function expectFits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 }
+
+/** The browser's own question before the tab closes. It stays open afterwards. */
+export async function expectAsksBeforeClosing(page: Page) {
+  const question = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const dialog = await question;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+}

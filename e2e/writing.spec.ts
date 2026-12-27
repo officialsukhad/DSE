@@ -5,7 +5,7 @@ import { algebraDraft } from "../tests/support/catalogue-examples";
 import { learningIds } from "../tests/support/learning-examples";
 import { button, choose, heading } from "./support/identity-pages";
 import type { LearningServer } from "./support/learning-server";
-import { expectAccessible, expectFits, test } from "./support/site-test";
+import { expectAccessible, expectAsksBeforeClosing, expectFits, test } from "./support/site-test";
 import { lateTaskId } from "./support/tasks-server";
 
 const w = en.work;
@@ -104,6 +104,8 @@ test("a draft that changed on another device shows both", async ({ page, site, s
   await expect(both).toContainText("From my phone.");
   await expect(both).toContainText("From my computer.");
   await expect(page.getByText(w.cannot.chooseFirst)).toBeVisible();
+  await text(page).or(both).first().click();
+  await expectAsksBeforeClosing(page);
   await expectAccessible(page);
   await button(page, en.exam.takeOther).click();
   await expect(text(page)).toHaveValue("From my phone.");
@@ -150,6 +152,39 @@ test("a photo of handwriting, a late assignment and the timer", async ({ page, s
   await button(page, w.timer.pause).click();
   await button(page, w.timer.reset).click();
   await expect(timer).toContainText("1:00:00");
+});
+
+test("work is handed in only once its file has arrived, also from another page", async ({ page, site, signedInAs }) => {
+  signedInAs("student");
+  site.fileCheck = "checking";
+  const assignment = `/en/student/assignments/${lateTaskId}`;
+  await page.goto(assignment);
+  await text(page).fill("Look at my drawing.");
+  await saved(page);
+  await page.locator("input[type=file]").setInputFiles({ name: "page.png", mimeType: "image/png", buffer: Buffer.from("made-up picture") });
+  await expect(page.getByText(w.cannot.uploading)).toBeVisible();
+  await expect(button(page, w.handIn)).toHaveCount(0);
+  await page.getByRole("link", { name: w.back.assignment }).click();
+  await expect(page.getByRole("link", { name: "Example assignment" })).toBeVisible();
+  site.fileCheck = "ready";
+  await expect.poll(() => taskOf(site, lateTaskId).draft.files).toHaveLength(1);
+  await page.getByRole("link", { name: "Example assignment" }).click();
+  await expect(page.getByRole("link", { name: "Open page.png" })).toBeVisible();
+  await handIn(page);
+  await expect(page.getByText("Version 1 is handed in.")).toBeVisible();
+  expect(taskOf(site, lateTaskId).versions[0]!.files).toHaveLength(1);
+});
+
+test("a computer whose clock is fast still hands in on time", async ({ page, site, signedInAs }) => {
+  signedInAs("student");
+  Object.assign(taskOf(site), { dueAt: new Date(Date.now() + 30 * 60_000).toISOString(), late: "refuse" });
+  await page.clock.setSystemTime(Date.now() + 60 * 60_000);
+  await page.goto(essayPage);
+  await text(page).fill("On time.");
+  await saved(page);
+  await expect(page.getByText(w.cannot.tooLate)).toHaveCount(0);
+  await handIn(page);
+  await expect(page.getByText("Version 1 is handed in.")).toBeVisible();
 });
 
 test("a task that takes no late work says so, and a refusal is explained", async ({ page, site, signedInAs }) => {

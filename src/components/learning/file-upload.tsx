@@ -27,11 +27,14 @@ type FileUploadProps = {
   /** The words of the button. */
   label: string;
   isDisabled?: boolean;
-  onReady: (file: FileRecord) => void;
-};
+} & (
+  | { onReady: (file: FileRecord) => void; receive?: never }
+  /** For work that is kept outside the page: it gets the file also when the student has moved on. */
+  | { receive: (file: FileRecord) => void; onReady?: never }
+);
 
 /** A button that sends one file, with real progress and what the server found. */
-export function FileUpload({ id, purpose, label, isDisabled = false, onReady }: FileUploadProps) {
+export function FileUpload({ id, purpose, label, isDisabled = false, onReady, receive }: FileUploadProps) {
   const t = useTranslations("files");
   const key = `${useWorkspaceViewer()?.id} ${id}`;
   const state = useStore(uploads)[key];
@@ -39,7 +42,7 @@ export function FileUpload({ id, purpose, label, isDisabled = false, onReady }: 
   const megabytes = filePurposes[purpose].maximumBytes / 1024 / 1024;
 
   useEffect(() => {
-    if (state?.step !== "ready") return;
+    if (state?.step !== "ready" || !onReady) return;
     forgetUpload(key);
     onReady(state.file);
   }, [state, key, onReady]);
@@ -57,7 +60,7 @@ export function FileUpload({ id, purpose, label, isDisabled = false, onReady }: 
               const found = wrongWith(purpose, file);
               setWrong(found);
               if (found) forgetUpload(key);
-              else sendFile(key, purpose, file);
+              else sendFile(key, purpose, file, receive);
             }}
           >
             <Button variant="outline" isDisabled={isDisabled}>
@@ -76,19 +79,11 @@ export function FileUpload({ id, purpose, label, isDisabled = false, onReady }: 
 /** What an upload is doing, and what the person can do about it. */
 export function UploadProgress({ uploadKey, state }: { uploadKey: string; state: UploadState | undefined }) {
   const t = useTranslations();
-  const isMoving = state?.step === "starting" || state?.step === "sending" || state?.step === "checking";
-  // Leaving the page would stop it. Moving inside the site does not.
-  useEffect(() => {
-    if (!isMoving) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [isMoving]);
   const cancel = <Button onPress={() => forgetUpload(uploadKey)}>{t("files.cancel")}</Button>;
   const percent = state?.step === "sending" ? state.percent : state?.step === "checking" ? 100 : 0;
   return (
     <div className={styles.upload} hidden={!state || state.step === "ready" || state.step === "sent"}>
-      {isMoving && (
+      {(state?.step === "starting" || state?.step === "sending" || state?.step === "checking") && (
         <>
           <p className={styles.name}>{state.name}</p>
           <progress className={styles.progress} max={100} value={percent} aria-label={t("files.progress", { name: state.name })} />
