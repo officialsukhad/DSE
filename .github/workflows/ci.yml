@@ -124,7 +124,7 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: [self-hosted, linux, x64] # Windows runners cannot run the Postgres container.
-    timeout-minutes: 30
+    timeout-minutes: 60 # The server tests take 16 minutes there, and the browser tests with the pages of S08 to S13 about 25.
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
