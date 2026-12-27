@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   comparisonSchema, jupasPlanSchema, jupasReleaseSchema, managedProgrammeSchema, managedProgrammesResponseSchema, programmeSchema, programmesResponseSchema, type JupasPlan, type JupasRelease,
   type ManagedProgramme,
+  checkProgrammeResponseSchema,
 } from "../../src/contracts/jupas";
 import { exampleComparison, exampleJupasPlan, exampleProgramme } from "../support/operations-examples";
 import { registerFully, startServer, type Browser, type TestServer } from "./browser";
@@ -65,7 +66,7 @@ describe("JUPAS programmes", () => {
     expect(both.map(({ status }) => status).sort()).toEqual([200, 409]);
     expect((await saveProgramme(release.id, { revision: 2, area: "science" })).status).toBe(200);
     const checked = await content.browser.send("POST /managed-jupas/[id]/check", { code: "JS0001", grades }, { query, parts: { id: release.id } });
-    expect(((await checked.json()) as { score: unknown }).score).toEqual(exampleComparison.items[0]!.score);
+    expect(checkProgrammeResponseSchema.parse(await checked.json()).score).toEqual(exampleComparison.items[0]!.score);
     await read(jupasReleaseSchema, content.browser, "PUT /managed-jupas/[id]", { version: 1, source }, { id: release.id });
     await act(content, release, "submit");
     expect(await refusal(saveProgramme(release.id, { revision: 3, area: "arts" }))).toBe("ACTION_FORBIDDEN");

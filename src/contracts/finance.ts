@@ -129,6 +129,8 @@ export const earningSchema = z.strictObject({
   salesCents: balanceSchema,
   refundsCents: balanceSchema,
   feesCents: balanceSchema,
+  /** False while a fee that the rule takes off first is in no accepted statement yet. `earnedCents` can then change, and the month cannot be approved. */
+  feesKnown: z.boolean(),
   earnedCents: balanceSchema,
   lines: z.array(z.strictObject({ course: z.strictObject({ id, title: titleSchema }), sold: count, refunded: count, salesCents: balanceSchema, refundsCents: balanceSchema, shareBasisPoints: basisPointsSchema, earnedCents: balanceSchema })).max(200),
   approvedAt: moment.nullable(),

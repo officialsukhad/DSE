@@ -566,13 +566,13 @@ create function app.working_earnings(p_tutor uuid, p_month text) returns table (
   end;
 
 -- For Finance, or a tutor's own.
-create function app.show_earnings(p_tutor uuid, p_month text) returns table (id uuid, version integer, tutor_id uuid, tutor_name text, month text, state text, figures jsonb, approved_at timestamptz, paid_on text, actions text[])
+create function app.show_earnings(p_tutor uuid, p_month text) returns table (id uuid, version integer, tutor_id uuid, tutor_name text, month text, state text, figures jsonb, fees_known boolean, approved_at timestamptz, paid_on text, actions text[])
   language sql stable security definer set search_path = ''
   begin atomic
     select known.id, known.version, known.tutor_id, coalesce(app.staff_name(known.tutor_id), '–'), known.month, known.state,
       known.figures || jsonb_build_object('lines', (select jsonb_agg(line - 'courseId' || jsonb_build_object('course', jsonb_build_object('id', line -> 'courseId', 'title', app.course_title((line ->> 'courseId')::uuid))) order by place)
         from jsonb_array_elements(known.figures -> 'lines') with ordinality listed (line, place))),
-      known.approved_at, known.paid_on::text,
+      known.fees_known, known.approved_at, known.paid_on::text,
       case when not app.holds('finance') then '{}'::text[] when known.state = 'approved' then array['markPaid']
         when known.state = 'working' and known.fees_known and app.month_start(known.month) < app.month_start(to_char(app.today_in_hong_kong(), 'YYYY-MM')) then array['approve'] else '{}'::text[] end
     from (

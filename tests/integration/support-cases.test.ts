@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   casesOverviewResponseSchema, escalationSchema, escalationsResponseSchema, replyTemplateSchema, replyTemplatesResponseSchema, supportOptionsSchema, supportReportSchema,
@@ -109,7 +110,7 @@ describe("a case", () => {
 
   it("goes from one colleague to another, who alone then sees the student, and both see it in the history", async () => {
     const { id } = await open();
-    const key = "7f6f3b1e-3f9c-4b07-9d0f-2a4c3a1f6f10";
+    const key = randomUUID();
     const taking = { action: "assign", personId: support.id };
     for (let i = 0; i < 2; i += 1) expect((await send(support, id, taking, 1, key)).status).toBe(200);
     expect((await caseOf(support, id)).version).toBe(2);
@@ -154,7 +155,7 @@ describe("a question to someone else", () => {
     const answer = ({ browser }: Staff, version = 1, key?: string) => browser.send("POST /escalations/[id]/answer", { version, answer: "Yes, one is refunded" }, { parts: { id: question!.id }, key });
     expect(await refusal(answer(tutor))).toBe("NOT_FOUND");
     expect(await refusal(answer(finance, 2))).toBe("CONFLICT");
-    const key = "e2b0a0c5-8f0a-49cf-8d5a-1a4f3b0b7f11";
+    const key = randomUUID();
     for (let i = 0; i < 2; i += 1) expect(escalationSchema.parse(await (await answer(finance, 1, key)).json())).toMatchObject({ state: "answered", version: 2 });
     expect(await refusal(answer(admin, 2))).toBe("ACTION_FORBIDDEN");
     expect(await caseOf(support, id)).toMatchObject({ version: 4, escalation: { answer: "Yes, one is refunded" }, canEscalate: true });

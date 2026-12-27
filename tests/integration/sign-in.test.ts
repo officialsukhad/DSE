@@ -144,7 +144,7 @@ describe("a session", () => {
 
   it.each([
     ["seven days without use", "expires_at = now() - interval '1 second'"],
-    ["thirty days, however much it is used", "created_at = now() - interval '30 days'"],
+    ["thirty days, however much it is used", "created_at = now() - interval '30 days 1 second'"],
   ])("ends after %s", async (_, change) => {
     await signIn();
     await server.sql(`update identity.sessions set ${change}`);

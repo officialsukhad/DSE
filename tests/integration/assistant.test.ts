@@ -205,6 +205,8 @@ describe("the AI tutor", () => {
     expect(await refusal(send(id, "Photosynthesis?"))).toBe("PROVIDER_UNAVAILABLE");
     expect((await read(conversationSchema, student, "GET /ai-conversations/[id]", undefined, { id, query })).messages).toEqual([]);
     await server.sql("update app.ai_uses set ended_at = ended_at - interval '6 minutes'");
+    // Once over, the pause stays over, however often it is asked for.
+    await server.sql("do $$ begin for count in 1..20000 loop if app.ai_paused_until() is not null then raise exception 'paused again'; end if; end loop; end $$");
     expect((await ask(id, "Photosynthesis?")).outcome).toBe("answered");
   });
 

@@ -63,7 +63,7 @@ export const addRule = (session: Session, body: z.infer<typeof addCompensationRu
 
 // ---- Months ----
 
-interface EarningRow extends Pick<Earning, "id" | "version" | "month" | "state" | "paidOn" | "actions"> {
+interface EarningRow extends Pick<Earning, "id" | "version" | "month" | "state" | "feesKnown" | "paidOn" | "actions"> {
   readonly tutorId: string;
   readonly tutorName: string;
   readonly figures: Pick<Earning, "salesCents" | "refundsCents" | "feesCents" | "earnedCents" | "lines">;
@@ -79,6 +79,7 @@ const toEarning = ({ figures, ...row }: EarningRow): Earning => ({
   salesCents: figures.salesCents,
   refundsCents: figures.refundsCents,
   feesCents: figures.feesCents,
+  feesKnown: row.feesKnown,
   earnedCents: figures.earnedCents,
   lines: figures.lines,
   approvedAt: row.approvedAt?.toISOString() ?? null,

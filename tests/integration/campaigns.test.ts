@@ -72,6 +72,9 @@ describe("a picture of the site", () => {
     expect((await read(siteMediaResponseSchema, admin.browser, "GET /site-media", undefined, { query: "?q=desk" })).items.map(({ id }) => id)).toContain(media.id);
     expect((await read(siteMediaResponseSchema, admin.browser, "GET /site-media", undefined, { query: "?q=nothing" })).items).toEqual([]);
     expect(await refusal(tutor.browser.send("GET /site-media"))).toBe("FORBIDDEN");
+    // Marketing chooses from them, and changes none.
+    expect((await read(siteMediaResponseSchema, marketing.browser, "GET /site-media", undefined, { query: "?q=desk" })).items.map(({ id }) => id)).toContain(media.id);
+    expect(await refusal(marketing.browser.send("POST /site-media", { fileId: randomUUID(), description: words("A desk"), credit: "Made up" }))).toBe("FORBIDDEN");
     expect(await refusal(tutor.browser.send("POST /files", { purpose: "sitePicture", name: "a", type: "image/png", bytes: 9 }))).toBe("ACTION_FORBIDDEN");
     const body = { version: 1, description: words("A chair"), credit: "", archived: false };
     const saved = await read(siteMediaSchema, content.browser, "PUT /site-media/[id]", body, { id: media.id });

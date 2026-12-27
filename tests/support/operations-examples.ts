@@ -529,6 +529,7 @@ export const exampleEarning: Earning = {
   salesCents: 128000,
   refundsCents: 0,
   feesCents: 4480,
+  feesKnown: true,
   earnedCents: 61760,
   lines: [{ course, sold: 1, refunded: 0, salesCents: 128000, refundsCents: 0, shareBasisPoints: 5000, earnedCents: 61760 }],
   approvedAt: null,

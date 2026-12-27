@@ -166,7 +166,8 @@ create view app.managed_tutors with (security_barrier) as
         and versions.number = (select max(number) from app.course_versions where course_id = courses.id)
       cross join unnest(versions.tutor_ids) profile
       where courses.owner_id = users.id and not courses.archived) as profile_id
-  from identity.users where (select app.holds('admin'))
+  -- Finance chooses whom an agreed share is for.
+  from identity.users where ((select app.holds('admin')) or (select app.holds('finance')))
     and exists (select from app.workspace_access where person_id = users.id and workspace = 'tutor');
 
 -- ---- Everything that tutors made ----

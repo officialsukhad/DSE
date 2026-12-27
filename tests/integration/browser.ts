@@ -307,6 +307,7 @@ const routes = {
   "GET /game-attempts/[id]/result": () => import("../../src/app/api/v1/game-attempts/[id]/result/route"),
   "GET /game-questions": () => import("../../src/app/api/v1/game-questions/route"),
   "POST /game-questions": () => import("../../src/app/api/v1/game-questions/route"),
+  "GET /game-questions/[id]": () => import("../../src/app/api/v1/game-questions/[id]/route"),
   "PUT /game-questions/[id]/hint": () => import("../../src/app/api/v1/game-questions/[id]/hint/route"),
   "POST /game-questions/decisions": () => import("../../src/app/api/v1/game-questions/decisions/route"),
   "GET /game-sets": () => import("../../src/app/api/v1/game-sets/route"),

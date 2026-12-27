@@ -4,6 +4,7 @@ import {
   compensationRuleSchema, compensationRulesResponseSchema, disputeSchema, disputesResponseSchema, earningSchema, earningsResponseSchema, financeReportSchema, settlementProblemSchema,
   settlementProblemsResponseSchema, settlementSchema, settlementsResponseSchema, type Earning, type Settlement,
 } from "../../src/contracts/finance";
+import { managedTutorsResponseSchema } from "../../src/contracts/operations";
 import type { DisputeEvidence } from "../../src/server/payments/company";
 import { messageAboutDispute, signatureOf } from "../support/simulated-payments";
 import { origin, registerFully, startServer, type Browser, type TestServer } from "./browser";
@@ -307,6 +308,9 @@ describe("what a tutor earns", () => {
     const bought = await paidOrder(server, person, [{ course: mine, discount: 3_000 }, { course: theirs, price: 20_000 }]);
     await backdate(bought.payment, march);
     const key = crypto.randomUUID();
+    // Finance finds the tutor in the list, and support finds nobody.
+    expect((await read(managedTutorsResponseSchema, finance.browser, "GET /managed-tutors")).items.map(({ id }) => id)).toContain(tutor.id);
+    expect(await refusal(support.browser.send("GET /managed-tutors"))).toBe("FORBIDDEN");
     const first = compensationRuleSchema.parse(await (await addRule(rule(), key)).json());
     expect((await (await addRule(rule(), key)).json()).id).toBe(first.id);
     expect(first).toMatchObject({ course: null, shareBasisPoints: 4_000 });
@@ -319,7 +323,7 @@ describe("what a tutor earns", () => {
 
     const month = march.slice(0, 7);
     const working = await monthOf(month);
-    expect(working).toMatchObject({ state: "working", salesCents: 60_000, refundsCents: 0, earnedCents: 30_000, actions: ["approve"], lines: [{ sold: 1, refunded: 0, shareBasisPoints: 5_000, earnedCents: 30_000 }] });
+    expect(working).toMatchObject({ state: "working", salesCents: 60_000, refundsCents: 0, feesKnown: true, earnedCents: 30_000, actions: ["approve"], lines: [{ sold: 1, refunded: 0, shareBasisPoints: 5_000, earnedCents: 30_000 }] });
     expect((await all(tutor)).items).toMatchObject([{ id: working.id, earnedCents: 30_000, actions: [] }]);
     // Nobody has agreed anything with the other tutor, who sees nothing of this one.
     expect(await all(otherTutor)).toEqual({ items: [], nextCursor: null, hasRules: false });
@@ -327,7 +331,7 @@ describe("what a tutor earns", () => {
     const replies = await Promise.all([act(working, "approve"), act(working, "approve")]);
     expect(replies.map(({ status }) => status).sort()).toEqual([200, 409]);
     const approved = await monthOf(month);
-    expect(approved).toMatchObject({ state: "approved", earnedCents: 30_000, actions: ["markPaid"] });
+    expect(approved).toMatchObject({ state: "approved", feesKnown: true, earnedCents: 30_000, actions: ["markPaid"] });
     // No rule for a month that is fixed.
     expect(await refusal(addRule(rule({ courseId: mine, shareBasisPoints: 1, startsOn: dayIn(3, 28) })))).toBe("VALIDATION_FAILED, startsOn INVALID_FORMAT");
     expect(await refusal(act(approved, "markPaid", { paidOn: "2999-01-01" }))).toBe("VALIDATION_FAILED, paidOn INVALID_FORMAT");

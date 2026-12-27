@@ -108,7 +108,7 @@ create function app.ai_is_working(p_use app.ai_uses) returns boolean
 create function app.ai_paused_until() returns timestamptz
   language sql stable security definer set search_path = ''
   begin atomic
-    select case when count(*) = 5 and bool_and(state = 'failed') then nullif(greatest(max(ended_at) + interval '5 minutes', clock_timestamp()), clock_timestamp()) end
+    select case when count(*) = 5 and bool_and(state = 'failed') and max(ended_at) > clock_timestamp() - interval '5 minutes' then max(ended_at) + interval '5 minutes' end
     from (select state, ended_at from app.ai_uses where state in ('done', 'failed') order by ended_at desc limit 5) newest;
   end;
 

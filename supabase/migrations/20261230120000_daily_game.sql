@@ -398,6 +398,16 @@ create view app.managed_game_questions with (security_barrier) as
   join app.question_versions versions on versions.question_id = games.question_id and versions.number = games.number
   where (select app.works_on_games()) or ((select app.holds('tutor')) and questions.owner_id = (select app.current_person()));
 
+-- The version that was offered, with its answers. Null for anyone who does not approve it and did not make it.
+create function app.game_question_content(p_id uuid) returns jsonb
+  language sql stable security definer set search_path = ''
+  begin atomic
+    select versions.content from app.game_questions games
+    join app.bank_questions questions on questions.id = games.question_id
+    join app.question_versions versions on versions.question_id = games.question_id and versions.number = games.number
+    where games.id = p_id and (app.works_on_games() or (app.holds('tutor') and questions.owner_id = app.current_person()));
+  end;
+
 -- Every day from one to the other, also without a set.
 create function app.show_game_sets(p_subject text, p_from date, p_to date) returns jsonb
   language sql stable security definer set search_path = '' set jit = off
@@ -730,6 +740,12 @@ create or replace function app.file_access(p_file uuid) returns text
       union all
       select false where app.sees_question_file(p_file) or app.sees_game_file(p_file)
       union all
+      -- A picture of a question that was offered for the game, for whoever approves it.
+      select false from app.file_uses uses
+        join app.question_versions versions on versions.question_id = uses.owner_id and uses.number in (versions.number, versions.corrected_by)
+        join app.game_questions games on games.question_id = versions.question_id and games.number = versions.number
+        where uses.file_id = p_file and uses.kind = 'question' and app.works_on_games()
+      union all
       select true where app.sees_task_file(p_file)
     ) reasons;
   end;
@@ -828,7 +844,7 @@ create or replace function app.due_moments(p_compare interval) returns table (at
     select app.start_of_day(app.today_in_hong_kong() + 1) where exists (select from app.game_questions where state in ('approved', 'reserve'));
   end;
 
-grant execute on function app.works_on_games, app.game_author, app.is_in_test, app.offer_questions, app.save_game_hint, app.decide_questions, app.save_game_set, app.show_game_sets, app.game_supply,
+grant execute on function app.works_on_games, app.game_question_content, app.game_author, app.is_in_test, app.offer_questions, app.save_game_hint, app.decide_questions, app.save_game_set, app.show_game_sets, app.game_supply,
   app.end_games, app.show_daily_game, app.start_game, app.attempt_paper, app.save_answer, app.submit_attempt, app.game_paper, app.save_game_answer, app.open_game_hint, app.finish_game, app.game_result,
   app.ready_pictures to dse_request;
 grant select on app.managed_game_questions, app.my_games to dse_request;

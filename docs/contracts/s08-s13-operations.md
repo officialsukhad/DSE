@@ -176,6 +176,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 | `PUT /game-attempts/{id}/answers/{partId}`, `POST /game-attempts/{id}/questions/{questionId}/hint` | Student | Save an answer, open a hint |
 | `POST /game-attempts/{id}/finish`, `GET /game-attempts/{id}/result` | Student | Finish, result |
 | `GET /game-questions`, `POST /game-questions`, `PUT /game-questions/{id}/hint` | `game.edit` | Offer questions and write hints. A tutor sees and offers only their own. |
+| `GET /game-questions/{id}` | `game.edit`, `game.approve` | The whole question with its answers. A tutor: only their own. |
 | `POST /game-questions/decisions` | `game.approve` | Approve, keep as reserve, refuse, withdraw |
 | `GET /game-sets`, `PUT /game-sets/{subject}/{day}` | `game.edit`, not for tutors | The calendar of sets |
 
@@ -223,12 +224,12 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 | `GET /enrolments` | `access.grant` | Who has which course |
 | `POST /access-changes/previews`, `POST /access-changes` **P** | `access.grant`, and `access.revoke` for ending and moving | One learner or up to 200 |
 | `POST /exports` **P** | The permission of what is in it | A CSV file |
-| `GET /managed-tutors`, `POST /managed-courses/{id}/owner` **P** | `role.grant` | Workload, moving a course |
+| `GET /managed-tutors`, `POST /managed-courses/{id}/owner` **P** | `role.grant` | Workload, moving a course. Finance may read the list, to agree a share. |
 | `POST /managed-courses/{id}/copies` | The course's tutor | A new draft from an old course |
 | `GET /featured-courses`, `PUT /featured-courses` | `course.publish` | Courses on the home page. Anyone reads them with `GET /courses?sort=featured`, in this order |
 | `GET /content-library` | Super admin, Content | Everything tutors made, to read |
 | `GET /video-usage` | `integration.manage` | Storage, traffic, cost |
-| `GET /site-media`, `POST /site-media`, `PUT /site-media/{id}` | `media.manage`, and a Super admin | Pictures for the site |
+| `GET /site-media`, `POST /site-media`, `PUT /site-media/{id}` | `media.manage`, and a Super admin | Pictures for the site. Marketing may read them, for banners. |
 | `GET /site-menus`; `GET /managed-menus`, `PUT /managed-menus` | Anyone; `page.publish` | Public links |
 | `GET /audit-log` | `audit.view` | Who changed what |
 | `GET /permission-table` | `role.grant` | Who may do what, to read |
@@ -288,7 +289,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **Settlement.** Until there is an account with the payment company, the statement is a file of the stand-in. A line is matched by payment and amount. A difference stays visible for ever, with its explanation.
 - **A dispute** comes as a signed message, like a payment. `lost` ends the access and writes the loss to the ledger in one transaction. A repeated message changes nothing. The loss is a new kind of line, `dispute`, also on the page of the order, so that no lost dispute looks like a refund.
 - **A bundle** has one price for courses of perhaps several tutors. For reports and earnings it is shared out in proportion to the prices of the courses on the day of the sale, in whole cents that add up.
-- **Fees come only from an accepted statement.** Until then `feesCents` is null, and a month cannot be approved for a rule with `feesTakenOffFirst`.
+- **Fees come only from an accepted statement.** Until then `feesCents` is null, and a month cannot be approved for a rule with `feesTakenOffFirst`. A month of earnings says so with `feesKnown`.
 - **Earnings** are worked out only from rules the client approved. While there is none, `hasRules` is false, and no page shows a sum, not even an example. An approved month is fixed, and a later refund is a line in a later month.
 - **`financeReport`**, the export and the ledger give the same totals for the same days. A test checks all three. The courses can add up to less than the total, by `otherCents`.
 - **Subscriptions and referrals** need a written policy from the client (price, renewal, notice, cancelling, refunds, who gets what). They are the last slice, sit behind `SUBSCRIPTIONS` and `REFERRALS`, and are built with the stand-in only. Cancelling is always one step, and access lasts until `paidUntil`.

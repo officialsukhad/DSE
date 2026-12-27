@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pageQuerySchema, pageSchema } from "./api";
-import { answerSchema, bankQuestionSummarySchema, paperQuestionSchema, resultSchema, totalMarksSchema } from "./assessment";
+import { answerSchema, bankQuestionSummarySchema, paperQuestionSchema, questionContentSchema, resultSchema, totalMarksSchema } from "./assessment";
 import { localeQuerySchema, subjectKeySchema } from "./catalogue";
 import { messageSchema } from "./commerce";
 import { daySchema } from "./learning";
@@ -101,6 +101,9 @@ export const gameQuestionSchema = z.strictObject({
 export type GameQuestion = z.infer<typeof gameQuestionSchema>;
 export const gameQuestionsQuerySchema = pageQuerySchema.extend({ subject: subjectKeySchema.optional(), state: z.enum(gameQuestionStates).optional(), importId: id.optional() });
 export const gameQuestionsResponseSchema = pageSchema(gameQuestionSchema);
+/** `GET /game-questions/{id}`. The whole version that was offered, with its answers, for whoever offered it and whoever approves it. */
+export const gameQuestionContentSchema = z.strictObject({ content: questionContentSchema });
+export type GameQuestionContent = z.infer<typeof gameQuestionContentSchema>;
 /** `POST /game-questions`. Offers finished questions of one's own, or everything from one import. All or none. */
 export const offerQuestionsRequestSchema = z.discriminatedUnion("from", [
   z.strictObject({ from: z.literal("questions"), questionIds: z.array(id).min(1).max(100) }),

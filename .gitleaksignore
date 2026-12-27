@@ -1,2 +1,5 @@
 # Not a secret: the public example key of RFC 6238, in one test. The test no longer spells it out.
 9db3143017c64889832b4322f0f9f59cb3fc70ac:src/server/identity/authenticator.test.ts:generic-api-key:7
+# Not secrets: made-up numbers of repeated requests, in one test. The test now makes them when it runs.
+675befdef2db12fabaff39a0651f20d8d88acd45:tests/integration/support-cases.test.ts:generic-api-key:112
+675befdef2db12fabaff39a0651f20d8d88acd45:tests/integration/support-cases.test.ts:generic-api-key:157

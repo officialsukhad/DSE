@@ -8,7 +8,7 @@ import { listTutors } from "@/server/operations/courses";
 import type { z } from "zod";
 
 export const GET = apiRoute("GET /api/v1/managed-tutors", async (request) => {
-  const session = await requirePermission(request, "role.grant");
+  const session = await requirePermission(request, "role.grant", "earning.approve");
   const query = readQuery(request, pageQuerySchema);
   return reply((await listTutors(session, query)) satisfies z.infer<typeof managedTutorsResponseSchema>, { session });
 });

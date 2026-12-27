@@ -7,7 +7,7 @@ import { addMedia, listMedia } from "@/server/operations/media";
 import type { z } from "zod";
 
 export const GET = apiRoute("GET /api/v1/site-media", async (request) => {
-  const session = await requirePermission(request, "media.manage", "role.grant");
+  const session = await requirePermission(request, "media.manage", "role.grant", "campaign.manage");
   const query = readQuery(request, siteMediaQuerySchema);
   return reply((await listMedia(session, query)) satisfies z.infer<typeof siteMediaResponseSchema>, { session });
 });

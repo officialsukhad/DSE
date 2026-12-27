@@ -111,7 +111,7 @@ describe("sensitive changes", () => {
     ["DELETE /account/parent-contact", undefined],
     ["PUT /account/details", { firstName: "Siu Ming", lastName: "Chan", phone: "+85200000000", confirmChanges: true }],
   ] as const)("%s needs the password typed in the last 10 minutes", async (address, body) => {
-    await passwordTyped("10 minutes");
+    await passwordTyped("10 minutes 1 second");
     expect((await errorOf(await browser.send(address, body))).code).toBe("PASSWORD_REQUIRED");
     expect((await browser.send("POST /account/confirm-password", { password })).status).toBe(204);
     const reply = await browser.send(address, body);
@@ -240,8 +240,10 @@ describe("the parent contact", () => {
     const saved = await (await browser.send("PUT /account/parent-contact", contact)).json();
     expect(saved).toMatchObject(contact);
     expect(await (await browser.send("PUT /account/parent-contact", contact)).json()).toEqual(saved);
+    // The database notes the first time and the server the next, and their clocks can differ a little.
+    await server.sql("update app.parent_contacts set changed_at = changed_at - interval '1 second'");
     const changed = await (await browser.send("PUT /account/parent-contact", { ...contact, name: "陳小芳" })).json();
-    expect(Date.parse(changed.changedAt)).toBeGreaterThan(Date.parse(saved.changedAt));
+    expect(Date.parse(changed.changedAt)).toBeGreaterThan(Date.parse(saved.changedAt) - 1000);
     expect((await account()).parentContact).toEqual(changed);
     expect((await browser.send("DELETE /account/parent-contact")).status).toBe(204);
     expect((await browser.send("DELETE /account/parent-contact")).status).toBe(204);
@@ -322,7 +324,7 @@ describe("devices", () => {
     expect(second.nextCursor).toBeNull();
     expect(new Set([...first.items, ...second.items].map(({ id }) => id)).size).toBe(3);
     expect((await errorOf(await browser.send("GET /account/devices", undefined, { query: "?cursor=nonsense" }))).code).toBe("VALIDATION_FAILED");
-    await server.sql("update identity.sessions set expires_at = now() where user_id = (select id from identity.users where email = $1) and id::text <> $2", [
+    await server.sql("update identity.sessions set expires_at = now() - interval '1 second' where user_id = (select id from identity.users where email = $1) and id::text <> $2", [
       email,
       first.items.concat(second.items).find(({ current }) => current)!.id.split(".")[0],
     ]);

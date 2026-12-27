@@ -152,7 +152,9 @@ export const jupasReleasesResponseSchema = pageSchema(jupasReleaseSchema);
 export const managedProgrammeSchema = z.strictObject({ ...programmeShape, revision: z.int().nonnegative() });
 export type ManagedProgramme = z.infer<typeof managedProgrammeSchema>;
 export const managedProgrammesResponseSchema = pageSchema(managedProgrammeSchema);
-/** `POST /managed-jupas/{id}/check`. Tries a programme before it is published, with grades that staff type in. */
+/** `POST /managed-jupas/{id}/check?locale=`. Tries a programme before it is published, with grades that staff type in. */
 export const checkProgrammeRequestSchema = z.strictObject({ code: programmeCodeSchema, grades: z.array(gradeSchema).max(12) });
+/** The reply. A draft has no date of publication, so it is not a whole comparison. */
+export const checkProgrammeResponseSchema = comparisonSchema.shape.items.element;
 /** `PUT /managed-jupas/{id}`. The source of the whole release, such as the official list of programmes. */
 export const saveJupasReleaseRequestSchema = z.strictObject({ version: versionSchema, source: officialSourceSchema.nullable() });

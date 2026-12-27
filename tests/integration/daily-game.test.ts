@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { attemptsResponseSchema, managedTestSchema, mistakesResponseSchema, questionImportSchema, savedAnswerSchema, type BankPart, type BankQuestion } from "../../src/contracts/assessment";
 import {
-  dailyGameSchema, gameAttemptSchema, gameHintResponseSchema, gameHistoryResponseSchema, gameQuestionSchema, gameQuestionsResponseSchema, gameResultSchema, gameSetSchema, gameSetsResponseSchema,
+  dailyGameSchema, gameAttemptSchema, gameHintResponseSchema, gameHistoryResponseSchema, gameQuestionContentSchema, gameQuestionSchema, gameQuestionsResponseSchema, gameResultSchema, gameSetSchema, gameSetsResponseSchema,
   type GameAttempt, type GameQuestion,
 } from "../../src/contracts/daily-game";
 import type { ManagedCourse } from "../../src/contracts/publishing";
@@ -98,6 +98,12 @@ describe("the questions of the game", () => {
     expect(game).toMatchObject({ question: { id: good!.id, topic: "Algebra", kinds: ["choice"], marks: 1 }, state: "waiting", isBilingual: true, isInTest: false, usedOn: null, canDecide: false });
     expect(await list(second)).toEqual([]);
     expect(await list(admin)).toMatchObject([{ canDecide: true, authorName: game!.authorName }]);
+
+    // Whoever approves it reads all of it, as it was when it was offered.
+    const readAll = (who: { browser: Browser }) => who.browser.send("GET /game-questions/[id]", undefined, { id: game!.id });
+    for (const who of [tutor, editor, admin]) expect(gameQuestionContentSchema.parse(await (await readAll(who)).json())).toEqual({ content: good!.content });
+    expect(await refusal(readAll(second))).toBe("NOT_FOUND");
+    expect(await refusal(readAll({ browser: student }))).toBe("FORBIDDEN");
 
     // The hint may not give it away.
     const save = (text: string, version = 1, { browser } = tutor) => browser.send("PUT /game-questions/[id]/hint", { version, hint: { en: text, "zh-HK": null } }, { parts: { id: game!.id } });

@@ -1,18 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { test } from "./support/site-test";
+import { expectAccessible, test } from "./support/site-test";
 
 const skipLink = (page: Page) => page.getByRole("link", { name: "Skip to main content" });
 const toChinese = (page: Page) => page.getByRole("link", { name: "繁體中文" });
 const toEnglish = (page: Page) => page.getByRole("link", { name: "English" });
-
-/** Checks the finished page. Contrast is lower part of the way through a fade. A cancelled fade is over too. */
-async function expectAccessible(page: Page) {
-  await page.evaluate(async () => {
-    await Promise.allSettled(document.getAnimations().map(({ finished }) => finished));
-  });
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-}
 
 test.describe("language of an address without one", () => {
   for (const [browser, expected] of [

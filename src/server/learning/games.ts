@@ -4,7 +4,7 @@ import { sql } from "kysely";
 import type { z } from "zod";
 import type { SavedAnswer } from "../../contracts/assessment";
 import type {
-  DailyGame, decideQuestionsRequestSchema, GameAttempt, gameHistoryQuerySchema, gameHistoryResponseSchema, GameQuestion, gameQuestionsQuerySchema, gameQuestionsResponseSchema, GameResult,
+  DailyGame, decideQuestionsRequestSchema, GameAttempt, gameHistoryQuerySchema, gameHistoryResponseSchema, GameQuestion, GameQuestionContent, gameQuestionsQuerySchema, gameQuestionsResponseSchema, GameResult,
   GameSet, gameSetsQuerySchema, gameSetsResponseSchema, offerQuestionsRequestSchema, saveGameAnswerRequestSchema, saveGameSetRequestSchema, saveHintRequestSchema,
 } from "../../contracts/daily-game";
 import type { Locale } from "../../i18n/locales";
@@ -113,6 +113,13 @@ export function listGameQuestions(session: Session, { subject, state, importId, 
     return cursors.page(rows, limit, ({ offeredAt, id }) => ({ value: offeredAt.getTime(), id }), toQuestion);
   });
 }
+
+export const readGameQuestion = (session: Session, id: string): Promise<GameQuestionContent> =>
+  asSignedIn(session, async (transaction) => {
+    const content = await ask(transaction, sql<{ value: GameQuestionContent["content"] | null }>`select app.game_question_content(${id}) as value`);
+    if (!content) throw new ApiError("NOT_FOUND");
+    return { content };
+  });
 
 export const offerQuestions = (session: Session, body: z.infer<typeof offerQuestionsRequestSchema>, key: string): Promise<void> =>
   asSignedIn(session, async (transaction) => {

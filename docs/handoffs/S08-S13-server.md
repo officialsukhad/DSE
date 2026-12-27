@@ -1,6 +1,8 @@
 # S08 to S13: the server
 
-**Where I am:** S08, S09, S10, S12 and S13 are finished and tested. S11 is left out (decision 34). Everything is only local, on `claude/s08-s13-shared-changes`, on top of `claude/project-thread-qmzdlt` and the shared agreement `f8af131`. The first has one commit more than the second: the eight changes below. **Next:** both sides exchange their files once and join the two branches, then one pull request for both sides is opened when Sukhad says so.
+**Where I am:** S08, S09, S10, S12 and S13 are finished on both sides, joined and tested. S11 is left out (decision 34). **They come in two pull requests into `staging`:** first the server, with this page, then Eshan's pages. The server passes every check on its own, but its new requests have no page until the second one is merged. Merge the server first, and do not release `staging` between the two.
+
+The pages are described in `S08-S13-web.md`, which comes with them. "Joining both sides" below says what changed in both when they were joined.
 
 The formats and rules are in `docs/contracts/s08-s13-operations.md`. This page only says what is not there.
 
@@ -177,21 +179,63 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **A student's referral code** is typed where a coupon goes. The agreement has no other field for it.
 - The amounts and times are made up: `friendCents` and `rewardCents` in `src/server/commerce/rules.ts`, and the days in the migration.
 
+## Joining both sides
+
+Git found one conflict, in `docs/contracts/s08-s13-operations.md`. The version that is kept has all of Eshan's text and the server's additions. All other faults were found by comparing requests and by using the pages against the real server.
+
+**Faults that only joining could show, all corrected:**
+
+1. Finishing a daily game, its hint, answering feedback and trying a JUPAS rule were sent without `locale`, so the server refused them. The stand-ins accepted them, and now refuse them too.
+2. Trying a JUPAS rule expected a whole comparison. The server sends one item of it, now `checkProgrammeResponseSchema`.
+3. A choice that may stay empty chose itself when it had only one option. Finance could not save a rule for all courses of a tutor. This is in `src/components/operations/action.tsx`, so it is corrected everywhere.
+4. Accepting a settlement whose payout differs needs a note, and the form now asks for one.
+5. The planner offered only subjects that a public course has, and the AI tutor only those with practice questions.
+6. Access that ends at midnight was shown with the day after its last one.
+7. After five failed answers the AI rests for 5 minutes. `app.ai_paused_until` read the clock twice, so now and then it still said "busy" when the pause was over. A test now asks 20,000 times.
+
+**Gaps that are settled:**
+
+| Gap | Now |
+| --- | --- |
+| Approving a question of the daily game without reading its answers | `GET /game-questions/{id}` gives the whole question in both languages, with its pictures, to whoever prepares or approves the game |
+| A tutor's month while the fees of a payment are not known | `feesKnown` on an earning. While it is false, the month cannot be approved |
+| Finance could not choose a tutor for a rule | `GET /managed-tutors` also for `earning.approve` |
+| Marketing could not see the pictures for a banner | `GET /site-media` also for `campaign.manage`. Marketing cannot add or change pictures |
+| Courses chosen for the home page were not shown | The home page shows them, and the newest ones while nobody has chosen any |
+| `sold` and `revenueCents` can be null | "Fewer than 5" |
+
+**What differs from Eshan's joined version `cb3075f`.** Eshan's side should read these page files: `banner-form.tsx`, `game-page.tsx` (the hint comes in the language of the question), `game-questions.tsx`, `programme-editor.tsx`, `earnings-pages.tsx`, `action.tsx`, their words in both languages, and the stand-ins in `e2e/support/`. The shared formats that changed are `daily-game.ts`, `jupas.ts` and `earningSchema`.
+
+**Tests:** `e2e/operations-real.spec.ts` has the six long journeys against the real server, and opens every page in the menus of all seven workspaces in both languages. `e2e/operations-staff-real.spec.ts` has four smaller ones: a ticket from the help with its rating, a tutor's share, JUPAS data, and feedback with a data request. The helpers `expectAccessible` and `expectFits` now wait until the page has its title. Before, a slow page could be checked half finished, and three tests failed by chance. All page checks use these helpers now.
+
+**Still open, and nothing breaks without them:**
+
+- Giving up paid access has no field in a deletion request, and a refused deletion does not name its reason. Both are said in the words of the request and the answer.
+- The list of copies of a person's data names files only.
+- The audit log cannot be exported.
+- An order or ticket names its student without a link to the student's page.
+- `GET /content-library` has no filter for items that failed.
+- Only a Super admin can find the account behind a post.
+- A banner shows at most 3 times in a visit, counted in the browser. There is no limit for a day.
+- No public request lists every subject. The planner knows the 12 that the site starts with from `src/components/planning/first-subjects.ts`. One that a Super admin adds later is missing there until a course has it.
+
 ## What was tested
 
-On 27 December 2026, on Linux with Postgres 16, on the server alone and without Eshan's new pages:
+On 27 December 2026, on Linux with Postgres 16, on the joined code of both sides:
 
-- `lint`, `typecheck` and 3,300 unit tests.
-- 1,189 tests with a real database in 51 files. One failed in the last full run because the test itself sorted by a random identifier. It was corrected, and its file passed twice.
-- `db:rehearse`: every new migration works and can be undone.
+- `lint`, `typecheck` and 6,061 unit tests.
+- 1,189 tests with a real database. One failed in the full run and showed fault 7 above. It passed after the correction.
+- 415 browser tests of the pages with stand-ins, and 49 against the real server and a fresh database.
 - `build`, `check:bundle` and `test:built` (11 tests).
-- 286 browser tests of the pages that exist, and 32 against the real server and database. The new requests have no page in them yet.
-- `build:cloudflare`, before the eight changes: 3,258 KiB compressed, against 3,036 KiB in staging. Cloudflare's limit is 64 MiB since September 2026.
+- `db:rehearse` on a database that stands at today's `staging`: all 18 new migrations work and can be undone. They were then applied.
+- `build:cloudflare`: 3,650 KiB compressed. Cloudflare's limit is 64 MiB since September 2026.
 - `pnpm audit --prod`: nothing known.
 
 **Only tried with a stand-in:** the payment company (also disputes, statements and renewals), the AI, videos, private storage, and emails.
 
-**Not tried:** Windows, Postgres 17 (the check server has it), a real Cloudflare or Neon account, and many people at once.
+The same version passed on Windows with Postgres 17, on Eshan's computer: 6,061 unit tests, 1,187 of 1,189 server tests and 464 browser tests. The other two set a time by the database's clock, which was 5 milliseconds ahead of the server's there. All tests of that kind, in 6 files, now leave a second. The server tests then passed with the two clocks 50 milliseconds apart, in either direction.
+
+**Not tried:** a real Cloudflare or Neon account, and many people at once.
 
 ## How fast it is
 
@@ -211,7 +255,7 @@ Measured once on the build machine, with made-up data: 200 students, 8,000 posts
 
 ## Eight changes of shared files
 
-They are built and tested in one commit of their own on `claude/s08-s13-shared-changes`, so either side can still leave them out. The commit also touches three files of the pages, only so that everything compiles: the list of notifications and the words in both languages.
+They are in one commit of their own, `c3e8fce`. The commit also touches three files of the pages, only so that everything compiles: the list of notifications and the words in both languages.
 
 1. **Reminders of the study plan by email**, for students who turn that on. They count towards the 70 emails a day that go to many people. An email about a day that is over is not sent. Brevo needs templates for `planToday` and `planWeek`.
 2. **`DELETE /managed-jupas/{id}/programmes/{code}?revision=`** takes a programme out of a draft.
@@ -268,3 +312,5 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 40. A refund, a lost dispute, or staff taking or moving a course of the newest period ends the subscription.
 41. A subscription can have a course that the student already bought.
 42. A friend gets HK$50 off a first order. The student gets a coupon of HK$50 for a year, 14 days later, if the money did not go back.
+43. Finance can read the list of tutors, with what that page shows, and Marketing the pictures of the site. Neither can change them.
+44. A tutor's month waits while a fee that the rule takes off first is in no accepted statement.

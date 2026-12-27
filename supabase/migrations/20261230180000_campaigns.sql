@@ -135,7 +135,8 @@ create function app.media_uses(p_media uuid) returns integer
 
 create view app.managed_media with (security_barrier) as
   select id, version, file_id, width, height, description, credit, archived, created_at, app.media_uses(id) as used_in
-  from app.site_media where app.holds('content') or app.holds('admin');
+  -- Marketing chooses the pictures of banners, and changes none.
+  from app.site_media where app.holds('content') or app.holds('admin') or app.holds('marketing');
 
 create function app.require_media_staff() returns void
   language plpgsql stable security definer set search_path = ''

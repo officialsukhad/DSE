@@ -14,6 +14,7 @@ import * as performance from "../../../src/contracts/performance";
 import * as planner from "../../../src/contracts/planner";
 import * as requests from "../../../src/contracts/requests";
 import * as desk from "../../../src/contracts/support-desk";
+import { exampleQuestion } from "../../support/learning-examples";
 import * as examples from "../../support/operations-examples";
 
 const { operationsIds: ids } = examples;
@@ -55,6 +56,7 @@ describe("the shared examples of S08 to S13", () => {
     [game.gameAttemptSchema, examples.exampleGame],
     [game.gameResultSchema, examples.exampleGameResult],
     [game.gameQuestionSchema, examples.exampleGameQuestion],
+    [game.gameQuestionContentSchema, { content: exampleQuestion.content }],
     [game.gameSetSchema, examples.exampleGameSet],
     [assistant.assistantOptionsSchema, examples.exampleAssistantOptions],
     [assistant.conversationSchema, examples.exampleConversation],

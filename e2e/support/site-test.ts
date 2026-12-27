@@ -55,8 +55,15 @@ function watchRequests(context: BrowserContext): () => string[] {
     [...seen].filter(([, { end }], place) => !end || place >= seen.size - 15).map(([request, { from, end }]) => `${request.method()} ${request.url()}: ${end ?? `STILL WAITING after ${since(from)}`}, started ${since(from)} ago`);
 }
 
+/** A page can arrive in parts, and `goto` ends before the last one. Every page has a title for its tab and a heading. */
+async function expectShown(page: Page) {
+  await expect(page).toHaveTitle(/./);
+  await expect(page.locator("h1").first()).toBeVisible();
+}
+
 /** Checks the finished page, after any fade. */
 export async function expectAccessible(page: Page) {
+  await expectShown(page);
   await page.evaluate(async () => {
     await Promise.allSettled(document.getAnimations().map(({ finished }) => finished));
   });
@@ -65,6 +72,7 @@ export async function expectAccessible(page: Page) {
 
 /** Nothing may be wider than the screen, which would make a phone scroll sideways. */
 export async function expectFits(page: Page) {
+  await expectShown(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 }
 

@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 import { currentMarketingWording } from "../src/contracts/marketing-wording";
 import { en } from "../src/i18n/messages/en";
@@ -384,7 +383,7 @@ for (const [locale, { identity, action }] of [["en", en], ["zh-HK", zhHK]] as co
     await page.setViewportSize({ width: 320, height: 800 });
     const main = page.getByRole("main");
     const check = async () => {
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await expectAccessible(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     };
 
