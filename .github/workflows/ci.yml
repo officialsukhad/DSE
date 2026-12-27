@@ -13,11 +13,12 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The Linux jobs run on our own server. docs/operations/check-server.md has its setup and rules.
 jobs:
   already-passed:
     name: Look for the same files in a passed pull request
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 5
     permissions:
       actions: read
@@ -54,15 +55,18 @@ jobs:
           fi
 
   checks:
-    name: Checks (${{ matrix.os }})
+    name: Checks (${{ matrix.system }})
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - { system: Linux, runner: [self-hosted, linux, x64] }
+          # Paused by Sukhad on 27 December 2026 while the new server is tried. It needs Windows, so it uses GitHub's minutes.
+          # - { system: Windows, runner: windows-latest }
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       # Made-up settings. The browser file check searches the build for this address.
@@ -93,8 +97,8 @@ jobs:
     name: Cloudflare build
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest # The Cloudflare tools do not fully support Windows.
-    timeout-minutes: 10
+    runs-on: [self-hosted, linux, x64] # The Cloudflare tools do not fully support Windows.
+    timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
@@ -116,23 +120,24 @@ jobs:
     name: Database tests
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest # Windows runners cannot run the Postgres container.
-    timeout-minutes: 20
+    runs-on: [self-hosted, linux, x64] # Windows runners cannot run the Postgres container.
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
         env:
           POSTGRES_PASSWORD: made-up-admin
-        ports: ["127.0.0.1:5432:5432"]
-        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 15
+          PGDATA: /var/lib/dse-postgres # Outside the image's volume, so that no data stays on the server after the job.
+        ports: ["127.0.0.1:55432:5432"] # Not 5432, which a Postgres on the server would use.
+        options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 60
     env:
       # Made-up logins for a database that disappears with this job.
-      ADMIN_DATABASE_URL: postgres://postgres:made-up-admin@localhost:5432/postgres
-      MIGRATION_DATABASE_URL: postgres://dse_migrator:made-up-migrator@localhost:5432/dse
-      DATABASE_URL: postgres://dse_request:made-up-request@localhost:5432/dse
-      AUTH_DATABASE_URL: postgres://dse_auth:made-up-auth@localhost:5432/dse
-      PAYMENTS_DATABASE_URL: postgres://dse_payments:made-up-payments@localhost:5432/dse
-      JOBS_DATABASE_URL: postgres://dse_jobs:made-up-jobs@localhost:5432/dse
+      ADMIN_DATABASE_URL: postgres://postgres:made-up-admin@localhost:55432/postgres
+      MIGRATION_DATABASE_URL: postgres://dse_migrator:made-up-migrator@localhost:55432/dse
+      DATABASE_URL: postgres://dse_request:made-up-request@localhost:55432/dse
+      AUTH_DATABASE_URL: postgres://dse_auth:made-up-auth@localhost:55432/dse
+      PAYMENTS_DATABASE_URL: postgres://dse_payments:made-up-payments@localhost:55432/dse
+      JOBS_DATABASE_URL: postgres://dse_jobs:made-up-jobs@localhost:55432/dse
       AUTH_SECRET: made-up-secret-that-disappears-with-this-job
       SECOND_STEP_SECRET: another-made-up-secret-that-disappears
       SIMULATED_MESSAGES_DIR: ${{ github.workspace }}/.simulated-messages
@@ -160,8 +165,8 @@ jobs:
 
   security: # Always runs, because new warnings can appear for unchanged files.
     name: Dependencies and secrets
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 20
     env:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
