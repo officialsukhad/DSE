@@ -28,7 +28,7 @@ export const forms = ["s4", "s5", "s6", "repeater", "privateCandidate"] as const
 export const courseLanguages = ["english", "chinese"] as const;
 
 /** What a course gives, as a promise in words. The things themselves come in later stages. */
-export const courseIncludes = ["videoLessons", "liveClasses", "notes", "tests", "assignments", "marking"] as const;
+export const courseIncludes = ["videoLessons", "liveClasses", "notes", "tests", "assignments", "marking", "dailyGame"] as const;
 
 /** Names of drawings that are part of the site. Nobody uploads a picture before S05. */
 export const artworks = [
@@ -137,7 +137,8 @@ export const courseQuerySchema = pageQuerySchema.extend({
   tutor: slugSchema.optional(),
   minCents: z.coerce.number().int().min(0).max(maximumCents).optional(),
   maxCents: z.coerce.number().int().min(0).max(maximumCents).optional(),
-  sort: z.enum(courseSorts).default("newest"),
+  /** `featured` gives only the courses that a Super admin chose for the home page, in that order. It is not in the menu of the catalogue. */
+  sort: z.enum([...courseSorts, "featured"]).default("newest"),
 });
 export type CourseQuery = z.infer<typeof courseQuerySchema>;
 

@@ -1,9 +1,21 @@
+import { crc32 } from "node:zlib";
 import { newFileResponseSchema, fileSchema, type FilePurpose, type FileRecord } from "../../src/contracts/materials";
 import type { Browser } from "./browser";
 import { read } from "./publishing-people";
 
 export const pdf = (words = "made up") => Buffer.from(`%PDF-1.7\n${words}\n%%EOF\n`);
-export const png = (words = "made up") => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(words)]);
+/** One dot, with these words in the part that holds its data. A server looks at the parts, and only a browser at the data. */
+export function png(words = "made up"): Buffer {
+  const part = (name: string, data: Buffer) => {
+    const [length, sum, named] = [Buffer.alloc(4), Buffer.alloc(4), Buffer.concat([Buffer.from(name), data])];
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(named));
+    return Buffer.concat([length, named, sum]);
+  };
+  const sign = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const size = Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]);
+  return Buffer.concat([sign, part("IHDR", size), part("IDAT", Buffer.from(words)), part("IEND", Buffer.alloc(0))]);
+}
 
 export interface Sent {
   readonly purpose: FilePurpose;

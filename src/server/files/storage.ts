@@ -4,8 +4,8 @@ import { readEnv } from "../env";
 import { localStorage } from "./local-storage";
 import { r2Storage } from "./r2-storage";
 
-/** Where bytes are kept. Never a name that a person typed. `incoming` holds what nobody has checked yet. */
-export type Place = `${"incoming" | "kept" | "videos"}/${string}`;
+/** Where bytes are kept. Never a name that a person typed. `incoming` holds what nobody has checked yet, and `copies` what people asked for about themselves. */
+export type Place = `${"incoming" | "kept" | "videos" | "copies"}/${string}`;
 
 /** The first and the last byte, both included. */
 export interface ByteRange {
@@ -20,6 +20,7 @@ export interface FileStorage {
   /** Null if nothing is there. */
   sizeOf(place: Place): Promise<number | null>;
   copy(from: Place, to: Place): Promise<void>;
+  write(place: Place, bytes: Uint8Array<ArrayBuffer>, type: string): Promise<void>;
   /** All of it, or a part. Throws if nothing is there. */
   read(place: Place, range?: ByteRange): Promise<ReadableStream<Uint8Array>>;
   /** Removing what is not there succeeds. */

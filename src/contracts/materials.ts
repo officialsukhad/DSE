@@ -43,9 +43,12 @@ export const filePurposes = {
   questionPicture: { types: pictures, maximumBytes: 5 * megabyte },
   taskFile: { types: [pdf, ...pictures], maximumBytes: 25 * megabyte },
   questionImport: { types: ["text/csv"], maximumBytes: 1 * megabyte },
-  /** Only a student sends the last two. */
+  /** Only a student sends these two. */
   studentWork: { types: [pdf, ...pictures], maximumBytes: 10 * megabyte },
   doubtPicture: { types: pictures, maximumBytes: 5 * megabyte },
+  /** For staff, from S13. The first becomes public when it is used. */
+  sitePicture: { types: pictures, maximumBytes: 5 * megabyte },
+  settlementStatement: { types: ["text/csv"], maximumBytes: 5 * megabyte },
 } as const;
 export type FilePurpose = keyof typeof filePurposes;
 const purposeSchema = z.enum(Object.keys(filePurposes) as [FilePurpose, ...FilePurpose[]]);

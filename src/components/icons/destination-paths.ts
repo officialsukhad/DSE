@@ -75,6 +75,13 @@ export const destinationPaths = {
   studentDashboard: "M3 3h18v18H3zM3 10h18M10 10v11",
   upcomingBatches: "M5 3v5m9-5v5M3 6h15v5m-15-5v14h7M3 11h8m11 6a5 5 0 1 1-10 0 5 5 0 1 1 10 0m-5-3v3l2 1",
   studentReviews: "M3 5h18v13H9l-5 4v-4H3zM12 7l1.5 3 3.5.5-2.5 2.5.5 3-3-1.5L9 16l.5-3L7 10.5l3.5-.5z",
+  // Our own, in the same style. The demo has no page for these.
+  dailyGame: "M8 3h8v3H8zM4 6h16v15H4zM8 11h3v3H8zm5 0h3v3h-3zm-5 5h8",
+  moderation: "M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-5",
+  referenceData: "M4 5q8-4 16 0v14q-8 4-16 0zM4 5q8 4 16 0M8 12h8m-8 4h5",
+  dataRequests: "M5 2h9l5 5v15H5zM14 2v6h5M12 13a2 2 0 1 1-4 0 2 2 0 1 1 4 0M6 19q4-5 8 0",
+  feedback: "M3 4h18v13H9l-5 4v-4H3zM12 7v4m0 2.5v.3",
+  escalations: "M4 3h16M12 21V7m-6 6 6-6 6 6",
 } as const;
 
 export type Destination = keyof typeof destinationPaths;

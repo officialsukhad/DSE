@@ -19,6 +19,8 @@ const needs: Record<FilePurpose, Permission | null> = {
   questionImport: "bankQuestion.import",
   studentWork: null,
   doubtPicture: null,
+  sitePicture: "media.manage",
+  settlementStatement: "settlement.manage",
 };
 
 /** Says what is coming. The reply has the address to send it to. */

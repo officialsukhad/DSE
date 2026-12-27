@@ -1,10 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { signedInWorkspaces, workspaceSegments, type SignedInWorkspace } from "../src/contracts/routes";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
 import { alert, button, defaultEmail as email, field, heading, m, signIn } from "./support/identity-pages";
 import { goodCode, IdentityServer, password } from "./support/identity-server";
+import { expectAccessible } from "./support/site-test";
 
 const a = en.account;
 const s = en.staff;
@@ -292,7 +292,7 @@ for (const [locale, w] of [["en", en], ["zh-HK", zhHK]] as const) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 320, height: 800 });
     const check = async () => {
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await expectAccessible(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     };
     const signInAgain = async (on: Page | Locator) => {

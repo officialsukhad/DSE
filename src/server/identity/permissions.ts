@@ -60,7 +60,20 @@ const holders: Record<Permission, readonly StaffWorkspace[]> = {
   "setting.edit": ["admin"],
   "integration.manage": ["admin"],
   "migration.run": ["admin"],
+  "community.moderate": ["support", "admin"],
+  "community.manage": ["admin"],
+  "game.edit": ["tutor", "content"],
+  "game.approve": ["content", "admin"],
+  "referenceData.edit": ["content"],
+  "referenceData.publish": ["admin"],
+  "certificate.revoke": ["admin"],
+  "aiDraft.create": ["tutor"],
+  "feedback.answer": ["support", "content", "admin"],
+  "dataRequest.manage": ["admin"],
 };
+
+/** For the page that shows who may do what. */
+export const holdersOf = (permission: Permission): readonly StaffWorkspace[] => holders[permission];
 
 /** Everything that someone with these workspaces may do. A student needs none of it. */
 export function permissionsOf(workspaces: readonly SignedInWorkspace[]): Permission[] {

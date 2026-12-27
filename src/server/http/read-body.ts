@@ -26,14 +26,14 @@ export async function readBody<Schema extends z.ZodType>(
     throw new ApiError("VALIDATION_FAILED", { fields: [{ path: "body", code: "INVALID_FORMAT" }] });
   }
   const result = schema.safeParse(body);
-  if (result.success) return result.data;
+  if (result.success) return savable(result.data);
   throw new ApiError("VALIDATION_FAILED", { fields: result.error.issues.map((issue) => toFieldError(issue, body)) });
 }
 
 /** Reads the query of a list. */
 export function readQuery<Schema extends z.ZodType>(request: Request, schema: Schema): z.infer<Schema> {
   const result = schema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
-  if (result.success) return result.data;
+  if (result.success) return savable(result.data);
   const paths = new Set(result.error.issues.map((issue) => issue.path.join(".")));
   throw new ApiError("VALIDATION_FAILED", { fields: [...paths].map((path) => ({ path, code: "INVALID_FORMAT" })) });
 }
@@ -56,6 +56,25 @@ export async function readRaw(request: Request, maximumBytes: number): Promise<B
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
+}
+
+/** Postgres cannot keep the character with the number 0, nor half an emoji. Both would be an error of the server, tried again for ever. */
+function savable<Value>(value: Value): Value {
+  const fields: FieldError[] = [];
+  const look = (part: unknown, path: string): void => {
+    if (typeof part === "string") {
+      if (part.includes("\0") || !part.isWellFormed()) fields.push({ path: path || "body", code: "INVALID_FORMAT" });
+    } else if (part !== null && typeof part === "object") {
+      for (const [key, inner] of Object.entries(part)) {
+        // A name inside a list of names, such as a setting, is somebody's text too. It is not repeated back.
+        if (key.includes("\0") || !key.isWellFormed()) fields.push({ path: path || "body", code: "INVALID_FORMAT" });
+        else look(inner, path ? `${path}.${key}` : key);
+      }
+    }
+  };
+  look(value, "");
+  if (fields.length > 0) throw new ApiError("VALIDATION_FAILED", { fields });
+  return value;
 }
 
 function toFieldError(issue: z.core.$ZodIssue, body: unknown): FieldError {

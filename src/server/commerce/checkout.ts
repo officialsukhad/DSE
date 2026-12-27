@@ -28,6 +28,7 @@ interface Started {
   readonly locale: Locale;
   readonly closesAt: string;
   readonly url: string | null;
+  readonly renews: boolean;
 }
 
 /**
@@ -79,10 +80,10 @@ export async function openPage(session: Session, orderId: string): Promise<Payme
   });
   if (started.url) return { orderId, url: started.url };
 
-  const { paymentId, orderNumber, amountCents, currency, locale, closesAt } = started;
+  const { paymentId, orderNumber, amountCents, currency, locale, closesAt, renews } = started;
   const returnUrl = `${readEnv(process.env).APP_ORIGIN}${linkedPagePath(locale, "checkoutOrder", { orderId })}`;
   const page = await traced("payments.createPage", () =>
-    company.createPage({ paymentId, orderNumber, amountCents, currency, locale, closesAt: new Date(closesAt), returnUrl }),
+    company.createPage({ paymentId, orderNumber, amountCents, currency, locale, closesAt: new Date(closesAt), returnUrl, renews }),
   ).catch((error: unknown) => {
     // It may have been made all the same. Asking again with the same identifier gives that one.
     throw new ApiError("PROVIDER_UNAVAILABLE", { cause: error });
@@ -97,7 +98,7 @@ export async function cancelOrder(session: Session, orderId: string): Promise<vo
   closeEndedPages(session);
 }
 
-function closeEndedPages(session: Session): void {
+export function closeEndedPages(session: Session): void {
   afterReply("payment.closeFailed", async () => {
     const { rows } = await asSignedIn(session, (transaction) =>
       sql<{ reference: string }>`select reference from app.pages_to_close() as reference`.execute(transaction),

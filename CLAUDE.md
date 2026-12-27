@@ -71,6 +71,10 @@ pnpm run test:e2e
 - A function that saves a record with files calls `app.use_files`. A file that nothing uses is removed after 7 days.
 - A new way to read a file is a line in `app.file_access`, never a check in a handler.
 - Lessons, tests and tasks: find what a student may open with `app.open_tests()`, `app.open_tasks()` or `app.has_lesson`, never with your own check.
+- A new table about a person needs a line in `app.erase_person` and `app.personal_copy`. A test fails until it has one.
+- Money by course comes only from `app.money_parts`. Reports, exports and earnings all read it.
+- `AI_ALLOWED`, `SUBSCRIPTIONS` and `REFERRALS` stay off until the client decides. Only stand-ins exist for them.
+- A request that must work while the site is only to read is a line in `src/server/http/read-only.ts`.
 - What a student sees of a question before submitting comes only from `app.paper_part`. Add a field there by name, and never remove fields from the full question.
 - No timer ends a test. Call `endAttempts` before a request that shows attempts, in its own transaction.
 - Wrap every `/api/v1` handler in `apiRoute`, and throw `ApiError` for the agreed error codes.

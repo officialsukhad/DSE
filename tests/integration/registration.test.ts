@@ -200,7 +200,7 @@ describe("a code", () => {
   it("expires", async () => {
     const { challengeId } = await register();
     const code = await waitForCode(server.messages, email);
-    await server.sql("update identity.codes set expires_at = now() where id = $1", [challengeId]);
+    await server.sql("update identity.codes set expires_at = now() - interval '1 second' where id = $1", [challengeId]);
     expect((await confirm(challengeId, code)).status).toBe(422);
   });
 

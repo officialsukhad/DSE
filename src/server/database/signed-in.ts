@@ -12,6 +12,7 @@ const refusals: Record<string, ErrorCode> = {
   DS403: "ACTION_FORBIDDEN",
   DS404: "NOT_FOUND",
   DS409: "CONFLICT",
+  DS502: "PROVIDER_UNAVAILABLE",
   DS503: "FEATURE_UNAVAILABLE",
 };
 
@@ -30,6 +31,7 @@ export async function asSignedIn<Result>(
     if (typeof code !== "string") throw error;
     if (code === "DS401") requireProof(session);
     if (code === "DS422") throw new ApiError("VALIDATION_FAILED", { fields: JSON.parse(String(detail)) as FieldError[] });
+    if (code === "DS429") throw new ApiError("RATE_LIMITED", { retryAfterSeconds: Number(detail), cause: error });
     if (refusals[code]) throw new ApiError(refusals[code], { cause: error });
     throw error;
   }

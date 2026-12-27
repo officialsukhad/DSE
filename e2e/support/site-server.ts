@@ -167,7 +167,7 @@ export class SiteServer {
           course.price.amountCents >= (asked.minCents ?? 0) &&
           course.price.amountCents <= (asked.maxCents ?? Infinity),
       );
-      const direction = { newest: 0, priceLowest: 1, priceHighest: -1 }[sort];
+      const direction = { newest: 0, featured: 0, priceLowest: 1, priceHighest: -1 }[sort];
       if (direction) found.sort((a, b) => direction * (a.price.amountCents - b.price.amountCents));
       return ok(coursesResponseSchema, list(found, asked));
     });

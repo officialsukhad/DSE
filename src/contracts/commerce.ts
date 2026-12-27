@@ -351,6 +351,17 @@ const noticeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("doubtReply"), doubtId: id, title: text }),
   z.strictObject({ kind: z.literal("reportReady"), reportId: id, title: text }),
   z.strictObject({ kind: z.literal("rewriteAsked"), taskId: id, title: text }),
+  /** From S08 to S13. A title is never one of someone else's words: for a thread it is only its title. */
+  z.strictObject({ kind: z.enum(["planToday", "planWeek"]), day: z.iso.date() }),
+  z.strictObject({ kind: z.literal("certificateReady"), certificateId: id, title: text }),
+  z.strictObject({ kind: z.literal("threadReply"), threadId: id, title: text }),
+  z.strictObject({ kind: z.literal("postDecided"), decisionId: id }),
+  z.strictObject({ kind: z.literal("announcement"), announcementId: id, title: text }),
+  z.strictObject({ kind: z.literal("policyChange"), policy: z.enum(["terms", "privacy", "refunds", "community"]), startsOn: z.iso.date() }),
+  z.strictObject({ kind: z.literal("dataRequestAnswered"), requestId: id }),
+  z.strictObject({ kind: z.literal("feedbackAnswered"), feedbackId: id }),
+  /** Staff gave, extended or ended access to a course. Moving it ends it for one person and gives it to the other. */
+  z.strictObject({ kind: z.literal("accessChanged"), change: z.enum(["given", "extended", "ended"]), title: text }),
 ]);
 
 export const notificationSchema = z.strictObject({ id, at: moment, isRead: z.boolean(), notice: noticeSchema });

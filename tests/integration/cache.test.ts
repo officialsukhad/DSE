@@ -88,7 +88,8 @@ describe("the cache", () => {
     const [, , , , life] = named("SET")[0]!;
     expect(Number(life)).toBeLessThanOrEqual(2500);
     await vi.waitFor(async () => expect(await titles()).toEqual(["example-soon"]), { timeout: 5000, interval: 200 });
-    expect(Date.now()).toBeGreaterThanOrEqual(Date.parse(publishAt));
+    // The database's clock decides, and it can be a little ahead of this one.
+    expect(Date.now()).toBeGreaterThanOrEqual(Date.parse(publishAt) - 1000);
     await act(admin!, await read(managedCourseSchema, admin!.browser, "GET /managed-courses/[id]", undefined, { id: course.id }), "withdraw");
   });
 

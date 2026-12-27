@@ -5,11 +5,14 @@ import { isSelling } from "../commerce/rules";
 import { jobsDatabase } from "../database/access";
 import { readEnv } from "../env";
 import { removeUnusedFiles } from "../files/files";
+import { renewSubscriptions, rewardReferrals } from "../finance/offers";
 import { ApiError } from "../http/api-error";
 import { readRaw } from "../http/read-body";
 import { countEmail } from "../limits/emails";
 import { log } from "../log";
 import { sendMessage, type JobContent } from "../messages/messages";
+import { checkIntegrations } from "../operations/integrations";
+import { makeCopies } from "../operations/personal-data";
 import { compareRecords } from "../payments/compare";
 import { traced } from "../tracing";
 import { sendCaptions } from "../videos/videos";
@@ -28,6 +31,9 @@ const compareBackHours = 72;
 
 /** What one wake-up does at most. If there is more, it asks to be woken again. */
 const mostAtOnce = 25;
+
+/** What goes to many people at once. It never takes the room of an email about an order. */
+const toMany: ReadonlySet<JobContent["kind"]> = new Set(["enrolmentOpen", "announcement", "policyChange", "planToday", "planWeek"]);
 
 /** One email that has to be sent. The database keeps it until it is done. */
 interface Job {
@@ -69,6 +75,12 @@ export async function runJobs(): Promise<void> {
   await sql`select app.expire_orders(${mostAtOnce})`.execute(database);
   await sql`select app.tell_waitlist(${isSelling()})`.execute(database);
   await sql`select app.tell_readers()`.execute(database);
+  await sql`select app.send_announcements()`.execute(database);
+  await sql`select app.remind_plans()`.execute(database);
+  await sql`select app.fix_game_sets()`.execute(database);
+  await sql`select app.forget_deleted_posts()`.execute(database);
+  await sql`select app.forget_conversations()`.execute(database);
+  await sql`select app.forget_showings()`.execute(database);
   for (let count = 0; count < mostAtOnce; count += 1) {
     const { rows } = await sql<{ job: Job | null }>`
       select app.take_job(${`${leaseMinutes} minutes`}::interval, ${mostTries}) as job
@@ -79,6 +91,10 @@ export async function runJobs(): Promise<void> {
   await markAgain().catch((error: unknown) => log("error", "attempts.markAgainFailed", {}, error));
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
   await sendCaptions().catch((error: unknown) => log("error", "video.captionsFailed", {}, error));
+  await checkIntegrations().catch((error: unknown) => log("error", "integration.checkFailed", {}, error));
+  await renewSubscriptions().catch((error: unknown) => log("error", "subscription.renewFailed", {}, error));
+  await rewardReferrals().catch((error: unknown) => log("error", "referral.rewardFailed", {}, error));
+  await makeCopies().catch((error: unknown) => log("error", "personalData.copyFailed", {}, error));
   await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();
   if (!waiting) return;
@@ -118,7 +134,7 @@ async function compareIfDue(): Promise<void> {
 async function runJob({ id, attempt, to, language, content }: Job): Promise<void> {
   const database = jobsDatabase();
   try {
-    await countEmail(content.kind === "enrolmentOpen" ? "waitlist" : "job", () => sendMessage({ ...content, to, language, key: id }));
+    await countEmail(toMany.has(content.kind) ? "many" : "job", () => sendMessage({ ...content, to, language, key: id }));
   } catch (error) {
     if (error instanceof ApiError && error.code === "RATE_LIMITED") {
       await sql`select app.postpone_job(${id}, ${attempt}, ${`${error.retryAfterSeconds ?? 3600} seconds`}::interval)`.execute(database);

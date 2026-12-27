@@ -26,7 +26,17 @@ export type JobContent =
   /** `ticketReply` says only that there is an answer, never what it says. `parentCall` says that support called their parent. */
   | { readonly kind: "ticketReply" | "parentCall"; readonly ticketId: string; readonly ticketNumber: string }
   /** A course that they wait for can be bought now. It links to the course. */
-  | { readonly kind: "enrolmentOpen"; readonly slug: string; readonly title: string };
+  | { readonly kind: "enrolmentOpen"; readonly slug: string; readonly title: string }
+  /** Links to the announcement. One that is marketing also says how to stop them, with a link to the settings. */
+  | { readonly kind: "announcement"; readonly announcementId: string; readonly title: string; readonly isMarketing: boolean }
+  /** A policy changes on this day. It links to the page. */
+  | { readonly kind: "policyChange"; readonly policy: string; readonly startsOn: string }
+  /** Says only that there is an answer to a request about their data. */
+  | { readonly kind: "dataRequestAnswered"; readonly requestId: string }
+  /** Someone answered in a thread that they follow. It never says who, or what. */
+  | { readonly kind: "communityReply"; readonly threadId: string }
+  /** The study plan of this day, or of the week that began on it. It links to the plan and never says what is in it. */
+  | { readonly kind: "planToday" | "planWeek"; readonly day: string };
 
 /** What happened to the order or to its money. Under review means that the money arrived and Finance decides what happens next. */
 type OrderNotice = "orderPaid" | "orderUnderReview" | "refundPaid" | "refundRefused";
@@ -52,7 +62,9 @@ export type Notice =
   /** A Super admin gave them staff access, changed it or removed all of it. */
   | "staffAccessGiven"
   | "staffAccessChanged"
-  | "staffAccessRemoved";
+  | "staffAccessRemoved"
+  /** Their account and what belonged to it were deleted, on their request or because it was not used. Goes to the address that they had. */
+  | "accountDeleted";
 
 export type Message = Content & {
   readonly to: string;

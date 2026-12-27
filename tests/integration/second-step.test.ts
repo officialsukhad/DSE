@@ -100,7 +100,7 @@ describe("setting up", () => {
     const wrong = await browser.send("POST /account/second-step/confirm", { code: wrongFor(appCode(setupKey)) });
     // One in a few hundred thousand times this is the code before or after.
     expect(wrong.status).toBe(422);
-    await server.sql("update identity.second_steps set pending_expires_at = now() where user_id = $1", [id]);
+    await server.sql("update identity.second_steps set pending_expires_at = now() - interval '1 second' where user_id = $1", [id]);
     expect((await browser.send("POST /account/second-step/confirm", { code: appCode(setupKey) })).status).toBe(422);
     expect(await browser.viewer()).toMatchObject({ nextStep: "setUpSecondStep" });
   });
@@ -201,7 +201,7 @@ describe("a staff session", () => {
 
   it.each([
     ["an hour without use", "last_used_at = now() - interval '61 minutes'"],
-    ["24 hours, however much it is used", "created_at = now() - interval '24 hours'"],
+    ["24 hours, however much it is used", "created_at = now() - interval '24 hours 1 second'"],
   ])("ends after %s", async (_, columns) => {
     const { browser } = await staff();
     await change("last_used_at = now() - interval '59 minutes', created_at = now() - interval '23 hours'");

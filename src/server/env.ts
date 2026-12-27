@@ -5,6 +5,9 @@ import { receiptSchema } from "../contracts/commerce";
 const environments = ["development", "test", "preview", "staging", "production"] as const;
 type Environment = (typeof environments)[number];
 
+/** How the stand-in for the AI behaves. */
+const simulatedAi = ["answers", "fails", "slow", "locked", "commands"] as const;
+
 const localHosts = ["localhost", "127.0.0.1", "[::1]"];
 
 /** An unused setting is blank in a copy of .env.example. */
@@ -48,6 +51,11 @@ const schema = z
     BUNNY_READ_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     BUNNY_TOKEN_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     STAFF_HELP: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    AI_ALLOWED: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    AI_PROVIDER: optional(z.enum(["simulated"], { error: "must be simulated, because no real provider is connected yet" })),
+    SIMULATED_AI: optional(z.enum(simulatedAi, { error: `must be one of ${simulatedAi.join(", ")}` })),
+    SUBSCRIPTIONS: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    REFERRALS: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     RECEIPT_ISSUER: optional(z.string().transform(readJson).pipe(receiptSchema.shape.issuer)),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })
@@ -88,6 +96,9 @@ const schema = z
       // The login for jobs also works without the queue.
       if (!together.some((name) => name !== "JOBS_DATABASE_URL" && env[name])) continue;
       for (const name of together) if (!env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
+    }
+    for (const name of ["AI_PROVIDER", "SIMULATED_AI"] as const) {
+      if (APP_ENV === "production" && env[name]) context.addIssue({ code: "custom", path: [name], message: "does not suit APP_ENV: made-up answers are never for production" });
     }
     // Anyone who can read these folders could finish another person's sign-in, or read a student's work.
     for (const [name, what] of [

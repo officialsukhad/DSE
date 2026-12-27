@@ -4,9 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { notificationsResponseSchema, type Notification } from "../../contracts/commerce";
-import { linkedPagePath } from "../../contracts/routes";
+import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwnPages } from "../account/use-own-pages";
-import { shownMoment } from "../catalogue/format";
+import { shownDay, shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import { Button } from "../controls/button";
 import { FormProblem } from "../identity/form-problem";
@@ -88,6 +88,35 @@ function Notice({ notice }: { notice: Notification["notice"] }) {
       return <Link href={linkedPagePath(locale, "report", { reportId: notice.reportId })}>{t(notice.kind, { title: notice.title })}</Link>;
     case "rewriteAsked":
       return <Link href={linkedPagePath(locale, "task", { taskId: notice.taskId })}>{t(notice.kind, { title: notice.title })}</Link>;
+    case "planToday":
+    case "planWeek":
+      return <Link href={destinationPath(locale, "student", "studyPlanner")}>{t(notice.kind)}</Link>;
+    case "certificateReady":
+      return (
+        <Link href={linkedPagePath(locale, "certificate", { certificateId: notice.certificateId })}>{t(notice.kind, { title: notice.title })}</Link>
+      );
+    case "threadReply":
+      return <Link href={linkedPagePath(locale, "thread", { threadId: notice.threadId })}>{t(notice.kind, { title: notice.title })}</Link>;
+    case "postDecided":
+      return <Link href={linkedPagePath(locale, "communityDecisions")}>{t(notice.kind)}</Link>;
+    case "announcement":
+      return (
+        <Link href={linkedPagePath(locale, "announcement", { announcementId: notice.announcementId })}>
+          {t(notice.kind, { title: notice.title })}
+        </Link>
+      );
+    case "policyChange":
+      return (
+        <Link href={linkedPagePath(locale, "policy", { policy: notice.policy })}>
+          {t(notice.kind, { day: shownDay(locale, notice.startsOn) })}
+        </Link>
+      );
+    case "dataRequestAnswered":
+      return <Link href={linkedPagePath(locale, "accountData")}>{t(notice.kind)}</Link>;
+    case "accessChanged":
+      return <Link href={destinationPath(locale, "student", "myCourses")}>{t(`${notice.kind}.${notice.change}`, { title: notice.title })}</Link>;
+    case "feedbackAnswered":
+      return <Link href={linkedPagePath(locale, "accountFeedback")}>{t(notice.kind)}</Link>;
     default:
       return (
         <Link href={linkedPagePath(locale, "purchase", { orderId: notice.orderId })}>{t(notice.kind, { number: notice.orderNumber })}</Link>

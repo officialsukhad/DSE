@@ -2,14 +2,16 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
-  bankPartSchema, decimalSchema, difficulties, importColumns, maximumImportRows, questionBlockSchema, questionContentSchema, rightsKinds,
+  bankPartSchema, decimalSchema, difficulties, importColumns, maximumImportRows, optionalImportColumns, questionBlockSchema, questionContentSchema, rightsKinds,
   type BankPart, type importProblems, type QuestionContent, type QuestionImport,
 } from "../../contracts/assessment";
+import { daySchema } from "../../contracts/learning";
 import { locales, type Locale } from "../../i18n/locales";
 import { readCsv } from "./csv";
 
 /** What a CSV of questions means. It saves nothing. */
-type Column = (typeof importColumns)[number];
+/** The last two are a picture, and the day of the daily game that the question is for. */
+type Column = (typeof importColumns)[number] | (typeof optionalImportColumns)[number];
 type Problem = QuestionImport["problems"][number];
 type ProblemKind = (typeof importProblems)[number];
 
@@ -19,6 +21,7 @@ export interface ImportedQuestion {
   /** Finished when it is saved. Otherwise it is a draft. */
   readonly isReady: boolean;
   readonly content: QuestionContent;
+  readonly plannedFor: string | null;
 }
 
 export interface CheckedRows {
@@ -32,6 +35,8 @@ export interface Known {
   readonly subjects: ReadonlySet<string>;
   /** Of the tutor's earlier imports. */
   readonly externalIds: ReadonlySet<string>;
+  /** Of the pictures that the file names, those that the tutor sent. */
+  readonly pictures: ReadonlySet<string>;
 }
 
 type Cells = Readonly<Record<Column, string>>;
@@ -44,13 +49,20 @@ export interface ImportRow {
 /** Null if the file is not a CSV with these columns, is empty, or has too many rows. */
 export function readRows(bytes: Uint8Array): ImportRow[] | null {
   const [header, ...rows] = readCsv(bytes) ?? [];
-  if (header?.cells.map((cell) => cell.trim()).join() !== importColumns.join()) return null;
+  const names = header?.cells.map((cell) => cell.trim());
+  const columns = [...importColumns, ...optionalImportColumns.filter((name) => names?.includes(name))];
+  if (names?.join() !== columns.join()) return null;
   if (rows.length === 0 || rows.length > maximumImportRows) return null;
+  const empty = { media_id: "", schedule_date: "" };
   return rows.map(({ line, cells }) => ({
     line,
-    cells: cells.length === importColumns.length ? (Object.fromEntries(importColumns.map((name, place) => [name, cells[place]!.trim()])) as Cells) : null,
+    cells: cells.length === columns.length ? ({ ...empty, ...Object.fromEntries(columns.map((name, place) => [name, cells[place]!.trim()])) } as Cells) : null,
   }));
 }
+
+/** A picture, and what it shows, because every picture needs a description: `<id of the file>: <description>`. */
+const picturePattern = /^([0-9a-f]{8}-[0-9a-f-]{27})\s*:\s*(.+)$/is;
+export const picturesIn = (rows: readonly ImportRow[]): string[] => rows.flatMap(({ cells }) => picturePattern.exec(cells?.media_id ?? "")?.[1]?.toLowerCase() ?? []);
 
 /** A question in one language, before it finds its other one. */
 interface OneLanguage {
@@ -60,6 +72,7 @@ interface OneLanguage {
   readonly locale: Locale;
   readonly isReady: boolean;
   readonly content: QuestionContent;
+  readonly plannedFor: string | null;
 }
 
 const needed = ["external_id", "domain", "subject", "locale", "type", "prompt", "answer_json", "difficulty", "source_rights", "status"] as const;
@@ -130,7 +143,20 @@ function toPart(cells: Cells, locale: Locale): BankPart {
   }
 }
 
-function toQuestion({ line, cells }: ImportRow, { subjects }: Known): OneLanguage {
+function toPicture({ media_id: typed }: Cells, pictures: ReadonlySet<string>) {
+  if (!typed) return [];
+  const [, fileId, alt] = picturePattern.exec(typed) ?? [];
+  if (!fileId || !pictures.has(fileId.toLowerCase())) throw new Refused("media_id", "badValue");
+  const picture = questionBlockSchema.safeParse({ kind: "picture", fileId: fileId.toLowerCase(), alt });
+  if (!picture.success) throw new Refused("media_id", "badValue");
+  return [picture.data];
+}
+function toDay({ schedule_date: typed }: Cells): string | null {
+  if (typed && !daySchema.safeParse(typed).success) throw new Refused("schedule_date", "badValue");
+  return typed || null;
+}
+
+function toQuestion({ line, cells }: ImportRow, { subjects, pictures }: Known): OneLanguage {
   if (!cells) throw new Refused(null, "badValue");
   const missing = needed.find((column) => !cells[column]);
   if (missing) throw new Refused(missing, missing === "source_rights" ? "noRights" : "missingValue");
@@ -141,8 +167,10 @@ function toQuestion({ line, cells }: ImportRow, { subjects }: Known): OneLanguag
   const [, kind, note = ""] = /^(\w+)\s*(?::\s*(.*))?$/s.exec(cells.source_rights) ?? [];
   const rights = take(questionContentSchema.shape.rights, { kind, note }, "source_rights", "noRights");
   if (rights.kind !== rightsKinds[0] && !rights.note) throw new Refused("source_rights", "noRights");
+  const picture = toPicture(cells, pictures);
   return {
     line,
+    plannedFor: toDay(cells),
     externalId: cells.external_id,
     group: cells.translation_group,
     locale,
@@ -153,7 +181,7 @@ function toQuestion({ line, cells }: ImportRow, { subjects }: Known): OneLanguag
       difficulty: take(z.enum(difficulties), cells.difficulty, "difficulty"),
       paper: null,
       rights,
-      stem: { en: null, "zh-HK": null },
+      stem: picture.length > 0 ? inOne(locale, picture) : { en: null, "zh-HK": null },
       parts: [toPart(cells, locale)],
     },
   };
@@ -167,14 +195,14 @@ const together = <Content>(one: { en: Content | null; "zh-HK": Content | null },
 /** Two rows as one question. Null if they differ in anything but their words. */
 function pair(one: OneLanguage, other: OneLanguage): QuestionContent | null {
   const [part, second] = [one.content.parts[0]!, other.content.parts[0]!];
-  const common = ({ content, isReady }: OneLanguage) => {
+  const common = ({ content, isReady, plannedFor }: OneLanguage) => {
     const [{ kind, marks: given, explanation, ...rest }] = content.parts as [BankPart];
     const hasExplanation = (explanation.en ?? explanation["zh-HK"]) !== null;
     const answer =
       "options" in rest ? [rest.options.length, ...rest.correctIds.map((id) => rest.options.findIndex((option) => option.id === id)).sort()]
       : "answer" in rest ? [Number(rest.answer), Number(rest.tolerance), rest.unit]
       : [];
-    return JSON.stringify([content.subject, content.topic, content.difficulty, content.rights, isReady, kind, given, hasExplanation, answer]);
+    return JSON.stringify([plannedFor, content.stem.en === content.stem["zh-HK"], content.subject, content.topic, content.difficulty, content.rights, isReady, kind, given, hasExplanation, answer]);
   };
   if (one.locale === other.locale || common(one) !== common(other)) return null;
   const shape = { prompt: together(part.prompt, second.prompt), explanation: together(part.explanation, second.explanation) };
@@ -182,7 +210,7 @@ function pair(one: OneLanguage, other: OneLanguage): QuestionContent | null {
     part.kind === "choice" && second.kind === "choice" ? { ...part, ...shape, options: part.options.map(({ id, content }, place) => ({ id, content: together(content, second.options[place]!.content) })) }
     : part.kind === "written" && second.kind === "written" ? { ...part, ...shape, guide: together(part.guide, second.guide) }
     : { ...part, ...shape };
-  return { ...one.content, parts: [joined] };
+  return { ...one.content, stem: together(one.content.stem, other.content.stem), parts: [joined] };
 }
 
 const formula = /^[=+\-@]/;
@@ -227,7 +255,7 @@ export function checkRows(rows: readonly ImportRow[], known: Known): CheckedRows
   for (const [group, members] of groups) {
     const [one, other] = members;
     const content = members.length < sizes.get(group)!.length || members.length > 2 ? null : other ? pair(one!, other) : one!.content;
-    if (content) questions.push({ id: randomUUID(), externalIds: members.map(({ externalId }) => externalId), isReady: one!.isReady, content });
+    if (content) questions.push({ id: randomUUID(), externalIds: members.map(({ externalId }) => externalId), isReady: one!.isReady, content, plannedFor: one!.plannedFor });
     else for (const { line } of members) reject(line, "translation_group", "pairMismatch");
   }
   return {

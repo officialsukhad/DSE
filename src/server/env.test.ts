@@ -149,3 +149,13 @@ describe("server settings", () => {
     expect(message).not.toContain("secret-value");
   });
 });
+
+describe("the AI", () => {
+  it("has a stand-in that is never for production", () => {
+    const on = { AI_ALLOWED: "true", AI_PROVIDER: "simulated", SIMULATED_AI: "slow" };
+    expect(readEnv({ ...local, ...on })).toEqual({ ...local, ...on, AI_ALLOWED: true });
+    expect(messageFor({ ...live, ...on })).toContain("- AI_PROVIDER does not suit APP_ENV");
+    expect(messageFor({ ...live, SIMULATED_AI: "slow" })).toContain("- SIMULATED_AI does not suit APP_ENV");
+    expect(messageFor({ ...local, AI_PROVIDER: "someone" })).toContain("AI_PROVIDER must be simulated");
+  });
+});

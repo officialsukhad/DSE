@@ -16,6 +16,19 @@ export interface PaymentRequest {
   readonly closesAt: Date;
   /** Where the student is sent afterwards. Arriving there proves nothing. */
   readonly returnUrl: string;
+  /** Whether the student agreed that later payments are charged the same way. The page has to say so. */
+  readonly renews: boolean;
+}
+
+/** A renewal, which the student agreed to when they paid the first time. */
+export interface ChargeRequest {
+  /** Ours. Asking again with the same one must give the same payment, never a second one. */
+  readonly paymentId: string;
+  /** The company's name for the payment that they agreed with. */
+  readonly agreement: string;
+  readonly orderNumber: string;
+  readonly amountCents: number;
+  readonly currency: string;
 }
 
 /** What the company says about one payment. Our server believes nothing else. */
@@ -59,6 +72,19 @@ export interface DisputeReport {
   readonly paymentReference: string;
   /** `won` means that we keep the money. */
   readonly state: "open" | "won" | "lost";
+  /** In the company's words, if it says why. */
+  readonly reason: string | null;
+  /** The last moment for our answer, if there is one. */
+  readonly answerBy: Date | null;
+}
+
+/** Our answer to a dispute. It has figures about the order and what Finance wrote, and never what a student learned. */
+export interface DisputeEvidence {
+  /** Ours. Sending the same one again must change nothing. */
+  readonly disputeId: string;
+  readonly reference: string;
+  readonly facts: readonly { readonly kind: string; readonly value: string }[];
+  readonly words: string;
 }
 
 export type PaymentMessage = {
@@ -81,6 +107,8 @@ export interface PaymentCompany {
   readonly methods: readonly PaymentMethod[];
   /** Makes the company's own page. Card details are typed there and never reach us. */
   createPage(request: PaymentRequest): Promise<{ readonly reference: string; readonly url: string }>;
+  /** Charges a renewal without a page. Asking again for the same payment must give the same one. */
+  chargeAgain(request: ChargeRequest): Promise<PaymentReport>;
   /** Asks what became of a payment. Null if the company does not know it. */
   findPayment(payment: { readonly paymentId: string; readonly reference: string | null }): Promise<PaymentReport | null>;
   /** Stops a page from taking money. The money can still arrive if someone was quicker. */
@@ -89,6 +117,8 @@ export interface PaymentCompany {
   createRefund(request: RefundRequest): Promise<RefundReport>;
   /** Asks what became of a try. Null if the company does not know it, so it can be asked for again. */
   findRefund(refund: RefundTry & { readonly reference: string | null }): Promise<RefundReport | null>;
+  /** Gives the company our side of a dispute. Sending the same one again must change nothing. */
+  sendEvidence(evidence: DisputeEvidence): Promise<void>;
   /**
    * Every payment and refund that the company has from this time, to compare with ours. One that did not come from us
    * gets the identifier of all zeros. Null if this company cannot say.

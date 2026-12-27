@@ -265,7 +265,7 @@ describe("the job", () => {
     const granted = await server.sql<{ name: string }>(
       "select proname as name from pg_proc join pg_namespace on pg_namespace.oid = pronamespace where nspname in ('app', 'identity') and has_function_privilege('dse_jobs', pg_proc.oid, 'execute') order by 1",
     );
-    expect(granted.map(({ name }) => name)).toEqual(["apply_video_report", "captions_sent", "captions_to_send", "expire_orders", "fail_job", "finish_job", "forget_file", "forget_wake", "mark_again", "plan_wake", "postpone_job", "take_comparison", "take_job", "take_unused_files", "tell_readers", "tell_waitlist"]);
+    expect(granted.map(({ name }) => name)).toEqual(["apply_video_report", "captions_sent", "captions_to_send", "copy_is_ready", "copy_was_removed", "ended_copies", "expire_orders", "fail_job", "finish_job", "fix_game_sets", "forget_conversations", "forget_deleted_posts", "forget_file", "forget_showings", "forget_wake", "keep_check", "mark_again", "plan_wake", "postpone_job", "remind_plans", "reward_referrals", "send_announcements", "take_checks", "take_comparison", "take_copy", "take_job", "take_renewals", "take_unused_files", "tell_readers", "tell_waitlist"]);
     expect(await server.sql("select table_name from information_schema.role_table_grants where grantee = 'dse_jobs'")).toEqual([]);
     for (const call of ["select app.take_job('1 minute', 5)", "select * from app.outbox", "select * from app.receipt_details", "select app.expire_orders(5)"]) {
       await expect(as(person, call)).rejects.toMatchObject({ code: "42501" });

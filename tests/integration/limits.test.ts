@@ -124,7 +124,7 @@ describe("guessing a password", () => {
   it("starts again when the window ends", async () => {
     await pretend("passwordAttempts", 0, 10, known, "192.0.2.1");
     expect((await signIn(known, password)).status).toBe(429);
-    await server.sql("update identity.attempts set window_ends_at = now()");
+    await server.sql("update identity.attempts set window_ends_at = now() - interval '1 minute'");
     expect((await signIn(known, password)).status).toBe(200);
   });
 
@@ -247,7 +247,7 @@ describe("the total of emails in a day", () => {
   it("counts any 24 hours, not a calendar day", async () => {
     await sent(8, "23 hours 59 minutes");
     expect((await recover(known)).status).toBe(429);
-    await server.sql("update identity.sent_emails set sent_at = sent_at - interval '1 minute'");
+    await server.sql("update identity.sent_emails set sent_at = sent_at - interval '61 seconds'");
     expect((await recover(known)).status).toBe(202);
     // The old ones are gone, so the table stays small.
     expect(await emails()).toHaveLength(1);

@@ -24,6 +24,18 @@ export const processingHours = 24;
 /** Above this, for everything paid back on one order together, a second person has to agree. In whole cents. */
 export const secondApprovalAboveCents = 100_000;
 
+/** What a friend gets off a first order, and what the student who gave the code gets for it. In whole cents. */
+export const friendCents = 5_000;
+export const rewardCents = 5_000;
+
+export const offersReferrals = (): boolean => readEnv(process.env).REFERRALS === true;
+export const offersSubscriptions = (): boolean => readEnv(process.env).SUBSCRIPTIONS === true && isSelling();
+
+/** Codes of students are worth nothing in a transaction that does not say this. */
+export async function allowReferrals<Tables>(transaction: Transaction<Tables>): Promise<void> {
+  if (offersReferrals()) await sql`select set_config('app.referrals', 'on', true)`.execute(transaction);
+}
+
 const madeUpIssuer: Receipt["issuer"] = {
   name: { en: "Example Education (made up)", "zh-HK": "示例教育（虛構）" },
   address: { en: "1 Example Road, Hong Kong", "zh-HK": "香港示例道1號" },

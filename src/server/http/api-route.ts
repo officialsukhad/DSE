@@ -7,6 +7,7 @@ import { isDatabaseDown } from "../database/access";
 import { readEnv } from "../env";
 import { log } from "../log";
 import { ApiError } from "./api-error";
+import { refuseWhileReadOnly } from "./read-only";
 import { withRequestId } from "./request-id";
 
 interface Options {
@@ -19,7 +20,7 @@ interface Options {
 /**
  * Wraps every `/api/v1` handler. It adds the request ID, writes one log line per request,
  * and turns anything thrown into the agreed error response with no internal detail.
- * It refuses a write from any page but our own, unless the route is for signed messages.
+ * It refuses a write from any page but our own, and while the site is only to read, unless the route is for signed messages.
  */
 export function apiRoute(route: string, handle: (request: Request) => Promise<Response>, { isSigned = false }: Options = {}) {
   return async (request: Request): Promise<Response> => {
@@ -29,7 +30,10 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
     let response: Response;
     let failure: ApiError | undefined;
     try {
-      if (!isSigned) refuseOtherSites(request);
+      if (!isSigned) {
+        refuseOtherSites(request);
+        await refuseWhileReadOnly(route);
+      }
       response = await withRequestId(requestId, () => handle(request));
     } catch (error) {
       failure = toApiError(error);

@@ -27,7 +27,7 @@ describe("the made-up payment service", () => {
   it("gives the same page for the same payment, at an address where nothing answers", async () => {
     const wanted = {
       paymentId: "00000000-0000-4000-8000-000000000621", orderNumber: "DSE-EXAMPLE1", amountCents: 56_700, currency: "HKD",
-      locale: "en" as const, closesAt: new Date(), returnUrl: "http://localhost:3000/en/checkout/made-up",
+      locale: "en" as const, closesAt: new Date(), returnUrl: "http://localhost:3000/en/checkout/made-up", renews: false,
     };
     const page = await simulatedCompany().createPage(wanted);
     expect(page.url).toMatch(/^https:\/\/payments\.example\.invalid\//);

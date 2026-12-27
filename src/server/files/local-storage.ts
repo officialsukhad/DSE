@@ -1,6 +1,6 @@
 import "server-only";
 import { createReadStream, createWriteStream } from "node:fs";
-import { copyFile, mkdir, rename, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -35,6 +35,10 @@ export function localStorage(folder: string, origin: string): FileStorage {
       await mkdir(dirname(pathOf(to)), { recursive: true });
       await copyFile(pathOf(from), pathOf(to));
     },
+    async write(place, bytes) {
+      await mkdir(dirname(pathOf(place)), { recursive: true });
+      await writeFile(pathOf(place), bytes);
+    },
     async read(place, range) {
       const path = pathOf(place);
       await stat(path);
@@ -60,17 +64,20 @@ export async function receiveLocally(place: Place, body: ReadableStream<Uint8Arr
       yield chunk;
     }
   }
+  const written = createWriteStream(unfinished);
   try {
-    await pipeline(counted, createWriteStream(unfinished));
+    await pipeline(counted, written);
     await rename(unfinished, path);
   } catch (error) {
+    // Windows removes no file that is still open.
+    if (!written.closed) await new Promise<void>((resolve) => written.once("close", resolve));
     await rm(unfinished, { force: true });
     throw error;
   }
 }
 
 function localPath(folder: string, place: Place): string {
-  if (!/^(incoming|kept|videos)\/[0-9a-f-]{36}$/.test(place)) throw new Error("Not a place for a file");
+  if (!/^(incoming|kept|videos|copies)\/[0-9a-f-]{36}$/.test(place)) throw new Error("Not a place for a file");
   return join(/* turbopackIgnore: true */ folder, place);
 }
 

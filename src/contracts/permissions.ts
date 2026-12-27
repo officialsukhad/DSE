@@ -57,6 +57,16 @@ export const permissions = [
   "setting.edit",
   "integration.manage",
   "migration.run",
+  "community.moderate",
+  "community.manage",
+  "game.edit",
+  "game.approve",
+  "referenceData.edit",
+  "referenceData.publish",
+  "certificate.revoke",
+  "aiDraft.create",
+  "feedback.answer",
+  "dataRequest.manage",
 ] as const;
 
 export type Permission = (typeof permissions)[number];

@@ -29,13 +29,14 @@ describe("a CSV", () => {
   });
 });
 
+const picture = "3f0f8f0e-4a9f-4b8e-9d57-1c2d3e4f5a6b";
 const row = (changes: Partial<Record<(typeof importColumns)[number], string>> = {}) => ({
   external_id: "q-1", domain: "Algebra", subject: "mathematics", locale: "en", translation_group: "", type: "choice", prompt: "Which is 3?",
   options_json: '["2","3"]', answer_json: '{"correct":[2]}', explanation: "", difficulty: "easy", source_rights: "ownWork:", status: "ready", ...changes,
 });
 const file = (...rows: ReturnType<typeof row>[]) =>
   bytes([importColumns.join(), ...rows.map((one) => importColumns.map((name) => `"${one[name].replaceAll('"', '""')}"`).join())].join("\r\n"));
-const check = (...rows: ReturnType<typeof row>[]) => checkRows(readRows(file(...rows))!, { subjects: new Set(["mathematics"]), externalIds: new Set(["old"]) });
+const check = (...rows: ReturnType<typeof row>[]) => checkRows(readRows(file(...rows))!, { subjects: new Set(["mathematics"]), externalIds: new Set(["old"]), pictures: new Set([picture]) });
 const problems = (...rows: ReturnType<typeof row>[]) => check(...rows).problems.map(({ line, column, problem }) => `${line} ${column} ${problem}`);
 
 describe("the rows of an import", () => {
@@ -88,7 +89,7 @@ describe("the rows of an import", () => {
     ];
     for (const [changes, problem] of refused) expect(problems(row(changes)), problem).toEqual([`2 ${problem}`]);
     expect(problems(row(), row())).toEqual(["3 external_id repeatedInFile"]);
-    expect(checkRows(readRows(bytes(`${importColumns.join()}\n1,2`))!, { subjects: new Set(), externalIds: new Set() }).problems).toEqual([{ line: 2, column: null, problem: "badValue", isWarning: false }]);
+    expect(checkRows(readRows(bytes(`${importColumns.join()}\n1,2`))!, { subjects: new Set(), externalIds: new Set(), pictures: new Set() }).problems).toEqual([{ line: 2, column: null, problem: "badValue", isWarning: false }]);
   });
 
   it("stay text, with a warning, when a spreadsheet would run them", () => {
@@ -96,5 +97,34 @@ describe("the rows of an import", () => {
     expect(found).toEqual([{ line: 2, column: "prompt", problem: "looksLikeFormula", isWarning: true }, { line: 3, column: "external_id", problem: "alreadyImported", isWarning: true }]);
     expect(counts).toEqual({ valid: 1, duplicate: 1, warning: 1, rejected: 0 });
     expect(questions[0]!.content.parts[0]!.prompt.en).toEqual([{ kind: "text", text: '=HYPERLINK("http://made.up")' }]);
+  });
+});
+
+describe("the two columns of the daily game", () => {
+  const more = (...rows: readonly (readonly [ReturnType<typeof row>, string, string])[]) =>
+    checkRows(
+      readRows(bytes([[...importColumns, "media_id", "schedule_date"].join(), ...rows.map(([one, media, day]) => [...importColumns.map((name) => `"${one[name].replaceAll('"', '""')}"`), `"${media}"`, day].join())].join("\n")))!,
+      { subjects: new Set(["mathematics"]), externalIds: new Set(), pictures: new Set([picture]) },
+    );
+
+  it("may be missing, also one of them", () => {
+    expect(readRows(bytes([[...importColumns, "schedule_date"].join(), [...importColumns.map(() => "x"), "2027-01-05"].join()].join("\n")))![0]!.cells).toMatchObject({ media_id: "", schedule_date: "2027-01-05" });
+    expect(readRows(bytes([[...importColumns, "other"].join(), "x"].join("\n")))).toBeNull();
+    expect(readRows(bytes([[...importColumns, "schedule_date", "media_id"].join(), "x"].join("\n")))).toBeNull();
+  });
+
+  it("add a picture with its description, and a day", () => {
+    const zh = row({ external_id: "q-2", locale: "zh-HK", translation_group: "g" });
+    const { questions, problems: found } = more([row({ translation_group: "g" }), `${picture}: A made-up graph`, "2027-01-05"], [zh, `${picture.toUpperCase()}: 虛構圖表`, "2027-01-05"]);
+    expect(found).toEqual([]);
+    expect(questions).toMatchObject([{ plannedFor: "2027-01-05", content: { stem: { en: [{ kind: "picture", fileId: picture, alt: "A made-up graph" }], "zh-HK": [{ fileId: picture, alt: "虛構圖表" }] } } }]);
+    questionContentSchema.parse(questions[0]!.content);
+    expect(more([row({ translation_group: "g" }), "", "2027-01-05"], [zh, "", "2027-01-06"]).counts.rejected).toBe(2);
+  });
+
+  it("are refused without a description, with an unknown picture, or with a day that is none", () => {
+    for (const [media, day] of [[picture, ""], [`${picture.replace("3", "4")}: A graph`, ""], ["", "2027-02-30"], ["", "tomorrow"]] as const) {
+      expect(more([row(), media, day]).problems, `${media} ${day}`).toEqual([{ line: 2, column: media ? "media_id" : "schedule_date", problem: "badValue", isWarning: false }]);
+    }
   });
 });

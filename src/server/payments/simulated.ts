@@ -31,7 +31,7 @@ const messageSchema = z.union([
   }),
   z.strictObject({
     ...base,
-    dispute: z.strictObject({ reference, paymentId: z.uuid(), paymentReference: reference, state: z.enum(["open", "won", "lost"]) }),
+    dispute: z.strictObject({ reference, paymentId: z.uuid(), paymentReference: reference, state: z.enum(["open", "won", "lost"]), reason: z.string().min(1).max(500).nullable().default(null), answerBy: z.iso.datetime().nullable().default(null) }),
   }),
 ]);
 
@@ -50,12 +50,16 @@ export function simulatedCompany(): PaymentCompany {
       url.search = new URLSearchParams({ order: orderNumber, amount: String(amountCents), currency, return: returnUrl }).toString();
       return Promise.resolve({ reference: `simulated-${paymentId}`, url: url.href });
     },
+    // It has the money only once a message says so.
+    chargeAgain: ({ paymentId, amountCents, currency }) =>
+      Promise.resolve({ paymentId, reference: `simulated-${paymentId}`, state: "processing", currency, amountCents, method: null }),
     // It has nothing to add to the messages it sent.
     findPayment: () => Promise.resolve(null),
     closePage: () => Promise.resolve(),
     createRefund: ({ refundId, try: number, currency, amountCents }) =>
       Promise.resolve({ refundId, try: number, reference: `simulated-${refundId}-${number}`, state: "processing", currency, amountCents }),
     findRefund: () => Promise.resolve(null),
+    sendEvidence: () => Promise.resolve(),
     listRecords: () => Promise.resolve(null),
     readMessage(headers, body) {
       const time = headers.get("X-Timestamp") ?? "";
@@ -66,7 +70,10 @@ export function simulatedCompany(): PaymentCompany {
       const message = messageSchema.parse(JSON.parse(body.toString("utf8")));
       const about = { key: message.id, happenedAt: new Date(message.happenedAt) };
       if ("refund" in message) return { ...about, kind: "refund", report: message.refund };
-      if ("dispute" in message) return { ...about, kind: "dispute", report: message.dispute };
+      if ("dispute" in message) {
+        const { answerBy, ...report } = message.dispute;
+        return { ...about, kind: "dispute", report: { ...report, answerBy: answerBy === null ? null : new Date(answerBy) } };
+      }
       const { id: paymentId, ...report } = message.payment;
       return { ...about, kind: "payment", report: { paymentId, ...report } };
     },

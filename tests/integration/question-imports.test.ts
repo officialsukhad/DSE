@@ -48,7 +48,10 @@ it("is checked first, and saves everything at once", async () => {
   expect(await refusal(sendCommit({ ...checked, hash: "0".repeat(64) }))).toBe("CONFLICT");
   const key = randomUUID();
   const all = await Promise.all([sendCommit(checked, tutor.browser, key), sendCommit(checked, tutor.browser, key), sendCommit(checked)]);
-  expect(all.map(({ status }) => status).sort()).toEqual([200, 200, 409]);
+  // Either one of the two that are the same comes first, or the third does.
+  const [first, repeat, another] = all.map(({ status }) => status);
+  expect(repeat).toBe(first);
+  expect([first, another].sort()).toEqual([200, 409]);
   expect(await get(checked.id)).toMatchObject({ state: "committed", canCommit: false, canReverse: true });
   expect(await bank(`Topic ${one}`)).toMatchObject([{ latest: 1, version: 2, hasChanges: false }]);
   expect(await bank(`Topic ${two}`)).toMatchObject([{ latest: null, version: 1, hasChanges: true }]);
