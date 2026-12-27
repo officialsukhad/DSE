@@ -219,8 +219,9 @@ describe("threads and replies", () => {
     expect(await refusal(send(other, thread))).toBe("NOT_FOUND");
 
     const { runJobs } = await import("../../src/server/jobs/run");
-    await server.sql("update app.posts set deleted_at = deleted_at - interval '31 days' where id = $1", [reply.id]);
+    await server.sql("update app.posts set deleted_at = deleted_at - interval '31 days' where id = any ($1)", [[reply.id, thread.first.id]]);
     await runJobs();
+    expect(await server.sql("select title, tags from app.threads where id = $1", [thread.id])).toEqual([{ title: "(deleted)", tags: [] }]);
     expect(await server.sql("select body, (select count(*)::integer from app.post_revisions where post_id = posts.id) as kept from app.posts where id = $1", [reply.id])).toEqual([{ body: null, kept: 0 }]);
   });
 

@@ -934,6 +934,9 @@ end $$;
 create function app.forget_deleted_posts() returns void
   language sql security definer set search_path = ''
   begin atomic
+    -- The title is the words of whoever began the thread.
+    update app.threads set title = '(deleted)', tags = '{}' where title <> '(deleted)'
+      and id in (select thread_id from app.posts where is_first and deleted_at < clock_timestamp() - interval '30 days' and body is not null);
     delete from app.post_revisions where post_id in (select id from app.posts where deleted_at < clock_timestamp() - interval '30 days' and body is not null);
     update app.posts set body = null where deleted_at < clock_timestamp() - interval '30 days' and body is not null;
   end;
