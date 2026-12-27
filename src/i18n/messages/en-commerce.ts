@@ -255,6 +255,12 @@ export const commerce = {
       refundRefused: "A refund for order {number} was refused.",
       ticketReply: "Support answered ticket {number}.",
       enrolmentOpen: "Enrolment for {title} is open.",
+      documentUpdated: "{title} has a new version.",
+      resultCorrected: "Your result for {title} was corrected.",
+      resultReady: "Your result for {title} is ready.",
+      doubtReply: "Your question “{title}” has an answer.",
+      reportReady: "Your report for {title} is ready.",
+      rewriteAsked: "Your tutor asks you to rewrite {title}.",
     },
   },
   tickets: {

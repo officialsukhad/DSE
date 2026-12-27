@@ -125,6 +125,96 @@ const routes = {
   "POST /managed-tickets/[id]/messages": () => import("../../src/app/api/v1/managed-tickets/[id]/messages/route"),
   "POST /managed-tickets/[id]/parent-contact": () => import("../../src/app/api/v1/managed-tickets/[id]/parent-contact/route"),
   "POST /managed-tickets/[id]/parent-calls": () => import("../../src/app/api/v1/managed-tickets/[id]/parent-calls/route"),
+  "GET /learning-options": () => import("../../src/app/api/v1/learning-options/route"),
+  "POST /files": () => import("../../src/app/api/v1/files/route"),
+  "GET /files/[id]": () => import("../../src/app/api/v1/files/[id]/route"),
+  "POST /files/[id]/complete": () => import("../../src/app/api/v1/files/[id]/complete/route"),
+  "GET /files/[id]/content": () => import("../../src/app/api/v1/files/[id]/content/route"),
+  "PUT /files/[id]/bytes": () => import("../../src/app/api/v1/files/[id]/bytes/route"),
+  "GET /videos": () => import("../../src/app/api/v1/videos/route"),
+  "POST /videos": () => import("../../src/app/api/v1/videos/route"),
+  "GET /videos/[id]": () => import("../../src/app/api/v1/videos/[id]/route"),
+  "PUT /videos/[id]": () => import("../../src/app/api/v1/videos/[id]/route"),
+  "POST /videos/[id]/upload": () => import("../../src/app/api/v1/videos/[id]/upload/route"),
+  "PUT /videos/[id]/bytes": () => import("../../src/app/api/v1/videos/[id]/bytes/route"),
+  "POST /videos/[id]/actions": () => import("../../src/app/api/v1/videos/[id]/actions/route"),
+  "POST /videos/[id]/preview": () => import("../../src/app/api/v1/videos/[id]/preview/route"),
+  "PUT /videos/[id]/captions/[language]": () => import("../../src/app/api/v1/videos/[id]/captions/[language]/route"),
+  "DELETE /videos/[id]/captions/[language]": () => import("../../src/app/api/v1/videos/[id]/captions/[language]/route"),
+  "GET /simulated-videos/[id]": () => import("../../src/app/api/v1/simulated-videos/[id]/route"),
+  "POST /video-messages": () => import("../../src/app/api/v1/video-messages/route"),
+  "GET /student-home": () => import("../../src/app/api/v1/student-home/route"),
+  "GET /my-courses/[courseId]": () => import("../../src/app/api/v1/my-courses/[courseId]/route"),
+  "GET /my-courses/[courseId]/lessons/[lessonId]": () => import("../../src/app/api/v1/my-courses/[courseId]/lessons/[lessonId]/route"),
+  "PUT /my-courses/[courseId]/lessons/[lessonId]/done": () => import("../../src/app/api/v1/my-courses/[courseId]/lessons/[lessonId]/done/route"),
+  "POST /my-courses/[courseId]/lessons/[lessonId]/playback": () => import("../../src/app/api/v1/my-courses/[courseId]/lessons/[lessonId]/playback/route"),
+  "PUT /playbacks/[id]/progress": () => import("../../src/app/api/v1/playbacks/[id]/progress/route"),
+  "GET /documents": () => import("../../src/app/api/v1/documents/route"),
+  "GET /documents/[id]": () => import("../../src/app/api/v1/documents/[id]/route"),
+  "PUT /documents/[id]/place": () => import("../../src/app/api/v1/documents/[id]/place/route"),
+  "GET /managed-refunds/[id]/usage": () => import("../../src/app/api/v1/managed-refunds/[id]/usage/route"),
+  "GET /notes": () => import("../../src/app/api/v1/notes/route"),
+  "POST /notes": () => import("../../src/app/api/v1/notes/route"),
+  "GET /notes/[id]": () => import("../../src/app/api/v1/notes/[id]/route"),
+  "PUT /notes/[id]": () => import("../../src/app/api/v1/notes/[id]/route"),
+  "DELETE /notes/[id]": () => import("../../src/app/api/v1/notes/[id]/route"),
+  "GET /note-folders": () => import("../../src/app/api/v1/note-folders/route"),
+  "PUT /note-folders/[id]": () => import("../../src/app/api/v1/note-folders/[id]/route"),
+  "DELETE /note-folders/[id]": () => import("../../src/app/api/v1/note-folders/[id]/route"),
+  "GET /tests": () => import("../../src/app/api/v1/tests/route"),
+  "GET /practice-topics": () => import("../../src/app/api/v1/practice-topics/route"),
+  "GET /attempts": () => import("../../src/app/api/v1/attempts/route"),
+  "POST /attempts": () => import("../../src/app/api/v1/attempts/route"),
+  "GET /attempts/[id]": () => import("../../src/app/api/v1/attempts/[id]/route"),
+  "PUT /attempts/[id]/answers/[partId]": () => import("../../src/app/api/v1/attempts/[id]/answers/[partId]/route"),
+  "POST /attempts/[id]/submit": () => import("../../src/app/api/v1/attempts/[id]/submit/route"),
+  "GET /attempts/[id]/result": () => import("../../src/app/api/v1/attempts/[id]/result/route"),
+  "PUT /attempts/[id]/self-marks/[partId]": () => import("../../src/app/api/v1/attempts/[id]/self-marks/[partId]/route"),
+  "GET /mistakes": () => import("../../src/app/api/v1/mistakes/route"),
+  "PUT /mistakes/[id]": () => import("../../src/app/api/v1/mistakes/[id]/route"),
+  "GET /revision-tasks": () => import("../../src/app/api/v1/revision-tasks/route"),
+  "POST /revision-tasks": () => import("../../src/app/api/v1/revision-tasks/route"),
+  "PUT /revision-tasks/[id]": () => import("../../src/app/api/v1/revision-tasks/[id]/route"),
+  "DELETE /revision-tasks/[id]": () => import("../../src/app/api/v1/revision-tasks/[id]/route"),
+  "GET /flashcards": () => import("../../src/app/api/v1/flashcards/route"),
+  "POST /flashcards": () => import("../../src/app/api/v1/flashcards/route"),
+  "PUT /flashcards/[id]": () => import("../../src/app/api/v1/flashcards/[id]/route"),
+  "DELETE /flashcards/[id]": () => import("../../src/app/api/v1/flashcards/[id]/route"),
+  "POST /flashcards/[id]/ratings": () => import("../../src/app/api/v1/flashcards/[id]/ratings/route"),
+  "GET /question-imports": () => import("../../src/app/api/v1/question-imports/route"),
+  "POST /question-imports": () => import("../../src/app/api/v1/question-imports/route"),
+  "GET /question-imports/[id]": () => import("../../src/app/api/v1/question-imports/[id]/route"),
+  "POST /question-imports/[id]/commit": () => import("../../src/app/api/v1/question-imports/[id]/commit/route"),
+  "POST /question-imports/[id]/reverse": () => import("../../src/app/api/v1/question-imports/[id]/reverse/route"),
+  "GET /tasks": () => import("../../src/app/api/v1/tasks/route"),
+  "GET /tasks/[id]": () => import("../../src/app/api/v1/tasks/[id]/route"),
+  "PUT /tasks/[id]/draft": () => import("../../src/app/api/v1/tasks/[id]/draft/route"),
+  "POST /tasks/[id]/submit": () => import("../../src/app/api/v1/tasks/[id]/submit/route"),
+  "PUT /tasks/[id]/versions/[number]/self-check": () => import("../../src/app/api/v1/tasks/[id]/versions/[number]/self-check/route"),
+  "GET /written-work": () => import("../../src/app/api/v1/written-work/route"),
+  "GET /written-work/[id]": () => import("../../src/app/api/v1/written-work/[id]/route"),
+  "GET /managed-tasks": () => import("../../src/app/api/v1/managed-tasks/route"),
+  "POST /managed-tasks": () => import("../../src/app/api/v1/managed-tasks/route"),
+  "GET /managed-tasks/[id]": () => import("../../src/app/api/v1/managed-tasks/[id]/route"),
+  "PUT /managed-tasks/[id]": () => import("../../src/app/api/v1/managed-tasks/[id]/route"),
+  "POST /managed-tasks/[id]/actions": () => import("../../src/app/api/v1/managed-tasks/[id]/actions/route"),
+  "GET /bank-questions": () => import("../../src/app/api/v1/bank-questions/route"),
+  "POST /bank-questions": () => import("../../src/app/api/v1/bank-questions/route"),
+  "GET /bank-questions/[id]": () => import("../../src/app/api/v1/bank-questions/[id]/route"),
+  "PUT /bank-questions/[id]": () => import("../../src/app/api/v1/bank-questions/[id]/route"),
+  "POST /bank-questions/[id]/actions": () => import("../../src/app/api/v1/bank-questions/[id]/actions/route"),
+  "GET /managed-tests": () => import("../../src/app/api/v1/managed-tests/route"),
+  "POST /managed-tests": () => import("../../src/app/api/v1/managed-tests/route"),
+  "GET /managed-tests/[id]": () => import("../../src/app/api/v1/managed-tests/[id]/route"),
+  "PUT /managed-tests/[id]": () => import("../../src/app/api/v1/managed-tests/[id]/route"),
+  "POST /managed-tests/[id]/actions": () => import("../../src/app/api/v1/managed-tests/[id]/actions/route"),
+  "GET /managed-documents": () => import("../../src/app/api/v1/managed-documents/route"),
+  "POST /managed-documents": () => import("../../src/app/api/v1/managed-documents/route"),
+  "GET /managed-documents/[id]": () => import("../../src/app/api/v1/managed-documents/[id]/route"),
+  "PUT /managed-documents/[id]": () => import("../../src/app/api/v1/managed-documents/[id]/route"),
+  "POST /managed-documents/[id]/actions": () => import("../../src/app/api/v1/managed-documents/[id]/actions/route"),
+  "GET /managed-courses/[id]/materials": () => import("../../src/app/api/v1/managed-courses/[id]/materials/route"),
+  "GET /managed-courses/[id]/materials/[materialId]": () => import("../../src/app/api/v1/managed-courses/[id]/materials/[materialId]/route"),
   "GET /coupons": () => import("../../src/app/api/v1/coupons/route"),
   "POST /coupons": () => import("../../src/app/api/v1/coupons/route"),
   "PUT /coupons/[id]": () => import("../../src/app/api/v1/coupons/[id]/route"),
@@ -138,6 +228,8 @@ type Handler = (request: Request) => Promise<Response>;
 export interface TestServer {
   readonly database: TestDatabase;
   readonly messages: string;
+  /** The folder in place of the file storage. */
+  readonly files: string;
   /** Runs a query as the administrator, to arrange or inspect what no request can. */
   sql<Row extends object>(text: string, values?: unknown[]): Promise<Row[]>;
   stop(): Promise<void>;
@@ -147,6 +239,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
   const database = await createTestDatabase();
   await migrate(database.migration);
   const messages = mkdtempSync(join(tmpdir(), "dse-messages-"));
+  const files = mkdtempSync(join(tmpdir(), "dse-files-"));
   restartWith({
     APP_ENV: "test",
     APP_ORIGIN: origin,
@@ -157,6 +250,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
     AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
     SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
     SIMULATED_MESSAGES_DIR: messages,
+    LOCAL_FILES_DIR: files,
     ...settings,
   });
   logLines.length = 0;
@@ -168,6 +262,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
   return {
     database,
     messages,
+    files,
     sql: <Row extends object>(text: string, values: unknown[] = []) =>
       withClient(inside, async (client) => (await client.query<Row>(text, values)).rows),
     async stop() {
@@ -176,7 +271,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
       await wait(50);
       vi.restoreAllMocks();
       vi.unstubAllEnvs();
-      rmSync(messages, { recursive: true, force: true });
+      for (const folder of [messages, files]) rmSync(folder, { recursive: true, force: true });
     },
   };
 }
@@ -216,7 +311,7 @@ export class Browser {
     const response = await handlers[method]!(
       new Request(`${origin}/api/v1${path!.replace(/\[(\w+)\]/g, (_, name: string) => parts[name] ?? id)}${query}`, {
         method,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body),
         headers: {
           Cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; "),
           ...(method === "GET" ? {} : { Origin: origin, "Content-Type": "application/json", "Idempotency-Key": key }),

@@ -12,6 +12,7 @@ import {
   subjectKeySchema,
   textBlockSchema,
 } from "./catalogue";
+import { materialsSchema } from "./materials";
 
 /** What staff write, send for approval and publish. The rules are in docs/contracts/s03-publishing.md. */
 
@@ -45,7 +46,13 @@ const noRepeats = (list: readonly unknown[]) => new Set(list).size === list.leng
 const minutesSchema = z.int().min(1).max(600).nullable();
 
 /** The page makes these identifiers. They stay the same when a title or the order changes, because progress will use them. */
-const lessonSchema = z.strictObject({ id: z.uuid(), title: draftText(200), minutes: minutesSchema });
+const lessonSchema = z.strictObject({
+  id: z.uuid(),
+  title: draftText(200),
+  minutes: minutesSchema,
+  /** What the lesson holds, in the order shown. Missing means nothing yet, as in every version saved before S05. Never in a public reply. */
+  materials: materialsSchema.optional(),
+});
 const moduleSchema = z.strictObject({
   id: z.uuid(),
   title: draftText(200),

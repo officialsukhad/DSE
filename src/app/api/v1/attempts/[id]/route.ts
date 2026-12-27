@@ -1,0 +1,14 @@
+import type { Attempt } from "@/contracts/assessment";
+import { localeQuerySchema } from "@/contracts/catalogue";
+import { requireStudent } from "@/server/catalogue/saved-courses";
+import { apiRoute } from "@/server/http/api-route";
+import { pathId } from "@/server/http/path";
+import { readQuery } from "@/server/http/read-body";
+import { reply } from "@/server/http/reply";
+import { readAttempt } from "@/server/learning/attempts";
+
+export const GET = apiRoute("GET /api/v1/attempts/[id]", async (request) => {
+  const session = await requireStudent(request);
+  const { locale } = readQuery(request, localeQuerySchema);
+  return reply((await readAttempt(session, pathId(request), locale)) satisfies Attempt, { session });
+});

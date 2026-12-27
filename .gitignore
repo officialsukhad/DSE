@@ -20,6 +20,9 @@ test-results/
 # Emails and SMS that a local server wrote instead of sending
 .simulated-messages/
 
+# Files that a local server kept in place of the real storage
+.local-files/
+
 # Local tools
 .claude/settings.local.json
 .wrangler/
