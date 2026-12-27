@@ -40,6 +40,8 @@ const limits = {
   playbacksStarted: { most: 120, seconds: hour },
   // Each keeps a paper of up to 150 questions.
   attemptsStarted: { most: 60, seconds: hour },
+  // Changing, marking, blocking and reporting. New posts have limits of their own, in the database.
+  communityChanges: { most: 200, seconds: hour },
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
@@ -123,3 +125,6 @@ export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly"
 
 /** Checks of a certificate's code, by visitors. */
 export const certificateChecks = (network: string): AttemptCount[] => [count("certificateChecks", network)];
+
+/** What one person does in the community, other than writing something new. */
+export const communityChanges = (personId: string): AttemptCount[] => [count("communityChanges", personId)];

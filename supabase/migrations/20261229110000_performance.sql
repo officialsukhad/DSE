@@ -415,6 +415,18 @@ create function app.shown_name(p_person uuid) returns text
     from app.profiles where person_id = p_person;
   end;
 
+-- The public name of a course's tutor, or else what `p_else` says.
+create function app.tutor_name(p_course uuid, p_else text) returns text
+  language sql stable security definer set search_path = ''
+  begin atomic
+    select coalesce((
+      select nullif(tutors.content -> 'name' ->> 'en', '')
+      from app.course_versions versions, unnest(versions.tutor_ids) with ordinality as named (id, place)
+      join app.live_content tutors on tutors.kind = 'tutors' and tutors.id = named.id
+      where versions.course_id = p_course and versions.number = app.seen_version(p_course) order by named.place limit 1
+    ), p_else);
+  end;
+
 create table app.certificates (
   id uuid primary key default gen_random_uuid(),
   version integer not null default 1 check (version > 0),
@@ -471,12 +483,7 @@ begin
   if found then return v_id; end if;
   if not app.has_course_access(p_course) then raise exception 'no such course' using errcode = 'DS404'; end if;
   insert into app.certificates (person_id, course_id, course_number, title, holder_name, tutor_name, completed_on, code)
-    select v_person, p_course, finished.number, finished.title, p_name, coalesce((
-      -- The name that visitors see, or else the tutor's own.
-      select nullif(tutors.content -> 'name' ->> 'en', '') from app.course_versions versions, jsonb_array_elements_text(versions.content -> 'tutors') with ordinality as named (id, place)
-      join app.live_content tutors on tutors.kind = 'tutors' and tutors.id = named.id::uuid
-      where versions.course_id = p_course and versions.number = finished.number order by named.place limit 1
-    ), app.shown_name(courses.owner_id), 'DSE Celestial'), finished.completed_on, p_code
+    select v_person, p_course, finished.number, finished.title, p_name, app.tutor_name(p_course, coalesce(app.shown_name(courses.owner_id), 'DSE Celestial')), finished.completed_on, p_code
     from app.finished_courses() finished join app.courses on courses.id = finished.course_id where finished.course_id = p_course
     returning id into v_id;
   if v_id is null then raise exception 'lessons are missing' using errcode = 'DS403'; end if;

@@ -17,6 +17,8 @@ type Row = { readonly id: string; readonly createdAt: Date; readonly readAt: Dat
   | { readonly kind: "documentUpdated"; readonly documentId: string; readonly title: Readonly<Record<Locale, string>> }
   | { readonly kind: "resultCorrected"; readonly attemptId: string; readonly title: Readonly<Record<Locale, string>> }
   | { readonly kind: "planToday" | "planWeek"; readonly detail: { readonly day: string } }
+  | { readonly kind: "threadReply"; readonly detail: { readonly threadId: string }; readonly title: Readonly<Record<Locale, string>> }
+  | { readonly kind: "postDecided"; readonly detail: { readonly decisionId: string } }
   | { readonly kind: "certificateReady"; readonly detail: { readonly certificateId: string }; readonly title: Readonly<Record<Locale, string>> }
 );
 
@@ -66,6 +68,10 @@ function toNotice(row: Row, locale: Locale): Notice {
       return { kind: row.kind, day: row.detail.day };
     case "certificateReady":
       return { kind: row.kind, certificateId: row.detail.certificateId, title: row.title[locale] };
+    case "threadReply":
+      return { kind: row.kind, threadId: row.detail.threadId, title: row.title[locale] };
+    case "postDecided":
+      return { kind: row.kind, decisionId: row.detail.decisionId };
     default:
       return { kind: row.kind, orderId: row.orderId, orderNumber: row.orderNumber };
   }

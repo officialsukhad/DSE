@@ -339,17 +339,24 @@ begin
 end $$;
 
 -- What an entry opens. Something that is no longer open to the student is `none`.
-create view app.my_plan_entries with (security_barrier) as
-  select id, version, kind, title, subject, to_char(due_on, 'YYYY-MM-DD') as day, starts_at, minutes, is_done, done_at,
-    not is_done and due_on < app.today_in_hong_kong() as is_missed, source, is_kept, reason, thing, is_revision,
-    case
+create function app.entry_link(p_id uuid) returns jsonb
+  language sql stable security definer set search_path = '' set jit = off
+  begin atomic
+    select case
       when is_revision then jsonb_build_object('kind', 'revisionTask', 'revisionTaskId', id)
       when about = 'lesson' and app.has_lesson(course_id, lesson_id) then jsonb_build_object('kind', about, 'courseId', course_id, 'lessonId', lesson_id)
       when about = 'document' and item_id in (select documents.id from app.my_lesson_documents documents) then jsonb_build_object('kind', about, 'documentId', item_id)
       when about = 'test' and item_id in (select tests.id from app.open_tests() tests) then jsonb_build_object('kind', about, 'testId', item_id)
       when about = 'task' and item_id in (select tasks.id from app.open_tasks() tasks) then jsonb_build_object('kind', about, 'taskId', item_id)
       else jsonb_build_object('kind', 'none')
-    end as link
+    end
+    from app.revision_tasks where person_id = app.current_person() and id = p_id;
+  end;
+
+create view app.my_plan_entries with (security_barrier) as
+  select id, version, kind, title, subject, to_char(due_on, 'YYYY-MM-DD') as day, starts_at, minutes, is_done, done_at,
+    not is_done and due_on < app.today_in_hong_kong() as is_missed, source, is_kept, reason, thing, is_revision,
+    app.entry_link(id) as link
   from app.revision_tasks where person_id = (select app.current_person()) and due_on is not null;
 
 create or replace view app.my_revision_tasks with (security_barrier) as
@@ -605,7 +612,7 @@ create function app.is_detail(p_detail jsonb, variadic p_keys text[]) returns bo
   language sql immutable
   return coalesce(p_detail ?& p_keys and p_detail - p_keys = '{}', false);
 
--- `detail` is what the notification says or opens, for every kind from S08 on.
+-- `detail` is what the notification says or opens, for every kind from S08 on, also those of later migrations.
 alter table app.notifications
   drop constraint notifications_kind_check,
   add column detail jsonb,
@@ -615,13 +622,20 @@ alter table app.notifications
       when 'enrolmentOpen' then course_id is not null and num_nonnulls(order_id, ticket_id, document_id, attempt_id, detail) = 0
       when 'documentUpdated' then num_nulls(document_id, document_number) = 0 and num_nonnulls(order_id, ticket_id, course_id, attempt_id, detail) = 0
       when 'resultCorrected' then attempt_id is not null and num_nonnulls(order_id, ticket_id, course_id, document_id, detail) = 0
-      when 'planToday' then app.is_detail(detail, 'day') and num_nonnulls(order_id, ticket_id, course_id, document_id, attempt_id) = 0
-      when 'planWeek' then app.is_detail(detail, 'day') and num_nonnulls(order_id, ticket_id, course_id, document_id, attempt_id) = 0
-      when 'certificateReady' then app.is_detail(detail, 'certificateId', 'title') and num_nonnulls(order_id, ticket_id, course_id, document_id, attempt_id) = 0
+      when 'planToday' then app.is_detail(detail, 'day')
+      when 'planWeek' then app.is_detail(detail, 'day')
+      when 'certificateReady' then app.is_detail(detail, 'certificateId', 'title')
+      when 'threadReply' then app.is_detail(detail, 'threadId')
+      when 'postDecided' then app.is_detail(detail, 'decisionId')
+      when 'announcement' then app.is_detail(detail, 'announcementId')
+      when 'policyChange' then app.is_detail(detail, 'policy', 'startsOn')
+      when 'dataRequestAnswered' then app.is_detail(detail, 'requestId')
+      when 'feedbackAnswered' then app.is_detail(detail, 'feedbackId')
       else kind in ('orderPaid', 'orderUnderReview', 'orderExpired', 'refundPaid', 'refundRefused')
         and order_id is not null and num_nonnulls(ticket_id, course_id, document_id, attempt_id, detail) = 0
     end
-  );
+  ),
+  add check (detail is null or num_nonnulls(order_id, ticket_id, course_id, document_id, attempt_id) = 0);
 
 create or replace view app.my_notifications with (security_barrier) as
   select notices.id, notices.created_at, notices.read_at, notices.kind, notices.order_id, orders.number as order_number,
@@ -735,6 +749,6 @@ create or replace function app.plan_wake(p_least interval, p_compare interval) r
   end;
 
 grant select on app.published_releases, app.managed_releases, app.my_plan_entries, app.my_plan_refusals, app.my_plan_proposals, app.my_course_subjects to dse_request;
-grant execute on function app.has_lesson, app.edits_data, app.release_actions, app.lock_plan, app.create_release, app.save_release, app.act_on_release, app.my_study_plan, app.save_study_plan, app.create_entry, app.save_entry,
+grant execute on function app.entry_link, app.edits_data, app.release_actions, app.lock_plan, app.create_release, app.save_release, app.act_on_release, app.my_study_plan, app.save_study_plan, app.create_entry, app.save_entry,
   app.remove_entry, app.plan_material, app.add_proposal, app.accept_proposal, app.save_study_session, app.remind_me, app.day_in_hong_kong, app.start_of_day to dse_request;
 grant execute on function app.remind_plans to dse_jobs;
