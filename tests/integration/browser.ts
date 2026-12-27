@@ -393,6 +393,7 @@ const routes = {
   "GET /earnings": () => import("../../src/app/api/v1/earnings/route"),
   "POST /earnings/[id]/actions": () => import("../../src/app/api/v1/earnings/[id]/actions/route"),
   "GET /my-earnings": () => import("../../src/app/api/v1/my-earnings/route"),
+  "GET /analytics": () => import("../../src/app/api/v1/analytics/route"),
 };
 export type Address = keyof typeof routes;
 export const allAddresses = Object.keys(routes) as Address[];

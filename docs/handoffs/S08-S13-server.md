@@ -145,6 +145,14 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - **Earnings** are worked out at each request and saved only at the approval. Nobody can approve their own.
 - **Only the stand-in was tried.** A real company has its own form of statement and of answers to disputes. Both get one translation, in `src/server/finance/statement.ts` and in the company's file.
 
+### Figures of the site
+
+- `GET /analytics` gives Admin every area, and Marketing and Support only their own. The figures of each area are listed in `app.area_figures`.
+- The days before, for `before`, are as many days as were asked for, just before them.
+- A course that 1 to 4 students bought in these days is not in the list at all, because the format has no empty value for `sold`.
+- `openTickets` is the number open at this moment. It has no days and nothing to compare with.
+- Showings of banners are forgotten after a few days, so their number is now also kept for each day.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -190,3 +198,5 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 29. A tutor bears a later refund by the rule of the day of the sale.
 30. A settlement whose payout differs from the statement's own lines needs a note, also when every line was explained.
 31. Money that belongs to no course, such as a second payment, is "other", also when it is paid back.
+32. The figure `waitlist` counts who joined in these days and is still waiting. Whoever left the list is not in it.
+33. `testsFinished` counts tests of a course only, without practice, mistakes and the daily game.

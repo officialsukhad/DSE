@@ -1,7 +1,7 @@
 import "server-only";
 import { sql, type RawBuilder } from "kysely";
 import type { z } from "zod";
-import type { exportKinds, exportRequestSchema } from "../../contracts/operations";
+import { analyticsAreas, type exportKinds, type exportRequestSchema } from "../../contracts/operations";
 import type { Permission } from "../../contracts/permissions";
 import { asSignedIn } from "../database/signed-in";
 import { ApiError } from "../http/api-error";
@@ -24,7 +24,7 @@ export const mostRows = 5000;
 const days = (column: string, { from, to }: Request) => sql`${sql.raw(column)} >= app.start_of_day(${from}::date) and ${sql.raw(column)} < app.start_of_day(${to}::date + 1)`;
 const ofCourse = (column: string, { courseId }: Request) => (courseId ? sql`${sql.raw(column)} = ${courseId}` : sql`true`);
 
-const exports: Partial<Record<Kind, Export>> = {
+const exports: Record<Kind, Export> = {
   learners: {
     permission: "learner.view",
     columns: ["id", "name", "email", "state", "joinedOn", "courses"],
@@ -87,6 +87,18 @@ const exports: Partial<Record<Kind, Export>> = {
       union all select figures.key, line ->> 'queue', figures.value #>> '{}' from report, jsonb_array_elements(told -> 'queues') line, jsonb_each(line) figures where figures.key <> 'queue'
       order by queue nulls first, figure limit ${most}`,
   },
+  // Only the areas that this person sees. The row without a day is for all days together.
+  analytics: {
+    permission: "analytics.view",
+    columns: ["area", "figure", "day", "value", "before", "of"],
+    query: (request, most) => sql`
+      with told as materialized (select area, place, app.analytics(area, ${request.from}, ${request.to}) -> 'figures' as figures from unnest(${[...analyticsAreas]}::text[]) with ordinality areas (area, place))
+      select area, figure ->> 'key' as figure, days.day, days.value, days.before, days.of from told cross join lateral jsonb_array_elements(figures) with ordinality listed (figure, position)
+      cross join lateral (
+        select null as day, figure ->> 'value' as value, figure ->> 'before' as before, figure ->> 'of' as of
+        union all select one ->> 'day', one ->> 'value', null, null from jsonb_array_elements(figure -> 'days') one
+      ) days order by told.place, listed.position, days.day nulls first limit ${most}`,
+  },
 };
 
 /** RFC 4180. A cell that a spreadsheet could run as a formula gets a quote in front. Numbers of ours stay numbers. */
@@ -104,7 +116,6 @@ export function toCsv(columns: readonly string[], rows: readonly Record<string, 
 
 export async function exportFile(session: Session, request: Request): Promise<{ readonly name: string; readonly text: string }> {
   const chosen = exports[request.kind];
-  if (!chosen) throw new ApiError("FEATURE_UNAVAILABLE");
   if (!holds(session, chosen.permission)) throw new ApiError("FORBIDDEN");
   requireProof(session);
   if (!isRange(request)) throw new ApiError("VALIDATION_FAILED", { fields: [{ path: "to", code: "OUT_OF_RANGE", min: 0, max: 366 }] });
