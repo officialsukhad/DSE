@@ -1,11 +1,13 @@
 import type { Messages } from "./en";
 import { catalogue } from "./zh-HK-catalogue";
 import { commerce } from "./zh-HK-commerce";
+import { learning } from "./zh-HK-learning";
 import { publishing } from "./zh-HK-publishing";
 
 export const zhHK: Messages = {
   ...catalogue,
   ...commerce,
+  ...learning,
   ...publishing,
   brand: {
     name: "DSE Celestial",

@@ -49,7 +49,7 @@ const passwordField = (page: Page | Locator, name: string) => page.getByLabel(na
 
 /** What each menu lists after the overview, in its order. */
 const staffPages: Partial<Record<SignedInWorkspace, (keyof typeof en.nav)[]>> = {
-  tutor: ["courseBuilder"],
+  tutor: ["courseBuilder", "videoLibrary", "digitalNotes", "questionBank", "mockTests", "assignments"],
   admin: [
     "tutors",
     "staff",
@@ -76,11 +76,11 @@ for (const workspace of signedInWorkspaces) {
     await page.goto("/en/sign-in");
     await finishSignIn(page);
     await expect(page).toHaveURL(new RegExp(`/en/${workspaceSegments[workspace]}$`));
-    await expect(heading(page)).toHaveText(en.workspace[workspace]);
+    await expect(heading(page)).toHaveText(workspace === "student" ? en.home.title : en.workspace[workspace]);
     const links = menu(page, workspace).getByRole("link");
     await expect(links).toHaveText(
       workspace === "student"
-        ? [en.nav.home, en.nav.myCourses, en.nav.exploreCourses, en.nav.purchases, en.nav.notifications, en.nav.helpCentre]
+        ? [en.nav.home, en.nav.myCourses, en.nav.exploreCourses, en.nav.practice, en.nav.mockTests, en.nav.assignments, en.nav.writingStudio, en.nav.digitalNotes, en.nav.notebook, en.nav.flashcards, en.nav.mistakeBook, en.nav.savedResources, en.nav.purchases, en.nav.notifications, en.nav.helpCentre]
         : [en.nav.overview, ...(staffPages[workspace] ?? []).map((page) => en.nav[page])],
     );
     await expect(button(page, en.workspacePage.switch)).toHaveCount(0);
@@ -93,7 +93,7 @@ for (const workspace of signedInWorkspaces) {
     }
     expect(server.requestsTo("/admin/staff")).toEqual([]);
     await page.getByRole("main").getByRole("link").click();
-    await expect(heading(page)).toHaveText(en.workspace[workspace]);
+    await expect(heading(page)).toHaveText(workspace === "student" ? en.home.title : en.workspace[workspace]);
   });
 }
 

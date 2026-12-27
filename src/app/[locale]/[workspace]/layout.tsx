@@ -33,6 +33,7 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
   const isFinance = workspace === "finance" || workspace === "admin";
   const isMarketing = workspace === "marketing" || workspace === "admin";
   const isSupport = workspace === "support" || workspace === "admin";
+  const { documents, attached, bank, cards, exam, files, home, imports, items, kept, materials, mistakes, myTasks, myTests, notebook, notes, paper, pdf, reader, results, revision, startTest, study, tasks, tests, video, videos, work } = messages;
   const { batch, content, courseEditor, publishing, reviews, site, subjects } = messages;
   return (
     <NextIntlClientProvider
@@ -40,6 +41,9 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
       messages={{
         ...{ a11y, account, action, course, coursePage, error, form, identity, staff, state, wishlist },
         ...(isPublishing && { batch, content, courseEditor, publishing, reviews, site, subjects }),
+        ...((workspace === "tutor" || workspace === "admin") && { attached, bank, documents, files, items, materials, paper, pdf, tasks, tests, video, videos }),
+        ...(workspace === "tutor" && { buying, imports }),
+        ...(workspace === "student" && { attached, cards, exam, files, home, kept, materials, mistakes, myTasks, myTests, notebook, notes, paper, pdf, reader, results, revision, startTest, study, video, work }),
         ...(workspace === "student" && { buying, cart, myCourses, notifications, orders, payment, refund, tickets }),
         ...(isFinance && { buying, orders, refund, review, staffOrders, staffRefunds }),
         ...(isMarketing && { buying, coupons, publishing, staffOrders }),

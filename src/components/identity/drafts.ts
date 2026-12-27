@@ -104,8 +104,12 @@ export function clearPageDrafts() {
   for (const store of drafts) store.reset();
 }
 
+const kept = new Set<() => void>([() => keptWork.reset()]);
+/** For parts of the site that keep something of their own in memory until sign-out. */
+export const atSignOut = (clear: () => void) => void kept.add(clear);
+
 /** Called at sign-out, so nothing typed reaches the next person. */
 export function clearDrafts() {
   clearPageDrafts();
-  keptWork.reset();
+  for (const clear of kept) clear();
 }

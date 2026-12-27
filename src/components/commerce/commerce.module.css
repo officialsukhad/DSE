@@ -257,3 +257,8 @@
     top: 1rem;
   }
 }
+
+/* A button beside fields stands at the height of their boxes. */
+.filters > .row {
+  align-self: end;
+}

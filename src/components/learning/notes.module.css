@@ -1,0 +1,91 @@
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem 0 0.75rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  border-left: 4px solid var(--note-colour);
+  overflow-wrap: anywhere;
+}
+
+.card[data-current] {
+  background: var(--color-hover);
+}
+
+.card,
+.colour,
+.mark {
+  --note-colour: #f0c44c;
+}
+
+:is(.card, .colour, .mark)[data-colour="green"] {
+  --note-colour: #86bd8f;
+}
+
+:is(.card, .colour, .mark)[data-colour="blue"] {
+  --note-colour: #7fb0d8;
+}
+
+:is(.card, .colour, .mark)[data-colour="pink"] {
+  --note-colour: #e79bb0;
+}
+
+.quote {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.colours legend {
+  margin-bottom: 0.25rem;
+  color: var(--color-heading);
+  font-weight: var(--weight-strong);
+}
+
+.colours label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+}
+
+.colours input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-primary);
+}
+
+.colour {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: 0.25rem;
+  background: var(--note-colour);
+}
+
+/* Over the drawing of a page and under its text. */
+.mark {
+  position: absolute;
+  background: var(--note-colour);
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+
+.mark[data-found] {
+  --note-colour: #f4be3c;
+}
+
+.mark[data-current] {
+  outline: 2px solid var(--color-primary);
+  opacity: 0.8;
+}

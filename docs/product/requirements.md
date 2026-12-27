@@ -50,7 +50,7 @@ Source: DSC-02 sections D to H.
 | P09b | Refund request, review, second approval | Simulated | S04 | Partner | S03; P08b | Never exceeds the captured amount | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
 | P09c | Settlement, disputes, compensation, reports, CSV export | Simulated | S13 | Partner | S04, S09 | Defined metrics reconcile to the ledger | None | Unstarted |
 | P10 | Shopify: dry run, mapping, exceptions, resume, reversal, late changes | Simulated | S14 | Partner | S04, S05; Shopify export or read access | Rerun adds nothing; totals balance | None | Unstarted |
-| P11a | Student dashboard: countdown, continue, assignments | Working | S05 | Eshan | S04 | Clear action in every course state | None | Unstarted |
+| P11a | Student dashboard: countdown, continue, assignments | Working | S05 | Eshan | S04 | Clear action in every course state | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P11b | Certificates and achievements | Simulated | S08 | Partner | S05, S06 | A certificate can be verified and revoked | None | Unstarted |
 | P12a | Drafts, revisions, review, approval, scheduled publishing | Partial | S03 | Partner | S02 | Approved version stays live during review | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P12b | Modules, reordering, pricing proposals, bundles | Partial | S03 | Eshan | S02 | Reorder without dragging | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
@@ -58,15 +58,15 @@ Source: DSC-02 sections D to H.
 | P12d | Tutor earnings and analytical reports | Simulated | S13 | Partner | S04, S09 | Matches approved compensation rules | None | Unstarted |
 | P13a | Video upload, processing states, captions, replacement | Simulated | S05 | Partner | S04; Bunny test library | Failed and withdrawn media stay hidden | None | Unstarted |
 | P13b | Signed playback, origins, device policy | Missing | S05 | Partner | S04; Bunny test library | Expired and revoked links fail | None | Unstarted |
-| P13c | Full player controls, transcript, chapters, resume, tabs | Partial | S05 | Eshan | S04 | Older device cannot overwrite newer progress | None | Unstarted |
+| P13c | Full player controls, transcript, chapters, resume, tabs | Partial | S05 | Eshan | S04 | Older device cannot overwrite newer progress | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P13d | Video administration, bandwidth and cost figures | Simulated | S13 | Partner | S04, S09 | Missing figures say so | None | Unstarted |
-| P14 | PDF reader: search, highlights, notes, folders, versions, updates | Partial | S05 | Eshan | S04 | Notes stay with their file version | None | Unstarted |
+| P14 | PDF reader: search, highlights, notes, folders, versions, updates | Partial | S05 | Eshan | S04 | Notes stay with their file version | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P15a | Question bank, versions, formats, tagging, import | Partial | S06 | Partner | S05 | Used questions cannot change | None | Unstarted |
 | P15b | Exams: frozen paper, server deadline, autosave, accommodations | Simulated | S06 | Partner | S05 | Reconnect and two tabs give one score | None | Unstarted |
-| P15c | Results, explanations, retry, report download | Partial | S06 | Eshan | S05 | Provisional until released | None | Unstarted |
-| P16 | Mistake Book, flashcards, review schedule | Partial | S06 | Eshan | S05 | One mistake per attempt and item | None | Unstarted |
+| P15c | Results, explanations, retry, report download | Partial | S06 | Eshan | S05 | Provisional until released | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
+| P16 | Mistake Book, flashcards, review schedule | Partial | S06 | Eshan | S05 | One mistake per attempt and item | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P17 | Assignments: due dates, files, revisions, disputes | Partial | S07 | Partner | S05 | Earlier version stays intact | None | Unstarted |
-| P18 | Writing Studio: prompts, timer, scans, comments, comparison | Partial | S07 | Eshan | S05; P17 | Paragraph comments stay on their revision | None | Unstarted |
+| P18 | Writing Studio: prompts, timer, scans, comments, comparison | Partial | S07 | Eshan | S05; P17 | Paragraph comments stay on their revision | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P19 | Study Planner: capacity, views, catch-up, reminders, timer | Partial | S08 | Eshan | S05, S06 | Manual edits survive recalculation | None | Unstarted |
 | P20a | Performance metrics, weekly and monthly reports | Partial | S08 | Partner | S05, S06 | Small samples say insufficient data | None | Unstarted |
 | P20b | JUPAS search, scenarios, comparison, checklist | Simulated | S08 | Partner | S05, S06; reviewed official sources | Dated sources and stated year | None | Unstarted |

@@ -173,7 +173,7 @@ export class CommerceServer extends PublishingServer {
   private student(context: BrowserContext) {
     if (!this.viewer(context).workspaces.includes("student")) throw new Refusal("ACTION_FORBIDDEN");
   }
-  private asStaff(context: BrowserContext, permission: Permission, { needsProof = false } = {}) {
+  protected asStaff(context: BrowserContext, permission: Permission, { needsProof = false } = {}) {
     if (!this.viewer(context).permissions.includes(permission)) throw new Refusal("FORBIDDEN");
     const missing = needsProof && this.identity.missingProof(context);
     if (missing) throw new Refusal(missing);

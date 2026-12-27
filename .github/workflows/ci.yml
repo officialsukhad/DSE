@@ -144,6 +144,7 @@ jobs:
       AUTH_SECRET: made-up-secret-that-disappears-with-this-job
       SECOND_STEP_SECRET: another-made-up-secret-that-disappears
       SIMULATED_MESSAGES_DIR: ${{ github.workspace }}/.simulated-messages
+      LOCAL_FILES_DIR: ${{ github.workspace }}/.local-files
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

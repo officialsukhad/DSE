@@ -5,6 +5,7 @@ import { managedCourseSchema, type ManagedCourse } from "../../contracts/publish
 import { destinationPath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { shownPrice } from "../catalogue/format";
+import { CourseMaterials } from "../learning/material-review";
 import { ActionPanel, type Action } from "./action-panel";
 import { CourseChanges } from "./course-changes";
 import { missingFromCourse, refusedCourse } from "./course-draft";
@@ -89,6 +90,7 @@ function CourseReview({ course, onChanged, onOutdated }: CourseReviewProps) {
         onOutdated={onOutdated}
       />
       <CoursePreview id={id} version={version} startsOpen />
+      {content.type !== "bundle" && <CourseMaterials key={version} courseId={id} modules={content.modules} />}
       {working && (
         <section className={styles.section}>
           <h2>{t("courseEditor.compare")}</h2>

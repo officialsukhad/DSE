@@ -6,9 +6,8 @@ import {
 } from "../../src/contracts/assessment";
 import { notesResponseSchema, studentHomeSchema } from "../../src/contracts/learning";
 import type { ManagedCourse } from "../../src/contracts/publishing";
-import { runJobs } from "../../src/server/jobs/run";
 import { registerFully, startServer, type Browser, type TestServer } from "./browser";
-import { actOnQuestion, addQuestion, addTest, giveCourse, lessonsOf, publishWith, questionLike, saveQuestion, startCourse, takeCourse } from "./learning-records";
+import { actOnQuestion, addQuestion, addTest, giveCourse, lessonsOf, markAgain, publishWith, questionLike, saveQuestion, startCourse, takeCourse } from "./learning-records";
 import { read, refreshProof, refusal, type Staff } from "./publishing-people";
 import { idOf, staffMember } from "./staff-people";
 
@@ -128,7 +127,7 @@ describe("the Mistake Book", () => {
       const now = await read(bankQuestionSchema, tutor.browser, "GET /bank-questions/[id]", undefined, { id: made.question.id });
       const content = { ...now.content, parts: now.content.parts.map((part) => (part.kind === "number" ? { ...part, answer } : part)) };
       await actOnQuestion(tutor, await saveQuestion(tutor, now, content), "correct");
-      await runJobs();
+      await markAgain(server);
     };
     await correct("13");
     expect(numberOne(await about(made))).toBeUndefined();

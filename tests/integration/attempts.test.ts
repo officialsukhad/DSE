@@ -7,10 +7,9 @@ import {
 import { notificationsResponseSchema } from "../../src/contracts/commerce";
 import { studentHomeSchema, studentLessonSchema } from "../../src/contracts/learning";
 import type { ManagedCourse } from "../../src/contracts/publishing";
-import { runJobs } from "../../src/server/jobs/run";
 import { registerFully, startServer, type Browser, type TestServer } from "./browser";
 import { png, sendFile } from "./file-records";
-import { actOnQuestion, addQuestion, addTest, giveCourse, lessonsOf, names, publishWith, questionLike, saveQuestion, startCourse, takeCourse, words } from "./learning-records";
+import { actOnQuestion, addQuestion, addTest, giveCourse, lessonsOf, names, markAgain, publishWith, questionLike, saveQuestion, startCourse, takeCourse, words } from "./learning-records";
 import { managed, read, refreshProof, refusal, type Staff } from "./publishing-people";
 import { idOf, staffMember } from "./staff-people";
 
@@ -323,11 +322,11 @@ describe("after a change", () => {
     const running = await answer("13");
     const content = { ...question!.content, parts: question!.content.parts.map((part) => (part.kind === "number" ? { ...part, answer: "13" } : part)) };
     expect(bankQuestionSchema.parse(await actOnQuestion(tutor, await saveQuestion(tutor, await read(bankQuestionSchema, tutor.browser, "GET /bank-questions/[id]", undefined, { id: question!.id }), content), "correct"))).toMatchObject({ latest: 2 });
-    await runJobs();
+    await markAgain(server);
     expect(await readResult(wronged)).toMatchObject({ marks: 1, correction: { marksBefore: 0 } });
     expect(await readResult(same)).toMatchObject({ marks: 0, correction: null });
     expect(await finish(running)).toMatchObject({ marks: 1, correction: null });
-    await runJobs();
+    await markAgain(server);
     const notices = await read(notificationsResponseSchema, student, "GET /notifications", undefined, { query });
     expect(notices.items.map(({ notice }) => notice).filter(({ kind }) => kind === "resultCorrected")).toEqual([{ kind: "resultCorrected", attemptId: wronged, title: expect.any(String) }]);
     expect(await server.sql("select count(*)::int as left from app.question_corrections where done_at is null")).toEqual([{ left: 0 }]);

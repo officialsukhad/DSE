@@ -1,15 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type BrowserContext, type Page, type Request } from "@playwright/test";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
-import { CommerceServer } from "./commerce-server";
 import { defaultEmail } from "./identity-pages";
 import { IdentityServer } from "./identity-server";
+import { LearningServer } from "./learning-server";
 
-export const test = base.extend<{ site: CommerceServer; waiting: void; signedInAs: (...workspaces: SignedInWorkspace[]) => void }>({
+export const test = base.extend<{ site: LearningServer; waiting: void; signedInAs: (...workspaces: SignedInWorkspace[]) => void }>({
   /** Also for a test that never asks for it, so that no test reaches the real server by accident. */
   site: [
     async ({ context }, provide) => {
-      const site = new CommerceServer(new IdentityServer());
+      const site = new LearningServer(new IdentityServer());
       await site.attach(context);
       await provide(site);
     },
@@ -19,8 +19,14 @@ export const test = base.extend<{ site: CommerceServer; waiting: void; signedInA
   waiting: [
     async ({ context }, provide, info) => {
       const requests = watchRequests(context);
+      const withoutWords: string[] = [];
+      context.on("console", (message) => {
+        if (message.text().includes("MISSING_MESSAGE")) withoutWords.push(message.text());
+      });
       await provide();
       if (info.status !== info.expectedStatus) console.log([info.title, ...context.pages().map((page) => page.url()), ...requests()].join("\n  "));
+      // A page would show the name of the text in place of its words.
+      expect(withoutWords).toEqual([]);
     },
     { auto: true },
   ],
@@ -60,4 +66,13 @@ export async function expectAccessible(page: Page) {
 /** Nothing may be wider than the screen, which would make a phone scroll sideways. */
 export async function expectFits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+}
+
+/** The browser's own question before the tab closes. It stays open afterwards. */
+export async function expectAsksBeforeClosing(page: Page) {
+  const question = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const dialog = await question;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
 }

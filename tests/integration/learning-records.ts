@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { expect } from "vitest";
 import { bankQuestionSchema, managedTestSchema, type BankPart, type BankQuestion, type ManagedTest, type QuestionContent, type TestContent } from "../../src/contracts/assessment";
 import { managedDocumentSchema, managedVideoSchema, videoUploadResponseSchema, type ManagedDocument, type ManagedVideo, type Material } from "../../src/contracts/materials";
 import type { CourseDraft, ManagedCourse } from "../../src/contracts/publishing";
@@ -113,4 +114,13 @@ export const actOnTest = ({ browser }: Staff, { id, version }: Pick<ManagedTest,
 export async function addTest(owner: Staff, courseId: string, questions: readonly BankQuestion[], changes: Partial<TestContent> = {}): Promise<ManagedTest> {
   const content = { ...exampleTest.content, questions: questions.map(({ id, latest }) => ({ id, number: latest! })), ...changes };
   return actOnTest(owner, await read(managedTestSchema, owner.browser, "POST /managed-tests", { courseId, content }), "finish");
+}
+
+/**
+ * Runs the jobs, and waits until every correction is done. A correction also wakes the jobs after its reply. If those
+ * hold it, the ones here leave it to them and return before it is saved.
+ */
+export async function markAgain(server: TestServer): Promise<void> {
+  await (await import("../../src/server/jobs/run")).runJobs();
+  await expect.poll(() => server.sql("select from app.question_corrections where done_at is null"), { timeout: 10_000 }).toEqual([]);
 }

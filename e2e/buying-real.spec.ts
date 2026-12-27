@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
-import { algebraDraft, contentDrafts } from "../tests/support/catalogue-examples";
-import { messageAbout, messageAboutRefund, readPaymentPage, sendPaymentMessage, type SimulatedState } from "../tests/support/simulated-payments";
+import { messageAboutRefund, sendPaymentMessage } from "../tests/support/simulated-payments";
 import { button, choose, field, heading } from "./support/identity-pages";
+import { playPaymentCompany, publishCourse } from "./support/real-course";
 import { asAdministrator, forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStudent } from "./support/real-server";
 
 // Buying a course against the real server. The payment company is made up, and no money moves.
@@ -14,81 +14,7 @@ test.beforeAll(forgetAttempts);
 
 const { buying, cart, coupons, payment, myCourses, notifications, orders, refund, staffOrders, staffRefunds, staffTickets, tickets } = en;
 
-/** Sends what the page of a signed-in person would send. */
-async function call<Reply>(page: Page, method: string, path: string, body?: object): Promise<Reply> {
-  const { status, reply } = await page.evaluate(
-    async ({ method, path, body }) => {
-      const response = await fetch(`/api/v1${path}`, {
-        method,
-        ...(body && { body: JSON.stringify(body) }),
-        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-      });
-      return { status: response.status, reply: await response.json() };
-    },
-    { method, path, body },
-  );
-  expect(status, `${method} ${path} ${JSON.stringify(reply)}`).toBeLessThan(300);
-  return reply;
-}
-
 const said = (page: Page, text: string) => page.getByRole("main").getByRole("status").filter({ hasText: text });
-
-type Versioned = { id: string; version: number };
-
-/** Nothing can be bought before the refund terms are published. */
-async function publishRefundTerms(admin: Page) {
-  const [page] = await asAdministrator("select id from app.content_items where kind = 'pages' and slug = 'refunds'");
-  const path = `/site-content/pages/${(page as { id: string }).id}`;
-  let item = await call<Versioned & { live: { state: string } | null }>(admin, "GET", path);
-  if (item.live?.state === "published") return;
-  const content = { ...contentDrafts.pages, key: "refunds", title: { en: "Made-up refund terms", "zh-HK": "虛構退款條款" } };
-  item = await call(admin, "PUT", `${path}/draft`, { version: item.version, content });
-  await call(admin, "POST", `${path}/actions`, { action: "publish", version: item.version, publishAt: null });
-}
-
-/** A published course with one class. The pages that make these have their own tests. */
-async function publishCourse(tutor: Page, admin: Page, places: number) {
-  await publishRefundTerms(admin);
-  const mark = randomUUID().slice(0, 8);
-  const title = { en: `Made-up course ${mark}`, "zh-HK": `虛構課程${mark}` };
-  const slug = `made-up-${mark}`;
-  const { subject, type } = algebraDraft;
-  let course = await call<Versioned>(tutor, "POST", "/managed-courses", { title, type, subject });
-  const { id } = course;
-  const modules = algebraDraft.modules.map((module) => ({
-    ...module,
-    id: randomUUID(),
-    lessons: module.lessons.map((lesson) => ({ ...lesson, id: randomUUID() })),
-  }));
-  const content = { ...algebraDraft, title, slug, modules, tutors: [] };
-  course = await call(tutor, "PUT", `/managed-courses/${id}/draft`, { version: course.version, content });
-  course = await call(tutor, "POST", `/managed-courses/${id}/actions`, { action: "submit", version: course.version });
-  for (const step of [{ action: "approve" }, { action: "publish", publishAt: null }]) {
-    course = await call(admin, "POST", `/managed-courses/${id}/actions`, { ...step, version: course.version });
-  }
-  const day = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
-  const batch = { ...contentDrafts.batches, courseId: id, places, enrolmentClosesAt: day(20), startsAt: day(21) };
-  const made = await call<Versioned>(admin, "POST", "/site-content/batches", { content: batch });
-  await call(admin, "POST", `/site-content/batches/${made.id}/actions`, { action: "publish", version: made.version, publishAt: null });
-  return { title, slug };
-}
-
-/** Plays the payment company's page. `say` tells our server what happened there, as the company would. */
-async function playPaymentCompany(page: Page, origin: string) {
-  await page.route("https://payments.example.invalid/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>Made-up payment page</title>" }));
-  let address = "";
-  return {
-    async arrive() {
-      await page.waitForURL("https://payments.example.invalid/**");
-      address = page.url();
-      return readPaymentPage(address);
-    },
-    async say(state: SimulatedState) {
-      expect((await sendPaymentMessage(origin, AUTH_SECRET!, messageAbout(address, state))).status).toBe(200);
-    },
-    comeBack: (visitor = page) => visitor.goto(readPaymentPage(address).returnUrl),
-  };
-}
 
 test("the last place goes to the student who pays, in both languages", async ({ page, browser, baseURL }) => {
   test.setTimeout(120_000);

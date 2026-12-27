@@ -183,6 +183,7 @@ export const publishing: Pick<Messages, "publishing" | "courseEditor" | "subject
       modules: "課程大綱",
       lessons: "課堂",
       minutes: "分鐘",
+      materials: "教材",
       faqs: "常見問題",
       question: "問題",
       answer: "答案",

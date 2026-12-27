@@ -24,6 +24,7 @@ import { refundStepLook, staffOrderPath, type MoneyWorkspace } from "./finance-l
 import { dollarsOf, shownCents } from "./money";
 import { PageFrame, Said, Section, StateBadge } from "./parts";
 import { RefundAmounts, useRefundLines, type Amounts } from "./refund-amounts";
+import { RefundUsage } from "./refund-usage";
 import { useFormDraft } from "./use-form-draft";
 
 type PageProps = { refundId: string; workspace: MoneyWorkspace };
@@ -96,6 +97,7 @@ function StaffRefund({ refundId, workspace }: PageProps) {
               </p>
             )}
           </Section>
+          <RefundUsage refundId={refund.id} />
           <Decide
             refund={refund}
             reload={reload}

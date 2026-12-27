@@ -68,7 +68,7 @@ function CourseEditor({ course, onChanged, onOutdated }: CourseEditorProps) {
   const parts = {
     basics: <BasicsPart form={form} change={change} slugFixed={slugFixed} />,
     text: <TextPart form={form} change={change} />,
-    outline: <OutlinePart form={form} change={change} openModule={openModule} onOpenModule={setOpenModule} />,
+    outline: <OutlinePart courseId={id} form={form} change={change} openModule={openModule} onOpenModule={setOpenModule} />,
     questions: <QuestionsPart form={form} change={change} />,
   };
   const comments = working?.state === "returned" ? course.history.find(({ action }) => action === "return")?.note : null;

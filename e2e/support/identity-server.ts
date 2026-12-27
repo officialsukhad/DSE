@@ -30,6 +30,7 @@ import {
 import { errorDefinitions, isRetryable, type ErrorCode } from "../../src/contracts/errors";
 import { sellerResponseSchema } from "../../src/contracts/commerce";
 import { codeChallengeSchema, confirmCodeRequestSchema } from "../../src/contracts/identity";
+import { studentHomeSchema } from "../../src/contracts/learning";
 import type { Permission } from "../../src/contracts/permissions";
 import type { SignedInWorkspace } from "../../src/contracts/routes";
 import { publicPagesResponseSchema } from "../../src/contracts/site-content";
@@ -99,7 +100,7 @@ const siteContent = [
 const money = ["payment.view", "refund.approve"] as const satisfies Permission[];
 const tickets = ["ticket.view", "ticket.reply"] as const satisfies Permission[];
 const permissionsOf: Partial<Record<SignedInWorkspace, readonly Permission[]>> = {
-  tutor: ["course.create", "course.edit", "course.submit"],
+  tutor: ["course.create", "course.edit", "course.submit", "video.manage", "bankQuestion.edit", "bankQuestion.import"],
   admin: ["role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", "coupon.manage", ...siteContent, ...money, ...tickets],
   content: siteContent,
   finance: money,
@@ -118,6 +119,17 @@ export class Refusal extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
+
+const emptyHome = {
+  continueWith: [],
+  dueTasks: [],
+  openAttempts: [],
+  recentResults: [],
+  revisionTasks: [],
+  cardsDue: 0,
+  mistakesOpen: 0,
+  unread: 0,
+};
 
 /**
  * Answers the sign-in requests as the S02 contract says, for what a real server cannot be told to do,
@@ -522,6 +534,11 @@ export class IdentityServer {
           if (!found) throw new Refusal("NOT_FOUND");
           this.sessions.delete(found[0]);
           return done;
+        }
+        // Signing in opens it. Only `LessonsServer` has something on it.
+        if (name === "GET /student-home") {
+          if (!workspacesOf(signedIn().account).includes("student")) throw new Refusal("FORBIDDEN");
+          return { status: 200, json: studentHomeSchema.parse({ ...emptyHome, firstName: "Test" }) };
         }
         // Signing out opens the home page. Here nothing on it is published.
         if (/^GET \/(pages|courses|catalogue|batches|tutors|articles|reviews|faqs)\b/.test(name)) throw new Refusal("NOT_FOUND");
