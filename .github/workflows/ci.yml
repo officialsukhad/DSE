@@ -64,7 +64,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # TRIAL ONLY, never merge: - { system: Linux, shell: bash, runner: [self-hosted, linux, x64] }
+          - { system: Linux, shell: bash, runner: [self-hosted, linux, x64] }
           # Windows refuses GitHub's usual PowerShell scripts by default. `cmd` needs no change to the PC's settings.
           - { system: Windows, shell: cmd, runner: [self-hosted, windows, x64] }
     defaults:
@@ -85,12 +85,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # TRIAL ONLY, never merge: proves that a failing command fails its step on this PC.
-      - id: probe
-        continue-on-error: true
-        run: pnpm exec node -e "process.exit(3)"
-      - if: steps.probe.outcome != 'failure'
-        run: exit 1
       - run: pnpm run lint
       - run: pnpm run typecheck
       - run: pnpm run test:unit
@@ -105,7 +99,7 @@ jobs:
   cloudflare:
     name: Cloudflare build
     needs: already-passed
-    if: false # TRIAL ONLY, never merge
+    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: [self-hosted, linux, x64] # The Cloudflare tools do not fully support Windows.
     timeout-minutes: 15
     env:
@@ -128,7 +122,7 @@ jobs:
   database:
     name: Database tests
     needs: already-passed
-    if: false # TRIAL ONLY, never merge
+    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: [self-hosted, linux, x64] # Windows runners cannot run the Postgres container.
     timeout-minutes: 30
     services:
@@ -174,7 +168,6 @@ jobs:
 
   security: # Always runs, because new warnings can appear for unchanged files.
     name: Dependencies and secrets
-    if: false # TRIAL ONLY, never merge
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 10
     env:
