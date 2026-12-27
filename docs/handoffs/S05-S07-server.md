@@ -200,7 +200,7 @@ Run on 27 December 2026, Hong Kong time, on this branch.
 | --- | --- |
 | `lint`, `typecheck` | Clean |
 | `test:unit` | 2,110 passed |
-| `test:integration` | 911 passed, on Postgres 16. GitHub's checks use 17. |
+| `test:integration` | 912 passed, on Postgres 16. GitHub's checks use 17. |
 | `db:rehearse` | All ten new migrations work and can be undone |
 | `build`, `check:bundle`, `test:built` | Work. No server setting in the browser's files. 11 passed. |
 | `test:e2e` | 250 passed, 30 of them against the real server and database. |
