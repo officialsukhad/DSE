@@ -94,37 +94,41 @@ No test zooms to 200%. Each new spec file checks its main pages at 320 px, which
 
 ## Joined with the server
 
-Tried on 27 December 2026 with `feat/s05-s07-server` at `1acee11`, from Sukhad's bundle, on a local branch that was not pushed.
+Tried on 27 December 2026 on a local branch that was not pushed: first with `feat/s05-s07-server` at `1acee11`, then with its files at `a1ae4fc`, which has the second shared commit `571bdb4`. The results are of the second.
 
 | Check of the joined code | Result |
 | --- | --- |
 | Lint, types, build, `check:bundle` | Passed |
-| Unit tests | 3,081 passed |
-| Integration tests | 908 passed, 1 failed (second fault below) |
-| `db:rehearse` and `db:migrate` | All nine new migrations work |
+| Unit tests | 3,082 passed |
+| Integration tests, on Postgres 17 | 909 passed, 1 failed (second fault below) |
+| `db:rehearse` and `db:migrate` | All ten new migrations work |
 | `test:built` | 11 passed |
 | Browser tests of the pages | 279 passed |
 | Browser tests on the real server | 32 passed, 2 of them new in `e2e/learning-real.spec.ts` |
+
+**This branch does not have `571bdb4` yet.** The pages for it (`pages` of a draft, `canSubmit` after a save) are written and were part of these checks. They come with that commit.
 
 **Faults for the server:**
 
 1. **A test with unlimited tries shows "0 attempts left"** and no button to start it. In `app.my_tests` (`20261228110000_attempts.sql`, line 591), `greatest(0, null)` is 0 in Postgres. It has to stay null when the test has no limit.
 2. **On Windows, a file that is too large leaves a piece behind** in `LOCAL_FILES_DIR/incoming`. `receiveLocally` seems to remove it before it is really there. The test "refuses more bytes than were announced, and fewer" fails each time. Only the local folder is affected.
+3. **Before Part B:** `app.mark_again` never finishes a correction when staff marked a part of that question by hand, because `mark_answers` leaves `marked_with` of such a part as it is.
 
 **Repaired on the pages:** a question with one part could not be finished, and the message after repairing an answer key did not stay.
 
-**Answers to Sukhad's questions:** `GET /managed-documents/{id}` does not need the draft's `pages`, because the page counts them itself before each save. The Writing Studio leaves empty paragraphs out before it saves, so the format can stay.
+**Empty paragraphs:** the Writing Studio leaves them out before it saves, so the format can stay.
 
 ## Not built, and waiting
 
 - **Part B, staff help** (EB1 to EB3: marking, reports, doubts). It waits for the client's answer. No page offers it or promises that a tutor marks or answers.
-- **Sukhad's two repairs** below, and his branch on GitHub. It came as a file so far.
+- **Sukhad's repairs** below, and his branch on GitHub. It came as a file so far.
 - **One small shared commit from Sukhad:** `canSubmit` in the reply to a saved draft. The pages work without it.
 - **A report to download** for a result, in row P15c, is not in the agreement for these stages.
 - **No pull request yet.** Eshan opens it.
 
 ## What is next
 
-1. Sukhad repairs the two faults and puts his branch on GitHub.
-2. Join both branches again and run every test. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR`, or `e2e/learning-real.spec.ts` is skipped there.
-3. Eshan looks at the pages and at the choices above, and then asks for the pull request into `staging`.
+1. Sukhad repairs the first two faults. The third can wait for Part B.
+2. One pull request for the server (S05 to S07) goes into `staging` first, as Sukhad and Eshan chose.
+3. This branch then takes in `staging`, runs every test again and gets its own pull request, when Eshan asks for it. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR`, or `e2e/learning-real.spec.ts` is skipped there.
+4. Eshan looks at the pages and at the choices above.
