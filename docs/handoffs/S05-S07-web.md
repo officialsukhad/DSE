@@ -1,7 +1,7 @@
 # S05 to S07, the pages
 
 Branch `claude/project-thread-kmyt8e`. It stands in for `feat/s05-s07-pages`. All of it goes into one pull request, as Eshan asked.
-The server is built apart. The pages were tested against stand-ins in `e2e/support/`, and on 27 December 2026 also joined with the real server on this computer. Bunny and a real file service were never tried.
+The server is pull request 81. The pages were tested against stand-ins in `e2e/support/`, and on 27 December 2026 also joined with the real server on this computer. Bunny and a real file service were never tried.
 
 ## What works
 
@@ -73,46 +73,28 @@ JavaScript of the first load, compressed, from two builds on the same computer.
 
 The PDF reader, the player and the formulas are not in the first load of these pages.
 
-## Checks
+## Not tried
 
-Run on 27 December 2026 on Eshan's computer, after the last slice.
-
-| Check | Result |
-| --- | --- |
-| Lint, types, `pnpm audit` | Passed |
-| Unit tests | 3,027 passed |
-| Integration tests, on a local Postgres 17 | 729 passed |
-| Build, `check:bundle` | Passed |
-| `test:built` | 11 passed |
-| Browser tests of the pages, against stand-ins | 279 passed |
-| Browser tests against the real server, of the earlier stages | 30 passed |
-| `db:rehearse` | Nothing new to apply. This branch has no migration. |
-
-Not run: Bunny, a real file service, `build:cloudflare`, a real phone or a real screen reader.
+Bunny, a real file service, `build:cloudflare` on this computer, a real phone or a real screen reader.
 The browser tests check names, roles and contrast with axe, both languages, phone width and the keyboard.
 No test zooms to 200%. Each new spec file checks its main pages at 320 px, which is narrower than a 1280 px window at 200%.
 
 ## Joined with the server
 
-Tried on 27 December 2026 on a local branch that was not pushed: first with `feat/s05-s07-server` at `1acee11`, then with its files at `a1ae4fc`, which has the second shared commit `571bdb4`. The results are of the second.
+Run on 27 December 2026 on Eshan's computer, with the server of pull request 81 at `adef5ba`.
 
 | Check of the joined code | Result |
 | --- | --- |
 | Lint, types, build, `check:bundle` | Passed |
 | Unit tests | 3,082 passed |
-| Integration tests, on Postgres 17 | 909 passed, 1 failed (second fault below) |
-| `db:rehearse` and `db:migrate` | All ten new migrations work |
+| Integration tests, on Postgres 17 | 911 passed, one of them on a second run |
+| `db:rehearse` and `db:migrate`, on a new database | All ten new migrations work |
 | `test:built` | 11 passed |
-| Browser tests of the pages | 279 passed |
-| Browser tests on the real server | 32 passed, 2 of them new in `e2e/learning-real.spec.ts` |
+| Browser tests | 311 passed: 279 of the pages and 32 on the real server. One of them needed a longer wait. |
 
-**This branch does not have `571bdb4` yet.** The pages for it (`pages` of a draft, `canSubmit` after a save) are written and were part of these checks. They come with that commit.
+Another check ran on the same computer at that time. "Ends after thirty days, however much it is used" in `sign-in.test.ts` failed once and then passed five times. Why it failed is not known.
 
-**Faults for the server:**
-
-1. **A test with unlimited tries shows "0 attempts left"** and no button to start it. In `app.my_tests` (`20261228110000_attempts.sql`, line 591), `greatest(0, null)` is 0 in Postgres. It has to stay null when the test has no limit.
-2. **On Windows, a file that is too large leaves a piece behind** in `LOCAL_FILES_DIR/incoming`. `receiveLocally` seems to remove it before it is really there. The test "refuses more bytes than were announced, and fewer" fails each time. Only the local folder is affected.
-3. **Before Part B:** `app.mark_again` never finishes a correction when staff marked a part of that question by hand, because `mark_answers` leaves `marked_with` of such a part as it is.
+**Known faults of the server**, all in `docs/handoffs/S05-S07-server.md` for a later pull request. Two of them were found in these checks: on Windows a file that is too large leaves a piece behind in the local folder, and a correction with 25 or more attempts marked by hand never finishes. The fault with unlimited tries is repaired.
 
 **Repaired on the pages:** a question with one part could not be finished, and the message after repairing an answer key did not stay.
 
@@ -121,20 +103,11 @@ Tried on 27 December 2026 on a local branch that was not pushed: first with `fea
 ## Not built, and waiting
 
 - **Part B, staff help** (EB1 to EB3: marking, reports, doubts). It waits for the client's answer. No page offers it or promises that a tutor marks or answers.
-- **Sukhad's repairs** above, and his pull request. His work came as a file so far.
-- **The second shared commit, `571bdb4`.** It comes with Sukhad's pull request. The pages work without it.
 - **A report to download** for a result, in row P15c, is not in the agreement for these stages.
 
 ## What is next
 
-1. Sukhad repairs the first two faults. The third can wait for Part B.
-2. His one pull request (S05 to S07) goes into `staging` first. Without it, the new pages get no data.
-3. This branch then takes in `staging`, adds the waiting page changes for `571bdb4`, and runs every check again. Then its one pull request is merged, as Eshan asked.
-4. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR`, or `e2e/learning-real.spec.ts` is skipped there.
-5. Eshan looks at the pages and at the choices above.
-
-## The database job that failed by itself
-
-On 27 December 2026 the job failed with "terminating connection due to administrator command", though every test passed. `pool.end()` returns before its connections have closed, and `remove()` in `tests/integration/test-database.ts` then deleted the database by force. It now waits for them, 5 seconds at most.
-
-With connections slowed by 20 ms, the old way was cut off 5 times in 15 rounds and the new way never.
+1. Pull request 81, the server, goes into `staging` first. Without it, the new pages get no data.
+2. This branch then takes in `staging`, and its one pull request is merged when its checks pass, as Eshan asked.
+3. `.github/workflows/ci.yml` needs `LOCAL_FILES_DIR` in the job "Database tests", or `e2e/learning-real.spec.ts` is skipped there. That file is Sukhad's.
+4. Eshan looks at the pages and at the choices above.

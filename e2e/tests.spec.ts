@@ -97,7 +97,8 @@ test("an answer is kept through a lost connection, and the test is handed in onl
   await expect(page.getByText(x.waitingForNet)).toBeVisible();
   expect(submits(site)).toHaveLength(0);
   await page.unroute("**/api/v1/attempts/**");
-  await expect(page).toHaveURL(/\/results$/);
+  // On a slow computer several tries have failed by now, and the next one is up to 15 seconds away.
+  await expect(page).toHaveURL(/\/results$/, { timeout: 20_000 });
   expect(site.attempts[0]!.result!.marks).toBe(1);
   // Nothing of the student is written to the computer.
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
