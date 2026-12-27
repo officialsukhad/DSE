@@ -153,6 +153,21 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 - `openTickets` is the number open at this moment. It has no days and nothing to compare with.
 - Showings of banners are forgotten after a few days, so their number is now also kept for each day.
 
+### Feedback and changes of the legal texts
+
+- **Feedback**: Content staff see mistakes and suggestions, Support also problems, and only a Super admin single ratings. A tutor sees the mistakes of their own courses, without names. A rating needs a course that the student has or had, and only their newest one counts. `POST /feedback` is also recognised by its `id`.
+- **`POST /policy-changes`** answers 204. It is refused under 14 days, and when 70 emails a day cannot reach everybody before the start. After that nobody can put other words or an earlier day into the announced version. A later day is allowed. Saving the words that are public now takes the announcement back.
+
+### Copies and deletion of a person's data
+
+- **A copy** is made by the jobs and kept in the private storage under `copies/` for 7 days. Only the person opens it, right after the password. It has staff's notes about the person, but never names a member of staff or another student.
+- **Deletion** empties the account and keeps its row (`deleted-<id>@account.invalid`), because orders and the audit list point to it. `app.blocks_deletion` says what stands in the way. If the person gives up a course that still runs, staff end that access first.
+- Deleted: the learning, the written work, notes, chats, tickets, feedback and files. Posts lose their words and leave their gap. Orders stay for 7 years.
+- **A new table about a person** needs a line in `app.erase_person` and in `app.personal_copy`. The test "knows every table that names a person" fails until someone decided about it.
+- **The email `accountDeleted`** goes to the old address once. If it fails, nobody can send it again, because the address is gone. Brevo needs a template for it.
+- **Not covered:** backups of the database, and what the email, payment and video companies keep. Staff have to ask those companies.
+- **Refused requests** are to be kept for 4 years. Nothing removes them after that yet.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -200,3 +215,6 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 31. Money that belongs to no course, such as a second payment, is "other", also when it is paid back.
 32. The figure `waitlist` counts who joined in these days and is still waiting. Whoever left the list is not in it.
 33. `testsFinished` counts tests of a course only, without practice, mistakes and the daily game.
+34. Tickets, essays, notes and chats are deleted with the account, not made anonymous.
+35. Staff cannot delete an account while paid access runs, also when the person gives it up. They end the access first, so that both steps are on record.
+36. An item of the yearly list that somebody keeps comes back after a year.

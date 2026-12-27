@@ -11,6 +11,7 @@ import { countEmail } from "../limits/emails";
 import { log } from "../log";
 import { sendMessage, type JobContent } from "../messages/messages";
 import { checkIntegrations } from "../operations/integrations";
+import { makeCopies } from "../operations/personal-data";
 import { compareRecords } from "../payments/compare";
 import { traced } from "../tracing";
 import { sendCaptions } from "../videos/videos";
@@ -90,6 +91,7 @@ export async function runJobs(): Promise<void> {
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
   await sendCaptions().catch((error: unknown) => log("error", "video.captionsFailed", {}, error));
   await checkIntegrations().catch((error: unknown) => log("error", "integration.checkFailed", {}, error));
+  await makeCopies().catch((error: unknown) => log("error", "personalData.copyFailed", {}, error));
   await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();
   if (!waiting) return;

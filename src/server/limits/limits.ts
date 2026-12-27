@@ -51,6 +51,7 @@ const limits = {
   certificateChecks: { most: 300, seconds: hour },
   // High, because a whole school can share one connection, and each page can show three.
   bannerEvents: { most: 3000, seconds: hour },
+  feedbackSent: { most: 30, seconds: hour },
 } as const;
 
 function count(name: keyof typeof limits, ...who: string[]): AttemptCount {
@@ -138,3 +139,6 @@ export const filesTaken = (personId: string): AttemptCount[] => [count("filesTak
 
 /** Banners that were shown or pressed, by everyone at one place. */
 export const bannerEvents = (network: string): AttemptCount[] => [count("bannerEvents", network)];
+
+/** Mistakes, ratings and wishes that one person sends. */
+export const feedbackSent = (personId: string): AttemptCount[] => [count("feedbackSent", personId)];

@@ -74,7 +74,7 @@ export async function receiveLocally(place: Place, body: ReadableStream<Uint8Arr
 }
 
 function localPath(folder: string, place: Place): string {
-  if (!/^(incoming|kept|videos)\/[0-9a-f-]{36}$/.test(place)) throw new Error("Not a place for a file");
+  if (!/^(incoming|kept|videos|copies)\/[0-9a-f-]{36}$/.test(place)) throw new Error("Not a place for a file");
   return join(/* turbopackIgnore: true */ folder, place);
 }
 

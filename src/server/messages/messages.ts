@@ -60,7 +60,9 @@ export type Notice =
   /** A Super admin gave them staff access, changed it or removed all of it. */
   | "staffAccessGiven"
   | "staffAccessChanged"
-  | "staffAccessRemoved";
+  | "staffAccessRemoved"
+  /** Their account and what belonged to it were deleted, on their request or because it was not used. Goes to the address that they had. */
+  | "accountDeleted";
 
 export type Message = Content & {
   readonly to: string;
