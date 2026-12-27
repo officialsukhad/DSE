@@ -12,7 +12,7 @@ import { pageCursors } from "../http/page-cursor";
 import { requestId } from "../http/request-id";
 import type { Session } from "../identity/session";
 import { once } from "../publishing/once";
-import { checkRows, readRows } from "./import-rows";
+import { checkRows, picturesIn, readRows } from "./import-rows";
 
 /** Questions from a CSV file: checked first, then saved all together, and archived again if they were not used. */
 type Row = Omit<QuestionImport, "createdAt"> & { readonly createdAt: Date; readonly fileId: string };
@@ -53,7 +53,10 @@ export async function readImport(session: Session, id: string): Promise<Question
       const externalIds = rows.flatMap(({ cells }) => cells?.external_id || []);
       const { rows: known } = await sql<{ id: string }>`select id from app.known_external_ids(${externalIds}::text[]) as id`.execute(transaction);
       const { rows: subjects } = await sql<{ key: string }>`select key from app.known_subjects() as key`.execute(transaction);
-      const checked = checkRows(rows, { externalIds: new Set(known.map((row) => row.id)), subjects: new Set(subjects.map(({ key }) => key)) });
+      const { rows: pictures } = await sql<{ id: string }>`select id from app.ready_pictures(${picturesIn(rows)}::uuid[]) as id`.execute(transaction);
+      const checked = checkRows(rows, {
+        externalIds: new Set(known.map((row) => row.id)), subjects: new Set(subjects.map(({ key }) => key)), pictures: new Set(pictures.map((row) => row.id)),
+      });
       const questions = JSON.stringify(checked.questions);
       const hash = createHash("sha256").update(questions).digest("hex");
       await sql`

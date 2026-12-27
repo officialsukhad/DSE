@@ -70,6 +70,7 @@ export async function runJobs(): Promise<void> {
   await sql`select app.tell_waitlist(${isSelling()})`.execute(database);
   await sql`select app.tell_readers()`.execute(database);
   await sql`select app.remind_plans()`.execute(database);
+  await sql`select app.fix_game_sets()`.execute(database);
   await sql`select app.forget_deleted_posts()`.execute(database);
   for (let count = 0; count < mostAtOnce; count += 1) {
     const { rows } = await sql<{ job: Job | null }>`

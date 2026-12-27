@@ -1,6 +1,6 @@
 # S08 to S13: the server
 
-**Where I am:** S08 and S09 are finished and tested. S10 is next. Everything is only local, on `claude/project-thread-qmzdlt`, on top of the shared agreement `f8af131`. The one pull request for both sides is opened when Sukhad says so.
+**Where I am:** S08, S09 and S10 are finished and tested. S12 is next. Everything is only local, on `claude/project-thread-qmzdlt`, on top of the shared agreement `f8af131`. The one pull request for both sides is opened when Sukhad says so.
 
 The formats and rules are in `docs/contracts/s08-s13-operations.md`. This page only says what is not there.
 
@@ -46,6 +46,24 @@ Code: `src/server/community/` and `src/server/support/cases.ts`. Migrations: `20
 - **The history of a ticket** is kept as private notes in both languages, because the ticket has no other place for it.
 - **`app.site_settings`** is one row with the opening hours, holidays and switches. Its page comes with S13.
 
+## S10: daily game
+
+Code: `src/server/learning/games.ts`. Migration: `20261230120000_daily_game.sql`. Tests: `daily-game` in `tests/integration/`.
+
+| Request | Reply |
+| --- | --- |
+| `POST /game-questions`, `POST /game-questions/decisions` | 204 |
+| `PUT /game-questions/{id}/hint` | The question. A tutor cannot change the hint after it was approved. |
+| `POST /game-attempts` when today's game is finished | `CONFLICT`. Without enough questions `ACTION_FORBIDDEN`, and without the course `NOT_FOUND`. |
+| `POST /game-attempts/{id}/questions/{questionId}/hint` without a hint | `NOT_FOUND` |
+| `GET /game-sets` | Also for a Super admin. Only an editor changes a set. |
+
+- **A game is an attempt** with `source` `game`. Marking, corrections of an answer key, the Mistake Book and the figures work as for a test. `/attempts` never shows one.
+- **The result stays readable** after the access ended. An open game does not.
+- **In an import**, `media_id` is the id of the picture, a colon and its description, because every picture needs one: `3f0f8f0e-…: A graph of y = x`. Without the description the row is refused. Both columns come last, in the order `media_id`, `schedule_date`. A problem in them has `column` null, because the list of columns in the contract does not name them.
+- **`schedule_date`** puts the question into the set of that day when it is approved, if there is room.
+- **Pictures of a question in the game** can be read by editors and Super admins.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
@@ -67,3 +85,6 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 8. A ticket's first queue follows its topic: payment and refund go to `payments`, access to `access`, the rest to `general`.
 9. A question to someone else ends when the ticket is closed.
 10. The first rating of a ticket can be sent at any time after an answer, and changed for 14 days.
+11. A day of the game counts for a streak when the student finished it with at least one answer, also if midnight finished it.
+12. A set of six becomes one of five when only five questions are left.
+13. A hint is refused when it has the right option or the right number in it.
