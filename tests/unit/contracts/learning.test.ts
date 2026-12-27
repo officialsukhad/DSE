@@ -142,6 +142,13 @@ describe("the pages of a document", () => {
     expect(accepts(materials.createDocumentRequestSchema, { ...created, fileId: file, pages })).toBe(allowed);
     expect(accepts(materials.saveDocumentRequestSchema, { ...saved, fileId: file, pages })).toBe(allowed);
   });
+
+  it("are in the reply exactly when the draft has a file", () => {
+    const { exampleDocument: document } = examples;
+    expect(accepts(materials.managedDocumentSchema, { ...document, file: null, pages: null })).toBe(true);
+    expect(accepts(materials.managedDocumentSchema, { ...document, pages: null })).toBe(false);
+    expect(accepts(materials.managedDocumentSchema, { ...document, file: null })).toBe(false);
+  });
 });
 
 describe("the student's own writing", () => {

@@ -32,6 +32,14 @@ const limits = {
   // Each is read by a person.
   ticketsOpened: { most: 10, seconds: hour },
   ticketMessages: { most: 60, seconds: hour },
+  // High, because a tutor sends the pictures of many questions in one evening.
+  filesSent: { most: 300, seconds: hour },
+  // Each asks the video company for a new video.
+  videosSent: { most: 60, seconds: hour },
+  // Each gives a new address of a player.
+  playbacksStarted: { most: 120, seconds: hour },
+  // Each keeps a paper of up to 150 questions.
+  attemptsStarted: { most: 60, seconds: hour },
   // Each search reads every order, and a name can be looked up in no other way.
   staffSearches: { most: 60, seconds: minute },
   staffInvitations: { most: 30, seconds: hour },
@@ -95,6 +103,18 @@ export const refundsAsked = (personId: string): AttemptCount[] => [count("refund
 /** New tickets, and messages in them, by one student. */
 export const ticketsOpened = (personId: string): AttemptCount[] => [count("ticketsOpened", personId)];
 export const ticketMessages = (personId: string): AttemptCount[] => [count("ticketMessages", personId)];
+
+/** Files that one person sends. */
+export const filesSent = (personId: string): AttemptCount[] => [count("filesSent", personId)];
+
+/** Uploads of a video, by one tutor. */
+export const videosSent = (personId: string): AttemptCount[] => [count("videosSent", personId)];
+
+/** Presses of play, by one student. */
+export const playbacksStarted = (personId: string): AttemptCount[] => [count("playbacksStarted", personId)];
+
+/** Tests and practice, by one student. */
+export const attemptsStarted = (personId: string): AttemptCount[] => [count("attemptsStarted", personId)];
 
 /** Emails to one address, whoever causes them. */
 export const emailsTo = (email: string): AttemptCount[] => [count("emailsHourly", email), count("emailsDaily", email)];

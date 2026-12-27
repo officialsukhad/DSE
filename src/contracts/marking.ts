@@ -137,7 +137,8 @@ export const saveWorkRequestSchema = z.strictObject({
   paragraphs: paragraphsSchema,
   fileIds: z.array(id).max(5).refine(noRepeats),
 });
-export const savedWorkSchema = z.strictObject({ revision: z.int().positive(), savedAt: moment });
+/** `canSubmit` follows the rule in `studentTaskSchema`, for the draft that was just saved. */
+export const savedWorkSchema = z.strictObject({ revision: z.int().positive(), savedAt: moment, canSubmit: z.boolean() });
 /** `POST /tasks/{id}/submit?locale=`. Submits the draft with exactly this revision. */
 export const submitWorkRequestSchema = z.strictObject({ revision: z.int().positive() });
 /** `PUT /tasks/{id}/versions/{number}/self-check?locale=` */

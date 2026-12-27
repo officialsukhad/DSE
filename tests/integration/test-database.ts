@@ -22,10 +22,10 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     ...local,
     remove: () =>
       withClient(admin, async (client) => {
-        // `pool.end()` returns before its connections have closed. One that is cut off here would fail the whole run.
-        for (let tries = 0; tries < 100; tries++) {
+        // A pool says that it has ended before Postgres has closed its connections. Forcing one closed then fails the run.
+        for (let wait = 0; wait < 100; wait++) {
           const { rowCount } = await client.query("select from pg_stat_activity where datname = $1", [name]);
-          if (rowCount === 0) break;
+          if (!rowCount) break;
           await setTimeout(50);
         }
         await client.query(`drop database ${name} with (force)`);

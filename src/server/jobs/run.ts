@@ -4,6 +4,7 @@ import type { Locale } from "../../i18n/locales";
 import { isSelling } from "../commerce/rules";
 import { jobsDatabase } from "../database/access";
 import { readEnv } from "../env";
+import { removeUnusedFiles } from "../files/files";
 import { ApiError } from "../http/api-error";
 import { readRaw } from "../http/read-body";
 import { countEmail } from "../limits/emails";
@@ -11,6 +12,7 @@ import { log } from "../log";
 import { sendMessage, type JobContent } from "../messages/messages";
 import { compareRecords } from "../payments/compare";
 import { traced } from "../tracing";
+import { sendCaptions } from "../videos/videos";
 import { queue } from "./queue";
 
 /** How long to wait after each failed try. After one more, the job is set aside for staff. */
@@ -66,6 +68,7 @@ export async function runJobs(): Promise<void> {
   const database = jobsDatabase();
   await sql`select app.expire_orders(${mostAtOnce})`.execute(database);
   await sql`select app.tell_waitlist(${isSelling()})`.execute(database);
+  await sql`select app.tell_readers()`.execute(database);
   for (let count = 0; count < mostAtOnce; count += 1) {
     const { rows } = await sql<{ job: Job | null }>`
       select app.take_job(${`${leaseMinutes} minutes`}::interval, ${mostTries}) as job
@@ -73,7 +76,10 @@ export async function runJobs(): Promise<void> {
     if (!rows[0]?.job) break;
     await traced("jobs.run", () => runJob(rows[0]!.job!));
   }
+  await markAgain().catch((error: unknown) => log("error", "attempts.markAgainFailed", {}, error));
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
+  await sendCaptions().catch((error: unknown) => log("error", "video.captionsFailed", {}, error));
+  await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();
   if (!waiting) return;
   const { rows } = await sql<{ seconds: number | null }>`
@@ -87,6 +93,14 @@ export async function runJobs(): Promise<void> {
     // Otherwise the queue's own repeat would find a wake-up that nobody asked for, and leave it at that.
     await sql`select app.forget_wake()`.execute(database);
     throw error;
+  }
+}
+
+/** After a tutor corrected an answer key. What is left waits for the next wake-up. */
+async function markAgain(): Promise<void> {
+  for (let count = 0; count < mostAtOnce; count += 1) {
+    const { rows } = await sql<{ isMore: boolean }>`select app.mark_again(${mostAtOnce}) as is_more`.execute(jobsDatabase());
+    if (!rows[0]?.isMore) return;
   }
 }
 
