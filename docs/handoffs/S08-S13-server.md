@@ -22,7 +22,7 @@ Replies that the agreement does not state:
 - An entry of the plan is a row of `app.revision_tasks`. Removing the entry of a revision task only takes its date away.
 - Titles in a plan are in the language of the account, because the request has none.
 - A page of `GET /managed-jupas/{id}/programmes` takes `q` with one letter or more.
-- The daily and weekly reminders are made by the jobs. They are only on the site, not in emails (see "Proposed changes").
+- The daily and weekly reminders are made by the jobs. They come by email only to students who turned that on.
 - `app.marked_parts` is the only place where answers are counted. Something new that is marked is added there.
 
 ## S09: community and support desk
@@ -60,7 +60,7 @@ Code: `src/server/learning/games.ts`. Migration: `20261230120000_daily_game.sql`
 
 - **A game is an attempt** with `source` `game`. Marking, corrections of an answer key, the Mistake Book and the figures work as for a test. `/attempts` never shows one.
 - **The result stays readable** after the access ended. An open game does not.
-- **In an import**, `media_id` is the id of the picture, a colon and its description, because every picture needs one: `3f0f8f0e-…: A graph of y = x`. Without the description the row is refused. Both columns come last, in the order `media_id`, `schedule_date`. A problem in them has `column` null, because the list of columns in the contract does not name them.
+- **In an import**, `media_id` is the id of the picture, a colon and its description, because every picture needs one: `3f0f8f0e-…: A graph of y = x`. Without the description the row is refused. Both columns come last, in the order `media_id`, `schedule_date`.
 - **`schedule_date`** puts the question into the set of that day when it is approved, if there is room.
 - **Pictures of a question in the game** can be read by editors and Super admins.
 
@@ -149,7 +149,7 @@ Code: `src/server/files/picture.ts`, `src/server/operations/media.ts`, `src/serv
 
 - `GET /analytics` gives Admin every area, and Marketing and Support only their own. The figures of each area are listed in `app.area_figures`.
 - The days before, for `before`, are as many days as were asked for, just before them.
-- A course that 1 to 4 students bought in these days is not in the list at all, because the format has no empty value for `sold`.
+- A course that 1 to 4 students bought in these days has null for `sold` and `revenueCents`.
 - `openTickets` is the number open at this moment. It has no days and nothing to compare with.
 - Showings of banners are forgotten after a few days, so their number is now also kept for each day.
 
@@ -209,18 +209,18 @@ Measured once on the build machine, with made-up data: 200 students, 8,000 posts
 - **A correction** now ends, however many parts a person marked.
 - Two tests compared the database's clock with the server's, and could fail by chance.
 
-## Proposed changes of shared files
+## Eight changes of shared files
 
-Nothing of this is done. Both sides agree first, and it can wait.
+They are built and tested in one commit of their own on `claude/s08-s13-shared-changes`, so either side can still leave them out. The commit also touches three files of the pages, only so that everything compiles: the list of notifications and the words in both languages.
 
-1. Reminders of the study plan by email need a kind in the list of emails that failed.
-2. A programme cannot be taken out of a JUPAS draft. It needs `DELETE /managed-jupas/{id}/programmes/{code}`.
-3. The agreement says that a student is told by a notice when staff change their access, but no kind of notice says it. It needs `accessChanged` with the course's title. Until then nobody is told.
-4. No public request gives the featured courses. It needs `featured` in `courseSorts` of `GET /courses`. Until then the choice is saved and the home page cannot show it.
-5. The lines of the ledger on the page of an order need the kind `dispute`. Until then a lost dispute is shown there as `correction`.
-6. A course with 1 to 4 buyers is missing from the figures, because `sold` cannot be empty.
-7. A problem in `media_id` or `schedule_date` of an import names no column. Both need a place in the list of columns.
-8. A student cannot read back the rating they gave to a ticket. The ticket needs `feedback`.
+1. **Reminders of the study plan by email**, for students who turn that on. They count towards the 70 emails a day that go to many people. An email about a day that is over is not sent. Brevo needs templates for `planToday` and `planWeek`.
+2. **`DELETE /managed-jupas/{id}/programmes/{code}?revision=`** takes a programme out of a draft.
+3. **The notice `accessChanged`** with `change` (`given`, `extended`, `ended`) and the title of the course.
+4. **`GET /courses?sort=featured`** gives the courses chosen for the home page, in their order. It is not in `courseSorts`, so the menu of the catalogue does not show it.
+5. **The kind `dispute`** for lines of the ledger on the page of an order.
+6. **`sold` and `revenueCents` can be null** in the figures of courses: 1 to 4 people bought it.
+7. **`media_id` and `schedule_date`** are named when an import has a problem in them.
+8. **`feedback` on a ticket** gives the student their own rating back.
 
 ## Choices to review
 
@@ -243,7 +243,7 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 15. A question to the AI tutor stands alone. Earlier messages of the conversation are not sent.
 16. A copy of a course takes everything but videos along.
 17. While the site is only to read, nobody can register.
-18. At the start, only announcements also come by email. Learning and reminders are on the site only.
+18. At the start, only announcements also come by email. Reminders can be turned on. Learning is on the site only.
 19. Withdrawing an announcement that is only scheduled makes it a draft again. A sent one disappears for everyone.
 20. Marketing sees all announcements to students, but not those for staff or for the students of one course.
 21. An announcement by email is refused when it would write to more people than one day's room for such emails: 70 of the 280 a day.

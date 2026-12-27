@@ -182,6 +182,7 @@ describe("the new notifications", () => {
     { kind: "policyChange", policy: "terms", startsOn: "2027-01-19" },
     { kind: "dataRequestAnswered", requestId: ids.dataRequest },
     { kind: "feedbackAnswered", feedbackId: ids.feedback },
+    { kind: "accessChanged", change: "extended", title: "Example" },
   ])("has $kind", (notice) => {
     expect(accepts(notificationSchema, { id: ids.entry, at: "2027-01-05T02:00:00.000Z", isRead: false, notice })).toBe(true);
   });

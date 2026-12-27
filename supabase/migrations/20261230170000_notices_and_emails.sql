@@ -75,7 +75,7 @@ create function app.my_notice_groups() returns jsonb
   begin atomic
     select jsonb_agg(jsonb_build_object('group', names.name, 'onSite', app.wants(app.current_person(), names.name, 'onSite'),
         'byEmail', names.can_email and app.wants(app.current_person(), names.name, 'byEmail'), 'canEmail', names.can_email) order by names.place)
-      from (values (1, 'learning', false), (2, 'community', true), (3, 'announcements', true), (4, 'reminders', false), (5, 'marketing', true)) names (place, name, can_email);
+      from (values (1, 'learning', false), (2, 'community', true), (3, 'announcements', true), (4, 'reminders', true), (5, 'marketing', true)) names (place, name, can_email);
   end;
 
 create view app.my_notice_preferences with (security_barrier) as
@@ -159,6 +159,7 @@ create function app.goes_by_email(p_kind text, p_detail jsonb, p_person uuid) re
   begin atomic
     select case p_kind
       when 'threadReply' then app.wants(p_person, 'community', 'byEmail')
+      when 'planToday' then app.wants(p_person, 'reminders', 'byEmail') when 'planWeek' then app.wants(p_person, 'reminders', 'byEmail')
       when 'announcement' then (select also_email and app.wants(p_person, case when is_marketing then 'marketing' else 'announcements' end, 'byEmail')
         from app.announcements where id = (p_detail ->> 'announcementId')::uuid)
       when 'policyChange' then true when 'dataRequestAnswered' then true else false end;
@@ -189,7 +190,7 @@ alter table app.outbox
     case
       when kind in ('orderPaid', 'paymentReview') then payment_id is not null and num_nonnulls(refund_id, notification_id, message_id) = 0
       when kind in ('refundPaid', 'refundRefused') then payment_id is not null and refund_id is not null and num_nonnulls(notification_id, message_id) = 0
-      when kind in ('ticketReply', 'enrolmentOpen', 'announcement', 'policyChange', 'dataRequestAnswered', 'communityReply')
+      when kind in ('ticketReply', 'enrolmentOpen', 'announcement', 'policyChange', 'dataRequestAnswered', 'communityReply', 'planToday', 'planWeek')
         then notification_id is not null and num_nonnulls(payment_id, refund_id, message_id) = 0
       when kind = 'parentCall' then message_id is not null and num_nonnulls(payment_id, refund_id, notification_id) = 0
       else false
@@ -207,7 +208,7 @@ begin
   return null;
 end $$;
 create trigger emailed after insert on app.notifications for each row
-  when (new.kind in ('threadReply', 'announcement', 'policyChange', 'dataRequestAnswered')) execute function app.send_notice_email();
+  when (new.kind in ('threadReply', 'announcement', 'policyChange', 'dataRequestAnswered', 'planToday', 'planWeek')) execute function app.send_notice_email();
 
 -- Asked again just before it goes out, because hours can lie between.
 create function app.is_email_wanted(p_job app.outbox) returns boolean
@@ -221,11 +222,14 @@ create function app.is_email_wanted(p_job app.outbox) returns boolean
         join app.saved_courses saved on saved.person_id = notices.person_id and saved.course_id = notices.course_id and saved.list = 'waitlist'
         where notices.id = p_job.notification_id
       )
-      when p_job.kind in ('announcement', 'communityReply') then exists (
+      when p_job.kind in ('announcement', 'communityReply', 'planToday', 'planWeek') then exists (
         select from app.notifications notices
         where notices.id = p_job.notification_id and app.goes_by_email(notices.kind, notices.detail, notices.person_id)
           -- Whoever has seen it on the site needs no email about an answer.
           and (p_job.kind = 'announcement' or notices.read_at is null)
+          -- A plan for a day that is over helps nobody.
+          and (p_job.kind <> 'planToday' or (notices.detail ->> 'day')::date = app.today_in_hong_kong())
+          and (p_job.kind <> 'planWeek' or (notices.detail ->> 'day')::date > app.today_in_hong_kong() - 14)
           and (p_job.kind <> 'announcement' or exists (select from app.announcements where id = (notices.detail ->> 'announcementId')::uuid and state = 'sent'))
           and not exists (select from app.learner_states where person_id = notices.person_id and blocked_at is not null)
       )
@@ -237,7 +241,7 @@ create function app.email_waits_until(p_job app.outbox) returns timestamptz
   language sql stable security definer set search_path = ''
   begin atomic
     select app.quiet_until(notices.person_id) from app.notifications notices
-      where notices.id = p_job.notification_id and p_job.kind in ('enrolmentOpen', 'announcement', 'policyChange', 'dataRequestAnswered', 'communityReply');
+      where notices.id = p_job.notification_id and p_job.kind in ('enrolmentOpen', 'announcement', 'policyChange', 'dataRequestAnswered', 'communityReply', 'planToday', 'planWeek');
   end;
 
 create or replace function app.take_job(p_lease interval, p_most integer) returns jsonb
@@ -251,7 +255,7 @@ begin
     -- What goes to many people comes last, because everything else is about something that a person did.
     select * into v_job from app.outbox
       where done_at is null and set_aside_at is null and due_at <= clock_timestamp()
-      order by kind in ('enrolmentOpen', 'announcement', 'policyChange'), due_at, id limit 1 for update skip locked;
+      order by kind in ('enrolmentOpen', 'announcement', 'policyChange', 'planToday', 'planWeek'), due_at, id limit 1 for update skip locked;
     if not found then return null; end if;
     if not app.is_email_wanted(v_job) then
       update app.outbox set done_at = clock_timestamp(), problem = null, was_unwanted = true, held = false where id = v_job.id;
@@ -283,7 +287,7 @@ begin
       join app.public_courses courses on courses.id = notices.course_id
       where notices.id = v_job.notification_id
     )
-    when v_job.kind in ('announcement', 'policyChange', 'dataRequestAnswered', 'communityReply') then (
+    when v_job.kind in ('announcement', 'policyChange', 'dataRequestAnswered', 'communityReply', 'planToday', 'planWeek') then (
       select jsonb_build_object('to', users.email, 'language', users.language, 'content', jsonb_build_object('kind', v_job.kind) || case v_job.kind
         when 'announcement' then (select jsonb_build_object('announcementId', id, 'title', title ->> users.language, 'isMarketing', is_marketing) from app.announcements where id = (notices.detail ->> 'announcementId')::uuid)
         when 'communityReply' then jsonb_build_object('threadId', notices.detail ->> 'threadId')

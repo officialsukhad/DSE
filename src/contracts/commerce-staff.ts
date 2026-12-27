@@ -82,7 +82,7 @@ export const paymentSchema = z.strictObject({
 const ledgerEntrySchema = z.strictObject({
   id,
   at: moment,
-  kind: z.enum(["payment", "refund", "correction"]),
+  kind: z.enum(["payment", "refund", "correction", "dispute"]),
   currency: currencySchema,
   amountCents: z.int(),
   reference: text.nullable(),
@@ -328,7 +328,7 @@ export const failedEmailProblems = ["sendFailed", "cutShort"] as const;
  */
 export const failedEmailSchema = z.strictObject({
   id,
-  kind: z.enum(["orderPaid", "orderUnderReview", "refundPaid", "refundRefused", "ticketReply", "parentCall", "enrolmentOpen", "announcement", "policyChange", "dataRequestAnswered", "communityReply"]),
+  kind: z.enum(["orderPaid", "orderUnderReview", "refundPaid", "refundRefused", "ticketReply", "parentCall", "enrolmentOpen", "announcement", "policyChange", "dataRequestAnswered", "communityReply", "planToday", "planWeek"]),
   createdAt: moment,
   /** When the server stopped trying. */
   failedAt: moment,

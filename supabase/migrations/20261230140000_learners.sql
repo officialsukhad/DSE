@@ -457,6 +457,11 @@ begin
     update app.course_access set withdrawn_at = clock_timestamp(), ended_by = 'transfer', version = version + 1
       where person_id = any (v_people) and course_id = v_course and withdrawn_at is null and ends_at > clock_timestamp();
   end if;
+  insert into app.notifications (person_id, kind, detail, cause_id)
+    select told.id, 'accessChanged', jsonb_build_object('change', told.change, 'title', app.course_title(v_course)), p_preview from (
+      select id, case v_kind when 'grant' then 'given' when 'extend' then 'extended' else 'ended' end from unnest(v_people) id
+      union all select (v_change ->> 'toLearnerId')::uuid, 'given' where v_kind = 'transfer'
+    ) told (id, change);
   update app.access_previews set done_at = clock_timestamp() where id = p_preview;
   insert into app.audit_events (action, actor_id, subject_id, record_id, reason, request_id, changes)
     select case v_kind when 'grant' then 'account.accessGranted' when 'extend' then 'account.accessExtended' when 'end' then 'account.accessEnded' else 'account.accessMoved' end,

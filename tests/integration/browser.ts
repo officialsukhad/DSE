@@ -250,6 +250,7 @@ const routes = {
   "POST /managed-jupas/[id]/actions": () => import("../../src/app/api/v1/managed-jupas/[id]/actions/route"),
   "GET /managed-jupas/[id]/programmes": () => import("../../src/app/api/v1/managed-jupas/[id]/programmes/route"),
   "PUT /managed-jupas/[id]/programmes/[code]": () => import("../../src/app/api/v1/managed-jupas/[id]/programmes/[code]/route"),
+  "DELETE /managed-jupas/[id]/programmes/[code]": () => import("../../src/app/api/v1/managed-jupas/[id]/programmes/[code]/route"),
   "POST /managed-jupas/[id]/check": () => import("../../src/app/api/v1/managed-jupas/[id]/check/route"),
   "GET /certificates": () => import("../../src/app/api/v1/certificates/route"),
   "POST /certificates": () => import("../../src/app/api/v1/certificates/route"),

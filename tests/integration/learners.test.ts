@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ownedCoursesResponseSchema } from "../../src/contracts/commerce";
+import { notificationsResponseSchema, ownedCoursesResponseSchema } from "../../src/contracts/commerce";
 import { accessChangeResponseSchema, accessPreviewSchema, enrolmentsResponseSchema, learnerSchema, learnersResponseSchema, type AccessPreview, type Learner } from "../../src/contracts/operations";
 import { managedTicketSchema, ticketSchema } from "../../src/contracts/tickets";
 import { waitForCode } from "../support/simulated-messages";
@@ -122,6 +122,10 @@ describe("blocking", () => {
 });
 
 describe("changing access", () => {
+  /** What the notices about access say, the newest first. */
+  const told = async ({ browser }: { browser: Browser }) =>
+    (await read(notificationsResponseSchema, browser, "GET /notifications", undefined, { query: "?locale=en" })).items.flatMap(({ notice }) => (notice.kind === "accessChanged" ? [notice.change] : []));
+
   it("grants a course without an order, once for one preview", async () => {
     const [one, two, three] = people;
     const asked = await preview([one!.id, two!.id, three!.id, randomUUID()], { change: "grant", courseId: course, endsOn: inDays(30) });
@@ -131,6 +135,8 @@ describe("changing access", () => {
     const replies = await Promise.all([send(asked), send(asked), send(asked)]);
     expect(await Promise.all(replies.map((reply) => reply.json()))).toEqual([{ changed: 2 }, { changed: 2 }, { changed: 2 }]);
     expect(await mine(two!)).toMatchObject([{ state: "active", batch: null }]);
+    expect(await told(two!)).toEqual(["given"]);
+    expect(await told(one!)).toEqual([]);
     expect(await server.sql("select from app.course_access where person_id = $1", [two!.id])).toHaveLength(1);
     expect(await server.sql("select from app.orders where person_id = $1", [two!.id])).toEqual([]);
     expect((await look(two!.id)).access).toMatchObject([{ source: "staff", order: null }]);
@@ -164,10 +170,13 @@ describe("changing access", () => {
     expect(await change([one!.id], move)).toBe(1);
     expect(await mine(one!)).toEqual([]);
     expect(await mine(three!)).toMatchObject([{ state: "active", endsAt: before!.endsAt }]);
+    expect((await told(one!))[0]).toBe("ended");
+    expect((await told(three!))[0]).toBe("given");
     expect((await look(one!.id)).access).toMatchObject([{ state: "ended", canChange: false }]);
     const [moved] = (await look(three!.id)).access.filter(({ state }) => state === "active");
     expect(moved).toMatchObject({ source: "transfer", order: { id: before!.order!.id } });
     expect(await change([three!.id], { change: "extend", courseId: course, endsOn: inDays(800) })).toBe(1);
+    expect((await told(three!))[0]).toBe("extended");
     await server.sql("select app.end_access(id) from app.order_lines where order_id = $1", [before!.order!.id]);
     expect(await mine(three!)).toEqual([]);
     expect((await preview([three!.id], { change: "extend", courseId: course, endsOn: inDays(900) })).skipped).toMatchObject([{ why: "refunded" }]);

@@ -305,6 +305,7 @@ export const exampleTicket: Ticket = {
   ...ticketShape,
   order: { id: commerceIds.order, number: orderNumber },
   messages: [firstMessage],
+  feedback: null,
 };
 
 /** As someone sees it who has not taken it. */

@@ -302,6 +302,12 @@ begin
   update app.ticket_cases set stars = p_stars, comment = p_comment, rated_at = coalesce(rated_at, clock_timestamp()) where ticket_id = p_ticket;
 end $$;
 
+create or replace view app.my_tickets with (security_barrier) as
+  select tickets.id, tickets.number, subject, topic, tickets.state, tickets.created_at, tickets.updated_at, order_id,
+    orders.number as order_number, case when cases.stars is not null then jsonb_build_object('stars', cases.stars, 'comment', cases.comment) end as feedback
+  from app.tickets left join app.orders on orders.id = tickets.order_id left join app.ticket_cases cases on cases.ticket_id = tickets.id
+  where tickets.person_id = (select app.current_person());
+
 -- ---- Texts to start a reply from ----
 
 create table app.reply_templates (

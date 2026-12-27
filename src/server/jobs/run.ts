@@ -33,7 +33,7 @@ const compareBackHours = 72;
 const mostAtOnce = 25;
 
 /** What goes to many people at once. It never takes the room of an email about an order. */
-const toMany: ReadonlySet<JobContent["kind"]> = new Set(["enrolmentOpen", "announcement", "policyChange"]);
+const toMany: ReadonlySet<JobContent["kind"]> = new Set(["enrolmentOpen", "announcement", "policyChange", "planToday", "planWeek"]);
 
 /** One email that has to be sent. The database keeps it until it is done. */
 interface Job {

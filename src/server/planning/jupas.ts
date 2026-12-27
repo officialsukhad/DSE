@@ -1,6 +1,6 @@
 import "server-only";
 import { sql, type Transaction } from "kysely";
-import type { z } from "zod";
+import { z } from "zod";
 import { pageQuerySchema } from "../../contracts/api";
 import { lineSchema } from "../../contracts/catalogue";
 import type {
@@ -141,6 +141,12 @@ export function saveProgramme(session: Session, releaseId: string, address: stri
     return toManaged(await findManaged(transaction, releaseId, code));
   });
 }
+
+export const removeProgrammeQuerySchema = z.object({ revision: z.coerce.number().int().positive() });
+export const removeProgramme = (session: Session, releaseId: string, code: string, revision: number): Promise<void> =>
+  asSignedIn(session, async (transaction) => {
+    await sql`select app.remove_programme(${releaseId}, ${code}, ${revision})`.execute(transaction);
+  });
 
 /** Tries a programme with typed grades before it is published. The reply is one item of a comparison. */
 export const checkProgramme = (session: Session, releaseId: string, { code, grades }: z.infer<typeof checkProgrammeRequestSchema>, locale: Locale): Promise<Comparison["items"][number]> =>

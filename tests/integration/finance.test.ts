@@ -152,6 +152,7 @@ describe("a dispute", () => {
     expect(await disputeOf(bought.id)).toMatchObject({ state: "lost", canSendEvidence: false });
     const shown = await read(managedOrderSchema, finance.browser, "GET /managed-orders/[id]", undefined, { id: bought.id });
     expect(shown.id).toBe(bought.id);
+    expect(shown.ledger).toMatchObject([{ kind: "payment", amountCents: 80_000 }, { kind: "dispute", amountCents: -80_000 }]);
 
     const won = await paidOrder(server, person, [{ course: await publicCourse(server) }]);
     await say(won.payment, "open");

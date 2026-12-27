@@ -288,6 +288,11 @@ export const commerce: Pick<
       policyChange: "我們的一項政策將於 {day} 更改，請查看更新內容。",
       dataRequestAnswered: "你的個人資料要求已有答覆。",
       feedbackAnswered: "你的意見已有回覆。",
+      accessChanged: {
+        given: "你現在可以使用「{title}」。",
+        extended: "你使用「{title}」的期限已延長。",
+        ended: "職員已終止你使用「{title}」的權限。",
+      },
     },
   },
   tickets: {
@@ -364,7 +369,7 @@ export const commerce: Pick<
     reference: "參考編號 {reference}",
     ledger: "款項記錄",
     ledgerIntro: "收入為正數，支出為負數。",
-    ledgerKind: { payment: "付款", refund: "退款", correction: "更正" },
+    ledgerKind: { payment: "付款", refund: "退款", correction: "更正", dispute: "敗訴的爭議" },
     balance: "結餘",
     noLedger: "沒有款項進出",
     access: "此訂單提供的課程",

@@ -95,6 +95,7 @@ describe("what a person chooses", () => {
     const { browser } = students[0]!;
     const start = await chosen(browser);
     expect(start.groups.map(({ group, onSite, byEmail }) => [group, onSite, byEmail])).toEqual([["learning", true, false], ["community", true, false], ["announcements", true, true], ["reminders", true, false], ["marketing", false, false]]);
+    expect(start.groups.filter(({ canEmail }) => !canEmail).map(({ group }) => group)).toEqual(["learning"]);
     expect(await refusal(choose(browser, [{ group: "learning", onSite: true, byEmail: true }]))).toBe("VALIDATION_FAILED, groups.0.byEmail INVALID_FORMAT");
     expect(await refusal(choose(browser, [{ group: "marketing", onSite: true, byEmail: true }]))).toContain("groups.0.group");
     expect(await refusal(choose(browser, [], { from: "22:00", to: "22:00" }))).toBe("VALIDATION_FAILED, quiet.to INVALID_FORMAT");

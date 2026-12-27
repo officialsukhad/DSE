@@ -5,6 +5,7 @@ import {
   statusSchema, videoUsageSchema, type SiteSettings,
 } from "../../src/contracts/operations";
 import { bankQuestionsResponseSchema } from "../../src/contracts/assessment";
+import { coursesResponseSchema } from "../../src/contracts/catalogue";
 import { managedCourseSchema } from "../../src/contracts/publishing";
 import { isStillAllowed } from "../../src/server/http/read-only";
 import { password, registerFully, startServer, Browser, type TestServer } from "./browser";
@@ -111,6 +112,12 @@ describe("tutors and their courses", () => {
     expect(featuredCoursesSchema.parse(await (await put({ version, courseIds: [two, one] })).json())).toEqual(saved);
     expect(await refusal(put({ version, courseIds: [one] }))).toBe("CONFLICT");
     expect(await refusal(put({ version: saved.version, courseIds: [one] }, content))).toBe("FORBIDDEN");
+    const shown = async (more = "") => read(coursesResponseSchema, new Browser(), "GET /courses", undefined, { query: `?locale=en&sort=featured${more}` });
+    expect((await shown()).items.map(({ id }) => id)).toEqual([two, one]);
+    const first = await shown("&limit=1");
+    expect((await shown(`&limit=1&cursor=${first.nextCursor}`)).items.map(({ id }) => id)).toEqual([one]);
+    await put({ version: saved.version, courseIds: [] });
+    expect((await shown()).items).toEqual([]);
   });
 
   it("shows Content and Super admins everything that tutors made, and nobody else", async () => {

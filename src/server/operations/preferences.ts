@@ -44,7 +44,7 @@ async function findNoticePreferences(transaction: Database): Promise<Notificatio
 
 export const readNoticePreferences = (session: Session): Promise<NotificationPreferences> => asSignedIn(session, findNoticePreferences);
 
-const canEmail = new Set<string>(["community", "announcements"]);
+const canEmail = new Set<string>(["community", "announcements", "reminders"]);
 
 export function saveNoticePreferences(session: Session, { version, groups, quiet }: z.infer<typeof saveNotificationPreferencesRequestSchema>): Promise<NotificationPreferences> {
   const fields = groups.flatMap(({ group, byEmail }, place) => (byEmail && !canEmail.has(group) ? [{ path: `groups.${place}.byEmail`, code: "INVALID_FORMAT" as const }] : []));

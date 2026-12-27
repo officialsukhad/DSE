@@ -8,6 +8,7 @@ import {
   type createEntryRequestSchema, type ExamRelease, type PlanEntry, type PlanSettings, type releaseActions,
 } from "../../src/contracts/planner";
 import type { ManagedCourse } from "../../src/contracts/publishing";
+import { readSimulatedMessages } from "../support/simulated-messages";
 import { Browser, registerFully, startServer, type TestServer } from "./browser";
 import { addQuestion, addTest, giveCourse, lessonsOf, publishWith, startCourse, takeCourse } from "./learning-records";
 import { read, refreshProof, refusal, type Staff } from "./publishing-people";
@@ -35,10 +36,10 @@ beforeEach(async () => {
 });
 
 const today = async (days = 0) => (await server.sql<{ day: string }>("select to_char(app.today_in_hong_kong() + $1::integer, 'YYYY-MM-DD') as day", [days]))[0]!.day;
-interface Learner { browser: Browser; id: string }
+interface Learner { browser: Browser; id: string; email: string }
 async function learner(): Promise<Learner> {
   const email = `plan-student-${++count}@example.invalid`;
-  return { browser: await registerFully(server, email), id: await idOf(server, email) };
+  return { browser: await registerFully(server, email), id: await idOf(server, email), email };
 }
 const settings: PlanSettings = {
   examYear: 2040, form: "s6", subjects: [{ subject: "mathematics", target: "5", weakTopics: [] }], weekdayMinutes: [60, 60, 60, 60, 60, 60, 60],
@@ -275,6 +276,27 @@ describe("reminders", () => {
     await savePlan(idle, 0, {}, { dailyAt: "00:00", weekly: false });
     await runJobs();
     expect((await read(notificationsResponseSchema, idle.browser, "GET /notifications", undefined, { query })).items).toEqual([]);
+  });
+
+  it("come by email only to who asked for them, and not about a day that is over", async () => {
+    const { runJobs } = await import("../../src/server/jobs/run");
+    const people = [await learner(), await learner(), await learner()];
+    for (const [place, who] of people.entries()) {
+      await savePlan(who, 0, {}, { dailyAt: "00:00", weekly: false });
+      await addEntry(who, { title: "Secret words" });
+      // The second wants nothing on the site, and still gets the email.
+      if (place > 0) expect((await who.browser.send("PUT /account/notification-preferences", { version: 0, groups: [{ group: "reminders", onSite: place === 2, byEmail: true }], quiet: null })).status).toBe(200);
+    }
+    const [none, sent, late] = people.map(({ email }) => () => readSimulatedMessages(server.messages, email).filter(({ kind }) => kind === "planToday"));
+    await server.sql("select app.remind_of($1)", [people[2]!.id]);
+    await server.sql("update app.notifications set detail = jsonb_build_object('day', app.today_in_hong_kong() - 1) where person_id = $1", [people[2]!.id]);
+    await runJobs();
+    await runJobs();
+    await expect.poll(() => sent!().length).toBe(1);
+    expect(sent!()[0]).toMatchObject({ day: await today() });
+    expect(JSON.stringify(sent!())).not.toContain("Secret");
+    expect([none!(), late!()]).toEqual([[], []]);
+    expect((await read(notificationsResponseSchema, people[1]!.browser, "GET /notifications", undefined, { query })).items).toEqual([]);
   });
 });
 

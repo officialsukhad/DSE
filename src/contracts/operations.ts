@@ -251,6 +251,7 @@ export const analyticsSchema = z.strictObject({
   to: daySchema,
   asOf: moment,
   figures: z.array(z.strictObject({ key: z.enum(figureKeys), value: z.number().nullable(), before: z.number().nullable(), of: count.nullable(), days: z.array(z.strictObject({ day: daySchema, value: z.number().nullable() })).max(366) })),
-  courses: z.array(z.strictObject({ courseId: id, title: titleSchema, sold: count, revenueCents: z.int(), completion: z.number().min(0).max(100).nullable() })).max(100),
+  /** `sold` and `revenueCents` are null when 1 to 4 people bought it, because that would say too much about them. */
+  courses: z.array(z.strictObject({ courseId: id, title: titleSchema, sold: count.nullable(), revenueCents: z.int().nullable(), completion: z.number().min(0).max(100).nullable() })).max(100),
 });
 export type Analytics = z.infer<typeof analyticsSchema>;

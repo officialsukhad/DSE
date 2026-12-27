@@ -134,13 +134,13 @@ begin
       select course_id, count(distinct person_id) as people, count(*) as lessons, count(done_at) as done from app.lesson_progress
       where opened_at >= app.start_of_day(p_from) and opened_at < app.start_of_day(p_to + 1) group by course_id
     ), courses as (
-      select course_id, coalesce(sold.orders, 0) as orders, coalesce(sold.cents, 0) as cents, case when learned.people >= 5 and learned.lessons >= 20 then round(100.0 * learned.done / learned.lessons, 1) end as completion, learned.people as learners
+      select course_id, case when coalesce(sold.people, 0) not between 1 and 4 then coalesce(sold.orders, 0) end as orders, case when coalesce(sold.people, 0) not between 1 and 4 then coalesce(sold.cents, 0) end as cents, case when learned.people >= 5 and learned.lessons >= 20 then round(100.0 * learned.done / learned.lessons, 1) end as completion, learned.people as learners
       from sold full join learned using (course_id)
-      -- What fewer than 5 students did in one course is for nobody.
-      where coalesce(sold.people, 0) not between 1 and 4 and (sold.people >= 5 or p_area = 'learning' and learned.people >= 5)
+      -- What fewer than 5 students did in one course is for nobody, so it says only that there were some.
+      where sold.people > 0 or (p_area = 'learning' and learned.people >= 5)
     )
     select coalesce(jsonb_agg(jsonb_build_object('courseId', best.course_id, 'title', app.course_title(best.course_id), 'sold', orders, 'revenueCents', cents, 'completion', completion) order by place), '[]') into v_courses
-    from (select *, row_number() over (order by case when p_area = 'learning' then learners end desc nulls last, cents desc, course_id) as place from courses order by place limit 100) best;
+    from (select *, row_number() over (order by case when p_area = 'learning' then learners end desc nulls last, cents desc nulls last, course_id) as place from courses order by place limit 100) best;
   end if;
   return jsonb_build_object('figures', v_figures, 'courses', v_courses);
 end $$;

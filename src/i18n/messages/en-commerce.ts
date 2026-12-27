@@ -269,6 +269,11 @@ export const commerce = {
       policyChange: "One of our policies changes on {day}. See what is new.",
       dataRequestAnswered: "Your request about your personal data has an answer.",
       feedbackAnswered: "Your feedback has an answer.",
+      accessChanged: {
+        given: "You now have access to {title}.",
+        extended: "Your access to {title} was extended.",
+        ended: "Your access to {title} was ended by our staff.",
+      },
     },
   },
   tickets: {
@@ -345,7 +350,7 @@ export const commerce = {
     reference: "Reference {reference}",
     ledger: "Money records",
     ledgerIntro: "Money in is positive, and money out is negative.",
-    ledgerKind: { payment: "Payment", refund: "Refund", correction: "Correction" },
+    ledgerKind: { payment: "Payment", refund: "Refund", correction: "Correction", dispute: "Lost dispute" },
     balance: "Balance",
     noLedger: "No money has moved",
     access: "Access from this order",

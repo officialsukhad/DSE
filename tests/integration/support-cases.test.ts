@@ -192,6 +192,7 @@ describe("the rating", () => {
     expect(await refusal(rate(support.browser))).toBe("ACTION_FORBIDDEN");
     for (const stars of [5, 4]) expect((await rate(student, stars)).status).toBe(204);
     expect(await caseOf(support, id)).toMatchObject({ feedback: { stars: 4, comment: null } });
+    expect((await read(ticketSchema, student, "GET /tickets/[id]", undefined, { id })).feedback).toEqual({ stars: 4, comment: null });
     await server.sql("update app.ticket_cases set rated_at = now() - interval '15 days'");
     expect(await refusal(rate(student, 1))).toBe("ACTION_FORBIDDEN");
   });

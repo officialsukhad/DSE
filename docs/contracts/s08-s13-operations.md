@@ -56,7 +56,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 | `GET /jupas/plan`, `PUT /jupas/plan` | Student | Scenarios, choices, checklist |
 | `POST /jupas/comparisons` | Student | One scenario against programmes. Saves nothing. |
 | `GET /managed-jupas`, `POST /managed-jupas`, `GET /managed-jupas/{id}`, `PUT /managed-jupas/{id}`, `POST /managed-jupas/{id}/actions` | `referenceData.edit`, `referenceData.publish` | One release of data for one year |
-| `GET /managed-jupas/{id}/programmes`, `PUT /managed-jupas/{id}/programmes/{code}`, `POST /managed-jupas/{id}/check` | `referenceData.edit` | Its programmes, and trying a rule |
+| `GET /managed-jupas/{id}/programmes`, `PUT /managed-jupas/{id}/programmes/{code}`, `DELETE /managed-jupas/{id}/programmes/{code}?revision=`, `POST /managed-jupas/{id}/check` | `referenceData.edit` | Its programmes, and trying a rule |
 | `GET /certificates`, `POST /certificates` | Student | Own certificates, and getting one |
 | `GET /achievements` | Student | Milestones |
 | `GET /certificate-checks/{code}` | Anyone | Is this certificate real |
@@ -225,7 +225,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 | `POST /exports` **P** | The permission of what is in it | A CSV file |
 | `GET /managed-tutors`, `POST /managed-courses/{id}/owner` **P** | `role.grant` | Workload, moving a course |
 | `POST /managed-courses/{id}/copies` | The course's tutor | A new draft from an old course |
-| `GET /featured-courses`, `PUT /featured-courses` | `course.publish` | Courses on the home page |
+| `GET /featured-courses`, `PUT /featured-courses` | `course.publish` | Courses on the home page. Anyone reads them with `GET /courses?sort=featured`, in this order |
 | `GET /content-library` | Super admin, Content | Everything tutors made, to read |
 | `GET /video-usage` | `integration.manage` | Storage, traffic, cost |
 | `GET /site-media`, `POST /site-media`, `PUT /site-media/{id}` | `media.manage`, and a Super admin | Pictures for the site |
@@ -264,7 +264,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 **Learners and access**
 
 - **Every search and every opened learner is recorded.** The record says who searched and how many were found, not what was typed, because that is often an email address. Exports for Support hold only the learners that Support can find. `mayBeSameAs` is empty for Support. No page shows a password, a code, a parent's contact, an essay, an answer, a note of the student, a chat or a plan.
-- **A change of access is previewed first**, for one learner as for many. The preview says who changes, from when to when, and who is left out and why. It lasts 15 minutes. If anything it names changed since, the change is a `CONFLICT` and nobody is changed. The student is told by a notice.
+- **A change of access is previewed first**, for one learner as for many. The preview says who changes, from when to when, and who is left out and why. It lasts 15 minutes. If anything it names changed since, the change is a `CONFLICT` and nobody is changed. The student is told by the notice `accessChanged` (given, extended or ended), without the reason.
 - **A grant by staff** makes no order and no money. A refund stays the only way to give money back. A transfer moves the rest of the time to another account of the same person, and ends it on the first. **Access that came from an order stays tied to it**, also after it was moved or extended: a full refund or a lost dispute of that order ends it wherever it is.
 - **Moving a course** takes its materials, tests and tasks along. A bank question that another course of the earlier tutor uses stays with that tutor, and the tests that name it still work. Whoever had the course on the day of a sale earns from it, and bears its later refund.
 - **Accounts that may be the same** are only shown (same phone, or same name and parent contact). Nobody merges accounts: staff move the access and block the empty one.
@@ -286,7 +286,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 
 - **The ledger is the truth.** Nothing in S13 changes a line in it by hand. A correction is a new line, made by an order, a refund or a dispute.
 - **Settlement.** Until there is an account with the payment company, the statement is a file of the stand-in. A line is matched by payment and amount. A difference stays visible for ever, with its explanation.
-- **A dispute** comes as a signed message, like a payment. `lost` ends the access and writes the loss to the ledger in one transaction. A repeated message changes nothing. The loss is a new kind of line, so that no lost dispute looks like a refund.
+- **A dispute** comes as a signed message, like a payment. `lost` ends the access and writes the loss to the ledger in one transaction. A repeated message changes nothing. The loss is a new kind of line, `dispute`, also on the page of the order, so that no lost dispute looks like a refund.
 - **A bundle** has one price for courses of perhaps several tutors. For reports and earnings it is shared out in proportion to the prices of the courses on the day of the sale, in whole cents that add up.
 - **Fees come only from an accepted statement.** Until then `feesCents` is null, and a month cannot be approved for a rule with `feesTakenOffFirst`.
 - **Earnings** are worked out only from rules the client approved. While there is none, `hasRules` is false, and no page shows a sum, not even an example. An approved month is fixed, and a later refund is a line in a later month.
@@ -294,6 +294,8 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **Subscriptions and referrals** need a written policy from the client (price, renewal, notice, cancelling, refunds, who gets what). They are the last slice, sit behind `SUBSCRIPTIONS` and `REFERRALS`, and are built with the stand-in only. Cancelling is always one step, and access lasts until `paidUntil`.
 
 **What the figures of `GET /analytics` mean**
+
+A course that 1 to 4 students bought has null for `sold` and `revenueCents`, so the page says only that there were a few.
 
 | Figure | Meaning |
 | --- | --- |
@@ -320,6 +322,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 
 - **`marketing`** in the preferences only shows the consent. It is changed with `PUT /account/marketing-consent`, which keeps what was shown.
 - **What cannot be turned off:** orders, refunds, security, tickets, data requests and policy changes.
+- **Reminders of the study plan** also come by email if the student turned that on. An email about a day that is over is not sent.
 - **Quiet hours** hold back emails only. The notice on the site is there at once.
 - **`copy`** is everything about the person in one JSON file, made by a job, kept for 7 days, and opened after the password. It leaves out other people's words and staff's private notes about others.
 - **`deletion`** is done by a member of staff (decision 15), not by itself. The page shows for each group what is deleted, made anonymous or kept and until when. Records of money stay 7 years, and refused requests 4 years. Threads keep the gap. It is refused while an order, a refund or a dispute is open, while access that was paid for still runs unless the person wrote that they give it up, and for anyone with a staff workspace. It cannot be undone, so it needs the request's number typed in.

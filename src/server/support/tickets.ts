@@ -48,7 +48,7 @@ export const readTicket = (session: Session, id: string): Promise<Ticket> =>
   asSignedIn(session, (transaction) => findTicket(transaction, id));
 
 async function findTicket(transaction: Transaction<PersonTables>, id: string): Promise<Ticket> {
-  const { rows } = await sql<SummaryRow & Pick<Ticket, "messages"> & { orderId: string | null; orderNumber: string | null }>`
+  const { rows } = await sql<SummaryRow & Pick<Ticket, "messages" | "feedback"> & { orderId: string | null; orderNumber: string | null }>`
     select tickets.*, (
       select jsonb_agg(jsonb_build_object('id', id, 'at', sent_at, 'from', sender, 'text', body) order by position)
       from app.my_ticket_messages where ticket_id = tickets.id
@@ -61,6 +61,7 @@ async function findTicket(transaction: Transaction<PersonTables>, id: string): P
     ...toSummary(row),
     order: row.orderId && row.orderNumber ? { id: row.orderId, number: row.orderNumber } : null,
     messages: row.messages.map((message) => ({ ...message, at: toIso(message.at) })),
+    feedback: row.feedback,
   };
 }
 

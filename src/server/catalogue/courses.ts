@@ -26,6 +26,7 @@ import { findBatches, subjectName, summaryColumns, toSummary, type SummaryRow } 
 const orders = {
   newest: { column: sql`c.first_public_at`, direction: sql`desc`, isAfter: sql`<` },
   priceLowest: { column: sql`c.price_cents`, direction: sql`asc`, isAfter: sql`>` },
+  featured: { column: sql`app.featured_place(c.id)`, direction: sql`asc`, isAfter: sql`>` },
   priceHighest: { column: sql`c.price_cents`, direction: sql`desc`, isAfter: sql`<` },
 } as const;
 
@@ -56,6 +57,7 @@ async function findCourses(query: CourseQuery): Promise<z.infer<typeof coursesRe
   const after = cursors.read(cursor);
   const { column, direction, isAfter } = orders[sort];
   const conditions: RawBuilder<unknown>[] = [];
+  if (sort === "featured") conditions.push(sql`${column} is not null`);
   if (q !== undefined) conditions.push(matchesWords(wordsOf(q)));
   if (filters.subject !== undefined) conditions.push(sql`c.subject_key = ${filters.subject}`);
   if (filters.type !== undefined) conditions.push(sql`c.type = ${filters.type}`);
@@ -78,8 +80,8 @@ async function findCourses(query: CourseQuery): Promise<z.infer<typeof coursesRe
     conditions.push(sql`(${column}, c.id) ${isAfter} (${value}, ${after.id})`);
   }
   const rows = await asVisitor(async (database) => {
-    const result = await sql<SummaryRow & { firstPublicAt: Date }>`
-      select ${summaryColumns(locale)}, c.first_public_at
+    const result = await sql<SummaryRow & { firstPublicAt: Date; place: number | null }>`
+      select ${summaryColumns(locale)}, c.first_public_at, ${sort === "featured" ? column : sql`null`} as place
       from app.public_courses c
       where ${conditions.length === 0 ? sql`true` : sql.join(conditions, sql` and `)}
       order by ${column} ${direction}, c.id ${direction}
@@ -90,7 +92,7 @@ async function findCourses(query: CourseQuery): Promise<z.infer<typeof coursesRe
   return cursors.page(
     rows,
     limit,
-    ({ id, card, firstPublicAt }) => ({ value: sort === "newest" ? firstPublicAt.getTime() : card.price!.amountCents, id }),
+    ({ id, card, firstPublicAt, place }) => ({ value: place ?? (sort === "newest" ? firstPublicAt.getTime() : card.price!.amountCents), id }),
     (row) => toSummary(row, locale),
   );
 }

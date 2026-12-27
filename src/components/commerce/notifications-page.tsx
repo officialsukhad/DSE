@@ -113,6 +113,8 @@ function Notice({ notice }: { notice: Notification["notice"] }) {
       );
     case "dataRequestAnswered":
       return <Link href={linkedPagePath(locale, "accountData")}>{t(notice.kind)}</Link>;
+    case "accessChanged":
+      return <Link href={destinationPath(locale, "student", "myCourses")}>{t(`${notice.kind}.${notice.change}`, { title: notice.title })}</Link>;
     case "feedbackAnswered":
       return <Link href={linkedPagePath(locale, "accountFeedback")}>{t(notice.kind)}</Link>;
     default:

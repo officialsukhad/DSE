@@ -137,7 +137,8 @@ export const courseQuerySchema = pageQuerySchema.extend({
   tutor: slugSchema.optional(),
   minCents: z.coerce.number().int().min(0).max(maximumCents).optional(),
   maxCents: z.coerce.number().int().min(0).max(maximumCents).optional(),
-  sort: z.enum(courseSorts).default("newest"),
+  /** `featured` gives only the courses that a Super admin chose for the home page, in that order. It is not in the menu of the catalogue. */
+  sort: z.enum([...courseSorts, "featured"]).default("newest"),
 });
 export type CourseQuery = z.infer<typeof courseQuerySchema>;
 

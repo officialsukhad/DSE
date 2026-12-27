@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
-  bankPartSchema, decimalSchema, difficulties, importColumns, maximumImportRows, questionBlockSchema, questionContentSchema, rightsKinds,
+  bankPartSchema, decimalSchema, difficulties, importColumns, maximumImportRows, optionalImportColumns, questionBlockSchema, questionContentSchema, rightsKinds,
   type BankPart, type importProblems, type QuestionContent, type QuestionImport,
 } from "../../contracts/assessment";
 import { daySchema } from "../../contracts/learning";
@@ -10,9 +10,8 @@ import { locales, type Locale } from "../../i18n/locales";
 import { readCsv } from "./csv";
 
 /** What a CSV of questions means. It saves nothing. */
-type Column = (typeof importColumns)[number];
-/** At the end, and either may be missing: a picture, and the day of the daily game that the question is for. */
-const moreColumns = ["media_id", "schedule_date"] as const;
+/** The last two are a picture, and the day of the daily game that the question is for. */
+type Column = (typeof importColumns)[number] | (typeof optionalImportColumns)[number];
 type Problem = QuestionImport["problems"][number];
 type ProblemKind = (typeof importProblems)[number];
 
@@ -40,7 +39,7 @@ export interface Known {
   readonly pictures: ReadonlySet<string>;
 }
 
-type Cells = Readonly<Record<Column | (typeof moreColumns)[number], string>>;
+type Cells = Readonly<Record<Column, string>>;
 export interface ImportRow {
   readonly line: number;
   /** Null when the row has too many or too few cells. */
@@ -51,7 +50,7 @@ export interface ImportRow {
 export function readRows(bytes: Uint8Array): ImportRow[] | null {
   const [header, ...rows] = readCsv(bytes) ?? [];
   const names = header?.cells.map((cell) => cell.trim());
-  const columns = [...importColumns, ...moreColumns.filter((name) => names?.includes(name))];
+  const columns = [...importColumns, ...optionalImportColumns.filter((name) => names?.includes(name))];
   if (names?.join() !== columns.join()) return null;
   if (rows.length === 0 || rows.length > maximumImportRows) return null;
   const empty = { media_id: "", schedule_date: "" };
@@ -144,17 +143,16 @@ function toPart(cells: Cells, locale: Locale): BankPart {
   }
 }
 
-/** The contract has no name for these two columns, so a problem in one of them is a problem of the row. */
 function toPicture({ media_id: typed }: Cells, pictures: ReadonlySet<string>) {
   if (!typed) return [];
   const [, fileId, alt] = picturePattern.exec(typed) ?? [];
-  if (!fileId || !pictures.has(fileId.toLowerCase())) throw new Refused(null, "badValue");
+  if (!fileId || !pictures.has(fileId.toLowerCase())) throw new Refused("media_id", "badValue");
   const picture = questionBlockSchema.safeParse({ kind: "picture", fileId: fileId.toLowerCase(), alt });
-  if (!picture.success) throw new Refused(null, "badValue");
+  if (!picture.success) throw new Refused("media_id", "badValue");
   return [picture.data];
 }
 function toDay({ schedule_date: typed }: Cells): string | null {
-  if (typed && !daySchema.safeParse(typed).success) throw new Refused(null, "badValue");
+  if (typed && !daySchema.safeParse(typed).success) throw new Refused("schedule_date", "badValue");
   return typed || null;
 }
 

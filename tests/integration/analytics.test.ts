@@ -49,7 +49,7 @@ describe("the figures of the site", () => {
     expect(await refusal(admin.browser.send("GET /analytics", undefined, { query: `?area=overview&from=${day()}&to=${day(-1)}` }))).toContain("VALIDATION_FAILED");
   });
 
-  it("agree with the ledger, and never show a course that few students bought", async () => {
+  it("agree with the ledger, and never say how many bought a course that few students bought", async () => {
     const [popular, quiet] = [await publicCourse(server), await publicCourse(server)];
     const people = await students(5);
     for (const person of people) await paidOrder(server, person, [{ course: popular, price: 10_000, discount: 1_000 }]);
@@ -59,7 +59,11 @@ describe("the figures of the site", () => {
     expect(of(seen, "revenueCents")).toMatchObject({ value: Number(ledger!.cents), before: 0, of: null });
     expect(of(seen, "ordersPaid").value).toBe(9);
     expect(of(seen, "ordersPaid").days.map(({ value }) => value)).toEqual([0, 0, 0, 0, 0, 0, 9]);
-    expect(seen.courses).toEqual([{ courseId: popular, title: expect.anything(), sold: 5, revenueCents: 45_000, completion: null }]);
+    // Of the other it says only that there were a few.
+    expect(seen.courses).toEqual([
+      { courseId: popular, title: expect.anything(), sold: 5, revenueCents: 45_000, completion: null },
+      { courseId: quiet, title: expect.anything(), sold: null, revenueCents: null, completion: null },
+    ]);
     // Nine are too few for a share, and twenty are enough.
     expect(of(seen, "paymentSuccess")).toMatchObject({ value: null, of: 9 });
     const more = await students(11);

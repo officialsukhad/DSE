@@ -631,6 +631,7 @@ alter table app.notifications
       when 'policyChange' then app.is_detail(detail, 'policy', 'startsOn')
       when 'dataRequestAnswered' then app.is_detail(detail, 'requestId')
       when 'feedbackAnswered' then app.is_detail(detail, 'feedbackId')
+      when 'accessChanged' then app.is_detail(detail, 'change', 'title')
       else kind in ('orderPaid', 'orderUnderReview', 'orderExpired', 'refundPaid', 'refundRefused')
         and order_id is not null and num_nonnulls(ticket_id, course_id, document_id, attempt_id, detail) = 0
     end

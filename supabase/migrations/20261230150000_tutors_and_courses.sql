@@ -127,6 +127,13 @@ insert into app.featured_courses default values;
 create view app.managed_featured with (security_barrier) as
   select version, course_ids from app.featured_courses where (select app.holds('admin'));
 
+-- Where a course stands among them. Anyone may see that, and only of courses that are public.
+create function app.featured_place(p_course uuid) returns integer
+  language sql stable security definer set search_path = ''
+  begin atomic
+    select array_position(course_ids, p_course) from app.featured_courses;
+  end;
+
 create function app.save_featured(p_version integer, p_courses uuid[], p_request text) returns void
   language plpgsql security definer set search_path = ''
 as $$
@@ -221,4 +228,4 @@ create index on app.watched_days (day);
 create index on app.playbacks (last_at);
 
 grant select on app.managed_featured, app.managed_tutors, app.content_library to dse_request;
-grant execute on function app.move_course, app.copy_materials, app.save_featured, app.video_figures, app.library_use, app.staff_name to dse_request;
+grant execute on function app.move_course, app.copy_materials, app.save_featured, app.featured_place, app.video_figures, app.library_use, app.staff_name to dse_request;

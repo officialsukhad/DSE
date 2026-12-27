@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   comparisonSchema, jupasPlanSchema, jupasReleaseSchema, managedProgrammeSchema, managedProgrammesResponseSchema, programmeSchema, programmesResponseSchema, type JupasPlan, type JupasRelease,
@@ -93,6 +94,16 @@ describe("JUPAS programmes", () => {
     expect(next).toMatchObject({ number: 2, programmes: 3, state: "draft", source });
     const page = await read(managedProgrammesResponseSchema, admin.browser, "GET /managed-jupas/[id]/programmes", undefined, { query: "?q=JS2", parts: { id: next.id } });
     expect(page.items).toMatchObject([{ code: "JS2001", revision: 1 }]);
+    const remove = (revision: number, person = content, id = next.id) => person.browser.send("DELETE /managed-jupas/[id]/programmes/[code]", undefined, { query: `?revision=${revision}`, parts: { id, code: "JS2001" } });
+    expect(await refusal(remove(2))).toBe("CONFLICT");
+    expect(await refusal(remove(1, content, randomUUID()))).toBe("NOT_FOUND");
+    expect(await refusal(remove(1, { ...content, browser: student }))).toBe("FORBIDDEN");
+    expect((await Promise.all([remove(1), remove(1)])).map(({ status }) => status)).toEqual([204, 204]);
+    expect(await read(jupasReleaseSchema, content.browser, "GET /managed-jupas/[id]", undefined, { id: next.id })).toMatchObject({ programmes: 2 });
+    // What students see now keeps it, and cannot be changed.
+    expect((await search("&q=JS2001")).items).toHaveLength(1);
+    const [shown] = await server.sql<{ id: string }>("select id from app.data_releases where kind = 'jupas' and state = 'published' order by year desc limit 1");
+    expect(await refusal(remove(1, content, shown!.id))).toBe("ACTION_FORBIDDEN");
   });
 });
 

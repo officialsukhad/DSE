@@ -124,7 +124,7 @@ describe("the two columns of the daily game", () => {
 
   it("are refused without a description, with an unknown picture, or with a day that is none", () => {
     for (const [media, day] of [[picture, ""], [`${picture.replace("3", "4")}: A graph`, ""], ["", "2027-02-30"], ["", "tomorrow"]] as const) {
-      expect(more([row(), media, day]).problems, `${media} ${day}`).toEqual([{ line: 2, column: null, problem: "badValue", isWarning: false }]);
+      expect(more([row(), media, day]).problems, `${media} ${day}`).toEqual([{ line: 2, column: media ? "media_id" : "schedule_date", problem: "badValue", isWarning: false }]);
     }
   });
 });

@@ -74,6 +74,21 @@ begin
   update app.data_releases set updated_at = clock_timestamp() where id = p_release;
 end $$;
 
+-- One that is gone already was removed by the same request before.
+create function app.remove_programme(p_release uuid, p_code text, p_revision integer) returns void
+  language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_revision integer;
+begin
+  perform app.lock_release_draft('jupas', p_release, null);
+  select revision into v_revision from app.programmes where release_id = p_release and code = p_code;
+  if not found then return; end if;
+  if v_revision <> p_revision then raise exception 'changed since' using errcode = 'DS409'; end if;
+  delete from app.programmes where release_id = p_release and code = p_code;
+  update app.data_releases set updated_at = clock_timestamp() where id = p_release;
+end $$;
+
 create view app.my_jupas_plan with (security_barrier) as
   select version, scenarios, choices, checklist from app.jupas_plans where person_id = (select app.current_person());
 
@@ -98,4 +113,4 @@ begin
 end $$;
 
 grant select on app.published_programmes, app.managed_programmes, app.my_jupas_plan to dse_request;
-grant execute on function app.shown_jupas_release, app.programme_words, app.save_programme, app.save_jupas_plan to dse_request;
+grant execute on function app.shown_jupas_release, app.programme_words, app.save_programme, app.remove_programme, app.save_jupas_plan to dse_request;

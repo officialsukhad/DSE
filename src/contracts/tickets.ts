@@ -43,6 +43,8 @@ export const ticketSchema = z.strictObject({
   order: z.strictObject({ id, number: orderNumberSchema }).nullable(),
   /** Oldest first. Staff are only ever `support`, without a name. */
   messages: z.array(z.strictObject({ id, at: moment, from: z.enum(["student", "support"]), text })).min(1),
+  /** What the student said about the help. Null until then. */
+  feedback: z.strictObject({ stars: z.int().min(1).max(5), comment: text.nullable() }).nullable(),
 });
 export type Ticket = z.infer<typeof ticketSchema>;
 

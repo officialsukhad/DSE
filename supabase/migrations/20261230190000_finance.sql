@@ -71,11 +71,6 @@ alter table app.ledger_entries
   add constraint ledger_entries_dispute_check check ((dispute_id is not null) = (kind = 'dispute') and (kind <> 'dispute' or amount_cents < 0));
 create index on app.ledger_entries (recorded_at, id);
 
--- The page of an order learned three kinds of line. A lost dispute is a correction there until its format has a fourth.
-create or replace view app.managed_ledger with (security_barrier) as
-  select id, recorded_at, order_id, payment_id, case kind when 'dispute' then 'correction' else kind end as kind, currency, amount_cents, reference
-  from app.ledger_entries where (select app.views_payments());
-
 -- The payer has the money back. What was paid back before is not lost twice.
 create function app.lose_dispute(p_dispute uuid) returns void
   language plpgsql security definer set search_path = ''

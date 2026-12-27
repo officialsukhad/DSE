@@ -128,6 +128,8 @@ export const importColumns = [
   "external_id", "domain", "subject", "locale", "translation_group", "type", "prompt", "options_json",
   "answer_json", "explanation", "difficulty", "source_rights", "status",
 ] as const;
+/** At the end of the file, and either may be missing. */
+export const optionalImportColumns = ["media_id", "schedule_date"] as const;
 export const maximumImportRows = 500;
 export const importStates = ["checking", "checked", "committed", "reversed", "unreadable"] as const;
 export const importProblems = [
@@ -142,7 +144,7 @@ export const questionImportSchema = z.strictObject({
   createdAt: moment,
   counts: z.strictObject({ valid: z.int(), duplicate: z.int(), warning: z.int(), rejected: z.int() }),
   /** The first 500. `line` is the line in the file, from 2. */
-  problems: z.array(z.strictObject({ line: z.int().min(2), column: z.enum(importColumns).nullable(), problem: z.enum(importProblems), isWarning: z.boolean() })).max(500),
+  problems: z.array(z.strictObject({ line: z.int().min(2), column: z.enum([...importColumns, ...optionalImportColumns]).nullable(), problem: z.enum(importProblems), isWarning: z.boolean() })).max(500),
   /** What was checked. `commit` sends it back, so that nothing else can be saved. */
   hash: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
   canCommit: z.boolean(),

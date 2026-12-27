@@ -34,7 +34,9 @@ export type JobContent =
   /** Says only that there is an answer to a request about their data. */
   | { readonly kind: "dataRequestAnswered"; readonly requestId: string }
   /** Someone answered in a thread that they follow. It never says who, or what. */
-  | { readonly kind: "communityReply"; readonly threadId: string };
+  | { readonly kind: "communityReply"; readonly threadId: string }
+  /** The study plan of this day, or of the week that began on it. It links to the plan and never says what is in it. */
+  | { readonly kind: "planToday" | "planWeek"; readonly day: string };
 
 /** What happened to the order or to its money. Under review means that the money arrived and Finance decides what happens next. */
 type OrderNotice = "orderPaid" | "orderUnderReview" | "refundPaid" | "refundRefused";
