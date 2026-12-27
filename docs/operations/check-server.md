@@ -20,13 +20,13 @@ Use a server with at least 2 CPUs and 4 GB of memory. On 1 GB the type check and
 
 The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's setup gives it. Each run installs Node, pnpm, the test browser and its system packages.
 
-On the Windows PC, install Git for Windows first, then the runner as a service. Its labels are `self-hosted`, `Windows` and `X64`.
+On the Windows PC, create a separate standard account for the runner, and install Git for Windows for all users. Then install the runner as a service that signs in with that account. Its labels are `self-hosted`, `Windows` and `X64`. Turn off sleep while the PC is plugged in.
 
 ## Rules
 
 - **Keep the repository private** while this runner is connected. In a public one, a stranger's pull request could run commands on the server.
 - Anyone who can push a branch can run any command on the server as root. Keep nothing else on it: no live site, customer data, passwords or keys.
-- They can also run commands on the Windows PC, as the runner's account. Keep the account that GitHub's setup suggests, and never use an administrator.
+- They can also run commands on the Windows PC, as the runner's account. Use a separate standard account only for the runner (`gh-runner` on Eshan's PC), and never an administrator.
 - Connect one runner per computer. The browser tests use fixed ports, so two jobs at once would break each other.
 - The database listens on the server itself only, at port 55432. It is deleted after each job.
 
