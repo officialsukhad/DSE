@@ -81,7 +81,7 @@ async function say(payment: string, state: "open" | "won" | "lost", changes: { r
   const { POST } = await import("../../src/app/api/v1/payment-messages/route");
   return (await POST(new Request(`${origin}/api/v1/payment-messages`, { method: "POST", body, headers: signatureOf(body, secret) }))).status;
 }
-const ledgerOf = (payment: string) => server.sql<{ kind: string; amount_cents: number }>("select kind, amount_cents from app.ledger_entries where payment_id = $1 order by id", [payment]);
+const ledgerOf = (payment: string) => server.sql<{ kind: string; amount_cents: number }>("select kind, amount_cents from app.ledger_entries where payment_id = $1 order by recorded_at, id", [payment]);
 const disputeOf = async (order: string) => (await read(disputesResponseSchema, finance.browser, "GET /disputes", undefined, { query: "?limit=100" })).items.find((item) => item.order.id === order)!;
 const report = (from: string, to: string) => read(financeReportSchema, finance.browser, "GET /finance-report", undefined, { query: `?from=${from}&to=${to}` });
 /** The rows of a file, by the names in its first one. */
