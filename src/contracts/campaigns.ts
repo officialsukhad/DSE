@@ -36,7 +36,7 @@ export const audienceSchema = z.strictObject({
 });
 export type Audience = z.infer<typeof audienceSchema>;
 
-export const bannerPlaces = ["homeTop", "catalogue", "studentHome", "strip"] as const;
+export const bannerPlaces = ["homeTop", "catalogue", "notes", "mockTests", "studentHome", "strip"] as const;
 export const campaignStates = ["draft", "scheduled", "running", "paused", "ended"] as const;
 export const campaignActions = ["schedule", "pause", "resume", "end"] as const;
 
@@ -58,6 +58,8 @@ export const campaignSchema = z.strictObject({
   pressed: count,
   /** Paid orders within 7 days after a press by the same person. Null while nothing was pressed. */
   orders: count.nullable(),
+  /** What those orders paid, without what was paid back. */
+  revenueCents: z.int().nullable(),
   actions: z.array(z.enum(campaignActions)),
 });
 export type Campaign = z.infer<typeof campaignSchema>;
@@ -81,6 +83,8 @@ export const managedBannerSchema = z.strictObject({
   button: z.strictObject({ en: lineSchema(40), "zh-HK": lineSchema(40) }),
   /** From the media library. Null for the drawing of the site. */
   mediaId: id.nullable(),
+  /** Another picture for narrow screens. Null for the same one. */
+  phoneMediaId: id.nullable(),
   target: campaignTargetSchema,
   archived: z.boolean(),
   shown: count,
@@ -97,6 +101,7 @@ export const saveBannerRequestSchema = createBannerRequestSchema.extend({ versio
  * It is asked for by the browser after the page has loaded, so no kept copy of a page holds what is meant for one person.
  */
 export const bannersQuerySchema = localeQuerySchema.extend({ place: z.enum(bannerPlaces) });
+const bannerPictureSchema = z.strictObject({ url: text, width: z.int().positive(), height: z.int().positive(), description: z.string() });
 export const bannerSchema = z.strictObject({
   id,
   /** Made for this showing. Sent back once for `shown` and once for `pressed`. */
@@ -104,7 +109,8 @@ export const bannerSchema = z.strictObject({
   title: text,
   words: z.string(),
   button: z.string(),
-  picture: z.strictObject({ url: text, width: z.int().positive(), height: z.int().positive(), description: z.string() }).nullable(),
+  picture: bannerPictureSchema.nullable(),
+  phonePicture: bannerPictureSchema.nullable(),
   target: campaignTargetSchema,
 });
 export type Banner = z.infer<typeof bannerSchema>;

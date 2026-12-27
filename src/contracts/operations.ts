@@ -137,6 +137,9 @@ export const videoUsageSchema = z.strictObject({
   costUsCents: count.nullable(),
   videos: count,
   failedVideos: count,
+  withoutCaptions: count,
+  /** Players that were heard from in the last minute. */
+  playingNow: count,
   /** From our own records of watching. */
   watchedSeconds: count,
   mostWatched: z.array(z.strictObject({ videoId: id, title: titleSchema, courseTitle: titleSchema, watchedSeconds: count })).max(20),

@@ -155,6 +155,8 @@ export const financeReportSchema = z.strictObject({
   asOf: moment,
   currency: currencySchema,
   total: z.strictObject(moneyShape),
+  /** Paid by students, and in no accepted settlement yet, at `asOf`. */
+  unsettledCents: balanceSchema,
   days: z.array(z.strictObject({ day: daySchema, ...moneyShape })).max(366),
   courses: z.array(z.strictObject({ courseId: id, title: titleSchema, ...moneyShape })).max(300),
   methods: z.array(z.strictObject({ method: z.enum(paymentMethods), ...moneyShape })),

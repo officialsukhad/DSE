@@ -433,7 +433,7 @@ export const exampleAccessPreview: AccessPreview = {
   skipped: [{ learnerId: ids.staff, name: null, why: "hasNone" }],
 };
 export const exampleLibraryItem: LibraryItem = { id: learningIds.video, kind: "video", title: "Example video", course: { id: courseId, title: "Example course" }, ownerName: "Test Tutor", state: "ready", isInPublishedCourse: true, updatedAt: at };
-export const exampleVideoUsage: VideoUsage = { month: "2027-01", asOf: null, storedBytes: null, sentBytes: null, costUsCents: null, videos: 1, failedVideos: 0, watchedSeconds: 3600, mostWatched: [] };
+export const exampleVideoUsage: VideoUsage = { month: "2027-01", asOf: null, storedBytes: null, sentBytes: null, costUsCents: null, videos: 1, failedVideos: 0, withoutCaptions: 1, playingNow: 0, watchedSeconds: 3600, mostWatched: [] };
 export const exampleSiteMedia: SiteMedia = { id: ids.media, version: 1, fileId: learningIds.picture, url: "/api/v1/public-files/example.png", width: 1200, height: 600, description: { en: "A desk with books", "zh-HK": "放了書本的書桌" }, credit: "", usedIn: 0, archived: false };
 export const exampleMenus: SiteMenus = { header: [{ kind: "page", key: "courses" }], footer: [{ kind: "article", slug: "example-article", title }] };
 export const exampleAuditEntry: AuditEntry = { id: "1", at, actor: { id: ids.staff, name: "Test Admin" }, action: "access.extend", about: { kind: "learner", id: ids.learner, label: studentName }, reason: "Agreed in TEST-0001", requestId: "req_example1", changes: [{ field: "endsAt", before: "2028-01-05", after: "2028-02-05" }] };
@@ -471,11 +471,12 @@ export const exampleCampaign: Campaign = {
   shown: 0,
   pressed: 0,
   orders: null,
+  revenueCents: null,
   actions: ["schedule"],
 };
 const target = { kind: "course", slug: "example-course" } as const;
-export const exampleManagedBanner: ManagedBanner = { id: ids.banner, version: 1, campaignId: ids.campaign, place: "studentHome", priority: 50, title, words: title, button: { en: "See the course", "zh-HK": "查看課程" }, mediaId: null, target, archived: false, shown: 0, pressed: 0 };
-export const exampleBanner: Banner = { id: ids.banner, showId: ids.show, title: "Example title", words: "Example words", button: "See the course", picture: null, target };
+export const exampleManagedBanner: ManagedBanner = { id: ids.banner, version: 1, campaignId: ids.campaign, place: "studentHome", priority: 50, title, words: title, button: { en: "See the course", "zh-HK": "查看課程" }, mediaId: null, phoneMediaId: null, target, archived: false, shown: 0, pressed: 0 };
+export const exampleBanner: Banner = { id: ids.banner, showId: ids.show, title: "Example title", words: "Example words", button: "See the course", picture: null, phonePicture: null, target };
 export const exampleAnnouncement: ManagedAnnouncement = {
   id: ids.announcement,
   version: 1,
@@ -534,7 +535,7 @@ export const exampleEarning: Earning = {
   actions: [],
 };
 const money = { orders: 1, salesCents: 128000, discountCents: 0, refundedCents: 0, feesCents: 4480, netCents: 123520 };
-export const exampleFinanceReport: FinanceReport = { from: "2027-01-01", to: day, asOf: at, currency: "HKD", total: money, days: [{ day, ...money }], courses: [{ courseId, title, ...money }], methods: [{ method: "visa", ...money }] };
+export const exampleFinanceReport: FinanceReport = { from: "2027-01-01", to: day, asOf: at, currency: "HKD", total: money, unsettledCents: 123520, days: [{ day, ...money }], courses: [{ courseId, title, ...money }], methods: [{ method: "visa", ...money }] };
 export const exampleSubscriptionPlan: SubscriptionPlan = { id: ids.plan, version: 1, title, description: title, priceCents: 19900, every: "month", courseIds: [courseId], isOpen: false };
 export const exampleSubscription: Subscription = { id: ids.subscription, version: 1, plan: { id: ids.plan, title }, priceCents: 19900, every: "month", state: "active", startedAt: at, paidUntil: "2027-02-05T02:00:00.000Z", renewsAt: "2027-02-05T02:00:00.000Z", canCancel: true };
 export const exampleReferral: Referral = { code: "EXAMPLE1", used: 1, waiting: 0, coupons: [] };

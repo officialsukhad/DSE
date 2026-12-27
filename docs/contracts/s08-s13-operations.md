@@ -272,6 +272,7 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 - **`showId` counts once** for `shown` and once for `pressed`, whatever is sent again. `shown` is sent when half of the banner was on the screen for a second. Counts of people who are not signed in use no cookie and no address: they count showings, not people.
 - **Orders of a campaign** are paid orders of a signed-in person within 7 days after pressing, once for each order. It says "after", not "because of".
 - **A person who refused marketing** still sees banners that are the same for everyone, and none that were chosen for them. The server decides it.
+- **Copying a campaign** is a new one with the same content, which the page fills in. A campaign needs no approval, and its page shows each banner in both languages and at both widths before it can be scheduled. A target that is not public is refused then, and later makes the banner disappear.
 - **The strip** at the top takes the place of the announcement of S03, which stays as the fallback.
 - **Marketing never sees** who saw or pressed something, and no result, essay or question.
 
