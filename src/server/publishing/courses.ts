@@ -55,7 +55,7 @@ const statusColumns = sql`
   id, version, archived, updated_at, working_number, working_state, publish_at, live_number, live_state, live_since
 `;
 
-async function findManaged(transaction: PublishingTransaction, id: string): Promise<ManagedCourse> {
+export async function findManaged(transaction: PublishingTransaction, id: string): Promise<ManagedCourse> {
   const { rows } = await sql<ManagedRow>`
     select ${statusColumns}, owner_name, content, slug_fixed, can_edit, actions,
       case when working_number is not null then live_content end as live_content,
@@ -148,6 +148,11 @@ const emptyCourse = {
   bundledCourses: [],
 } satisfies Omit<CourseDraft, "title" | "type" | "subject">;
 
+export async function createDraft(transaction: PublishingTransaction, content: CourseDraft): Promise<string> {
+  const { rows } = await sql<{ id: string }>`select app.create_course(${JSON.stringify(content)}::jsonb) as id`.execute(transaction);
+  return rows[0]!.id;
+}
+
 export function createCourse(
   session: Session,
   { title, type, subject }: z.infer<typeof createCourseRequestSchema>,
@@ -156,10 +161,7 @@ export function createCourse(
   const { personId } = session;
   const content: CourseDraft = { ...emptyCourse, title, type, subject };
   return asStaff(session, async (transaction) => {
-    const id = await once(transaction, { personId, kind: "courses.create", key, body: content }, async () => {
-      const { rows } = await sql<{ id: string }>`select app.create_course(${JSON.stringify(content)}::jsonb) as id`.execute(transaction);
-      return rows[0]!.id;
-    });
+    const id = await once(transaction, { personId, kind: "courses.create", key, body: content }, () => createDraft(transaction, content));
     return findManaged(transaction, id);
   });
 }

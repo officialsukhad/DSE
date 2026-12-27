@@ -72,6 +72,9 @@ const holders: Record<Permission, readonly StaffWorkspace[]> = {
   "dataRequest.manage": ["admin"],
 };
 
+/** For the page that shows who may do what. */
+export const holdersOf = (permission: Permission): readonly StaffWorkspace[] => holders[permission];
+
 /** Everything that someone with these workspaces may do. A student needs none of it. */
 export function permissionsOf(workspaces: readonly SignedInWorkspace[]): Permission[] {
   return permissions.filter((permission) => holders[permission].some((holder) => workspaces.includes(holder)));

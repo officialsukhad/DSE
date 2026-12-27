@@ -1,6 +1,6 @@
 # S08 to S13: the server
 
-**Where I am:** S08, S09 and S10 are finished and tested. S12 is next. Everything is only local, on `claude/project-thread-qmzdlt`, on top of the shared agreement `f8af131`. The one pull request for both sides is opened when Sukhad says so.
+**Where I am:** S08, S09, S10 and S12 are finished and tested, and of S13 the parts below. The rest of S13 is next. Everything is only local, on `claude/project-thread-qmzdlt`, on top of the shared agreement `f8af131`. The one pull request for both sides is opened when Sukhad says so.
 
 The formats and rules are in `docs/contracts/s08-s13-operations.md`. This page only says what is not there.
 
@@ -88,12 +88,40 @@ To try it: `AI_ALLOWED=true` and `AI_PROVIDER=simulated` in `.env.local`, then `
 - **A PDF is not read.** Only its title is searched and sent, because reading one needs a new package. Transcripts of videos are read.
 - **`rating` is counted** in `ratedWrong` for ever. The words go with the conversation.
 
+## S13: running the site
+
+### Learners and access
+
+Code: `src/server/operations/learners.ts`, `exports.ts`. Migration: `20261230140000_learners.sql`. Tests: `learners`.
+
+- **Access from an order is extended in place.** A transfer ends it there and makes a second one for the other account, tied to the same order, so a refund ends both.
+- **A transfer is for one learner at a time.** More is `VALIDATION_FAILED` on `learnerIds`.
+- **`endsOn`** is the last day, until midnight in Hong Kong.
+- **A blocked person** gets `SIGN_IN_FAILED`, as for a wrong password. Accounts of staff cannot be blocked here.
+- **The same preview sent again** gives the same count and changes nothing.
+- **Whoever gave their access away** cannot ask for the refund on the page any more. Staff can start it.
+- `POST /learners/{id}/notes` answers 201 with the learner, and `POST /exports` with the file.
+
+### Tutors, courses, records and settings
+
+Code: `src/server/operations/courses.ts`, `site.ts`, `integrations.ts`, `src/server/http/read-only.ts`. Migrations: `20261230150000_tutors_and_courses.sql`, `20261230160000_site_records.sql`. Tests: `running-the-site`.
+
+- **`app.course_owners`** says who had a course since when. Earnings are worked out from it.
+- **A copy of a course** has its documents, tests and tasks as they were in their finished versions, each as version 1 of a new one. **Videos are left out,** because each belongs to one course at the video company.
+- **`profileId`** is the one profile that all courses of the tutor name. Nothing else ties a profile to an account.
+- **`GET /video-usage`** gives null for storage, traffic and cost. Bunny tells those only to the key of the whole account, which this server does not have.
+- **While `maintenance` is `readOnly`,** `apiRoute` refuses writes. What still works is the list in `read-only.ts`. Registration does not, signing in does. Pictures can still be sent, because work that was begun may need one.
+- **`POST /integrations/{key}/check`** answers with the integration. Real companies are also tried by the jobs, at most once an hour.
+- **`GET /status`** treats a stand-in as working, and what has no settings as `unknown`. If the database is down it still answers, with `website` `down`.
+
 ## Proposed changes of shared files
 
 Nothing of this is done. Both sides agree first, and it can wait.
 
 1. Reminders of the study plan by email need a kind in the list of emails that failed.
 2. A programme cannot be taken out of a JUPAS draft. It needs `DELETE /managed-jupas/{id}/programmes/{code}`.
+3. The agreement says that a student is told by a notice when staff change their access, but no kind of notice says it. It needs `accessChanged` with the course's title. Until then nobody is told.
+4. No public request gives the featured courses. It needs `featured` in `courseSorts` of `GET /courses`. Until then the choice is saved and the home page cannot show it.
 
 ## Choices to review
 
@@ -114,3 +142,5 @@ Sukhad asked not to be asked about choices that can be changed later. These are 
 13. A hint is refused when it has the right option or the right number in it.
 14. An answer uses transcripts and titles only, until the text of PDFs is read.
 15. A question to the AI tutor stands alone. Earlier messages of the conversation are not sent.
+16. A copy of a course takes everything but videos along.
+17. While the site is only to read, nobody can register.

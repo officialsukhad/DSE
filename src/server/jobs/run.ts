@@ -10,6 +10,7 @@ import { readRaw } from "../http/read-body";
 import { countEmail } from "../limits/emails";
 import { log } from "../log";
 import { sendMessage, type JobContent } from "../messages/messages";
+import { checkIntegrations } from "../operations/integrations";
 import { compareRecords } from "../payments/compare";
 import { traced } from "../tracing";
 import { sendCaptions } from "../videos/videos";
@@ -83,6 +84,7 @@ export async function runJobs(): Promise<void> {
   await markAgain().catch((error: unknown) => log("error", "attempts.markAgainFailed", {}, error));
   await compareIfDue().catch((error: unknown) => log("error", "payment.compareFailed", {}, error));
   await sendCaptions().catch((error: unknown) => log("error", "video.captionsFailed", {}, error));
+  await checkIntegrations().catch((error: unknown) => log("error", "integration.checkFailed", {}, error));
   await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();
   if (!waiting) return;
