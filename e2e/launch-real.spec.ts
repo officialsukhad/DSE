@@ -1,11 +1,12 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { shopExport } from "../tests/support/shop-export";
 import { button, choose, chooseExactly, confirmHeld, field, heading } from "./support/identity-pages";
 import { playPaymentCompany, publishCourse } from "./support/real-course";
 import { forgetAttempts, hasRealServer, inNewBrowser, newEmail, newStaff, newStaffAnywhere, newStudent } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // Moving from the old shop, giving courses, and the launch, against the real server. The shop, the payment company and all people are made up.
 const { ADMIN_DATABASE_URL, AUTH_SECRET, PAYMENTS_DATABASE_URL, LOCAL_FILES_DIR } = process.env;

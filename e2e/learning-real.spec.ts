@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { exampleQuestion } from "../tests/support/learning-examples";
@@ -9,6 +9,7 @@ import { button, choose, field, heading } from "./support/identity-pages";
 import { islandNotes } from "./support/made-up-pdf";
 import { approveCourse, buyCourse, call, draftCourse } from "./support/real-course";
 import { asAdministrator, forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStudent } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // The whole of S05 to S07 against the real server and database. The video company and the payment company are made up.
 const { ADMIN_DATABASE_URL, AUTH_SECRET, LOCAL_FILES_DIR, PAYMENTS_DATABASE_URL } = process.env;

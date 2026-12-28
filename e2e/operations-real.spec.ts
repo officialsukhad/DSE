@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import type { GameQuestion } from "../src/contracts/daily-game";
 import { hongKongToday } from "../src/components/learning/time";
 import { addDays } from "../src/components/planning/days";
@@ -10,6 +10,7 @@ import { exampleQuestion } from "../tests/support/learning-examples";
 import { button, choose, chooseExactly, confirmHeld, field, heading } from "./support/identity-pages";
 import { approveCourse, buyCourse, call, draftCourse, publishPage, type Versioned } from "./support/real-course";
 import { asAdministrator, forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStaffAnywhere, newStudent } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // The whole of S08 to S13 against the real server and database. The AI and the payment company are made up.
 const { ADMIN_DATABASE_URL, AUTH_SECRET, LOCAL_FILES_DIR, PAYMENTS_DATABASE_URL } = process.env;

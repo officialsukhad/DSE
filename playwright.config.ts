@@ -17,7 +17,8 @@ export default defineConfig({
   // Once in some thousand tests, the page of one test stands still in the check. The cause is not known.
   // A test that passes only the second time is listed as "flaky" at the end. Look at every one of those.
   retries: process.env.CI ? 1 : 0,
-  reporter: "list",
+  // On GitHub, the page of the run also names the tests that failed or were "flaky".
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: { baseURL: origin },
   projects: [
     // Whole journeys, with several people in each. One needed 28 of the usual 30 seconds on the check server.

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { readSimulatedMessages } from "../tests/support/simulated-messages";
 import { alert, button, choose, enterCode, field, giveDetails, heading, m, signIn } from "./support/identity-pages";
@@ -24,6 +24,7 @@ import {
   signInTo,
   signOut,
 } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // These run against the real server and database. CI runs them in its database job.
 test.skip(!hasRealServer, "needs the local database and SIMULATED_MESSAGES_DIR");

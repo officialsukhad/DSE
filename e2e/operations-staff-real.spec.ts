@@ -1,10 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { exampleProgramme } from "../tests/support/operations-examples";
 import { button, choose, confirmHeld, field } from "./support/identity-pages";
 import { call, type Versioned } from "./support/real-course";
 import { asAdministrator, forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStudent } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // Smaller journeys of S08 to S13 against the real server and database. The long ones are in `operations-real.spec.ts`.
 test.skip(!hasRealServer || !process.env.ADMIN_DATABASE_URL, "needs the local database and its administrator");

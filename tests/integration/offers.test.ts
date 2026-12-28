@@ -356,12 +356,42 @@ describe("a subscription", () => {
       await say(about(company.charged[0]!, "paid"));
       expect((await mine(failed))[0]).toMatchObject({ state: "active" });
 
+      // A pause that is over is not the reason for an end later on, and neither is one before a payment on a page.
+      const [slow, onPage] = [await person(), await person()];
+      const [fourth, fifth] = [await subscribed(slow, plan), await subscribed(onPage, plan)];
+      const heldAt = async (subscription: string) => (await server.sql<{ held_at: Date | null }>("select held_at from app.subscriptions where id = $1", [subscription]))[0]!.held_at;
+      company.charged.splice(0);
+      await due(fifth.id);
+      await run();
+      await say(about(company.charged.splice(0)[0]!, "failed"));
+      await pause(true);
+      for (const subscription of [fourth.id, fifth.id]) await due(subscription);
+      await run();
+      expect([await heldAt(fourth.id), await heldAt(fifth.id)]).toEqual([expect.any(Date), expect.any(Date)]);
+      await pause(false);
+      const [order] = await server.sql<{ id: string }>("select id from app.orders where subscription_id = $1 and state = 'awaitingPayment'", [fifth.id]);
+      const { url } = paymentPageSchema.parse(await (await onPage.browser.send("POST /orders/[id]/pay", undefined, { id: order!.id })).json());
+      await say(messageAbout(url, "paid"));
+      expect((await mine(onPage))[0]).toMatchObject({ state: "active" });
+      expect(await heldAt(fifth.id)).toBeNull();
+      // Subscriptions are switched off for a while, so nothing is charged although sales are open.
+      vi.stubEnv("SUBSCRIPTIONS", "");
+      await due(fourth.id);
+      await run();
+      expect(await heldAt(fourth.id)).toBeNull();
+      vi.stubEnv("SUBSCRIPTIONS", "true");
+      await pass(fourth.id, 60);
+      await run();
+      expect((await mine(slow))[0]).toMatchObject({ state: "ended" });
+      expect(await ends(slow, "en")).toEqual([]);
+      company.charged.splice(0);
+
       // Where the stage closes nothing, a pause does not either.
       await pause(true);
       vi.stubEnv("LAUNCH_GATE", "");
       await due(id);
       await run();
-      expect(company.charged).toHaveLength(2);
+      expect(company.charged).toHaveLength(1);
     } finally {
       vi.stubEnv("LAUNCH_GATE", "");
       await server.sql("update app.launch set stage = 'building', is_paused = false, course_id = null, most_learners = null, starts_on = null, ends_on = null, purpose = null");

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { readErrorResponse } from "../src/contracts/api";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
@@ -15,6 +15,7 @@ import {
   registerPerson,
   signOut,
 } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // These run against the real server and database. CI runs them in its database job.
 test.skip(!hasRealServer, "needs the local database and SIMULATED_MESSAGES_DIR");
