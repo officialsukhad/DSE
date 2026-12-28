@@ -69,8 +69,9 @@ export const allowNextAppCode = (email: string) =>
     email,
   );
 
-/** Registers, which signs the person in. */
+/** Registers, which signs the person in. Files that run side by side would together reach the 100 emails an hour of one network. */
 export async function registerPerson(page: Page, details: Details & { email: string }) {
+  await forgetAttempts();
   await page.goto("/en/register");
   await register(page, details);
   await enterCode(page, await waitForCode(messages, details.email));
