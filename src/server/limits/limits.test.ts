@@ -1,12 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { networkOf } from "./network";
 
-const from = (address: string) => networkOf(new Headers({ "CF-Connecting-IP": address }));
+const from = (address: string) => networkOf(new Headers({ "Visitor-Address": address }));
+
+beforeAll(() => {
+  vi.stubEnv("APP_ENV", "test");
+  vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
+  vi.stubEnv("VISITOR_ADDRESS_HEADER", "Visitor-Address");
+});
+afterAll(() => void vi.unstubAllEnvs());
 
 describe("the visitor's network", () => {
-  it("is Cloudflare's address, never one the visitor can send", () => {
-    expect(networkOf(new Headers({ "CF-Connecting-IP": "192.0.2.1", "X-Forwarded-For": "198.51.100.1" }))).toBe("192.0.2.1");
+  it("is the address that the hosting gives, never one the visitor can send", () => {
+    expect(networkOf(new Headers({ "Visitor-Address": "192.0.2.1", "X-Forwarded-For": "198.51.100.1" }))).toBe("192.0.2.1");
     expect(networkOf(new Headers({ "X-Forwarded-For": "198.51.100.1", "X-Real-IP": "198.51.100.1" }))).toBe("unknown");
+    vi.stubEnv("VISITOR_ADDRESS_HEADER", "");
+    expect(from("192.0.2.1")).toBe("unknown");
+    vi.stubEnv("VISITOR_ADDRESS_HEADER", "Visitor-Address");
   });
 
   it("is one network for every address of the same home over IPv6", () => {

@@ -16,7 +16,7 @@ import {
 
 let server: TestServer;
 const known = "known@example.invalid";
-const from = (address: string) => ({ "CF-Connecting-IP": address });
+const from = (address: string) => ({ "Visitor-Address": address });
 
 beforeAll(async () => {
   server = await startServer();

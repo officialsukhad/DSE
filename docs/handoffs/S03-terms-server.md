@@ -53,7 +53,6 @@ Run on 26 December 2026 on Linux, with Node 24.24.0 and Postgres 16. CI uses 17.
 | Database tests | 486 passed. The new ones are in `terms.test.ts` and `staff-commands.test.ts`. |
 | Built site against a database | 10 passed |
 | Browser tests, merged with Eshan's half (pull request 43 at `2aa504a`) in a copy that was thrown away | 174 passed, 26 of them with the real server and database |
-| `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `--hosted` by hand, over an encrypted connection to a database on the same machine under a made-up name | Refused an untrusted certificate, worked with a trusted one, and never showed the password |
 
 **Not run:** `--hosted` on Neon or on Windows, and registration in a real production environment. Its rule is tested on its own.

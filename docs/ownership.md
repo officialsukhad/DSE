@@ -16,7 +16,7 @@ Eshan leads web and product, and the partner leads platform and data, as DSC-01 
 | Path | Writer | Reviewer |
 | --- | --- | --- |
 | `src/app/` except `api`, `src/components/`, `src/i18n/`, `public/`, `e2e/` | Eshan | Partner |
-| `src/app/api/`, `src/server/`, `supabase/migrations/`, `tests/integration/`, `.github/workflows/` | Partner | Eshan |
+| `src/app/api/`, `src/server/`, `database/migrations/`, `tests/integration/`, `.github/workflows/` | Partner | Eshan |
 | `src/contracts/`, `docs/contracts/` | One named author per pull request | The other |
 | `package.json`, lockfile, root layout, global CSS, route registry, environment schema, `CLAUDE.md` | Reserved in the issue before editing | The other |
 | `docs/brief/`, `docs/reference/` | Nobody edits. New versions get new files. | Both |

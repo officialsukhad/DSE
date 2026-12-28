@@ -23,7 +23,7 @@ const lockKey = 7_301_224;
  * A second run at the same time waits for the first. Returns the names it applied.
  */
 export async function migrate(url: URL, options: Options = {}): Promise<string[]> {
-  const files = readMigrations(options.directory ?? "supabase/migrations");
+  const files = readMigrations(options.directory ?? "database/migrations");
   return withClient(url, async (client) => {
     await client.query("begin");
     try {

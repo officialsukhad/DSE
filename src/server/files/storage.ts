@@ -2,7 +2,7 @@ import "server-only";
 import type { Upload } from "../../contracts/materials";
 import { readEnv } from "../env";
 import { localStorage } from "./local-storage";
-import { r2Storage } from "./r2-storage";
+import { s3Storage } from "./s3-storage";
 
 /** Where bytes are kept. Never a name that a person typed. `incoming` holds what nobody has checked yet, and `copies` what people asked for about themselves. */
 export type Place = `${"incoming" | "kept" | "videos" | "copies"}/${string}`;
@@ -30,11 +30,11 @@ export interface FileStorage {
 /** How long an address for sending a file works. Storage looks at the time only when the sending starts. */
 export const uploadSeconds = 60 * 60;
 
-/** The storage this server uses: Cloudflare R2, or a folder on this computer. Null if neither is set. */
+/** The storage this server uses: a private bucket, or a folder on this computer. Null if neither is set. */
 export function fileStorage(): FileStorage | null {
-  const { APP_ORIGIN, LOCAL_FILES_DIR, R2_ACCESS_KEY_ID, R2_BUCKET, R2_ENDPOINT, R2_SECRET_ACCESS_KEY } = readEnv(process.env);
-  if (R2_ENDPOINT && R2_BUCKET && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY) {
-    return r2Storage({ endpoint: R2_ENDPOINT, bucket: R2_BUCKET, keyId: R2_ACCESS_KEY_ID, secret: R2_SECRET_ACCESS_KEY });
+  const { APP_ORIGIN, FILES_BUCKET, FILES_ENDPOINT, FILES_KEY_ID, FILES_REGION, FILES_SECRET, LOCAL_FILES_DIR } = readEnv(process.env);
+  if (FILES_ENDPOINT && FILES_BUCKET && FILES_REGION && FILES_KEY_ID && FILES_SECRET) {
+    return s3Storage({ endpoint: FILES_ENDPOINT, bucket: FILES_BUCKET, region: FILES_REGION, keyId: FILES_KEY_ID, secret: FILES_SECRET });
   }
   return LOCAL_FILES_DIR ? localStorage(LOCAL_FILES_DIR, APP_ORIGIN) : null;
 }

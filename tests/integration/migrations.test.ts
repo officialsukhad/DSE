@@ -104,7 +104,7 @@ describe("migrations", () => {
   });
 
   it("add S02.1 to a database that stopped at S01.4", async () => {
-    const real = "supabase/migrations";
+    const real = "database/migrations";
     const [s01, ...later] = readdirSync(real).sort();
     rmSync(join(directory!, first));
     write(s01!, readFileSync(join(real, s01!), "utf8"));
@@ -114,7 +114,7 @@ describe("migrations", () => {
   });
 
   it("add S02.3 to a database that stopped at S02.1, and keep its people signed in", async () => {
-    const real = "supabase/migrations";
+    const real = "database/migrations";
     const upTo = readdirSync(real).sort();
     const added = upTo.splice(upTo.findIndex((name) => name.includes("account_security")));
     rmSync(join(directory!, first));
@@ -133,7 +133,7 @@ describe("migrations", () => {
   });
 
   it("add S02.5 to a database that stopped at S02.3, and keep the staff it has", async () => {
-    const real = "supabase/migrations";
+    const real = "database/migrations";
     const upTo = readdirSync(real).sort();
     const added = upTo.splice(upTo.findIndex((name) => name.includes("staff_access")));
     rmSync(join(directory!, first));
@@ -152,7 +152,7 @@ describe("migrations", () => {
   });
 
   it("add S02.8c to a database that stopped at S02.8, and keep the phone each person typed last", async () => {
-    const real = "supabase/migrations";
+    const real = "database/migrations";
     const upTo = readdirSync(real).sort();
     const added = upTo.splice(upTo.findIndex((name) => name.includes("one_phone")));
     rmSync(join(directory!, first));

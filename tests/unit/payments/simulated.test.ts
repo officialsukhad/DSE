@@ -18,6 +18,7 @@ describe("the made-up payment service", () => {
       DATABASE_URL: "postgres://dse_request:made-up@db.example.test/dse",
       AUTH_DATABASE_URL: "postgres://dse_auth:made-up@db.example.test/dse",
       SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
+      VISITOR_ADDRESS_HEADER: "Visitor-Address",
       SIMULATED_MESSAGES_DIR: "",
     });
     expect(() => simulatedCompany()).toThrow("never runs in production");

@@ -178,7 +178,7 @@ These need no session, and the reply never depends on who asks. `RATE_LIMITED` a
 - **Search** finds parts of words in both languages, whatever the case or the Unicode form. Chinese has no spaces, so it must find `代數` inside a longer title.
 - **"Newest"** means the first publication, so a corrected course does not jump to the top.
 - **Queries:** the number for a list is the same for 1, 20 and 50 items.
-- **Browsers and Cloudflare keep no copy** of these replies in S03. They stay `no-store`. Only the server's own cache may hold them.
+- **Browsers and the hosting keep no copy** of these replies in S03. They stay `no-store`. Only the server's own cache may hold them.
 
 ### A student
 

@@ -7,7 +7,7 @@ import { requireProof, type Session } from "../identity/session";
 import { asPerson } from "./access";
 import type { PersonTables } from "./tables";
 
-/** How the functions in supabase/migrations refuse. */
+/** How the functions in database/migrations refuse. */
 const refusals: Record<string, ErrorCode> = {
   DS403: "ACTION_FORBIDDEN",
   DS404: "NOT_FOUND",

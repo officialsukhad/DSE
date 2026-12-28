@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Issue and owner | S03 Publishing, server side, Sukhad Sahay. No GitHub issue exists yet. |
-| Branch and base | `feat/s03-server`, from `staging` at `2b4f618`, with `staging` at `0cf7ab4` merged in. It also holds `feat/s02-9-package-warning`, see [S02.9](S02.9.md). |
+| Branch and base | `feat/s03-server`, from `staging` at `2b4f618`, with `staging` at `0cf7ab4` merged in. |
 | Contract | `docs/contracts/s03-publishing.md`, unchanged |
 
 ## What now exists
@@ -54,12 +54,11 @@ Run on 26 December 2026 on Linux, with Node 24.24.0, pnpm 12.31.0 and Postgres 1
 | Database tests, as the restricted logins | 462 passed |
 | Built site against a database | 10 passed |
 | Browser tests on the build, with the real server and database | 116 passed, using the Chromium already on that machine |
-| `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 | Merged with Eshan's pages at `55617c7`, in a copy that was thrown away | Typecheck and build passed. 146 browser tests passed and 11 failed, for the reason under "For Eshan". Those 11 pass without a database. |
 | The same pages in a browser, with this server and made-up courses | Lists, search, course, article, compare and wishlist pages worked in a quick look. A withdrawn course answered 404 at once. |
 
-**Simulated:** every email, and Upstash, by a small stand-in on the same computer. **Not run:** Windows, the secret scan, speed under load, and anything on Neon, Upstash or Cloudflare itself.
+**Simulated:** every email, and Upstash, by a small stand-in on the same computer. **Not run:** Windows, the secret scan, speed under load, and anything on Neon, Upstash or real hosting.
 
 ## Limits of this work
 

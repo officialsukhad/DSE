@@ -12,7 +12,7 @@
 `GET /learning-options`, `POST /files`, `POST /files/{id}/complete`, `GET /files/{id}` and `GET /files/{id}/content` work as agreed.
 
 - **The way of a file:** the browser sends the bytes to an address for one file, one type and one size. `complete` copies them to a new place that no address ever wrote to, and checks that copy. So a file cannot be swapped after its check.
-- **Large files go straight to storage.** On Cloudflare the whole body of a request is held in memory before our code runs. Three uploads of 25 MB at once took about 204 MB, and the limit is 128 MB. The local folder has an address on our own site, `PUT /files/{id}/bytes`, that only exists while `LOCAL_FILES_DIR` is set.
+- **Large files go straight to storage.** So a large one never has to fit into the memory of our server. The local folder has an address on our own site, `PUT /files/{id}/bytes`, that only exists while `LOCAL_FILES_DIR` is set.
 - **Who may read a file** is one database function, `app.file_access`. What uses a file is one table, `app.file_uses`.
 - **Unused files** are removed 7 days after their last use, by the job that also sends emails. The record is locked against new uses first, then the bytes go, then the record.
 
@@ -20,14 +20,14 @@
 
 | Choice | Why |
 | --- | --- |
-| R2 is called with our own signing code of about 60 lines | No package was approved for it. It gives the signature of Amazon's published example. |
+| The storage is called with our own signing code of about 60 lines | No package was approved for it. It gives the signature of Amazon's published example. |
 | A PDF must begin with `%PDF-` and have its end mark | It refuses files that broke off or were renamed. Reading more is the harmful-file checker's job. |
 | 300 files an hour for each person | A tutor can send the pictures of many questions in one evening |
 | A picture keeps its hidden details, such as where it was taken | Removing them needs a package. **Decide before students send pictures online.** |
 
 ### Before it works online
 
-- An R2 bucket that is private, a key for only that bucket, and its four settings.
+- A bucket that is private, a key for only that bucket, and its five `FILES_` settings.
 - A rule on the bucket that lets a browser `PUT` from our address, with the header `Content-Type`.
 - A rule on the bucket that removes everything under `incoming/` after 2 days.
 - A real checker for harmful files. Until there is one, production answers `FEATURE_UNAVAILABLE`.
@@ -204,11 +204,10 @@ Run on 27 December 2026, Hong Kong time, on this branch.
 | `db:rehearse` | All ten new migrations work and can be undone |
 | `build`, `check:bundle`, `test:built` | Work. No server setting in the browser's files. 11 passed. |
 | `test:e2e` | 250 passed, 30 of them against the real server and database. |
-| `build:cloudflare` | Works |
 | `pnpm audit` | No known vulnerabilities |
 | A test with 150 questions and 450 parts | Start, submit and result take less than 0.5 seconds each here |
 
-**Not run:** anything on Bunny Stream, Cloudflare R2, a harmful-file checker or a hosted site. The stand-ins prove nothing about
+**Not run:** anything on Bunny Stream, a storage company, a harmful-file checker or a hosted site. The stand-ins prove nothing about
 those. The pages for these stages were not joined, because no copy of them has arrived.
 
 ## What comes next
@@ -237,6 +236,6 @@ Found by Eshan's side in their review of pull request 81.
 | --- | --- |
 | Eshan | An empty paragraph makes a whole draft `VALIDATION_FAILED`. Does the page leave empty ones out, or should the format allow them? |
 | Client | Do staff answer questions and mark work? |
-| Sukhad | Accounts for Bunny Stream, R2 and a harmful-file checker. Which checker? |
+| Sukhad | Accounts for Bunny Stream, file storage and a harmful-file checker. Which checker? |
 | Sukhad | Pictures keep hidden details such as the place where they were taken. Remove them before students send pictures online? |
 | Chinese reader | "練習：數學", "再做錯題" |

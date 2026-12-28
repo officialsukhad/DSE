@@ -1,7 +1,7 @@
 import "server-only";
 import { CamelCasePlugin, Kysely, PostgresDialect, sql, type Transaction } from "kysely";
 import type { Pool } from "pg";
-import { keptWhileSafe } from "../cloudflare";
+import { madeOnce } from "../made-once";
 import { traced } from "../tracing";
 import { database, jobsPool, paymentsPool, signInPool } from "./pool";
 import type { PersonTables, SignInTables } from "./tables";
@@ -10,7 +10,7 @@ function connect<Tables>(pool: Pool): Kysely<Tables> {
   return new Kysely<Tables>({ dialect: new PostgresDialect({ pool }), plugins: [new CamelCasePlugin()] });
 }
 
-const forPeople = keptWhileSafe(() => connect<PersonTables>(database()));
+const forPeople = madeOnce(() => connect<PersonTables>(database()));
 
 /**
  * Runs queries as one signed-in person, in one transaction. The database shows and changes only that person's rows.
@@ -39,13 +39,13 @@ export function asVisitor<Result>(work: (database: Kysely<PersonTables>) => Prom
 }
 
 /** Accounts, sessions and codes. Row rules do not narrow this one, so only `src/server/identity/` uses it. */
-export const signInDatabase = keptWhileSafe(() => connect<SignInTables & PersonTables>(signInPool()));
+export const signInDatabase = madeOnce(() => connect<SignInTables & PersonTables>(signInPool()));
 
 /** What the payment company said. It can only call the two functions that record it, so only `src/server/payments/` uses it. */
-export const paymentsDatabase = keptWhileSafe(() => connect<object>(paymentsPool()));
+export const paymentsDatabase = madeOnce(() => connect<object>(paymentsPool()));
 
 /** The emails that are still to be sent. It can only call the functions for that, so only `src/server/jobs/` uses it. */
-export const jobsDatabase = keptWhileSafe(() => connect<object>(jobsPool()));
+export const jobsDatabase = madeOnce(() => connect<object>(jobsPool()));
 
 /** True when the database could not be reached, stopped answering or was too busy, as opposed to refusing a query. */
 export function isDatabaseDown(error: unknown, depth = 0): boolean {

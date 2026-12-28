@@ -1,28 +1,27 @@
 import "server-only";
-import { SpanStatusCode, trace, type Attributes } from "@opentelemetry/api";
-import {
-  BatchSpanProcessor,
-  type ReadableSpan,
-  type Span,
-  type SpanExporter,
-  type SpanProcessor,
-} from "@opentelemetry/sdk-trace-base";
-import { OTLPHttpProtoTraceExporter, registerOTel } from "@vercel/otel";
-import { cloudflareRequest } from "./cloudflare";
+import { context, SpanStatusCode, trace, type Attributes } from "@opentelemetry/api";
+import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
+import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
+import { resourceFromAttributes } from "@opentelemetry/resources";
+import { BasicTracerProvider, BatchSpanProcessor, type ReadableSpan, type SpanExporter, type SpanProcessor } from "@opentelemetry/sdk-trace-base";
 import type { Env } from "./env";
 import { describeError } from "./log";
 
-/** Every request gets a trace ID. Traces leave the server only when an address to send them to is set. */
+/**
+ * Every request gets a trace ID. Traces leave the server only when an address to send them to is set.
+ * No propagator is set, so visitors cannot choose our trace IDs by sending their own.
+ */
 export function startTracing({ APP_ENV, RELEASE_SHA, OTEL_EXPORTER_OTLP_ENDPOINT }: Env): void {
-  registerOTel({
-    serviceName: "dse-web",
-    attributes: { "deployment.environment.name": APP_ENV, "service.version": RELEASE_SHA },
-    // Visitors must not choose our trace IDs, so ignore the ones they send.
-    propagators: ["none"],
-    spanProcessors: OTEL_EXPORTER_OTLP_ENDPOINT
-      ? [new SafeSpans(), new SendWithRequest(exporterTo(OTEL_EXPORTER_OTLP_ENDPOINT))]
-      : [],
+  recordTraces(OTEL_EXPORTER_OTLP_ENDPOINT ? [new SafeSpans(), new BatchSpanProcessor(exporterTo(OTEL_EXPORTER_OTLP_ENDPOINT))] : [], {
+    "deployment.environment.name": APP_ENV,
+    "service.version": RELEASE_SHA,
   });
+}
+
+/** The steps of one request find each other through the context manager. */
+export function recordTraces(spanProcessors: SpanProcessor[], about: Attributes = {}): void {
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
+  trace.setGlobalTracerProvider(new BasicTracerProvider({ resource: resourceFromAttributes({ "service.name": "dse-web", ...about }), spanProcessors }));
 }
 
 /**
@@ -89,44 +88,8 @@ function exporterTo(address: string): SpanExporter {
     .filter((pair) => pair.includes("="))
     .map((pair) => [pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1)] as const)
     .map(([name, value]) => [name.trim(), decodeURIComponent(value.trim())]);
-  return new OTLPHttpProtoTraceExporter({
+  return new OTLPTraceExporter({
     url: `${address.replace(/\/$/, "")}/v1/traces`,
     headers: Object.fromEntries(headers),
   });
-}
-
-/**
- * Sends each trace as soon as its request ends. Cloudflare stops a request's timers and connections with the
- * request, so the usual way, one queue shared by every request, sends nothing there.
- */
-export class SendWithRequest implements SpanProcessor {
-  private readonly open = new Map<string, { first: string; batch: BatchSpanProcessor }>();
-
-  constructor(private readonly exporter: SpanExporter) {}
-
-  onStart(span: Span): void {
-    const { traceId, spanId } = span.spanContext();
-    if (span.parentSpanContext) return;
-    this.open.set(traceId, { first: spanId, batch: new BatchSpanProcessor(this.exporter) });
-  }
-
-  onEnd(span: ReadableSpan): void {
-    const { traceId, spanId } = span.spanContext();
-    const request = this.open.get(traceId);
-    if (!request) return; // The request has already ended.
-    request.batch.onEnd(span);
-    if (spanId !== request.first) return;
-    this.open.delete(traceId);
-    const sending = request.batch.forceFlush();
-    // Keeps the request open until the trace is sent. The visitor already has the answer.
-    cloudflareRequest()?.waitUntil(sending);
-  }
-
-  async forceFlush(): Promise<void> {
-    await Promise.all([...this.open.values()].map(({ batch }) => batch.forceFlush()));
-  }
-
-  async shutdown(): Promise<void> {
-    await this.forceFlush();
-  }
 }

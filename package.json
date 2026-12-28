@@ -17,8 +17,6 @@
     "test:built": "vitest run --config vitest.built.config.ts",
     "build": "next build",
     "start": "next start",
-    "build:cloudflare": "opennextjs-cloudflare build",
-    "preview:cloudflare": "opennextjs-cloudflare preview",
     "db:bootstrap": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts bootstrap",
     "db:migrate": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts migrate",
     "db:rehearse": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.database.local scripts/db.ts rehearse",
@@ -32,11 +30,12 @@
     "test:a11y": "playwright test --grep @a11y"
   },
   "dependencies": {
-    "@noble/hashes": "2.5.1",
-    "@opennextjs/cloudflare": "1.21.2",
+    "@node-rs/argon2": "2.2.2",
     "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/context-async-hooks": "2.12.2",
+    "@opentelemetry/exporter-trace-otlp-proto": "0.223.3",
+    "@opentelemetry/resources": "2.12.2",
     "@opentelemetry/sdk-trace-base": "2.12.2",
-    "@vercel/otel": "2.3.0",
     "better-auth": "1.7.32",
     "katex": "0.19.1",
     "kysely": "0.29.10",
@@ -55,7 +54,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@node-rs/argon2": "2.2.2",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/pg": "8.23.1",
@@ -65,7 +63,6 @@
     "eslint-config-next": "16.5.3",
     "typescript": "6.0.3",
     "vite": "8.4.6",
-    "vitest": "5.1.2",
-    "wrangler": "4.177.0"
+    "vitest": "5.1.2"
   }
 }

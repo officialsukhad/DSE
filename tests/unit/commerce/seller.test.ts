@@ -10,6 +10,7 @@ beforeEach(() => {
     AUTH_DATABASE_URL: "postgres://dse_auth:made-up@db.example.test/dse",
     AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
     SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
+    VISITOR_ADDRESS_HEADER: "Visitor-Address",
     RECEIPT_ISSUER: "",
   };
   for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);

@@ -27,7 +27,7 @@ function usedFor(key: Key): "real" | "simulated" | "notSet" {
   const known = (isThere: boolean, isReal: boolean) => (isReal ? "real" : isThere ? "simulated" : "notSet");
   switch (key) {
     case "database": return "real";
-    case "files": return known(fileStorage() !== null, env.R2_ENDPOINT !== undefined);
+    case "files": return known(fileStorage() !== null, env.FILES_ENDPOINT !== undefined);
     case "video": return known(videoCompany() !== null, env.BUNNY_API_KEY !== undefined);
     case "queue": return known(false, queue() !== null);
     case "cache": return known(false, cacheStore() !== undefined);

@@ -31,7 +31,7 @@ As in S05 to S07: both developers say yes in writing, the one who asked makes **
 | File | Writer |
 | --- | --- |
 | `src/contracts/`, `docs/contracts/`, the shared examples and their tests | Nobody, except as above |
-| `.env.example`, `src/server/env.ts`, `wrangler.jsonc`, `next.config.ts`, `CLAUDE.md`, `README.md` | Sukhad |
+| `.env.example`, `src/server/env.ts`, `next.config.ts`, `CLAUDE.md`, `README.md` | Sukhad |
 | `src/server/identity/permissions.ts` and `tests/support/test-users.ts` | In the shared start. After that, only as above. |
 | `package.json` and the lockfile | No new package is planned on either side. Anything else, ask first. |
 | `docs/product/requirements.md`, `docs/operations/decisions.md` | Eshan, at the end, for both sides |
@@ -144,7 +144,7 @@ Nothing. See above.
 
 | Web | Server |
 | --- | --- |
-| **J.1** The pages on the real server, all journeys in both languages, on a phone's width, with a second person who must be refused. Menus, links and wording checked once more. `requirements.md` for both sides. | **J.1** Rehearsing the migrations on a copy with S05 to S07 data, the size of the Cloudflare build, limits, the handoff |
+| **J.1** The pages on the real server, all journeys in both languages, on a phone's width, with a second person who must be refused. Menus, links and wording checked once more. `requirements.md` for both sides. | **J.1** Rehearsing the migrations on a copy with S05 to S07 data, limits, the handoff |
 
 ## Everything in the requirements, and where it is
 
@@ -183,7 +183,7 @@ Nothing. See above.
 | Settlement and disputes for real | No account with a payment company | A statement file and dispute messages of the stand-in |
 | Traffic and cost of videos | No account with Bunny | "Unknown" until there is one |
 | Emails to many people | No account with Brevo, and a free limit of 300 a day | Written to a folder. Announcements by email are refused when the day has no room. |
-| Pictures and files in the cloud | No account with Cloudflare R2, and no file checker chosen | A folder on the computer. Uploads stay closed in production. |
+| Pictures and files in the cloud | No account with a storage company, and no file checker chosen | A folder on the computer. Uploads stay closed in production. |
 | Emails at a set time | No account with Upstash | The queue's stand-in, which the tests wake |
 | Personal data texts, how long things are kept | Client and a lawyer | Built with the defaults of the agreement. Not for real people. |
 | Community rules and moderators | Client: the text, and at least two people | The page `community` is empty until then, so nobody can post in production. |
@@ -232,5 +232,4 @@ The legal work is not done, so all of this is tried with made-up people only. Do
 | Private posts, chats or grades reach the wrong person | The tests of each slice include a second person at every direct address |
 | A wrong JUPAS score sends a student the wrong way | A source and a year on every result, two people for each release, no chances, a worked example |
 | Something in S13 changes money or access of many people at once | Preview, all or none, proof, a reason, the audit log |
-| The app becomes too large for Cloudflare | Sukhad looks at the size after each stage with `build:cloudflare` |
 | Both sides need the same computer or port | Own copy, own database, own port, and browser tests one at a time |

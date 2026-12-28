@@ -5,7 +5,7 @@ import type { SignedInWorkspace } from "../../contracts/routes";
 import type { Locale } from "../../i18n/locales";
 import type { z } from "zod";
 
-/** The tables, as `supabase/migrations/` creates them. Columns are `snake_case` there. */
+/** The tables, as `database/migrations/` creates them. Columns are `snake_case` there. */
 
 /** Set by the database when a row is added. */
 type AddedAt = ColumnType<Date, never, never>;

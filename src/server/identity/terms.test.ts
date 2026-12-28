@@ -21,6 +21,7 @@ function startWith(settings: Record<string, string>) {
     AUTH_DATABASE_URL: `postgres://dse_auth:made-up@${database}:5432/dse`,
     AUTH_SECRET: secret,
     SECOND_STEP_SECRET: secret,
+    VISITOR_ADDRESS_HEADER: "Visitor-Address",
     REGISTRATION_OPEN: "",
     ...settings,
   };

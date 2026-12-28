@@ -4,10 +4,10 @@ import { createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { Kysely, PostgresDialect } from "kysely";
 import { z } from "zod";
-import { keptWhileSafe } from "../cloudflare";
 import { signInPool } from "../database/pool";
 import { readEnv } from "../env";
 import { ApiError } from "../http/api-error";
+import { madeOnce } from "../made-once";
 import { log } from "../log";
 import { hashPassword, verifyPassword } from "./passwords";
 
@@ -116,4 +116,4 @@ function create() {
  * Better Auth checks passwords and manages sessions. Call its functions only from `src/server/identity/`.
  * Never pass a request to its `handler`: those addresses would skip our limits, errors and sign-in steps.
  */
-export const signInLibrary = keptWhileSafe(create);
+export const signInLibrary = madeOnce(create);

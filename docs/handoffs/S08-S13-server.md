@@ -233,14 +233,13 @@ On 27 December 2026, on Linux with Postgres 16, on the joined code of both sides
 - 415 browser tests of the pages with stand-ins, and 49 against the real server and a fresh database.
 - `build`, `check:bundle` and `test:built` (11 tests).
 - `db:rehearse` on a database that stands at today's `staging`: all 18 new migrations work and can be undone. They were then applied.
-- `build:cloudflare`: 3,650 KiB compressed. Cloudflare's limit is 64 MiB since September 2026.
 - `pnpm audit --prod`: nothing known.
 
 **Only tried with a stand-in:** the payment company (also disputes, statements and renewals), the AI, videos, private storage, and emails.
 
 The same version passed on Windows with Postgres 17, on Eshan's computer: 6,061 unit tests, 1,187 of 1,189 server tests and 464 browser tests. The other two set a time by the database's clock, which was 5 milliseconds ahead of the server's there. All tests of that kind, in 6 files, now leave a second. The server tests then passed with the two clocks 50 milliseconds apart, in either direction.
 
-**Not tried:** a real Cloudflare or Neon account, and many people at once.
+**Not tried:** a real hosting or Neon account, and many people at once.
 
 ## How fast it is
 

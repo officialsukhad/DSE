@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { fileChecker, simulatedChecker } from "../../../src/server/files/checker";
 import { rangeOf } from "../../../src/server/files/files";
 import { localStorage } from "../../../src/server/files/local-storage";
-import { r2Storage, signedAddress } from "../../../src/server/files/r2-storage";
+import { s3Storage, signedAddress } from "../../../src/server/files/s3-storage";
 import { fileStorage, readAll, type FileStorage } from "../../../src/server/files/storage";
 
 const settings = ["DATABASE_URL", "AUTH_DATABASE_URL", "PAYMENTS_DATABASE_URL", "JOBS_DATABASE_URL", "SIMULATED_MESSAGES_DIR", "LOCAL_FILES_DIR"];
@@ -21,12 +21,13 @@ function runAs(environment: string, more: Record<string, string> = {}) {
     vi.stubEnv("DATABASE_URL", "postgres://dse_request:made-up@db.example.invalid/dse");
     vi.stubEnv("AUTH_DATABASE_URL", "postgres://dse_auth:made-up@db.example.invalid/dse");
     for (const name of ["AUTH_SECRET", "SECOND_STEP_SECRET"]) vi.stubEnv(name, "made-up-secret-made-up-secret-made-up");
+    vi.stubEnv("VISITOR_ADDRESS_HEADER", "Visitor-Address");
   }
   for (const [name, value] of Object.entries(more)) vi.stubEnv(name, value);
 }
 afterEach(() => vi.unstubAllEnvs());
 
-const r2 = { R2_ENDPOINT: "https://made-up.r2.cloudflarestorage.com", R2_BUCKET: "made-up", R2_ACCESS_KEY_ID: "made-up-key", R2_SECRET_ACCESS_KEY: "made-up-secret-key" };
+const bucket = { FILES_ENDPOINT: "https://storage.example.invalid", FILES_BUCKET: "made-up", FILES_REGION: "made-up-1", FILES_KEY_ID: "made-up-key", FILES_SECRET: "made-up-secret-key" };
 
 describe("in production", () => {
   it("the folder and the made-up checker refuse to run", () => {
@@ -41,10 +42,10 @@ describe("in production", () => {
     expect(() => fileStorage()).toThrow("LOCAL_FILES_DIR");
   });
   it("the real storage works without the folder, and half of its settings stop the server", () => {
-    runAs("production", r2);
+    runAs("production", bucket);
     expect(fileStorage()).not.toBeNull();
-    vi.stubEnv("R2_BUCKET", "");
-    expect(() => fileStorage()).toThrow("R2_BUCKET is missing");
+    vi.stubEnv("FILES_BUCKET", "");
+    expect(() => fileStorage()).toThrow("FILES_BUCKET is missing");
   });
 });
 
@@ -100,7 +101,7 @@ const id = "00000000-0000-4000-8000-000000000001";
 const other = "00000000-0000-4000-8000-000000000002";
 const kinds: [string, () => FileStorage][] = [
   ["the folder", () => localStorage(folder, "http://localhost:3000")],
-  ["the shape of R2", () => r2Storage({ endpoint: `http://127.0.0.1:${(fake.address() as AddressInfo).port}`, bucket: "made-up", keyId: "made-up", secret: "made-up" })],
+  ["the shape of S3", () => s3Storage({ endpoint: `http://127.0.0.1:${(fake.address() as AddressInfo).port}`, bucket: "made-up", region: "made-up-1", keyId: "made-up", secret: "made-up" })],
 ];
 describe.each(kinds)("%s", (name, create) => {
   it("keeps, copies, reads and removes", async () => {

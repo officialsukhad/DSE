@@ -29,7 +29,7 @@ Both developers say yes in writing first. The one who asked makes **one commit t
 | File | Writer |
 | --- | --- |
 | `src/contracts/`, `docs/contracts/`, the shared examples | Nobody, except as above |
-| `.env.example`, `src/server/env.ts`, `wrangler.jsonc`, `next.config.ts`, `CLAUDE.md`, `README.md` | Sukhad |
+| `.env.example`, `src/server/env.ts`, `next.config.ts`, `CLAUDE.md`, `README.md` | Sukhad |
 | `package.json` and the lockfile | Each adds only the packages named below. When the branches meet, keep both lists and run `pnpm install` to make the lockfile again. |
 | `docs/product/requirements.md` | Eshan, in the last slice, for both sides |
 | Everything else | As in [ownership.md](../ownership.md) |
@@ -39,7 +39,7 @@ Both developers say yes in writing first. The one who asked makes **one commit t
 | `pdfjs-dist` | Eshan | The PDF reader |
 | `tus-js-client` | Eshan | Uploading large videos that can continue after a break |
 | `katex` | Eshan | Formulas |
-| Whatever makes a PDF with Chinese text on Cloudflare | Sukhad, only in B3 | Reports. Prove it on Cloudflare's local runtime before choosing. |
+| Whatever makes a PDF with Chinese text | Sukhad, only in B3 | Reports. |
 
 ## Before anyone starts
 
@@ -114,8 +114,8 @@ Every slice can be built and tested without an account. **A test with a stand-in
 
 | Service | Stand-in | Needed for real use | Cost found on 26 December 2026 |
 | --- | --- | --- | --- |
-| Video: Bunny Stream | The uploaded file is kept in a folder and played from our own site | An account in the client's name, a test library with token authentication, and its keys in Cloudflare | [At least $1 a month](https://bunny.net/docs/stream/pricing.md). Storage $0.01 for each GB, watching in Asia $0.03 for each GB, standard encoding free. |
-| Private files: Cloudflare R2 | A folder on the computer | The client's Cloudflare account, with one private bucket for staging and one for production | [10 GB free](https://developers.cloudflare.com/r2/pricing/), then $0.0185 for each GB a month from January 2027 |
+| Video: Bunny Stream | The uploaded file is kept in a folder and played from our own site | An account in the client's name, a test library with token authentication, and its keys in the settings of the hosting | [At least $1 a month](https://bunny.net/docs/stream/pricing.md). Storage $0.01 for each GB, watching in Asia $0.03 for each GB, standard encoding free. |
+| Private files: any storage with the interface of Amazon S3 | A folder on the computer | One private bucket for staging and one for production, in the client's account | Not looked at yet |
 | Checking files for viruses | Accepts all but a harmless test file | A service still has to be chosen. Until then, uploads stay closed in production. | Not checked |
 | Email: Brevo | Emails written to a folder | Already planned. New templates in both languages for part B. | Free up to 300 a day |
 | Queue: Upstash | Work is done at once | Already planned | Not checked again |
@@ -131,7 +131,7 @@ The legal work is paused, so nothing here waits for it and none of it is planned
 | What | Why it waits |
 | --- | --- |
 | Students' files, essays, answers, notes and questions | They are personal data of people who are often under 18. The privacy texts must name them, how long they are kept, and the companies that store them. |
-| Storing videos and files with Bunny and Cloudflare | Two more companies hold data, perhaps outside Hong Kong. |
+| Storing videos and files with Bunny and a storage company | Two more companies hold data, perhaps outside Hong Kong. |
 | Real past papers, textbook questions and videos | Someone must hold the rights. The question bank asks for them, but cannot check them. |
 | Marking and answering questions (part B) | It looks more like teaching than a video does, which matters for the question to the Education Bureau. |
 | Emails about reports | They tell someone about a student's work. |
@@ -146,5 +146,5 @@ The legal work is paused, so nothing here waits for it and none of it is planned
 | The two halves do not fit | One set of formats and examples, a joined copy after each stage |
 | A mistake in the agreement is found late | Sukhad reads it before anyone builds. A change is one small shared commit. |
 | The real video company behaves differently from the stand-in | One interface, and a list in the handoff of what was never tried with it |
-| Large files are too much for one request on Cloudflare | Sukhad tries the largest allowed file on Cloudflare's local runtime in S1. The page does whatever `upload` says, so the way can change without changing pages. |
+| Large files are too much for one request on the hosting | Files go straight to the storage. The page does whatever `upload` says, so the way can change without changing pages. |
 | `staging` stays without S05 to S07 for a long time | Fixes to finished stages still go into `staging` as usual, and both sides bring them in |

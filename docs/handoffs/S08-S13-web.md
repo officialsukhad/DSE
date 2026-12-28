@@ -89,5 +89,5 @@ Run on 28 December 2026 (Hong Kong time) on both sides joined, on Windows with P
 Not checked:
 
 - **Only stand-ins were used** for AI, video, payment, email and file companies.
-- `build:cloudflare`, Safari, Firefox, a real phone and a screen reader.
+- Safari, Firefox, a real phone and a screen reader.
 - The words were written by a developer. Nobody else has read the Chinese yet.

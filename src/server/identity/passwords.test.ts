@@ -12,10 +12,10 @@ describe("passwords", () => {
     expect(await verifyPassword(one, "made-up password 2")).toBe(false);
   });
 
-  it("can be checked against a hash from the native Argon2 package", async () => {
-    const native = "$argon2id$v=19$m=19456,t=2,p=1$U24S8EUswsSXQou97vnBIg$NpacqNPO2feByf5jewSR3/wC0ucKoxyHI6e25at91mA";
-    expect(await verifyPassword(native, "made-up password 1")).toBe(true);
-    expect(await verifyPassword(native, "made-up password 2")).toBe(false);
+  it("can be checked against a hash that was stored earlier", async () => {
+    const stored = "$argon2id$v=19$m=19456,t=2,p=1$U24S8EUswsSXQou97vnBIg$NpacqNPO2feByf5jewSR3/wC0ucKoxyHI6e25at91mA";
+    expect(await verifyPassword(stored, "made-up password 1")).toBe(true);
+    expect(await verifyPassword(stored, "made-up password 2")).toBe(false);
   });
 
   it("refuses a stored value that is not an Argon2id hash", async () => {

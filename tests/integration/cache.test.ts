@@ -149,7 +149,7 @@ describe("what the pages read on the server", () => {
 describe("too many searches", () => {
   it("from one network must wait, while everyone else and the plain list go on", async () => {
     const search = (network: string, address: "GET /search" | "GET /courses" = "GET /search") =>
-      visitor.send(address, undefined, { query: "?locale=en&q=algebra", headers: { "CF-Connecting-IP": network } });
+      visitor.send(address, undefined, { query: "?locale=en&q=algebra", headers: { "Visitor-Address": network } });
     expect((await search("192.0.2.1")).status).toBe(200);
     await server.sql("update identity.attempts set hits = 300 where window_ends_at < now() + interval '61 seconds'");
     for (const address of ["GET /search", "GET /courses"] as const) {
@@ -158,6 +158,6 @@ describe("too many searches", () => {
       expect(Number(refused.headers.get("Retry-After"))).toBeGreaterThan(0);
     }
     expect((await search("192.0.2.2")).status).toBe(200);
-    expect((await visitor.send("GET /courses", undefined, { query: "?locale=en", headers: { "CF-Connecting-IP": "192.0.2.1" } })).status).toBe(200);
+    expect((await visitor.send("GET /courses", undefined, { query: "?locale=en", headers: { "Visitor-Address": "192.0.2.1" } })).status).toBe(200);
   });
 });
