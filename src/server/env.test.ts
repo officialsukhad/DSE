@@ -9,6 +9,7 @@ const live = {
   AUTH_DATABASE_URL: "postgres://dse_auth.project:made-up@db.example:6543/postgres",
   AUTH_SECRET: "made-up-secret-made-up-secret-made-up",
   SECOND_STEP_SECRET: "made-up-second-step-secret-made-up",
+  VISITOR_ADDRESS_HEADER: "Visitor-Address",
 };
 const localDatabase = "postgres://dse_request:made-up@localhost:5432/dse";
 
@@ -54,6 +55,10 @@ describe("server settings", () => {
     expect(readEnv({ ...live, JOBS_DATABASE_URL: all.JOBS_DATABASE_URL })).toEqual({ ...live, JOBS_DATABASE_URL: all.JOBS_DATABASE_URL });
   });
 
+  it.each(["X-Forwarded-For", "x-forwarded-for", "Forwarded", "Visitor Address"])("never takes a visitor's address from %s", (name) => {
+    expect(messageFor({ ...live, VISITOR_ADDRESS_HEADER: name })).toContain("VISITOR_ADDRESS_HEADER must be the name of a header that the hosting sets itself");
+  });
+
   it("reads who issues receipts, complete and in both languages", () => {
     const issuer = { name: { en: "Example (made up)", "zh-HK": "示例（虛構）" }, address: { en: "1 Example Road", "zh-HK": "示例道1號" }, registrationNumber: null };
     expect(readEnv({ ...live, RECEIPT_ISSUER: JSON.stringify(issuer) })).toEqual({ ...live, RECEIPT_ISSUER: issuer });
@@ -88,7 +93,7 @@ describe("server settings", () => {
     ["production", false],
     ["preview", true],
   ])("in %s, starting without a database or a secret is allowed: %s", (APP_ENV, allowed) => {
-    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET"]) {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET", "VISITOR_ADDRESS_HEADER"]) {
       const start = () => readEnv({ ...live, APP_ENV, [name]: undefined });
       if (allowed) expect(start).not.toThrow();
       else expect(start).toThrow(`- ${name} is missing`);

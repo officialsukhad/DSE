@@ -44,7 +44,7 @@ Run on 26 December 2026 on Linux, with Node 24.24.0 and Postgres 16. CI uses 17.
 | Browser tests with the real server and database | 28 passed |
 | Browser tests with the simulated server | 217 passed |
 
-**Not run here:** `build:cloudflare`, Windows and Postgres 17. CI runs them. No provider was used, so no real email has shown the seller's name.
+**Not run here:** Windows and Postgres 17. CI runs them. No provider was used, so no real email has shown the seller's name.
 
 ## Next action
 

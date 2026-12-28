@@ -1,6 +1,6 @@
 # 0001 Application stack
 
-Status: Accepted, 26 December 2026, by Sukhad Sahay. Proposed by Eshan Jain. Record [0012](0012-cloudflare.md) moves the hosting to Cloudflare.
+Status: Accepted, 26 December 2026, by Sukhad Sahay. Proposed by Eshan Jain. Record [0012](0012-hosting.md) decides the hosting.
 
 ## Context
 
@@ -8,7 +8,7 @@ The repository has no application code, and DSC-02 section B1 asks for one modul
 
 ## Decision
 
-Build one Next.js App Router application with React on Cloudflare Workers, at the repository root. Use pnpm with one lockfile, Node 24 LTS and TypeScript 6.0. Keep server code in `src/server/<domain>/`, web code in `src/app/` and `src/components/`, and shared schemas in `src/contracts/`.
+Build one Next.js App Router application with React, at the repository root. Use pnpm with one lockfile, Node 24 LTS and TypeScript 6.0. Keep server code in `src/server/<domain>/`, web code in `src/app/` and `src/components/`, and shared schemas in `src/contracts/`.
 
 ## Consequences
 

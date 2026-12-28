@@ -28,6 +28,8 @@ const schema = z
     AUTH_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SECOND_STEP_SECRET: optional(z.string().min(32, { error: "must have at least 32 characters" })),
     SIMULATED_MESSAGES_DIR: optional(z.string()),
+    // A visitor can write anything into the two that are refused here.
+    VISITOR_ADDRESS_HEADER: optional(z.string().regex(/^(?!(x-forwarded-for|forwarded)$)[a-z0-9-]{1,60}$/i, { error: "must be the name of a header that the hosting sets itself" })),
     EMAIL_DAILY_LIMIT: optional(z.coerce.number({ error: "must be a number" }).int({ error: "must be a whole number" }).min(0, { error: "must be 0 or more" })),
     REGISTRATION_OPEN: optional(
       z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true"),
@@ -42,10 +44,11 @@ const schema = z
     QSTASH_CURRENT_SIGNING_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     QSTASH_NEXT_SIGNING_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     LOCAL_FILES_DIR: optional(z.string()),
-    R2_ENDPOINT: optional(z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" })),
-    R2_BUCKET: optional(z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, { error: "must be the name of a bucket" })),
-    R2_ACCESS_KEY_ID: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
-    R2_SECRET_ACCESS_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    FILES_ENDPOINT: optional(z.string().refine(isServiceAddress, { error: "must be an https address, or http on this computer" })),
+    FILES_BUCKET: optional(z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, { error: "must be the name of a bucket" })),
+    FILES_REGION: optional(z.string().regex(/^[a-z0-9-]{1,40}$/, { error: "must be the name of a region" })),
+    FILES_KEY_ID: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
+    FILES_SECRET: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     BUNNY_LIBRARY_ID: optional(z.string().regex(/^\d{1,12}$/, { error: "must be the number of a library" })),
     BUNNY_API_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     BUNNY_READ_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
@@ -84,12 +87,12 @@ const schema = z
       }
     }
     const isLive = APP_ENV === "staging" || APP_ENV === "production";
-    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET"] as const) {
+    for (const name of ["DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_SECRET", "SECOND_STEP_SECRET", "VISITOR_ADDRESS_HEADER"] as const) {
       if (isLive && !env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
     }
     for (const together of [
       ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
-      ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
+      ["FILES_ENDPOINT", "FILES_BUCKET", "FILES_REGION", "FILES_KEY_ID", "FILES_SECRET"],
       ["BUNNY_LIBRARY_ID", "BUNNY_API_KEY", "BUNNY_READ_KEY", "BUNNY_TOKEN_KEY"],
       ["QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY", "QSTASH_NEXT_SIGNING_KEY", "JOBS_DATABASE_URL"],
     ] as const) {

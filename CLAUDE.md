@@ -9,7 +9,7 @@ This repository is `realsukhad/DSE`. The briefs call it `DSC`.
 - Verify the branch, owner, contract and working tree.
 - Use only the issue's paths. Coordinate schema, lockfile and shared contract writes.
 - Branch from `staging` and open pull requests into `staging`. Where a brief says `main`, use `staging`.
-- Where a brief says Vercel, use Cloudflare. See `docs/architecture/decisions/0012-cloudflare.md`.
+- Where a brief names a company for hosting, ignore it. Nothing is hosted yet, and the plan is AWS Amplify, only when Sukhad says so. See `docs/architecture/decisions/0012-hosting.md`. Add nothing for a hosting company before that.
 - `main` holds approved releases only.
 
 ## Rules
@@ -45,14 +45,13 @@ pnpm run test:e2e
 - `test:e2e` tests the last build, so run `build` first. It needs `pnpm exec playwright install chromium` once.
 - `test:built` runs the last build against its own database.
 - `check:bundle` searches the build for server settings. Run it after a build, with a made-up `APP_ORIGIN` set for both.
-- `build:cloudflare` builds the app for hosting, and `preview:cloudflare` runs that build on Cloudflare's local runtime. Never deploy from your computer: the build copies `.env.local`.
-- On Cloudflare, one request cannot use another's connections or timers, and native Node modules do not run. Wrap anything that holds a connection in `keptWhileSafe` from `src/server/cloudflare.ts`.
+- Wrap anything that holds a connection in `madeOnce` from `src/server/made-once.ts`, so that the server makes it once.
 - `test:a11y` runs the accessibility part of `test:e2e`. It covers the shared controls in `e2e/gallery/`, not whole pages yet.
 - The `db:` commands and `test:integration` need a local Postgres 17 and both settings files. `README.md` has the setup. They refuse a database on another computer.
 - `db:rehearse` runs the new migrations, then undoes them.
 - `test:integration` creates its own databases and removes them. Your local data is not touched.
 - Without `DATABASE_URL` or `AUTH_DATABASE_URL` the app runs, and requests that need data fail with `PROVIDER_UNAVAILABLE`.
-- Never edit a migration in `supabase/migrations/` after it merges. Add a new one with a newer timestamp.
+- Never edit a migration in `database/migrations/` after it merges. Add a new one with a newer timestamp.
 - New tables go in the `app` schema. Each migration grants `dse_request` only what the web app needs, and turns on row security.
 - Password hashes, sessions and codes are in the `identity` schema. Only `src/server/identity/` uses it, as `dse_auth`.
 - Start a request that needs a signed-in person with `requireReady`, and read their data inside `asPerson`. A page uses `currentViewer`.

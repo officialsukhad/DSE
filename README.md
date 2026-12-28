@@ -97,7 +97,7 @@ With the local database running, also run `pnpm run test:integration`, and `pnpm
 
 The browser install is needed once, and again when Playwright is updated.
 
-The site is hosted on Cloudflare Workers. On Linux or macOS, `pnpm run build:cloudflare` and then `pnpm run preview:cloudflare` run the hosted version on your computer.
+The site is not hosted anywhere yet. [Record 0012](docs/architecture/decisions/0012-hosting.md) says what is planned.
 
 CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`. After a merge it skips them if exactly the same files already passed in the pull request. The dependency and secret checks always run. They run on [our own computers](docs/operations/check-server.md).
 

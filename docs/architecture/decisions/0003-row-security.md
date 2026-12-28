@@ -4,7 +4,7 @@ Status: Accepted, 26 December 2026, by Sukhad Sahay. Proposed by Eshan Jain.
 
 ## Context
 
-A Better Auth session is not a Supabase token, so `auth.uid()` cannot be assumed to identify the user.
+The database does not know a Better Auth session, so it cannot tell by itself who the user is.
 
 ## Decision
 

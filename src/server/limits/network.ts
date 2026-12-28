@@ -1,13 +1,16 @@
 import "server-only";
 import { isIPv6 } from "node:net";
+import { readEnv } from "../env";
 
 /**
  * The visitor's network, for counting attempts. Never store or log it.
- * Cloudflare sets this header itself. Never read `X-Forwarded-For`, which can hold what a visitor sent.
+ * `VISITOR_ADDRESS_HEADER` names the header that the hosting sets itself. Never read `X-Forwarded-For`, which can hold what a
+ * visitor sent.
  */
 export function networkOf(headers: Headers): string {
-  const address = headers.get("CF-Connecting-IP")?.trim().toLowerCase();
-  // Local servers have no Cloudflare in front, so everyone shares one count.
+  const { VISITOR_ADDRESS_HEADER } = readEnv(process.env);
+  const address = VISITOR_ADDRESS_HEADER && headers.get(VISITOR_ADDRESS_HEADER)?.trim().toLowerCase();
+  // Nothing stands in front of a local server, so everyone shares one count there.
   if (!address) return "unknown";
   if (!isIPv6(address) || address.includes(".")) return address;
   // One home or phone holds a whole /64, so its owner could pick a new address for every try.

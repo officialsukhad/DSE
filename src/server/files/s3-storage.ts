@@ -3,21 +3,21 @@ import { createHash, createHmac } from "node:crypto";
 import { traced } from "../tracing";
 import { uploadSeconds, type FileStorage, type Place } from "./storage";
 
-export interface R2Settings {
-  /** Such as `https://<account>.r2.cloudflarestorage.com`. */
+export interface S3Settings {
+  /** The address of the storage, without the bucket. */
   readonly endpoint: string;
   readonly bucket: string;
+  readonly region: string;
   readonly keyId: string;
   readonly secret: string;
 }
 
-interface Signing extends Pick<R2Settings, "keyId" | "secret"> {
+interface Signing extends Pick<S3Settings, "region" | "keyId" | "secret"> {
   readonly method: string;
   readonly url: URL;
   /** Everything that is signed besides the host. */
   readonly headers: Readonly<Record<string, string>>;
   readonly now: Date;
-  readonly region: string;
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -26,7 +26,7 @@ const hmac = (key: string | Buffer, text: string) => createHmac("sha256", key).u
 const encode = (text: string) => encodeURIComponent(text).replace(/[!'()*]/g, (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`);
 const unsigned = "UNSIGNED-PAYLOAD";
 
-/** Version 4 of Amazon's signatures, which R2 uses. Everything it signs is in `signing`. */
+/** Version 4 of Amazon's signatures. Everything it signs is in `signing`. */
 function signatureOf({ method, url, headers, now, region, keyId, secret }: Signing) {
   const time = now.toISOString().replace(/[-:]|\.\d{3}/g, "");
   const scope = `${time.slice(0, 8)}/${region}/s3/aws4_request`;
@@ -66,9 +66,8 @@ export function signedAddress({ seconds, ...signing }: Signing & { readonly seco
   return url.href;
 }
 
-/** Cloudflare R2, through the interface that it shares with Amazon S3. The bucket must be private. */
-export function r2Storage({ endpoint, bucket, keyId, secret }: R2Settings): FileStorage {
-  const region = "auto";
+/** Any private storage with the interface of Amazon S3. The bucket must be private. */
+export function s3Storage({ endpoint, bucket, region, keyId, secret }: S3Settings): FileStorage {
   const urlOf = (place: Place) => new URL(`/${bucket}/${place}`, endpoint);
 
   async function send(method: string, place: Place, extra: Record<string, string> = {}, body?: Uint8Array<ArrayBuffer>): Promise<Response> {

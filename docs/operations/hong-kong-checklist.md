@@ -38,7 +38,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 
 | Check | Subject | State | Now |
 | --- | --- | --- | --- |
-| C1 | Supplier terms | Client | Whoever owns the Neon, Cloudflare, Brevo and payment accounts accepts and keeps their data terms. |
+| C1 | Supplier terms | Client | Whoever owns the hosting, Neon, Brevo and payment accounts accepts and keeps their data terms. |
 | C2 | Data outside Hong Kong | Partly met | The database is planned in Singapore, and the registration page says that some suppliers are abroad. Backup and support locations are not written down. |
 | C3 | Staff access | Partly met | Tested for S02 and for S04 slices 1 to 5. The server for tickets comes in slice 6, and recordings in S05. |
 | C4 | Lost email | Met | Decided on 27 December 2026: nobody gives an account back without proof of who owns it. A phone number that was never checked, or a parent contact, is not proof. |

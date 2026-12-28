@@ -41,7 +41,7 @@ export function BannerView({ title, words, picture, phonePicture, action, hide, 
 }
 
 function Picture({ picture: { url, width, height, description }, className }: { picture: NonNullable<Banner["picture"]>; className: string }) {
-  // Site pictures have an address that never changes and a size of their own, and Cloudflare serves them as they are.
+  // Site pictures have an address that never changes and a size of their own, so they are served as they are.
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={description} width={width} height={height} loading="lazy" className={`${styles.picture} ${className}`} />;
 }

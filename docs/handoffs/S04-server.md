@@ -222,10 +222,9 @@ These are for slice 6 on `staging` at `1010418`, with the pages. Run on 26 Decem
 | Database tests, as the restricted logins | 729 passed, run in two parts on two separate Postgres servers |
 | Built site against a database | 11 passed |
 | Browser tests | 245 passed, with the two that buy a course on the real server. Three throwaway tests on the real server passed too, in English: W09 (refunds), a ticket with a private note and a parent call, and a coupon that Marketing makes and a student uses. |
-| `build:cloudflare`, then `wrangler deploy --dry-run` | Passed. Nothing was sent to Cloudflare. |
 | `pnpm audit` | No known vulnerabilities |
 
-**Not run:** Windows, the secret scan, and anything on Neon, Cloudflare, Upstash, Brevo or a payment company.
+**Not run:** Windows, the secret scan, and anything on real hosting, Neon, Upstash, Brevo or a payment company.
 
 ### Halfway check with the pages, after slice 3
 

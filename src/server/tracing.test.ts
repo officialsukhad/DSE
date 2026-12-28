@@ -1,15 +1,12 @@
 import { context, SpanStatusCode, trace } from "@opentelemetry/api";
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { SafeSpans, SendWithRequest, traced } from "./tracing";
+import { InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { recordTraces, SafeSpans, traced } from "./tracing";
 
 const secret = "chan.tai.man@example.com";
 const exporter = new InMemorySpanExporter();
 
-beforeAll(() => {
-  const provider = new BasicTracerProvider({ spanProcessors: [new SafeSpans(), new SimpleSpanProcessor(exporter)] });
-  trace.setGlobalTracerProvider(provider);
-});
+beforeAll(() => recordTraces([new SafeSpans(), new SimpleSpanProcessor(exporter)]));
 afterEach(() => exporter.reset());
 
 function sent() {
@@ -60,20 +57,12 @@ describe("traces", () => {
     expect(contents(sent())).not.toContain(secret);
     expect(trace.getSpan(context.active())).toBeUndefined();
   });
-});
 
-describe("sending", () => {
-  it("sends one trace when its request ends, with every step", async () => {
-    const received = new InMemorySpanExporter();
-    const tracer = new BasicTracerProvider({ spanProcessors: [new SendWithRequest(received)] }).getTracer("test");
-    const request = tracer.startSpan("GET /api/v1/health");
-    const other = tracer.startSpan("GET /en");
-    tracer.startSpan("database.query", {}, trace.setSpan(context.active(), request)).end();
-    expect(received.getFinishedSpans()).toHaveLength(0);
-    request.end();
-    await vi.waitFor(() => expect(received.getFinishedSpans()).toHaveLength(2));
-    expect(received.getFinishedSpans().map(({ name }) => name)).toEqual(["database.query", "GET /api/v1/health"]);
-    other.end();
-    await vi.waitFor(() => expect(received.getFinishedSpans()).toHaveLength(3));
+  it("put a step inside the request that it belongs to", async () => {
+    await traced("request.outside", () => traced("database.query", async () => 7));
+    const [step, request] = exporter.getFinishedSpans();
+    expect([step!.name, request!.name]).toEqual(["database.query", "request.outside"]);
+    expect(step!.parentSpanContext?.spanId).toBe(request!.spanContext().spanId);
+    expect(step!.spanContext().traceId).toBe(request!.spanContext().traceId);
   });
 });

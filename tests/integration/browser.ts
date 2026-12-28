@@ -455,6 +455,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
     SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
     SIMULATED_MESSAGES_DIR: messages,
     LOCAL_FILES_DIR: files,
+    VISITOR_ADDRESS_HEADER: "Visitor-Address",
     ...settings,
   });
   logLines.length = 0;

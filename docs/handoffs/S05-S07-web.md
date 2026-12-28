@@ -78,7 +78,7 @@ The PDF reader, the player and the formulas are not in the first load of these p
 
 ## Not tried
 
-Bunny, a real file service, `build:cloudflare` on this computer, a real phone or a real screen reader.
+Bunny, a real file service, a real phone or a real screen reader.
 The browser tests check names, roles and contrast with axe, both languages, phone width and the keyboard.
 No test zooms to 200%. Each new spec file checks its main pages at 320 px, which is narrower than a 1280 px window at 200%.
 

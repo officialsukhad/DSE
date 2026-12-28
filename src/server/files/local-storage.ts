@@ -9,7 +9,7 @@ import { ApiError } from "../http/api-error";
 import { uploadSeconds, type FileStorage, type Place } from "./storage";
 
 /**
- * A folder in place of the real storage, for development and tests. It proves nothing about Cloudflare R2.
+ * A folder in place of the real storage, for development and tests. It proves nothing about it.
  * The browser sends the bytes to our own site, which `receiveLocally` writes down.
  */
 export function localStorage(folder: string, origin: string): FileStorage {

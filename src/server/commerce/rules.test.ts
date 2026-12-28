@@ -11,6 +11,7 @@ const live = {
   AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
   SIMULATED_MESSAGES_DIR: "",
   SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
+  VISITOR_ADDRESS_HEADER: "Visitor-Address",
 };
 
 it("sells nothing in production while no payment company is connected", () => {

@@ -10,7 +10,7 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Package manager | pnpm 12.31.0 | Installed. One lockfile, one owner per change |
 | Framework | next 16.5.3, react 19.3.1, server-only 0.0.1 | Installed |
 | Language | typescript 6.0.3 | Installed. Not 7.1.2: Next's lint configuration currently requires a version below 6.1 |
-| Identity | better-auth 1.7.32, @noble/hashes 2.5.1 | Installed. Never go below better-auth 1.7.16, which fixed twelve security problems. @noble/hashes makes the Argon2id hashes, because native packages do not run on Cloudflare. The tests compare it with the native @node-rs/argon2 2.2.2. |
+| Identity | better-auth 1.7.32, @node-rs/argon2 2.2.2 | Installed. Never go below better-auth 1.7.16, which fixed twelve security problems. @node-rs/argon2 makes the Argon2id hashes in threads of its own. |
 | Authenticator apps | otpauth 9.6.0 | Installed. Checks the codes. Better Auth's own plugin accepts one code twice, so we do not use it. |
 | Phone numbers | libphonenumber-js 1.13.19 | Installed. Checks that an international number can exist. |
 | Database | pg 8.23.1, kysely 0.29.10 | Installed. Kysely writes typed SQL. Migrations stay as plain SQL files. |
@@ -22,8 +22,7 @@ S01.1 installed and pinned the rows marked Installed. The others are proposed st
 | Accessible controls | react-aria-components 1.23.0 | Installed. Menus, tabs, dialogs and keyboard drag |
 | Tests | vitest 5.1.2, @playwright/test 1.66.1 | Installed |
 | Accessibility tests | @axe-core/playwright 4.14.1, vite 8.4.6 | Installed. Vite serves `e2e/gallery/` to the browser tests, and Vitest already used this version. |
-| Hosting | @opennextjs/cloudflare 1.21.2, wrangler 4.177.0 | Installed. They build the app for Cloudflare Workers and run that build locally. |
-| Tracing | @vercel/otel 2.3.0, @opentelemetry/api 1.9.1, @opentelemetry/sdk-trace-base 2.12.2 | Installed. The first works on any host and sends nothing to Vercel. Not api 1.10.0: the other OpenTelemetry packages do not accept it yet. |
+| Tracing | @opentelemetry/api 1.9.1, sdk-trace-base, context-async-hooks and resources 2.12.2, exporter-trace-otlp-proto 0.223.3 | Installed. OpenTelemetry's own packages, which work on any host. Not api 1.10.0: the others do not accept it yet. |
 | Added later | pdfjs-dist 6.5.438 in S05 | Not installed before it is needed |
 
 All listed npm packages carry permissive licences except @axe-core/playwright (MPL-2.0), which is used only in tests.
@@ -34,7 +33,7 @@ No provider account has been seen or verified. Request the slow ones early.
 
 | Provider | Needed by | Request | Lead time risk |
 | --- | --- | --- | --- |
-| Cloudflare | S01 | Client-owned account, both developers as members, Access for staging | Low |
+| Hosting: AWS Amplify | Later, when Sukhad says so | Client-owned account, both developers as members | Not looked at yet. See record 0012. |
 | Neon, for the database | S02 staging | Separate staging and production projects, in Singapore | Low. Its history covers the database only, so files need their own backup. |
 | Upstash | S03, for public data | Separate Redis and queue per environment | Low. Attempt limits no longer need it. |
 | Brevo, for email | S02 staging | A domain we own, authenticated in Brevo, transactional email activated, and test recipients | Medium. Activation may need their support. There is no SMS. |
@@ -60,7 +59,6 @@ S06 and S09 can overlap once S05 closes. S14 needs only S04 and S05, so bring it
 
 ## Sources
 
-- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
 - [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 - [Neon plans](https://neon.com/docs/introduction/plans) and [Brevo's free plan](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan)
 - [Better Auth email and password](https://better-auth.com/docs/authentication/email-password)

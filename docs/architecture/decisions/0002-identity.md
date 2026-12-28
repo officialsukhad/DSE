@@ -4,7 +4,7 @@ Status: Accepted, 26 December 2026, by Sukhad Sahay. Proposed by Eshan Jain.
 
 ## Context
 
-Argon2id is required when passwords are stored. Supabase Auth uses bcrypt, and Better Auth defaults to scrypt.
+Argon2id is required when passwords are stored. Better Auth defaults to scrypt.
 
 ## Decision
 

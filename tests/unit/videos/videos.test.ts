@@ -21,7 +21,7 @@ describe("in production", () => {
   it("the made-up company refuses to run, and only the real one is used", () => {
     for (const name of ["PAYMENTS_DATABASE_URL", "JOBS_DATABASE_URL", "SIMULATED_MESSAGES_DIR", "LOCAL_FILES_DIR"]) vi.stubEnv(name, "");
     for (const [name, value] of Object.entries({
-      APP_ENV: "production", APP_ORIGIN: "https://made-up.example.invalid", AUTH_SECRET: "x".repeat(32), SECOND_STEP_SECRET: "x".repeat(32),
+      APP_ENV: "production", APP_ORIGIN: "https://made-up.example.invalid", AUTH_SECRET: "x".repeat(32), SECOND_STEP_SECRET: "x".repeat(32), VISITOR_ADDRESS_HEADER: "Visitor-Address",
       DATABASE_URL: "postgres://dse_request:made-up@db.example.invalid/dse", AUTH_DATABASE_URL: "postgres://dse_auth:made-up@db.example.invalid/dse",
     })) vi.stubEnv(name, value);
     expect(videoCompany()).toBeNull();

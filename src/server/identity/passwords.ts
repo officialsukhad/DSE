@@ -1,6 +1,6 @@
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { argon2id } from "@noble/hashes/argon2.js";
+import { createHash } from "node:crypto";
+import { Algorithm, hash, verify, type Options } from "@node-rs/argon2";
 import { isLocalEnvironment, readEnv } from "../env";
 import { log } from "../log";
 import { traced } from "../tracing";
@@ -11,38 +11,26 @@ import { traced } from "../tracing";
  * After raising one, each password is hashed again at its owner's next sign-in.
  */
 const settings = { memoryCost: 19_456, timeCost: 2, parallelism: 1 };
+const options: Options = {
+  ...settings,
+  // `Algorithm` is a const enum, which this build cannot read. 2 is Argon2id.
+  algorithm: 2 satisfies Algorithm.Argon2id,
+};
 const currentPrefix = `$argon2id$v=19$m=${settings.memoryCost},t=${settings.timeCost},p=${settings.parallelism}$`;
 
 /** Devices write the same accented letter in different ways. */
 const settled = (password: string) => password.normalize("NFC");
 
-/**
- * Written in JavaScript, because Cloudflare cannot run the faster native packages.
- * It does not take turns with other requests. Each hash needs 19 MB, and a Worker has 128 MB for all of them.
- */
-function derive(password: string, salt: Uint8Array, cost: typeof settings, length: number): Uint8Array {
-  const { memoryCost: m, timeCost: t, parallelism: p } = cost;
-  return argon2id(settled(password), salt, { m, t, p, dkLen: length });
-}
-
-/** The usual way to write a hash for storage, which other Argon2 packages can read. */
-const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64").replace(/=+$/, "");
-const stored = /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$([A-Za-z0-9+/]+)\$([A-Za-z0-9+/]+)$/;
-
+/** The package takes a thread of its own for each hash, so other requests go on. */
 export function hashPassword(password: string): Promise<string> {
-  return traced("identity.hashPassword", async () => {
-    const salt = randomBytes(16);
-    return `${currentPrefix}${base64(salt)}$${base64(derive(password, salt, settings, 32))}`;
-  });
+  return traced("identity.hashPassword", () => hash(settled(password), options));
 }
 
 export function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
   return traced("identity.verifyPassword", async () => {
-    const [, m, t, p, salt, hash] = stored.exec(passwordHash) ?? [];
-    if (!salt || !hash) throw new Error("The stored password hash cannot be read");
-    const cost = { memoryCost: Number(m), timeCost: Number(t), parallelism: Number(p) };
-    const expected = Buffer.from(hash, "base64");
-    return timingSafeEqual(derive(password, Buffer.from(salt, "base64"), cost, expected.length), expected);
+    // The package would also accept weaker kinds of hash.
+    if (!passwordHash.startsWith("$argon2id$")) throw new Error("The stored password hash cannot be read");
+    return verify(passwordHash, settled(password));
   });
 }
 

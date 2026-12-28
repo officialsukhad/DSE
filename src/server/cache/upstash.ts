@@ -7,7 +7,7 @@ const patienceMs = 300;
 
 const replySchema = z.object({ result: z.string().nullable() });
 
-/** Redis at Upstash, by web request, because Cloudflare cannot share a connection between requests. */
+/** Redis at Upstash, by web request, so no connection has to stay open. */
 export function upstash(address: string, token: string): CacheStore {
   const run = async (...command: string[]): Promise<string | null> => {
     const response = await fetch(address, {
