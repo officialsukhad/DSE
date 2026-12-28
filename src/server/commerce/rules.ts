@@ -31,6 +31,11 @@ export const rewardCents = 5_000;
 export const offersReferrals = (): boolean => readEnv(process.env).REFERRALS === true;
 export const offersSubscriptions = (): boolean => readEnv(process.env).SUBSCRIPTIONS === true && isSelling();
 
+/** Courses for somebody else. A licence needs no payment company, because a school pays by bank. */
+export const offersGifts = (): boolean => readEnv(process.env).GIFTS === true && isSelling();
+export const offersGroups = (): boolean => readEnv(process.env).GROUP_PLACES === true && isSelling();
+export const offersLicences = (): boolean => readEnv(process.env).SCHOOL_LICENCES === true;
+
 /** Codes of students are worth nothing in a transaction that does not say this. */
 export async function allowReferrals<Tables>(transaction: Transaction<Tables>): Promise<void> {
   if (offersReferrals()) await sql`select set_config('app.referrals', 'on', true)`.execute(transaction);

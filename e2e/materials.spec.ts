@@ -116,8 +116,12 @@ test("a broken video upload can be tried again, and goes on while the tutor move
   await pick(page, v.chooseFile, film);
   await expect(said(page, v.preparing)).toBeVisible();
   site.videoResult = "failed";
-  await button(page, en.files.look).click();
-  await expect(page.getByText(v.failed)).toBeVisible();
+  // The page also reads the video by itself after sending, and on a busy computer it can find the failure before we ask.
+  const look = button(page, en.files.look);
+  await expect(async () => {
+    if (await look.isVisible()) await look.click({ timeout: 1000 });
+    await expect(page.getByText(v.failed)).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await expectAccessible(page);
 
   site.options = { ...site.options, canUploadVideos: false };

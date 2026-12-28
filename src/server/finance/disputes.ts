@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
 import type { Dispute, disputeEvidenceRequestSchema, disputeNoteRequestSchema, disputesQuerySchema, disputesResponseSchema } from "../../contracts/finance";
+import { CompanyRefused } from "../companies/guarded";
 import { asSignedIn } from "../database/signed-in";
 import { ApiError } from "../http/api-error";
 import { pageCursors } from "../http/page-cursor";
@@ -65,7 +66,8 @@ export const addDisputeNote = (session: Session, id: string, body: z.infer<typeo
 
 /**
  * What is sent is kept first, and the company takes it once however often it is sent. If its answer was lost, the
- * dispute still says that nothing was sent, and the same words send it again. Other words are refused until then.
+ * dispute still says that nothing was sent, and the same words send it again. Other words are refused until then. If the company
+ * refuses them for certain, other words can be sent.
  */
 export async function sendEvidence(session: Session, id: string, { version, words }: z.infer<typeof disputeEvidenceRequestSchema>): Promise<Dispute> {
   const evidence = await asSignedIn(session, async (transaction) => {
@@ -78,7 +80,10 @@ export async function sendEvidence(session: Session, id: string, { version, word
     try {
       await traced("payments.sendEvidence", () => company.sendEvidence(evidence));
     } catch (error) {
-      throw new ApiError("PROVIDER_UNAVAILABLE", { cause: error });
+      if (!(error instanceof CompanyRefused)) throw new ApiError("PROVIDER_UNAVAILABLE", { cause: error });
+      // It has nothing from us, so the words are free again.
+      await asSignedIn(session, (transaction) => sql`select app.evidence_refused(${id}, ${evidence.words}, ${requestId()})`.execute(transaction));
+      throw new ApiError("VALIDATION_FAILED", { fields: [{ path: "words", code: "INVALID_FORMAT" }] });
     }
   }
   return asSignedIn(session, async (transaction) => {

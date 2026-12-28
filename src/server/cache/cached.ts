@@ -6,6 +6,7 @@ import { asVisitor } from "../database/access";
 import { readEnv } from "../env";
 import { afterReply } from "../http/after-reply";
 import { log } from "../log";
+import { countCacheRead } from "../monitoring/figures";
 import { traced } from "../tracing";
 import { cacheStore, type CacheStore } from "./store";
 
@@ -35,6 +36,7 @@ export function cached<Asked extends unknown[], Reply>(
     const filters = createHash("sha256").update(JSON.stringify(asked)).digest("hex");
     const key = ["dse", readEnv(process.env).APP_ENV, format, kind, filters, version].join(":");
     const copy = await readCopy(store, key, schema);
+    countCacheRead(copy !== undefined);
     if (copy !== undefined) return copy;
     const reply = await read(...asked);
     const lifeMs = Math.floor(Math.min(longestMs, nextChangeMs ?? longestMs));

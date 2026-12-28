@@ -2,8 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { MeasureKey } from "../../contracts/monitoring";
 import { locales, type Locale } from "../../i18n/locales";
 import { receiptIssuer } from "../commerce/rules";
+import { guarded } from "../companies/guarded";
 import { readEnv } from "../env";
 import { ApiError } from "../http/api-error";
 import { traced } from "../tracing";
@@ -36,7 +38,13 @@ export type JobContent =
   /** Someone answered in a thread that they follow. It never says who, or what. */
   | { readonly kind: "communityReply"; readonly threadId: string }
   /** The study plan of this day, or of the week that began on it. It links to the plan and never says what is in it. */
-  | { readonly kind: "planToday" | "planWeek"; readonly day: string };
+  | { readonly kind: "planToday" | "planWeek"; readonly day: string }
+  /** A course waits for whoever owns this address, from the former shop, as a gift or in a group. It links to My Courses and never says which course, or who paid. */
+  | { readonly kind: "courseWaiting"; readonly from: "former" | "gift" | "group" | "school"; readonly isReminder: boolean }
+  /** For the buyer of a gift. It links to the gift. */
+  | { readonly kind: "giftAnswered"; readonly answer: "accepted" | "declined" | "expired" }
+  /** For staff who look after the site. It names the figure and links to the alert, and has nothing about a person. A rehearsal says in its first words that it is one. */
+  | { readonly kind: "siteAlert"; readonly alertId: string; readonly measure: MeasureKey; readonly isRehearsal: boolean; readonly isReminder: boolean };
 
 /** What happened to the order or to its money. Under review means that the money arrived and Finance decides what happens next. */
 type OrderNotice = "orderPaid" | "orderUnderReview" | "refundPaid" | "refundRefused";
@@ -95,7 +103,7 @@ export function canSendMessages(): boolean {
 export async function sendMessage(message: Message): Promise<void> {
   const send = sender();
   if (!send) throw new ApiError("PROVIDER_UNAVAILABLE");
-  await traced("messages.email", () => send({ ...message, sellerNames: sellerNames(message.language) }));
+  await guarded("email", 15_000, () => traced("messages.email", () => send({ ...message, sellerNames: sellerNames(message.language) })));
 }
 
 export function sellerNames(language: Message["language"]): string[] {

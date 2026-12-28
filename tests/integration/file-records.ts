@@ -23,7 +23,7 @@ export interface Sent {
   readonly type?: string;
   readonly bytes?: Buffer;
 }
-const typeOf = (purpose: FilePurpose) => (purpose === "questionPicture" || purpose === "doubtPicture" ? "image/png" : purpose === "questionImport" ? "text/csv" : "application/pdf");
+const typeOf = (purpose: FilePurpose) => (purpose === "questionPicture" || purpose === "doubtPicture" ? "image/png" : purpose === "questionImport" || purpose === "shopifyOrders" ? "text/csv" : "application/pdf");
 
 export function startFile(browser: Browser, { purpose, type = typeOf(purpose), bytes = type === "image/png" ? png() : pdf(), name = "made-up" }: Sent, key?: string) {
   return read(newFileResponseSchema, browser, "POST /files", { purpose, name, type, bytes: bytes.length }, { key });

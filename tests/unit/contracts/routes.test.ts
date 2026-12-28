@@ -21,14 +21,14 @@ describe("menus", () => {
     expect(Object.keys(en.workspace).sort()).toEqual([...workspaces].sort());
   });
 
-  it("has as many entries in each menu as the reference demo and our own six additions, without the parent menu", () => {
+  it("has as many entries in each menu as the reference demo and our own nine additions, without the parent menu", () => {
     const counts = Object.fromEntries(workspaces.map((name) => [name, destinationsIn(name).length]));
     expect(counts).toEqual({
       public: 10,
       student: 26,
       tutor: 21,
-      admin: 35,
-      finance: 9,
+      admin: 38,
+      finance: 10,
       marketing: 6,
       support: 7,
       content: 13,

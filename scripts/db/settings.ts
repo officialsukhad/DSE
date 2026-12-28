@@ -8,6 +8,9 @@ export const signInRole = "dse_auth";
 export const paymentsRole = "dse_payments";
 /** Works through the outbox, and sends its emails. It cannot read or change money or access. */
 export const jobsRole = "dse_jobs";
+/** What the web server signs in as. The database ends their slow work. */
+export const serverRoles = [requestRole, signInRole, paymentsRole, jobsRole] as const;
+export const ourRoles: readonly string[] = [migratorRole, ...serverRoles];
 
 const localHosts = ["localhost", "127.0.0.1", "[::1]"];
 

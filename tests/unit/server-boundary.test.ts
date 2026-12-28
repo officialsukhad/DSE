@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The first check loads all the rules, which takes long on a busy computer.
+vi.setConfig({ testTimeout: 60_000 });
 
 const eslint = new ESLint();
 

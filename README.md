@@ -8,7 +8,7 @@ You need Git and Node 24.24.0. Newer versions such as Node 26 are not supported.
 Work from `staging`. A plain clone gives you `main`, which holds approved releases only:
 
 ```sh
-git clone --branch staging https://github.com/realsukhad/DSE.git
+git clone --branch staging https://github.com/officialsukhad/DSE.git
 cd DSE
 ```
 
@@ -64,6 +64,8 @@ pnpm run staff:first-admin someone@example.com
 pnpm run staff:first-admin someone@example.com --hosted
 ```
 
+[This page](docs/operations/online-database.md) has the steps for a new online database, and for staff who lost their authenticator app.
+
 **If you set this up before S04**, add `PAYMENTS_DATABASE_URL` and `JOBS_DATABASE_URL` to `.env.local`, with the local values in `.env.example`. Then run `pnpm run db:bootstrap` and `pnpm run db:migrate`. Your data stays.
 
 **To pay on your own computer**, no money moves and no payment page exists. Copy the address that the payment button opens, which starts with `https://payments.example.invalid/`, and say what the made-up payment service should answer:
@@ -77,6 +79,8 @@ For a refund that Finance approved, copy its identifier from the address of its 
 ```sh
 pnpm run payment:simulate refund <refund id> 56700 succeeded
 ```
+
+**If you set this up before S14**, run `pnpm run db:migrate`. The new settings in `.env.example` (`LAUNCH_GATE`, `GIFTS`, `GROUP_PLACES`, `SCHOOL_LICENCES`, `SITE_FIGURES` and the two for the former shop) can stay blank. [This page](docs/operations/settings-and-keys.md) says what each one does.
 
 **If registration closes on your own computer**, the site has counted 210 emails in 24 hours. Set `EMAIL_DAILY_LIMIT` in `.env.local` to a higher number. Nothing is really sent there.
 
@@ -93,7 +97,7 @@ pnpm exec playwright install chromium
 pnpm run test:e2e
 ```
 
-With the local database running, also run `pnpm run test:integration`, and `pnpm run test:built` after a build.
+With the local database running, also run `pnpm run test:integration`, and `pnpm run test:built` after a build. The test of the backup needs `pg_dump` and `pg_restore` 17 or newer in your path, which come with Postgres.
 
 The browser install is needed once, and again when Playwright is updated.
 

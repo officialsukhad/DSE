@@ -23,7 +23,7 @@ import { ok, read } from "./site-server";
 const summaryOf = ({ id, name, email, state, joinedOn, courses }: Learner) => ({ id, name, email, state, joinedOn, courses });
 const otherLearner: Learner = { ...structuredClone(exampleLearner), id: "00000000-0000-4000-8000-000000009601", name: "Test Pupil", email: "pupil@example.test", courses: 0, access: [] };
 /** The permission of what is in each file. */
-const exportPermissions = { learners: "learner.view", enrolments: "access.grant", orders: "order.view", ledger: "financeReport.view", settlements: "settlement.manage", earnings: "earning.approve", supportReport: "analytics.view", analytics: "analytics.view" } as const satisfies Record<string, Permission>;
+const exportPermissions = { learners: "learner.view", enrolments: "access.grant", orders: "order.view", ledger: "financeReport.view", settlements: "settlement.manage", earnings: "earning.approve", supportReport: "analytics.view", analytics: "analytics.view", auditLog: "audit.view" } as const satisfies Record<string, Permission>;
 
 /** Students, their access, and files that staff take out. */
 export class LearnersServer extends AiStaffServer {

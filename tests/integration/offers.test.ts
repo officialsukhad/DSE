@@ -106,7 +106,7 @@ describe("while they are off", () => {
     const { code } = await read(referralSchema, who.browser, "GET /referral");
     vi.stubEnv("SUBSCRIPTIONS", "");
     vi.stubEnv("REFERRALS", "");
-    expect(await read(offerOptionsSchema, new Browser(), "GET /offer-options")).toEqual({ subscriptions: false, referrals: false });
+    expect(await read(offerOptionsSchema, new Browser(), "GET /offer-options")).toEqual({ subscriptions: false, referrals: false, gifts: false, groups: false, schoolLicences: false });
     for (const answer of [
       new Browser().send("GET /subscription-plans"), who.browser.send("GET /subscriptions"), who.browser.send("GET /referral"), cancel(who, id), finance.browser.send("GET /managed-plans"), finance.browser.send("GET /managed-subscriptions"),
       finance.browser.send("POST /managed-plans", planLike()), who.browser.send("POST /subscriptions", { planId: id, version: 1, agreesToRenewal: true }),

@@ -13,6 +13,7 @@ export const learning: Pick<Messages, keyof typeof english> = {
       doubtPicture: "JPG、PNG 或 WebP，上限 {megabytes} MB",
       sitePicture: "JPG、PNG 或 WebP，上限 {megabytes} MB",
       settlementStatement: "CSV，上限 {megabytes} MB",
+      shopifyOrders: "CSV，上限 {megabytes} MB",
     },
     cancel: "取消上載",
     progress: "{name}的上載進度",

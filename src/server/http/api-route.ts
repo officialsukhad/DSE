@@ -6,6 +6,7 @@ import { errorDefinitions, isRetryable } from "../../contracts/errors";
 import { isDatabaseDown } from "../database/access";
 import { readEnv } from "../env";
 import { log } from "../log";
+import { countRequest } from "../monitoring/figures";
 import { ApiError } from "./api-error";
 import { refuseWhileReadOnly } from "./read-only";
 import { withRequestId } from "./request-id";
@@ -51,6 +52,7 @@ export function apiRoute(route: string, handle: (request: Request) => Promise<Re
     // An expected refusal, such as a missing record, needs no stack.
     if (status >= 500) log("error", "request.failed", fields, failure);
     else log("info", "request.finished", fields);
+    countRequest(route, durationMs, failure?.code);
     return response;
   };
 }

@@ -21,6 +21,7 @@ const needs: Record<FilePurpose, Permission | null> = {
   doubtPicture: null,
   sitePicture: "media.manage",
   settlementStatement: "settlement.manage",
+  shopifyOrders: "migration.run",
 };
 
 /** Says what is coming. The reply has the address to send it to. */

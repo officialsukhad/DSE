@@ -119,6 +119,10 @@ export const destinations = {
   dataRequests: { page: "data-requests", workspaces: ["admin"] },
   feedback: { page: "feedback", workspaces: ["tutor", "admin", "support", "content"] },
   escalations: { page: "escalations", workspaces: ["tutor", "admin", "finance"] },
+  /** From S14 to S17. The reference demo has no page for these either. */
+  siteHealth: { page: "site-health", workspaces: ["admin"] },
+  launch: { page: "launch", workspaces: ["admin"] },
+  groupOrders: { page: "group-orders", workspaces: ["admin", "finance"] },
 } as const satisfies Record<string, DestinationDefinition>;
 
 export type Destination = keyof typeof destinations;
@@ -212,6 +216,12 @@ export const linkedPages = {
   settlementDetails: { path: "/finance/settlement/[settlementId]", audience: "finance" },
   dispute: { path: "/finance/disputes/[disputeId]", audience: "finance" },
   tutorClassroom: { path: "/tutor/live-classes/[classId]", audience: "tutor" },
+  /** From S14 to S17. */
+  migrationProducts: { path: "/admin/shopify-migration/products", audience: "admin" },
+  migrationBatch: { path: "/admin/shopify-migration/[batchId]", audience: "admin" },
+  releaseRecord: { path: "/admin/launch/[releaseId]", audience: "admin" },
+  giveCourse: { path: "/student/purchases/for-others/[courseId]", audience: "student" },
+  courseGroup: { path: "/student/purchases/groups/[groupId]", audience: "student" },
 } as const satisfies Record<string, { path: `/${string}`; audience: Audience }>;
 
 export type LinkedPage = keyof typeof linkedPages;

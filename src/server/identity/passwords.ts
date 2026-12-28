@@ -21,7 +21,7 @@ const currentPrefix = `$argon2id$v=19$m=${settings.memoryCost},t=${settings.time
 /** Devices write the same accented letter in different ways. */
 const settled = (password: string) => password.normalize("NFC");
 
-/** The package takes a thread of its own for each hash, so other requests go on. */
+/** The package works on Node's shared threads and not on the main one, so other requests go on. */
 export function hashPassword(password: string): Promise<string> {
   return traced("identity.hashPassword", () => hash(settled(password), options));
 }

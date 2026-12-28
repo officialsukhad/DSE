@@ -36,9 +36,9 @@ export function WorkspaceFrame({ workspace, groups: allGroups, children }: Works
   const { viewer, failure, isLoading } = useSignedIn();
   const hasAi = workspace === "student" || workspace === "tutor";
   const { data: ai } = useAssistant(hasAi && viewer !== null);
-  const { subscriptions } = useOffers(workspace === "admin" && viewer !== null);
+  const { subscriptions, gifts, groups: places, schoolLicences } = useOffers((workspace === "admin" || workspace === "finance") && viewer !== null);
   // A page that can be switched off is in the menu only while it is on.
-  const groups = withoutEntries(allGroups, [...(ai && ai.tutor.state !== "off" ? [] : ["aiTutor" as const]), ...(ai && ai.drafts.state !== "off" ? [] : ["aiTeachingAssistant" as const]), ...(subscriptions ? [] : ["subscriptions" as const])]);
+  const groups = withoutEntries(allGroups, [...(ai && ai.tutor.state !== "off" ? [] : ["aiTutor" as const]), ...(ai && ai.drafts.state !== "off" ? [] : ["aiTeachingAssistant" as const]), ...(subscriptions ? [] : ["subscriptions" as const]), ...(gifts || places || schoolLicences ? [] : ["groupOrders" as const])]);
   const name = t(`workspace.${workspace}`);
   const menuTitle = t("workspacePage.menu", { workspace: name });
 

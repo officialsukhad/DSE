@@ -1,6 +1,6 @@
 /**
  * Staff commands for whoever runs the server: `first-admin` and `reset-second-step`.
- * They refuse any other computer's database, apart from `first-admin <email> --hosted`, which asks for the address.
+ * They refuse any other computer's database unless a person adds `--hosted`, which asks for its address.
  */
 import type { Client } from "pg";
 import { withClient } from "./db/bootstrap.ts";
@@ -31,7 +31,7 @@ async function firstAdmin([typed, option, ...others]: string[]) {
     const { rows } = await client.query<{ outcome: string }>("select app.create_first_super_admin($1) as outcome", [email]);
     return rows[0]!.outcome;
   };
-  const outcome = isHosted ? await withHostedClient(await askForHostedUrl(email), create) : await withClient(connect(), create);
+  const outcome = isHosted ? await withHostedClient(await askForHostedUrl(`Make ${email} its first Super admin?`), create) : await withClient(connect(), create);
   if (outcome === "exists") throw new Error("There is already a Super admin. They can invite others on the Staff page.");
   console.log(
     outcome === "granted"
@@ -40,14 +40,19 @@ async function firstAdmin([typed, option, ...others]: string[]) {
   );
 }
 
-async function resetSecondStep([typed, ...words]: string[]) {
+async function resetSecondStep([typed, ...others]: string[]) {
   const email = readEmail(typed);
+  const isHosted = others.includes("--hosted");
+  const words = others.filter((word) => word !== "--hosted");
+  // A mistyped option must not become part of the reason, and then act on the other database.
+  if (words.some((word) => word.startsWith("--"))) throw new Error("The only option is --hosted, for the online database");
   const reason = words.join(" ").trim();
   if (!reason || reason.length > 500) throw new Error("Give a reason after the email, of up to 500 characters. It is kept in the audit record.");
-  const isReset = await withClient(connect(), async (client) => {
+  const reset = async (client: Client) => {
     const { rows } = await client.query<{ done: boolean }>("select app.reset_second_step($1, $2) as done", [email, reason]);
     return rows[0]!.done;
-  });
+  };
+  const isReset = isHosted ? await withHostedClient(await askForHostedUrl(`Take the authenticator app and backup codes away from ${email}, and sign them out? Be sure that it is really them who asked.`), reset) : await withClient(connect(), reset);
   if (!isReset) throw new Error("No account with that email has a second step");
   console.log("Done. They are signed out everywhere, and set up a new second step at their next sign-in. No email was sent, so tell them.");
 }

@@ -68,12 +68,19 @@ export const dataRequestSchema = z.strictObject({
 });
 export type DataRequest = z.infer<typeof dataRequestSchema>;
 export const dataRequestsResponseSchema = pageSchema(dataRequestSchema);
-/** `POST /data-requests`. Needs `requireProof`. One open request of each kind. */
-export const openDataRequestSchema = z.strictObject({ kind: z.enum(dataRequestKinds), message: messageSchema(4000) });
+/**
+ * `POST /data-requests`. Needs `requireProof`. One open request of each kind.
+ * `givesUpAccess`, only for `deletion`: the person gives up paid access that has not ended. Staff end that access before they delete.
+ */
+export const openDataRequestSchema = z
+  .strictObject({ kind: z.enum(dataRequestKinds), message: messageSchema(4000), givesUpAccess: z.boolean().optional() })
+  .refine(({ kind, givesUpAccess }) => kind === "deletion" || !givesUpAccess, { path: ["givesUpAccess"] });
 /** `POST /data-requests/{id}/withdraw` has no body. `POST /data-requests/{id}/copy`: the reply is the file itself, as JSON. It has everything about this person and nothing about another. Files that they sent are in it by name and size. */
 
 /** What belongs to one person, and what happens to it when the account is deleted. The law or a purpose that goes on keeps some of it. */
 export const dataGroups = ["account", "parentContact", "learning", "writtenWork", "notes", "community", "tickets", "aiChats", "orders", "audit"] as const;
+/** What has to end before an account can be deleted. */
+export const deletionBlockers = ["staffAccess", "ownsCourse", "openOrder", "openRefund", "paymentInReview", "openDispute", "paidAccess"] as const;
 export const managedDataRequestSchema = dataRequestSchema.omit({ canWithdraw: true }).extend({
   version: versionSchema,
   person: z.strictObject({ id, name: text.nullable(), email: z.email().nullable() }),
@@ -81,6 +88,9 @@ export const managedDataRequestSchema = dataRequestSchema.omit({ canWithdraw: tr
   /** For `deletion`, how much there is now and what would happen. */
   groups: z.array(z.strictObject({ group: z.enum(dataGroups), records: z.int().nonnegative(), outcome: z.enum(["delete", "anonymise", "keep"]), keptUntil: daySchema.nullable() })),
   actions: z.array(z.enum(["take", "makeCopy", "delete", "finish", "refuse"])),
+  givesUpAccess: z.boolean().optional(),
+  /** For a `deletion` that is not ended, and only in the reply about one request. While it names something, `delete` is not in `actions`. */
+  blockedBy: z.array(z.enum(deletionBlockers)).optional(),
 });
 /** `GET /managed-data-requests` and `GET /managed-data-requests/{id}`. */
 export type ManagedDataRequest = z.infer<typeof managedDataRequestSchema>;
@@ -90,7 +100,7 @@ export const managedDataRequestsResponseSchema = pageSchema(managedDataRequestSc
 export const dataRequestActionSchema = z.strictObject({ action: z.enum(["take", "makeCopy", "delete", "finish", "refuse"]), version: versionSchema, answer: messageSchema(4000).nullable(), confirm: z.string().max(50).nullable() });
 
 /** `GET /retention`. The yearly list of decision 15: accounts and records whose purpose may have ended. A person decides about each. */
-export const retentionItemSchema = z.strictObject({ id, kind: z.enum(["account", "endedInvitation", "closedTicket", "writtenWork", "oldChat"]), label: text, lastUsedOn: daySchema, records: z.int().positive() });
+export const retentionItemSchema = z.strictObject({ id, kind: z.enum(["account", "endedInvitation", "closedTicket", "writtenWork", "oldChat", "oldDataRequest"]), label: text, lastUsedOn: daySchema, records: z.int().positive() });
 export type RetentionItem = z.infer<typeof retentionItemSchema>;
 export const retentionQuerySchema = pageQuerySchema.extend({ kind: retentionItemSchema.shape.kind.optional() });
 export const retentionResponseSchema = pageSchema(retentionItemSchema);

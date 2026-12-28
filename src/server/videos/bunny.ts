@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { CompanyRefused } from "../companies/guarded";
 import { traced } from "../tracing";
 import type { VideoCompany, VideoReport } from "./company";
 import { readSignedMessage } from "./message";
@@ -46,7 +47,10 @@ export function bunnyStream({ libraryId, apiKey, readKey, tokenKey }: BunnySetti
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok && response.status !== 404) throw new Error("The video company refused a request");
+    if (!response.ok && response.status !== 404) {
+      const words = "The video company refused a request";
+      throw response.status < 500 && response.status !== 429 ? new CompanyRefused(words) : new Error(words);
+    }
     return response;
   }
   return {
@@ -87,7 +91,7 @@ export function bunnyStream({ libraryId, apiKey, readKey, tokenKey }: BunnySetti
         await send("DELETE", path);
         if (!cues) return;
         const response = await send("POST", path, { label: labels[language], captionsFile: base64(toVtt(cues)) });
-        if (!response.ok) throw new Error("The video company does not know a video");
+        if (!response.ok) throw new CompanyRefused("The video company does not know a video");
       }),
     readMessage: (headers, body) => readSignedMessage(headers, body, readKey, libraryId),
   };

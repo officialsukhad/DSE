@@ -53,12 +53,20 @@ const schema = z
     BUNNY_API_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     BUNNY_READ_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     BUNNY_TOKEN_KEY: optional(z.string().min(16, { error: "must have at least 16 characters" })),
+    SHOPIFY_STORE: optional(z.string().regex(/^[a-z0-9][a-z0-9-]{0,59}\.myshopify\.com$/, { error: "must be like example.myshopify.com" })),
+    SHOPIFY_CLIENT_ID: optional(z.string().regex(/^[\x21-\x7e]+$/, { error: "must have no spaces" })),
+    SHOPIFY_CLIENT_SECRET: optional(z.string().min(16, { error: "must have at least 16 characters" })),
     STAFF_HELP: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     AI_ALLOWED: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     AI_PROVIDER: optional(z.enum(["simulated"], { error: "must be simulated, because no real provider is connected yet" })),
     SIMULATED_AI: optional(z.enum(simulatedAi, { error: `must be one of ${simulatedAi.join(", ")}` })),
     SUBSCRIPTIONS: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     REFERRALS: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    GIFTS: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    GROUP_PLACES: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    SCHOOL_LICENCES: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    SITE_FIGURES: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
+    LAUNCH_GATE: optional(z.enum(["true", "false"], { error: "must be true or false" }).transform((value) => value === "true")),
     RECEIPT_ISSUER: optional(z.string().transform(readJson).pipe(receiptSchema.shape.issuer)),
     RELEASE_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, { error: "must be a Git commit" })),
   })
@@ -99,6 +107,10 @@ const schema = z
       // The login for jobs also works without the queue.
       if (!together.some((name) => name !== "JOBS_DATABASE_URL" && env[name])) continue;
       for (const name of together) if (!env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
+    }
+    // The name of the shop also works alone, for its export files.
+    if (env.SHOPIFY_CLIENT_ID || env.SHOPIFY_CLIENT_SECRET) {
+      for (const name of ["SHOPIFY_STORE", "SHOPIFY_CLIENT_ID", "SHOPIFY_CLIENT_SECRET"] as const) if (!env[name]) context.addIssue({ code: "custom", path: [name], message: "is missing" });
     }
     for (const name of ["AI_PROVIDER", "SIMULATED_AI"] as const) {
       if (APP_ENV === "production" && env[name]) context.addIssue({ code: "custom", path: [name], message: "does not suit APP_ENV: made-up answers are never for production" });

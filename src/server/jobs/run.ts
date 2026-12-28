@@ -2,12 +2,15 @@ import "server-only";
 import { sql } from "kysely";
 import type { Locale } from "../../i18n/locales";
 import { isSelling } from "../commerce/rules";
+import { CompanyPaused } from "../companies/guarded";
 import { jobsDatabase } from "../database/access";
 import { readEnv } from "../env";
 import { removeUnusedFiles } from "../files/files";
 import { renewSubscriptions, rewardReferrals } from "../finance/offers";
+import { runFormerShop } from "../former-shop/run";
 import { ApiError } from "../http/api-error";
 import { readRaw } from "../http/read-body";
+import { isLaunchEnforced } from "../launch/gate";
 import { countEmail } from "../limits/emails";
 import { log } from "../log";
 import { sendMessage, type JobContent } from "../messages/messages";
@@ -33,14 +36,16 @@ const compareBackHours = 72;
 const mostAtOnce = 25;
 
 /** What goes to many people at once. It never takes the room of an email about an order. */
-const toMany: ReadonlySet<JobContent["kind"]> = new Set(["enrolmentOpen", "announcement", "policyChange", "planToday", "planWeek"]);
+const toMany: ReadonlySet<JobContent["kind"]> = new Set(["enrolmentOpen", "announcement", "policyChange", "planToday", "planWeek", "courseWaiting"]);
+/** A gift is one email, for one person who paid for it. */
+const isToMany = (content: JobContent): boolean => toMany.has(content.kind) && !(content.kind === "courseWaiting" && content.from === "gift");
 
 /** One email that has to be sent. The database keeps it until it is done. */
 interface Job {
   readonly id: string;
   readonly attempt: number;
   readonly to: string;
-  readonly language: Locale;
+  readonly language: Locale | "both";
   readonly content: JobContent;
 }
 
@@ -73,7 +78,7 @@ export async function receiveWake(request: Request): Promise<void> {
 export async function runJobs(): Promise<void> {
   const database = jobsDatabase();
   await sql`select app.expire_orders(${mostAtOnce})`.execute(database);
-  await sql`select app.tell_waitlist(${isSelling()})`.execute(database);
+  await sql`select app.tell_waitlist(${isSelling()} and app.sells_to_everyone(${isLaunchEnforced()}))`.execute(database);
   await sql`select app.tell_readers()`.execute(database);
   await sql`select app.send_announcements()`.execute(database);
   await sql`select app.remind_plans()`.execute(database);
@@ -81,6 +86,10 @@ export async function runJobs(): Promise<void> {
   await sql`select app.forget_deleted_posts()`.execute(database);
   await sql`select app.forget_conversations()`.execute(database);
   await sql`select app.forget_showings()`.execute(database);
+  await sql`select app.tell_about_invitations()`.execute(database);
+  await sql`select app.remind_alerts()`.execute(database);
+  // The database is awake now, so the figures are looked at also in a night without visitors.
+  if (readEnv(process.env).SITE_FIGURES !== false) await sql`select app.measure_site()`.execute(database);
   for (let count = 0; count < mostAtOnce; count += 1) {
     const { rows } = await sql<{ job: Job | null }>`
       select app.take_job(${`${leaseMinutes} minutes`}::interval, ${mostTries}) as job
@@ -94,6 +103,7 @@ export async function runJobs(): Promise<void> {
   await checkIntegrations().catch((error: unknown) => log("error", "integration.checkFailed", {}, error));
   await renewSubscriptions().catch((error: unknown) => log("error", "subscription.renewFailed", {}, error));
   await rewardReferrals().catch((error: unknown) => log("error", "referral.rewardFailed", {}, error));
+  await runFormerShop().catch((error: unknown) => log("error", "formerShop.runFailed", {}, error));
   await makeCopies().catch((error: unknown) => log("error", "personalData.copyFailed", {}, error));
   await removeUnusedFiles().catch((error: unknown) => log("error", "files.removeFailed", {}, error));
   const waiting = queue();
@@ -134,9 +144,10 @@ async function compareIfDue(): Promise<void> {
 async function runJob({ id, attempt, to, language, content }: Job): Promise<void> {
   const database = jobsDatabase();
   try {
-    await countEmail(toMany.has(content.kind) ? "many" : "job", () => sendMessage({ ...content, to, language, key: id }));
+    await countEmail(isToMany(content) ? "many" : "job", () => sendMessage({ ...content, to, language, key: id }));
   } catch (error) {
-    if (error instanceof ApiError && error.code === "RATE_LIMITED") {
+    // Nobody tried to send it, so this was no try.
+    if (error instanceof CompanyPaused || (error instanceof ApiError && error.code === "RATE_LIMITED")) {
       await sql`select app.postpone_job(${id}, ${attempt}, ${`${error.retryAfterSeconds ?? 3600} seconds`}::interval)`.execute(database);
       return;
     }

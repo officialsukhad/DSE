@@ -55,6 +55,11 @@ export async function checkOut(
     `.execute(transaction);
     return { orderId: rows[0]!.id, isRepeat: false };
   });
+  return pageOf(session, orderId, isRepeat);
+}
+
+/** The payment page of an order that was made just now, or by the same request before. */
+export async function pageOf(session: Session, orderId: string, isRepeat: boolean): Promise<PaymentPage> {
   if (!isRepeat) closeEndedPages(session);
   try {
     return await openPage(session, orderId);

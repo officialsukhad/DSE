@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
+import { CompanyRefused } from "../companies/guarded";
 import { traced } from "../tracing";
 import { uploadSeconds, type FileStorage, type Place } from "./storage";
 
@@ -89,7 +90,9 @@ export function s3Storage({ endpoint, bucket, region, keyId, secret }: S3Setting
   /** What the storage said can hold an address, so the error does not repeat it. */
   async function refuse(response: Response): Promise<never> {
     await response.body?.cancel();
-    throw new Error("The file storage refused a request");
+    const words = "The file storage refused a request";
+    // Such as a file that is not there. It answered, so it works.
+    throw response.status >= 400 && response.status < 500 && response.status !== 429 ? new CompanyRefused(words) : new Error(words);
   }
 
   return {

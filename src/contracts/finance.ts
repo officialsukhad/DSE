@@ -183,8 +183,14 @@ export type FinanceReport = z.infer<typeof financeReportSchema>;
 
 // ---- Subscriptions and referrals. Last, and off until the client has written the policy ----
 
-/** `GET /offer-options`, for anyone. While one is off, no page mentions it and its requests are `FEATURE_UNAVAILABLE`. */
-export const offerOptionsSchema = z.strictObject({ subscriptions: z.boolean(), referrals: z.boolean() });
+/** `GET /offer-options`, for anyone. While one is off, no page mentions it and its requests are `FEATURE_UNAVAILABLE`. The last three came with S17, and are off while they are left out. */
+export const offerOptionsSchema = z.strictObject({
+  subscriptions: z.boolean(),
+  referrals: z.boolean(),
+  gifts: z.boolean().optional(),
+  groups: z.boolean().optional(),
+  schoolLicences: z.boolean().optional(),
+});
 
 const planShape = { title: titleSchema, description: titleSchema, priceCents: paidCentsSchema, every: z.enum(["month", "year"]), courseIds: z.array(id).min(1).max(50) };
 /** `GET /subscription-plans` for anyone. `GET` and `POST /managed-plans`, `PUT /managed-plans/{id}` for staff. */

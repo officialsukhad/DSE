@@ -1,13 +1,16 @@
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { Client } from "pg";
-import { isLocalHost, migratorRole, targetLabel } from "./settings.ts";
+import { isLocalHost, migratorRole, ourRoles, targetLabel } from "./settings.ts";
+
+/** Whose address is asked for: the role that owns the tables, or the owner of an online database that has no roles of ours yet. */
+export type HostedLogin = "migrator" | "administrator";
 
 /**
- * Asks for the address of the online database, then for a yes. The address holds a password, so it is typed for each
+ * Asks for the address of the online database, then this question, which needs a yes. The address holds a password, so it is typed for each
  * use instead of being kept in a file or in the shell's history, and it is neither shown nor repeated in an error.
  */
-export async function askForHostedUrl(email: string): Promise<URL> {
+export async function askForHostedUrl(question: string, login: HostedLogin = "migrator"): Promise<URL> {
   let isHidden = false;
   const output = new Writable({
     write(chunk, _encoding, done) {
@@ -19,12 +22,12 @@ export async function askForHostedUrl(email: string): Promise<URL> {
   const lines = prompt[Symbol.asyncIterator]();
   const readLine = async () => ((await lines.next()).value ?? "").trim();
   try {
-    console.log(`Paste the online database's address for ${migratorRole}, then press Enter. It is not shown.`);
+    console.log(`Paste the online database's address for ${login === "migrator" ? migratorRole : "its administrator"}, then press Enter. It is not shown.`);
     isHidden = true;
-    const url = readHostedUrl(await readLine());
+    const url = readHostedUrl(await readLine(), login);
     isHidden = false;
     console.log(`Target: ${targetLabel(url)}. This is not your computer.`);
-    console.log(`Make ${email} its first Super admin? Type yes to go on.`);
+    console.log(`${question} Type yes to go on.`);
     if ((await readLine()) !== "yes") throw new Error("Nothing was changed.");
     return url;
   } finally {
@@ -32,13 +35,14 @@ export async function askForHostedUrl(email: string): Promise<URL> {
   }
 }
 
-function readHostedUrl(value: string): URL {
+function readHostedUrl(value: string, login: HostedLogin): URL {
   const url = URL.parse(value);
   if (!url || !/^postgres(ql)?:$/.test(url.protocol) || !/^\/\w+$/.test(url.pathname) || !url.password) {
     throw new Error("The address must look like postgres://user:password@host/database");
   }
   if (isLocalHost(url)) throw new Error("That database is on this computer. Run the command without --hosted.");
-  if (url.username !== migratorRole) throw new Error(`The address must use the ${migratorRole} role`);
+  if (login === "migrator" && url.username !== migratorRole) throw new Error(`The address must use the ${migratorRole} role`);
+  if (login === "administrator" && ourRoles.includes(url.username)) throw new Error("The address must use the administrator that the hosting company made, not a role of ours");
   // Options here could switch off the encryption check below.
   url.search = "";
   return url;

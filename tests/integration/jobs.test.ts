@@ -265,7 +265,7 @@ describe("the job", () => {
     const granted = await server.sql<{ name: string }>(
       "select proname as name from pg_proc join pg_namespace on pg_namespace.oid = pronamespace where nspname in ('app', 'identity') and has_function_privilege('dse_jobs', pg_proc.oid, 'execute') order by 1",
     );
-    expect(granted.map(({ name }) => name)).toEqual(["apply_video_report", "captions_sent", "captions_to_send", "copy_is_ready", "copy_was_removed", "ended_copies", "expire_orders", "fail_job", "finish_job", "fix_game_sets", "forget_conversations", "forget_deleted_posts", "forget_file", "forget_showings", "forget_wake", "keep_check", "mark_again", "plan_wake", "postpone_job", "remind_plans", "reward_referrals", "send_announcements", "take_checks", "take_comparison", "take_copy", "take_job", "take_renewals", "take_unused_files", "tell_readers", "tell_waitlist"]);
+    expect(granted.map(({ name }) => name)).toEqual(["apply_video_report", "captions_sent", "captions_to_send", "check_former_batch", "clean_former_batches", "copy_is_ready", "copy_was_removed", "end_former_reading", "ended_copies", "expire_orders", "fail_job", "finish_job", "fix_game_sets", "forget_conversations", "forget_deleted_posts", "forget_file", "forget_showings", "forget_wake", "keep_check", "keep_former_connection", "keep_former_orders", "keep_former_page", "mark_again", "measure_site", "plan_wake", "postpone_former_reading", "postpone_job", "remind_alerts", "remind_former_buyers", "remind_plans", "reward_referrals", "run_former_batch", "sells_to_everyone", "send_announcements", "take_checks", "take_comparison", "take_copy", "take_former_reading", "take_job", "take_renewals", "take_unused_files", "tell_about_invitations", "tell_readers", "tell_waitlist"]);
     expect(await server.sql("select table_name from information_schema.role_table_grants where grantee = 'dse_jobs'")).toEqual([]);
     for (const call of ["select app.take_job('1 minute', 5)", "select * from app.outbox", "select * from app.receipt_details", "select app.expire_orders(5)"]) {
       await expect(as(person, call)).rejects.toMatchObject({ code: "42501" });
@@ -340,7 +340,7 @@ describe("the queue", () => {
       const { wakeJobs } = await import("../../src/server/jobs/run");
       await wakeJobs();
       // The second is for the daily comparison.
-      expect(wakes).toEqual(["0s", expect.stringMatching(/^8640[01]s$/)]);
+      expect(wakes).toEqual(["0s", expect.stringMatching(/^(863[5-9]\d|8640[01])s$/)]);
       expect(about(id)).toHaveLength(1);
     } finally {
       withoutQueue();

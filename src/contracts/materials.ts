@@ -49,6 +49,8 @@ export const filePurposes = {
   /** For staff, from S13. The first becomes public when it is used. */
   sitePicture: { types: pictures, maximumBytes: 5 * megabyte },
   settlementStatement: { types: ["text/csv"], maximumBytes: 5 * megabyte },
+  /** For Admin, from S14. It is deleted 30 days after its batch was opened or reversed. */
+  shopifyOrders: { types: ["text/csv"], maximumBytes: 20 * megabyte },
 } as const;
 export type FilePurpose = keyof typeof filePurposes;
 const purposeSchema = z.enum(Object.keys(filePurposes) as [FilePurpose, ...FilePurpose[]]);

@@ -223,11 +223,11 @@ The rules of [api-v1.md](api-v1.md) and [s05-s07-learning.md](s05-s07-learning.m
 | `POST /learners/{id}/actions` **P** | `role.grant` | Sign out all devices, block, unblock |
 | `GET /enrolments` | `access.grant` | Who has which course |
 | `POST /access-changes/previews`, `POST /access-changes` **P** | `access.grant`, and `access.revoke` for ending and moving | One learner or up to 200 |
-| `POST /exports` **P** | The permission of what is in it | A CSV file |
+| `POST /exports` **P** | The permission of what is in it | A CSV file. The record of changes is `auditLog`, for `audit.view` |
 | `GET /managed-tutors`, `POST /managed-courses/{id}/owner` **P** | `role.grant` | Workload, moving a course. Finance may read the list, to agree a share. |
 | `POST /managed-courses/{id}/copies` | The course's tutor | A new draft from an old course |
 | `GET /featured-courses`, `PUT /featured-courses` | `course.publish` | Courses on the home page. Anyone reads them with `GET /courses?sort=featured`, in this order |
-| `GET /content-library` | Super admin, Content | Everything tutors made, to read |
+| `GET /content-library` | Super admin, Content | Everything tutors made, to read. `state` narrows it |
 | `GET /video-usage` | `integration.manage` | Storage, traffic, cost |
 | `GET /site-media`, `POST /site-media`, `PUT /site-media/{id}` | `media.manage`, and a Super admin | Pictures for the site. Marketing may read them, for banners. |
 | `GET /site-menus`; `GET /managed-menus`, `PUT /managed-menus` | Anyone; `page.publish` | Public links |
@@ -326,8 +326,8 @@ A course that 1 to 4 students bought has null for `sold` and `revenueCents`, so 
 - **Reminders of the study plan** also come by email if the student turned that on. An email about a day that is over is not sent.
 - **Quiet hours** hold back emails only. The notice on the site is there at once.
 - **`copy`** is everything about the person in one JSON file, made by a job, kept for 7 days, and opened after the password. It leaves out other people's words and staff's private notes about others.
-- **`deletion`** is done by a member of staff (decision 15), not by itself. The page shows for each group what is deleted, made anonymous or kept and until when. Records of money stay 7 years, and refused requests 4 years. Threads keep the gap. It is refused while an order, a refund or a dispute is open, while access that was paid for still runs unless the person wrote that they give it up, and for anyone with a staff workspace. It cannot be undone, so it needs the request's number typed in.
-- **The yearly list** shows accounts that were not used for a year after their last access ended, ended invitations, closed tickets, old written work and chats. A person decides about each. The server looks again at that moment, with the same refusals as for `deletion`.
+- **`deletion`** is done by a member of staff (decision 15), not by itself. The page shows for each group what is deleted, made anonymous or kept and until when. Records of money stay 7 years, and refused requests 4 years. Threads keep the gap. It is refused while an order, a refund or a dispute is open, while access that was paid for still runs unless the person wrote that they give it up, and for anyone with a staff workspace. With `givesUpAccess` the person says so in the request, staff then end that access as a change with a reason, and `blockedBy` names what still stands in the way. It cannot be undone, so it needs the request's number typed in.
+- **The yearly list** shows accounts that were not used for a year after their last access ended, ended invitations, closed tickets, old written work and chats, and requests about personal data that ended 4 years ago. A person decides about each. The server looks again at that moment, with the same refusals as for `deletion`.
 - **An announced version** cannot be changed or moved to an earlier day. It can be withdrawn, and a new one needs its own 14 days.
 - **A policy change** that matters is announced 14 days or more before it starts, once to everyone, on the site and by email. The emails are spread over days if the daily limit needs it, starting early enough. People still accept the new version at their next sign-in after it starts.
 - **A rating of a tutor** is private. It is not a review, and is never published.

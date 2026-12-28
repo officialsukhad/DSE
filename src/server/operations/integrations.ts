@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { type Integration, integrationKeys, type Status } from "../../contracts/operations";
 import { aiProvider } from "../ai/provider";
 import { cacheStore } from "../cache/store";
+import { forgetFailures } from "../companies/guarded";
 import { asVisitor, isDatabaseDown, jobsDatabase } from "../database/access";
 import { asSignedIn } from "../database/signed-in";
 import { readEnv } from "../env";
@@ -77,6 +78,9 @@ export async function checkIntegration(session: Session, name: string): Promise<
   const key = integrationKeys.find((known) => known === name);
   if (!key) throw new ApiError("NOT_FOUND");
   if (usedFor(key) !== "notSet") {
+    // Someone may have just repaired it.
+    if (key === "files" || key === "queue") forgetFailures(key);
+    if (key === "video") forgetFailures("videos");
     const worked = await works(key);
     await asSignedIn(session, (transaction) => sql`select app.save_check(${key}, ${worked})`.execute(transaction));
   }

@@ -1,9 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 3100;
+/** `E2E_PORT` moves all three servers, so that two copies of the repository can test at the same time. */
+const port = Number(process.env.E2E_PORT ?? 3100);
 const origin = `http://localhost:${port}`;
-const galleryPort = 3101;
-const pagesPort = 3102;
+const galleryPort = port + 1;
+const pagesPort = port + 2;
 const pagesOrigin = `http://localhost:${pagesPort}`;
 const chrome = devices["Desktop Chrome"];
 

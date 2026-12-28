@@ -21,15 +21,17 @@ import { wakeJobs } from "../jobs/run";
 import { settleRefunds } from "../payments/refunds";
 import { once } from "../publishing/once";
 import { requestId } from "../http/request-id";
-import { knownMethod, toIso } from "./orders";
+import { forWhom, knownMethod, toIso } from "./orders";
 import { setIssuer } from "./rules";
 import { madeBetween, matches, studentName, type StudentRow } from "./staff-search";
 
 type SummaryRow = Omit<ManagedOrderSummary, "student" | "createdAt" | "paidAt" | "method"> &
-  StudentRow & { readonly email: string; readonly createdAt: Date; readonly paidAt: Date | null; readonly method: string | null };
+  StudentRow & { readonly personId: string; readonly email: string; readonly createdAt: Date; readonly paidAt: Date | null; readonly method: string | null };
 
 type OrderRow = SummaryRow &
   Pick<ManagedOrder, "version" | "subtotalCents" | "discountCents" | "couponCode" | "lines" | "ledger" | "access" | "receipts" | "refunds" | "reviews" | "actions"> & {
+    readonly purpose: NonNullable<ManagedOrder["purpose"]>;
+    readonly places: number | null;
     readonly payments: readonly (Omit<ManagedOrder["payments"][number], "method"> & { readonly method: string | null })[];
   };
 
@@ -37,7 +39,7 @@ const toSummary = (row: SummaryRow): ManagedOrderSummary => ({
   id: row.id,
   number: row.number,
   state: row.state,
-  student: { name: studentName(row), email: row.email },
+  student: { id: row.personId, name: studentName(row), email: row.email },
   createdAt: row.createdAt.toISOString(),
   paidAt: row.paidAt?.toISOString() ?? null,
   currency: row.currency,
@@ -163,6 +165,7 @@ async function findOrder(transaction: Transaction<PersonTables>, id: string): Pr
     receipts: row.receipts.map((receipt) => ({ ...receipt, issuedAt: toIso(receipt.issuedAt) })),
     refunds: row.refunds.map((refund) => ({ ...refund, requestedAt: toIso(refund.requestedAt) })),
     reviews: row.reviews.map((review) => ({ ...review, since: toIso(review.since) })),
+    ...forWhom(row),
     actions: row.actions,
   };
 }

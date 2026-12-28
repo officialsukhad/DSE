@@ -249,6 +249,7 @@ export type OrderSummary = z.infer<typeof orderSummarySchema>;
 export const ordersQuerySchema = pageQuerySchema.extend(localeQuerySchema.shape);
 export const ordersResponseSchema = pageSchema(orderSummarySchema);
 
+export const orderPurposes = ["own", "gift", "group"] as const;
 /** `GET /orders/{id}?locale=`, and the reply to every request about one order. The titles are those at the time of buying. */
 export const orderSchema = z
   .strictObject({
@@ -259,6 +260,10 @@ export const orderSchema = z
     payBefore: moment.nullable(),
     /** The newest try at paying. */
     payment: z.strictObject({ state: z.enum(paymentStates), method: z.enum(paymentMethods).nullable() }).nullable(),
+    /** For whom it is, from S17. Left out for the student who ordered. A gift and places give that student no access. */
+    purpose: z.enum(orderPurposes).optional(),
+    /** How many places a group bought. The price of its line is for all of them. */
+    places: z.int().min(2).optional(),
     /** False too when little time is left, because the payment page has to close before `payBefore`. */
     canPay: z.boolean(),
     canCancel: z.boolean(),
@@ -362,6 +367,10 @@ const noticeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("feedbackAnswered"), feedbackId: id }),
   /** Staff gave, extended or ended access to a course. Moving it ends it for one person and gives it to the other. */
   z.strictObject({ kind: z.literal("accessChanged"), change: z.enum(["given", "extended", "ended"]), title: text }),
+  /** From S14 to S17. A course waits for this person's answer in My Courses. It names no course and no giver. */
+  z.strictObject({ kind: z.literal("courseWaiting"), from: z.enum(["former", "gift", "group", "school"]) }),
+  /** For the giver, so that they know when the money can go back. */
+  z.strictObject({ kind: z.literal("giftAnswered"), answer: z.enum(["accepted", "declined", "expired"]), title: text }),
 ]);
 
 export const notificationSchema = z.strictObject({ id, at: moment, isRead: z.boolean(), notice: noticeSchema });

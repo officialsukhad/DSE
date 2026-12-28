@@ -107,6 +107,10 @@ const tutorNameSchema = z.strictObject({ slug: slugSchema, name: text });
  */
 export const enrolmentStates = ["notOpenYet", "open", "full", "closed"] as const;
 
+/** `GET /subjects?locale=`. Every subject of the site that is not hidden, in its order, also one without a course. */
+export const subjectsResponseSchema = z.strictObject({ items: z.array(subjectNameSchema) });
+export type SubjectsResponse = z.infer<typeof subjectsResponseSchema>;
+
 /** `GET /catalogue/options?locale=`. What the filters offer: only values that a published course has. */
 export const catalogueOptionsSchema = z.strictObject({
   subjects: z.array(

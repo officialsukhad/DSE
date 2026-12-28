@@ -213,7 +213,7 @@ Git found one conflict, in `docs/contracts/s08-s13-operations.md`. The version t
 
 **Tests:** `e2e/operations-real.spec.ts` has the six long journeys against the real server, and opens every page in the menus of all seven workspaces in both languages. `e2e/operations-staff-real.spec.ts` has four smaller ones: a ticket from the help with its rating, a tutor's share, JUPAS data, and feedback with a data request. The helpers `expectAccessible` and `expectFits` now wait until the page has its title. Before, a slow page could be checked half finished, and three tests failed by chance. All page checks use these helpers now.
 
-**Still open, and nothing breaks without them:**
+**Open when this was written.** The server for all but the copy's files, the account behind a post and the banner's day was added later, see `leftover-server-work.md`:
 
 - Giving up paid access has no field in a deletion request, and a refused deletion does not name its reason. Both are said in the words of the request and the answer.
 - The list of copies of a person's data names files only.

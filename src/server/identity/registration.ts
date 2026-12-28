@@ -5,6 +5,7 @@ import type { CodeChallenge } from "../../contracts/identity";
 import { signInDatabase } from "../database/access";
 import { afterReply } from "../http/after-reply";
 import { ApiError } from "../http/api-error";
+import { isLaunchPaused } from "../launch/gate";
 import { limitUses } from "../limits/attempts";
 import { countEmail } from "../limits/emails";
 import { emailsSent, repeatedRegistrations } from "../limits/limits";
@@ -33,6 +34,7 @@ export async function register(
 ): Promise<CodeChallenge> {
   const terms = await currentTerms();
   if (!isRegistrationOpen(terms)) throw new ApiError("FEATURE_UNAVAILABLE");
+  await refuseWhilePaused();
   const { password, acceptedTerms, ...details } = registration;
   const fields = [...checkDetails(registration), ...checkMarketingShown(details.marketingShown)];
   if (await isTooCommon(password, details.email)) fields.push({ path: "password", code: "TOO_COMMON" });
@@ -131,12 +133,18 @@ async function sendRegistrationCode({ email, language }: Waiting, code: string):
   else await sendMessage({ ...address, language, kind: "registrationCode", code });
 }
 
+/** Also for whoever began before the pause. They can go on once it is over, or begin again. */
+async function refuseWhilePaused(): Promise<void> {
+  if (await isLaunchPaused(signInDatabase())) throw new ApiError("FEATURE_UNAVAILABLE");
+}
+
 /** Sends a new code for a registration that is still waiting. The old code stops working. */
 export async function resendRegistrationCode(
   challengeId: string,
   idempotencyKey: string,
   network: string,
 ): Promise<CodeChallenge> {
+  await refuseWhilePaused();
   const database = signInDatabase();
   const request = {
     key: requestKey("resend", null, idempotencyKey),
@@ -190,6 +198,7 @@ export async function resendRegistrationCode(
 
 /** Creates the account and everything on it, or nothing. Then starts its first session. */
 export async function confirmRegistration(headers: Headers, challengeId: string, typed: string): Promise<Session> {
+  await refuseWhilePaused();
   const userId = await signInDatabase()
     .transaction()
     .execute(async (transaction) => {

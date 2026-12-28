@@ -82,6 +82,9 @@ export const destinationPaths = {
   dataRequests: "M5 2h9l5 5v15H5zM14 2v6h5M12 13a2 2 0 1 1-4 0 2 2 0 1 1 4 0M6 19q4-5 8 0",
   feedback: "M3 4h18v13H9l-5 4v-4H3zM12 7v4m0 2.5v.3",
   escalations: "M4 3h16M12 21V7m-6 6 6-6 6 6",
+  siteHealth: "M2 12h5l3-8 4 16 3-8h5",
+  launch: "M5 22V3h14l-4 5 4 5H5",
+  groupOrders: "M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8Q6 8 7 4q4-2 5 4 1-6 5-4 1 4-5 4",
 } as const;
 
 export type Destination = keyof typeof destinationPaths;

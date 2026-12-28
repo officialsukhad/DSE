@@ -129,6 +129,8 @@ describe("tutors and their courses", () => {
     expect(found.items[0]!.ownerName).not.toBe("–");
     expect((await library(`courseId=${course.id}&unused=true`)).items.map(({ id }) => id)).toEqual([spare.id]);
     expect((await library("q=LIBRARY%20used")).items.map(({ id }) => id)).toEqual([used.id]);
+    expect((await library(`courseId=${course.id}&state=ready`)).items).toHaveLength(2);
+    expect((await library(`courseId=${course.id}&state=archived`)).items).toEqual([]);
     const first = await library("limit=1");
     expect((await library(`limit=1&cursor=${first.nextCursor}`)).items[0]!.id).not.toBe(first.items[0]!.id);
     expect((await library("kind=question", admin)).items.every(({ course: of, kind }) => of === null && kind === "question")).toBe(true);
@@ -164,6 +166,22 @@ describe("the record of changes", () => {
     // Nobody can change it, not even through the login of the web app.
     const [grants] = await server.sql<{ count: string }>("select count(*) from information_schema.role_table_grants where grantee = 'dse_request' and table_name in ('audit_events', 'audit_log') and privilege_type in ('UPDATE', 'DELETE')");
     expect(grants!.count).toBe("0");
+  });
+
+  it("gives the same record as a file, and records that too", async () => {
+    const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+    const take = (courseId: string | null = null, staff = admin) => staff.browser.send("POST /exports", { kind: "auditLog", from: today, to: today, courseId, reason: "Made up" });
+    const [moved] = (await read(auditResponseSchema, admin.browser, "GET /audit-log", undefined, { query: "?action=course.moved&limit=1" })).items;
+    const [head, ...rows] = (await (await take()).text()).trim().split("\r\n");
+    expect(head).toBe("id,at,actorId,actorName,action,aboutKind,aboutId,aboutLabel,reason,changes,requestId");
+    const line = rows.find((row) => row.startsWith(`${moved!.id},`));
+    expect(line).toContain(`,${admin.id},`);
+    expect(line).toContain(`,course.moved,course,${moved!.about!.id},`);
+    const ofCourse = (await (await take(moved!.about!.id)).text()).trim().split("\r\n").slice(1);
+    expect(ofCourse).toContain(line);
+    expect(ofCourse.length).toBeLessThan(rows.length);
+    expect((await read(auditResponseSchema, admin.browser, "GET /audit-log", undefined, { query: "?action=site.exported&limit=1" })).items[0]).toMatchObject({ about: { id: "auditLog" }, reason: "Made up" });
+    expect(await refusal(take(null, content))).toBe("FORBIDDEN");
   });
 
   it("shows who may do what", async () => {

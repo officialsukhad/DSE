@@ -221,7 +221,7 @@ those. The pages for these stages were not joined, because no copy of them has a
 
 ## Known faults, for a later pull request
 
-Found by Eshan's side in their review of pull request 81.
+Found by Eshan's side in their review of pull request 81. **All four were fixed with S08 to S13**, see `S08-S13-server.md`.
 
 | Fault | Where | When it matters |
 | --- | --- | --- |

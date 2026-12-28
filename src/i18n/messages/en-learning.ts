@@ -10,6 +10,7 @@ export const learning = {
       doubtPicture: "JPG, PNG or WebP, up to {megabytes} MB",
       sitePicture: "JPG, PNG or WebP, up to {megabytes} MB",
       settlementStatement: "CSV, up to {megabytes} MB",
+      shopifyOrders: "CSV, up to {megabytes} MB",
     },
     cancel: "Cancel upload",
     progress: "Upload of {name}",

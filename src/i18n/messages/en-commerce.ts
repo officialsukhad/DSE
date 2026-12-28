@@ -274,6 +274,17 @@ export const commerce = {
         extended: "Your access to {title} was extended.",
         ended: "Your access to {title} was ended by our staff.",
       },
+      courseWaiting: {
+        former: "A course from our former shop is waiting for you.",
+        gift: "Someone gave you a course.",
+        group: "A place in a group is waiting for you.",
+        school: "A place from a school is waiting for you.",
+      },
+      giftAnswered: {
+        accepted: "Your gift of {title} was accepted.",
+        declined: "Your gift of {title} was declined. You can ask for your money back.",
+        expired: "Nobody answered your gift of {title} in time. You can ask for your money back.",
+      },
     },
   },
   tickets: {

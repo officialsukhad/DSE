@@ -2,6 +2,7 @@ import "server-only";
 import { sql, type RawBuilder } from "kysely";
 import type { z } from "zod";
 import {
+  type orderPurposes,
   paymentMethods,
   type Order,
   type ordersQuerySchema,
@@ -31,6 +32,8 @@ type SummaryRow = Pick<Order, "id" | "number" | "state" | "currency" | "subtotal
 type OrderRow = SummaryRow &
   Dates<"payBefore"> & {
     readonly couponCode: string | null;
+    readonly purpose: (typeof orderPurposes)[number];
+    readonly places: number | null;
     readonly payment: { readonly state: NonNullable<Order["payment"]>["state"]; readonly method: string | null } | null;
     readonly isProcessing: boolean;
     readonly hasPage: boolean;
@@ -47,7 +50,7 @@ export const toIso = (time: string): string => new Date(time).toISOString();
 const inLocale = (locale: Locale, name: string): RawBuilder<string> => sql.ref(`${name}_${locale === "en" ? "en" : "zh"}`);
 
 const summaryColumns = sql`orders.id, orders.number, orders.state, orders.currency, orders.subtotal_cents, orders.discount_cents,
-  orders.total_cents, orders.refunded_cents, orders.created_at, orders.paid_at`;
+  orders.total_cents, orders.refunded_cents, orders.created_at, orders.paid_at, orders.purpose, orders.places`;
 
 const toSummary = ({ id, number, state, currency, subtotalCents, discountCents, totalCents, refundedCents, createdAt, paidAt }: SummaryRow) => ({
   id,
@@ -176,6 +179,7 @@ function toOrder(row: OrderRow): Order {
       batches: line.batches.map((batch) => ({ ...batch, startsAt: toIso(batch.startsAt) })),
     })),
     couponCode: row.couponCode,
+    ...forWhom(row),
     payBefore: isWaiting ? row.payBefore.toISOString() : null,
     payment: row.payment && { state: row.payment.state, method: knownMethod(row.payment.method) },
     canPay: isWaiting && !row.isProcessing && (row.hasPage || row.hasTime),
@@ -188,6 +192,9 @@ function toOrder(row: OrderRow): Order {
     })),
   };
 }
+
+/** Left out for the student who ordered. */
+export const forWhom = ({ purpose, places }: Pick<OrderRow, "purpose" | "places">): Pick<Order, "purpose" | "places"> => (purpose === "own" ? {} : { purpose, ...(places !== null && { places }) });
 
 export const knownMethod = (method: string | null): PaymentMethod | null => paymentMethods.find((known) => known === method) ?? null;
 
