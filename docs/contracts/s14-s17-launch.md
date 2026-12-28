@@ -1,6 +1,6 @@
 # S14 to S17 contract: moving from Shopify, site health, launch, gifts and groups
 
-Status: proposed by Eshan Jain on 28 December 2026. **It is settled when Sukhad's side has answered it.** Nothing of it is on GitHub. The way of working is in the [plan](../operations/s14-s17-plan.md).
+Status: proposed by Eshan Jain, and settled by both sides on 28 December 2026. The way of working is in the [plan](../operations/s14-s17-plan.md).
 
 It covers P07b, P10, E03, E04, E20, E26, E31, E32, W08, and what is left of E01 to E32, U01 to U10 and W01 to W12. Table and function design is Sukhad's.
 
@@ -174,7 +174,7 @@ The rules of [api-v1.md](api-v1.md) and [s08-s13-operations.md](s08-s13-operatio
 
 - **`building`:** the public pages can be read, people can register, and nobody can buy. **`pilot`:** only students on the list can buy, and only the course of the pilot, on its days. **`open`:** everyone can buy.
 - **Buying closed** is `checkout.isOpen: false` in the cart, as before, so no page needs a new message. Every request that starts a payment checks it again.
-- **Forward only.** To stop, `pause`: no new registration and no new payment, from the next request on. `GET /auth/availability` then says that registration is closed, as with `REGISTRATION_OPEN`. A payment that was started is finished. Whoever has a course keeps it, and refunds go on.
+- **Forward only.** To stop, `pause`: no new registration and no new payment, from the next request on. `GET /auth/availability` then says that registration is closed, as with `REGISTRATION_OPEN`. A payment that was started is finished. No subscription is renewed in a pause either. One that has waited for more than 3 days ends, so that nobody pays later for days without access. The student is told with `subscriptionEnded` (`reason: "paused"`), on the site and by email, and can subscribe again once sales are open. Whoever has a course keeps it, and refunds go on.
 - **`isEnforced`** is false where the setting `LAUNCH_GATE` is off, such as on a developer's computer, and never in production. The stage is then kept and shown, and closes nothing.
 - **What is in the way** (`blockers`): a check of this stage that is missing or failed; a blocking fault that is open or not tried again; no scope; two agreements missing; for `open`, the last day of the pilot has not passed. `POST /launch/stage` with any of them is `ACTION_FORBIDDEN`.
 - **Two agreements** by two people: `client`, whom the site belongs to, and `owner`, who built it. Someone without an account is written down by a Super admin, with where they said it. The same name twice is refused. A change of the scope, or of a check that the stage needs, takes the agreements back.
@@ -240,6 +240,7 @@ All three are off (`GET /offer-options`) until the client has written their term
 - 2 to 500 places of one course at the usual price each. The order has `purpose: "group"` and `places`, and one line for all of them.
 - **An invitation holds a place** until it is declined, expires after 30 days, or is taken back. It never outlasts the last day of the group or licence. There can never be more than were paid for, also when two pages invite at once.
 - **180 days to fill the places.** An unused place is not paid back unless the terms say so.
+- **Whoever pays takes no place.** Their own email is `VALIDATION_FAILED` on `emails`, and an invitation that reaches them another way cannot be accepted (`ACTION_FORBIDDEN`). The contact of a school may take one, because they paid nothing.
 - An accepted place stays with its person, whatever the group does later.
 
 **School licences**

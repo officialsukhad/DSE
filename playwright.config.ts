@@ -14,10 +14,14 @@ export const galleryOrigin = `http://localhost:${galleryPort}`;
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: Boolean(process.env.CI),
+  // Once in some thousand tests, the page of one test stands still in the check. The cause is not known.
+  // A test that passes only the second time is listed as "flaky" at the end. Look at every one of those.
+  retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: { baseURL: origin },
   projects: [
-    { name: "real", testMatch: "*-real.spec.ts", use: { ...chrome } },
+    // Whole journeys, with several people in each. One needed 28 of the usual 30 seconds on the check server.
+    { name: "real", testMatch: "*-real.spec.ts", timeout: 90_000, use: { ...chrome } },
     // These answer the browser's requests themselves. A server with a database would look for the same course and find none.
     { name: "pages", testIgnore: "*-real.spec.ts", use: { ...chrome, baseURL: pagesOrigin } },
   ],

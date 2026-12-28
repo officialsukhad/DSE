@@ -9,6 +9,7 @@ import {
 } from "../../src/contracts/group-orders";
 import { readSimulatedMessages } from "../support/simulated-messages";
 import { messageAbout, messageAboutDispute, messageAboutRefund, signatureOf } from "../support/simulated-payments";
+import { run } from "./background";
 import { Browser, origin, registerFully, startServer, type TestServer } from "./browser";
 import { publicBatch, publicCourse, publishRefundTerms, together } from "./order-records";
 import { read, refreshProof, refusal, type Staff } from "./publishing-people";
@@ -53,7 +54,6 @@ async function person(email = newEmail()): Promise<Person> {
 }
 const hongKongDay = (days = 0) => new Date(Date.now() + 8 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 const quote = ({ browser }: Person, body: object) => browser.send("POST /place-quotes", body);
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 const letters = (email: string) => readSimulatedMessages(server.messages, email).filter(({ kind }) => kind === "courseWaiting");
 /** Each request wakes the jobs too, so an email can be on its way already. */
 async function sent(most: number, ...emails: string[]): Promise<void> {
@@ -392,6 +392,22 @@ describe("a group", () => {
     expect((await invite(owner, await groupNow(owner, group.id), [newEmail()])).status).toBe(200);
     expect(await groupNow(owner, group.id)).toMatchObject({ used: 5 });
     expect(await access(owner)).toEqual([]);
+  });
+
+  it("gives none of its places to whoever pays for it, also after changing one's email", async () => {
+    const owner = await person();
+    const group = await paidGroup(owner, 2);
+    const other = newEmail();
+    expect(await refusal(invite(owner, group, [other, owner.email.toUpperCase()]))).toBe("VALIDATION_FAILED, emails INVALID_FORMAT");
+    expect(await members(owner, group.id)).toEqual([]);
+    const later = newEmail();
+    expect((await invite(owner, group, [other, later])).status).toBe(200);
+    await server.sql("update identity.users set email = $2 where id = $1", [owner.id, later]);
+    const [own] = await waiting(owner);
+    expect(await refusal(answer(owner, own!))).toBe("ACTION_FORBIDDEN");
+    expect(await access(owner)).toEqual([]);
+    expect((await answer(owner, own!, "decline")).status).toBe(200);
+    expect(await groupNow(owner, group.id)).toMatchObject({ used: 1 });
   });
 
   it("invites all or none, leaves who is there, and takes back only what nobody accepted", async () => {

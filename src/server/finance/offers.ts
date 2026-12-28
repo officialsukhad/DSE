@@ -17,7 +17,7 @@ import { requestId } from "../http/request-id";
 import { fingerprint } from "../identity/codes";
 import { hasProof, type Session } from "../identity/session";
 import { keyed } from "../keyed";
-import { requireMayBuy } from "../launch/gate";
+import { isLaunchEnforced, requireMayBuy } from "../launch/gate";
 import { log } from "../log";
 import { paymentCompany, type ChargeRequest } from "../payments/company";
 import { applyPayment } from "../payments/records";
@@ -170,11 +170,11 @@ const mostAtOnce = 25;
 
 /**
  * Charges what is due. The payment is saved first, and the company is asked outside a transaction. If it does not
- * answer, the same payment is asked for again later. While subscriptions are off, nothing is charged.
+ * answer, the same payment is asked for again later. While subscriptions are off or sales are paused, nothing new is charged.
  */
 export async function renewSubscriptions(): Promise<void> {
   const company = offersSubscriptions() ? paymentCompany() : null;
-  const { rows } = await sql<{ charge: ChargeRequest | null }>`select charge from app.take_renewals(${company?.name ?? null}, ${mostAtOnce}) as charge`.execute(jobsDatabase());
+  const { rows } = await sql<{ charge: ChargeRequest | null }>`select charge from app.take_renewals(${company?.name ?? null}, ${mostAtOnce}, ${isLaunchEnforced()}) as charge`.execute(jobsDatabase());
   if (!company) return;
   for (const { charge } of rows) {
     if (!charge) {

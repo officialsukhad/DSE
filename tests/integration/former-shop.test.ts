@@ -5,6 +5,7 @@ import {
   migrationProductsResponseSchema, migrationReportColumns, migrationSchema, reversalSchema, type FormerPurchase, type MigrationBatch, type MigrationOrder, type OrderDecision,
 } from "../../src/contracts/migration";
 import { shopExport, shopTime, type MadeUpOrder } from "../support/shop-export";
+import { run } from "./background";
 import { registerFully, startServer, type Address, type Browser, type TestServer } from "./browser";
 import { sendFile } from "./file-records";
 import { paidOrder, publicBatch, publicCourse, student as addStudent } from "./order-records";
@@ -28,7 +29,6 @@ afterAll(() => server?.stop());
 beforeEach(() => refreshProof(server));
 afterEach(() => vi.unstubAllGlobals());
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 /** The jobs that the last request woke go on after its reply, and would take what a test sets up by hand. */
 const jobsRest = () => new Promise((resolve) => setTimeout(resolve, 700));
 const loseProof = () => server.sql("update identity.sessions set password_confirmed_at = now() - interval '1 day'");

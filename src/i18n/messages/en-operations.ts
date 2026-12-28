@@ -2531,6 +2531,7 @@ export const operations = {
       planWeek: "Summary of the week",
       courseWaiting: "A course is waiting",
       giftAnswered: "Answer to a gift",
+      subscriptionEnded: "Subscription ended",
       siteAlert: "Alert about the site",
     },
     problems: {

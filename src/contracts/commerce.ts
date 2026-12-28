@@ -371,6 +371,8 @@ const noticeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("courseWaiting"), from: z.enum(["former", "gift", "group", "school"]) }),
   /** For the giver, so that they know when the money can go back. */
   z.strictObject({ kind: z.literal("giftAnswered"), answer: z.enum(["accepted", "declined", "expired"]), title: text }),
+  /** Sales were paused for so long that it could not renew. Nothing was charged, and the student can subscribe again once sales are open. */
+  z.strictObject({ kind: z.literal("subscriptionEnded"), reason: z.enum(["paused"]), title: text }),
 ]);
 
 export const notificationSchema = z.strictObject({ id, at: moment, isRead: z.boolean(), notice: noticeSchema });

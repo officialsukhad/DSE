@@ -311,6 +311,9 @@ export const commerce: Pick<
         declined: "對方沒有接受你送出的「{title}」，你可以要求退款。",
         expired: "你送出的「{title}」在限期前未有回覆，你可以要求退款。",
       },
+      subscriptionEnded: {
+        paused: "由於銷售暫停期間無法續訂，你的「{title}」訂閱已結束。我們沒有就這次續訂向你收費。銷售恢復後，你可以重新訂閱。",
+      },
     },
   },
   tickets: {

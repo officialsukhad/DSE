@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { alertRecipientsSchema, alertSchema, alertsResponseSchema, drillSchema, drillsResponseSchema, measureKeys, measures, measureSchema, siteHealthSchema, type Alert, type MeasureKey } from "../../src/contracts/monitoring";
 import { withClient } from "../../scripts/db/bootstrap";
 import { readSimulatedMessages } from "../support/simulated-messages";
+import { run } from "./background";
 import { Browser, logLines, registerFully, startServer, type Address, type TestServer } from "./browser";
 import { paidOrder, publicCourse, student } from "./order-records";
 import { read, refreshProof, refusal, type Staff } from "./publishing-people";
@@ -25,7 +26,6 @@ beforeEach(async () => {
   await server.sql("delete from app.outbox");
 });
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 /** As if a minute, or a quarter of an hour, went by. */
 const wait = () => server.sql("update app.site_watch set measured_at = null, slow_at = null");
 async function health() {

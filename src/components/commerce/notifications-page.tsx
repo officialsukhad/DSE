@@ -119,6 +119,8 @@ function Notice({ notice }: { notice: Notification["notice"] }) {
       return <Link href={destinationPath(locale, "student", "myCourses")}>{t(`${notice.kind}.${notice.from}`)}</Link>;
     case "giftAnswered":
       return <Link href={destinationPath(locale, "student", "purchases")}>{t(`${notice.kind}.${notice.answer}`, { title: notice.title })}</Link>;
+    case "subscriptionEnded":
+      return <Link href={destinationPath(locale, "student", "purchases")}>{t(`${notice.kind}.${notice.reason}`, { title: notice.title })}</Link>;
     case "feedbackAnswered":
       return <Link href={linkedPagePath(locale, "accountFeedback")}>{t(notice.kind)}</Link>;
     default:

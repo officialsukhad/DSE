@@ -13,6 +13,7 @@ import {
   type TicketAction,
 } from "../../src/contracts/tickets";
 import { readSimulatedMessages } from "../support/simulated-messages";
+import { run } from "./background";
 import { Browser, logLines, registerFully, startServer, type TestServer } from "./browser";
 import { paidOrder, publicCourse } from "./order-records";
 import { read, refusal, type Staff } from "./publishing-people";
@@ -85,7 +86,6 @@ const audit = (id: string) =>
   server.sql<{ action: string; actor: string; subject: string }>(
     "select action, actor_id as actor, subject_id as subject from app.audit_events where record_id = $1 order by id", [id],
   );
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 /** The reply to staff also starts the job, so that one may be the one that sends. */
 const sentAll = () =>
   vi.waitFor(async () => expect(await server.sql("select id from app.outbox where done_at is null and set_aside_at is null")).toEqual([]), 5000);

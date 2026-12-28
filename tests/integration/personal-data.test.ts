@@ -12,6 +12,7 @@ import { dataRequestSchema, dataRequestsResponseSchema, managedDataRequestSchema
 import { accessPreviewSchema } from "../../src/contracts/operations";
 import { managedTicketSchema, ticketSchema } from "../../src/contracts/tickets";
 import { exampleTask } from "../support/learning-examples";
+import { run } from "./background";
 import { Browser, codesTo, kindsTo, password, registerFully, registration, startServer, type TestServer } from "./browser";
 import { png, sendFile } from "./file-records";
 import { addQuestion, addTest, addVideo, giveCourse, lessonsOf, publishWith, startCourse, takeCourse } from "./learning-records";
@@ -55,7 +56,6 @@ beforeAll(async () => {
 afterAll(() => server?.stop());
 beforeEach(() => refreshProof(server));
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 const say = async (who: Person, kind: string, message = `Please, ${who.word}`): Promise<DataRequest> => read(dataRequestSchema, who.browser, "POST /data-requests", { kind, message });
 const look = (id: string) => read(managedDataRequestSchema, admin.browser, "GET /managed-data-requests/[id]", undefined, { id });
 async function act(id: string, action: string, changes: object = {}, key?: string) {

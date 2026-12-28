@@ -5,6 +5,7 @@ import { notificationsResponseSchema } from "../../src/contracts/commerce";
 import { foldersResponseSchema, folderSchema, noteSchema, notesResponseSchema, type Note, type NotePlace } from "../../src/contracts/learning";
 import type { ManagedDocument, ManagedVideo } from "../../src/contracts/materials";
 import type { ManagedCourse } from "../../src/contracts/publishing";
+import { run } from "./background";
 import { Browser, registerFully, startServer, type TestServer } from "./browser";
 import { addDocument, addVideo, changeDocument, giveCourse, lessonsOf, publishWith, startCourse, takeCourse } from "./learning-records";
 import { act, managed, refreshProof, refusal, save, type Staff } from "./publishing-people";
@@ -184,7 +185,6 @@ describe("folders", () => {
 describe("a newer version of a document", () => {
   const notices = async (browser = student) =>
     notificationsResponseSchema.parse(await (await browser.send("GET /notifications", undefined, { query })).json()).items.filter(({ notice }) => notice.kind === "documentUpdated");
-  const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 
   it("is told once to those who read the older one, when students can see it", async () => {
     const note = await add({ place: onPage() });

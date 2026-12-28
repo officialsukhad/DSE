@@ -7,6 +7,7 @@ import type { Message } from "../../src/server/messages/messages";
 import { exampleReceipt } from "../support/commerce-examples";
 import { readSimulatedMessages } from "../support/simulated-messages";
 import { signedByQueue } from "../support/simulated-queue";
+import { run } from "./background";
 import { Browser, logLines, origin, registerFully, startServer, type TestServer } from "./browser";
 import { addOrder, addPayment, paidOrder, publicCourse, receive, together } from "./order-records";
 import { read, refusal } from "./publishing-people";
@@ -63,7 +64,6 @@ async function as(who: string, text: string, values: unknown[] = []): Promise<un
   }
 }
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 const about = (order: string) =>
   readSimulatedMessages(server.messages, email).filter((message) => "orderId" in message && message.orderId === order);
 const jobs = () => server.sql<{ attempts: number; done: boolean; aside: boolean; problem: string | null }>(

@@ -26,6 +26,7 @@ type Row = { readonly id: string; readonly createdAt: Date; readonly readAt: Dat
   | { readonly kind: "accessChanged"; readonly detail: { readonly change: Extract<Notice, { kind: "accessChanged" }>["change"] }; readonly title: Readonly<Record<Locale, string>> }
   | { readonly kind: "courseWaiting"; readonly detail: Omit<Extract<Notice, { kind: "courseWaiting" }>, "kind"> }
   | { readonly kind: "giftAnswered"; readonly detail: Pick<Extract<Notice, { kind: "giftAnswered" }>, "answer">; readonly title: Readonly<Record<Locale, string>> }
+  | { readonly kind: "subscriptionEnded"; readonly detail: Pick<Extract<Notice, { kind: "subscriptionEnded" }>, "reason">; readonly title: Readonly<Record<Locale, string>> }
   | { readonly kind: "certificateReady"; readonly detail: { readonly certificateId: string }; readonly title: Readonly<Record<Locale, string>> }
 );
 
@@ -91,6 +92,8 @@ function toNotice(row: Row, locale: Locale): Notice {
       return { kind: row.kind, from: row.detail.from };
     case "giftAnswered":
       return { kind: row.kind, answer: row.detail.answer, title: row.title[locale] };
+    case "subscriptionEnded":
+      return { kind: row.kind, reason: row.detail.reason, title: row.title[locale] };
     case "feedbackAnswered":
       return { kind: row.kind, feedbackId: row.detail.feedbackId };
     default:

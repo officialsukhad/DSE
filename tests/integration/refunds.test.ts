@@ -12,6 +12,7 @@ import {
 import type { PaymentReport, RefundReport, RefundRequest } from "../../src/server/payments/company";
 import { readSimulatedMessages } from "../support/simulated-messages";
 import { messageAboutDispute, messageAboutRefund, signatureOf, type SimulatedMessage } from "../support/simulated-payments";
+import { run } from "./background";
 import { Browser, logLines, origin, registerFully, startServer, type TestServer } from "./browser";
 import { addOrder, addPayment, paidOrder, publicBatch, publicCourse, receive, together, type Line } from "./order-records";
 import { read, refusal } from "./publishing-people";
@@ -122,7 +123,6 @@ const dispute = (payment: string, state: "open" | "won" | "lost") => send(messag
 const results = async (refund: string) =>
   (await server.sql<{ result: string }>("select result from app.provider_events where refund_id = $1 order by id", [refund])).map(({ result }) => result);
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 /** What exists because of this order. */
 async function made(order: string) {
   await run();

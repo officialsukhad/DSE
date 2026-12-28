@@ -292,6 +292,9 @@ export const commerce = {
         declined: "Your gift of {title} was declined. You can ask for your money back.",
         expired: "Nobody answered your gift of {title} in time. You can ask for your money back.",
       },
+      subscriptionEnded: {
+        paused: "Your subscription to {title} has ended, because it could not renew while sales were paused. You were not charged for this renewal. You can subscribe again once sales are open.",
+      },
     },
   },
   tickets: {
