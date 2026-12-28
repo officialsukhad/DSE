@@ -81,7 +81,8 @@ type KeptFormProps<Form extends object> = {
   /** Whether it may come back as a new one after it was deleted somewhere else. */
   canReturn?: boolean;
   onSave: () => void;
-  onClose: () => void;
+  /** Leave out where there is nothing to go back to. */
+  onClose?: () => void;
   children: ReactNode;
 };
 
@@ -137,14 +138,16 @@ export function KeptForm<Form extends object>({ work, request, other, errors, la
           <Button type="submit" variant="primary" isBusy={isPending} isDisabled={waitSeconds > 0 || isOutdated || isGone}>
             {label}
           </Button>
-          <Button
-            onPress={() => {
-              work.drop();
-              onClose();
-            }}
-          >
-            {all("action.cancel")}
-          </Button>
+          {onClose && (
+            <Button
+              onPress={() => {
+                work.drop();
+                onClose();
+              }}
+            >
+              {all("action.cancel")}
+            </Button>
+          )}
         </div>
       </Form>
     </div>

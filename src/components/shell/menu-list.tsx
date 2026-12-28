@@ -20,7 +20,7 @@ export function MenuList({ groups, layout, onNavigate }: MenuListProps) {
       {heading && <h2 className={styles.heading}>{heading}</h2>}
       <ul className={`${styles.list} ${styles[layout]}`}>
         {entries.map(({ key, label, href }) => (
-          <li key={key}>
+          <li key={href}>
             <Link
               href={href}
               className={styles.link}

@@ -23,7 +23,8 @@ import { choicesOf } from "../publishing/fields";
 import { moved, OrderedList } from "../publishing/ordered-list";
 import styles from "../publishing/publishing.module.css";
 import { NeedsPermission, StaffFrame } from "../publishing/staff-frame";
-import { useDraft } from "../publishing/use-draft";
+import { carryDraft, useDraft } from "../publishing/use-draft";
+import { useWorkspaceViewer } from "../shell/workspace-frame";
 import { BothBlocksField } from "./blocks-field";
 import { ItemActions, ItemState, useLearningOptions } from "./course-items";
 import { optionLetter, partLetter } from "./paper";
@@ -33,6 +34,14 @@ import { QuestionPreview } from "./question-view";
 const questionPath = (id: string): `/${string}` => `/bank-questions/${encodeURIComponent(id)}`;
 /** Stands in the address for a question that is not saved yet. */
 export const newQuestionId = "new";
+
+/** The uploads of a question that is not saved yet have a name of their own, which the question keeps afterwards. */
+let newUploads = 1;
+const startedAs = new Map<string, number>();
+const uploadsOf = (id: string) => {
+  const started = id === newQuestionId ? newUploads : startedAs.get(id);
+  return started === undefined ? id : `${newQuestionId} ${started}`;
+};
 
 /** P14b. One question of the tutor's bank. */
 export function QuestionPage({ questionId }: { questionId: string }) {
@@ -47,13 +56,20 @@ function NewQuestion() {
   const t = useTranslations("bank");
   const locale = useLocale();
   const router = useRouter();
+  const viewer = useWorkspaceViewer();
   const [empty] = useState(() => newQuestion(locale));
   return (
     <StaffFrame title={t("newTitle")} intro={t("newIntro")} backHref={destinationPath(locale, "tutor", "questionBank")}>
       <QuestionEditor
         question={null}
         savedForm={empty}
-        onChanged={({ id }) => router.replace(linkedPagePath(locale, "bankQuestion", { questionId: id }))}
+        onChanged={({ id }) => {
+          startedAs.set(id, newUploads);
+          newUploads += 1;
+          // What was added while it was being saved.
+          if (viewer) carryDraft(viewer.id, `question ${newQuestionId}`, `question ${id}`);
+          router.replace(linkedPagePath(locale, "bankQuestion", { questionId: id }));
+        }}
         reload={() => undefined}
       />
     </StaffFrame>
@@ -157,7 +173,7 @@ function QuestionFields({ id, form, change }: FieldsProps) {
   const canAddPictures = useLearningOptions()?.canUploadFiles ?? false;
   const { parts, languages } = form;
   const changePart = (index: number, part: Partial<PartForm>) => change({ parts: parts.map((other, place) => (place === index ? { ...other, ...part } : other)) });
-  const shared = { languages, canAddPictures, uploadId: `question ${id}` };
+  const shared = { languages, canAddPictures };
   const fieldsOf = (index: number) => <PartFields {...shared} index={index} part={parts[index]!} hasStem={parts.length > 1} change={(part) => changePart(index, part)} />;
   return (
     <>
@@ -211,6 +227,7 @@ function QuestionFields({ id, form, change }: FieldsProps) {
       <p className={styles.note}>{t("bank.formulaHelp")}</p>
       <BothBlocksField
         {...shared}
+        uploadId={`question ${uploadsOf(id)} stem`}
         name="stem"
         label={t(parts.length > 1 ? "bank.sharedText" : "bank.field.stem")}
         isOptional={parts.length > 1}
@@ -245,7 +262,6 @@ type PartFieldsProps = {
   hasStem: boolean;
   languages: readonly Locale[];
   canAddPictures: boolean;
-  uploadId: string;
   change: (part: Partial<PartForm>) => void;
 };
 
@@ -275,7 +291,7 @@ function PartFields({ index, part, hasStem, change, ...shared }: PartFieldsProps
         <TextField name={`${place}.marks`} label={t("bank.field.marks")} inputMode="numeric" autoComplete="off" value={part.marks} onChange={(marks) => change({ marks })} />
       </div>
       {showsPrompt && (
-        <BothBlocksField {...shared} name={`${place}.prompt`} label={t("bank.field.prompt")} value={part.prompt} onChange={(prompt) => change({ prompt })} />
+        <BothBlocksField {...shared} uploadId={`part ${part.id} prompt`} name={`${place}.prompt`} label={t("bank.field.prompt")} value={part.prompt} onChange={(prompt) => change({ prompt })} />
       )}
       {part.kind === "choice" && (
         <>
@@ -288,6 +304,7 @@ function PartFields({ index, part, hasStem, change, ...shared }: PartFieldsProps
                 <>
                   <BothBlocksField
                     {...shared}
+                    uploadId={`option ${option.id}`}
                     name={`${place}.options.${number}.content`}
                     label={`${t("bank.option", { number: number + 1 })} (${optionLetter(number)})`}
                     rows={1}
@@ -329,12 +346,13 @@ function PartFields({ index, part, hasStem, change, ...shared }: PartFieldsProps
       )}
       {part.kind === "written" && (
         <>
-          <BothBlocksField {...shared} name={`${place}.guide`} label={t("bank.field.guide")} help={t("bank.guideHelp")} value={part.guide} onChange={(guide) => change({ guide })} />
+          <BothBlocksField {...shared} uploadId={`part ${part.id} guide`} name={`${place}.guide`} label={t("bank.field.guide")} help={t("bank.guideHelp")} value={part.guide} onChange={(guide) => change({ guide })} />
           <Checkbox name={`${place}.canAttach`} label={t("bank.canAttach")} isSelected={part.canAttach} onChange={(canAttach) => change({ canAttach })} />
         </>
       )}
       <BothBlocksField
         {...shared}
+        uploadId={`part ${part.id} explanation`}
         name={`${place}.explanation`}
         label={t("bank.field.explanation")}
         help={t("bank.explanationHelp")}

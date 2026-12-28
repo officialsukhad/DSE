@@ -8,6 +8,7 @@ import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwnPages } from "../account/use-own-pages";
 import { shownDay } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
+import { AskAi } from "../assistant/ask-ai";
 import commerce from "../commerce/commerce.module.css";
 import { ListOfPages, PageFrame, Said, Section, StateBadge } from "../commerce/parts";
 import { useFormDraft } from "../commerce/use-form-draft";
@@ -190,6 +191,7 @@ function MistakeCard({ mistake, isChosen, onChoose, onChanged, onPlanned }: Mist
         )}
       </div>
       <PlanRevision from={`mistake ${id}`} start={{ title: topic, about: { kind: "mistake", mistakeId: id } }} onSaved={onPlanned} />
+      <AskAi place={{ kind: "mistake", mistakeId: id }} />
       <MakeCard from={`mistake ${id}`} start={{ ...cardFromMistake(mistake), subject: mistake.subject, topic, noteId: null }} />
     </li>
   );

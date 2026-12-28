@@ -7,7 +7,9 @@ import { materialReviewSchema } from "../../contracts/material-review";
 import type { Material } from "../../contracts/materials";
 import type { CourseDraft } from "../../contracts/publishing";
 import { useOwn } from "../account/use-own";
+import { locales } from "../../i18n/locales";
 import { withQuery } from "../catalogue/public-read";
+import commerce from "../commerce/commerce.module.css";
 import { Button } from "../controls/button";
 import { FormProblem } from "../identity/form-problem";
 import { shownIn } from "../publishing/form-values";
@@ -163,8 +165,21 @@ function MaterialContent({ review }: { review: MaterialReview }) {
               t(`tests.kinds.${test.content.kind}`),
               t("tests.questions", { count: questions.length }),
               test.content.minutes === null ? t("tests.noLimit") : t("tests.minutes", { count: test.content.minutes }),
-            ].join(" · ")}
+              test.content.attempts === null ? t("tests.anyAttempts") : t("tests.attempts", { count: test.content.attempts }),
+              test.content.shuffle && t("tests.isShuffled"),
+              ...(questions.some(({ content }) => content.parts.some(({ kind }) => kind === "written"))
+                ? [`${t("tests.field.writtenMarkedBy")}: ${t(`tests.markedBy.${test.content.writtenMarkedBy}`)}`]
+                : []),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
+          <h4>{t("tests.field.instructions")}</h4>
+          {locales.map((language) => (
+            <p key={language} lang={language} className={commerce.words}>
+              {test.content.instructions[language] || t("tests.noInstructions", { language: t(`publishing.language.${language}`) })}
+            </p>
+          ))}
           <ol className={styles.list}>
             {questions.map(({ id, content }, index) => (
               <li key={id} className={styles.box}>

@@ -2,12 +2,14 @@ import type { Messages } from "./en";
 import { catalogue } from "./zh-HK-catalogue";
 import { commerce } from "./zh-HK-commerce";
 import { learning } from "./zh-HK-learning";
+import { operations } from "./zh-HK-operations";
 import { publishing } from "./zh-HK-publishing";
 
 export const zhHK: Messages = {
   ...catalogue,
   ...commerce,
   ...learning,
+  ...operations,
   ...publishing,
   brand: {
     name: "DSE Celestial",
@@ -344,7 +346,7 @@ export const zhHK: Messages = {
     ownData: "你的資料",
     ownDataRights: "你可以索取我們所持有關你的資料的副本，並要求更正。我們會在 40 日內回覆。你亦可以要求我們關閉帳戶及刪除資料。",
     ownDataKept: "部分記錄須保存較長時間，例如付款記錄須至少保存 7 年。",
-    ownDataAsk: "就你的資料聯絡支援人員",
+    ownDataAsk: "提出個人資料要求",
     ownDataPolicy: "閱讀私隱政策",
     saved: "已儲存。",
     removed: "已移除。",
@@ -376,7 +378,6 @@ export const zhHK: Messages = {
     noWorkspace: "你的帳戶可以使用，但尚未獲分配任何工作區。如有疑問，請聯絡學校。",
   },
   workspacePage: {
-    empty: "此工作區的頁面建成後會在這裡顯示。",
     menu: "{workspace}選單",
     open: "{workspace}工作區",
     switch: "切換工作區",

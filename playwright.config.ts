@@ -25,7 +25,8 @@ export default defineConfig({
     {
       command: `pnpm run start --port ${port}`,
       url: origin,
-      env: { APP_ENV: "test", APP_ORIGIN: origin },
+      // The AI is a stand-in that makes everything up. A Super admin still has to turn it on.
+      env: { APP_ENV: "test", APP_ORIGIN: origin, AI_ALLOWED: "true", AI_PROVIDER: "simulated" },
       reuseExistingServer: false,
     },
     {

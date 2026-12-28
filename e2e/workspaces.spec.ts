@@ -49,25 +49,44 @@ const passwordField = (page: Page | Locator, name: string) => page.getByLabel(na
 
 /** What each menu lists after the overview, in its order. */
 const staffPages: Partial<Record<SignedInWorkspace, (keyof typeof en.nav)[]>> = {
-  tutor: ["courseBuilder", "videoLibrary", "digitalNotes", "questionBank", "mockTests", "assignments"],
+  tutor: ["myCourses", "courseBuilder", "videoLibrary", "digitalNotes", "questionBank", "dailyGame", "mockTests", "assignments", "students", "performance", "announcements", "feedback", "escalations", "earnings", "settings"],
   admin: [
+    "students",
     "tutors",
     "staff",
     "courses",
     "categories",
+    "contentLibrary",
     "courseApprovals",
+    "dailyGame",
+    "referenceData",
     "orders",
     "payments",
     "refunds",
+    "enrolments",
     "coupons",
+    "campaigns",
+    "banners",
+    "announcements",
+    "notifications",
     "supportTickets",
+    "escalations",
+    "moderation",
+    "feedback",
+    "analytics",
     "studentReviews",
+    "videoManagement",
     "website",
+    "permissions",
+    "auditLogs",
+    "dataRequests",
+    "integrations",
+    "systemSettings",
   ],
-  finance: ["payments", "orders", "refunds"],
-  marketing: ["coupons"],
-  support: ["supportTickets"],
-  content: ["website", "insights", "faqs", "studentReviews"],
+  finance: ["payments", "orders", "refunds", "settlement", "earnings", "reports", "disputes", "escalations"],
+  marketing: ["campaigns", "banners", "coupons", "announcements", "analytics"],
+  support: ["supportTickets", "moderation", "feedback", "students", "helpCentre", "analytics"],
+  content: ["website", "insights", "faqs", "digitalNotes", "media", "review", "dailyGame", "referenceData", "feedback", "banners", "studentReviews"],
 };
 
 for (const workspace of signedInWorkspaces) {
@@ -80,7 +99,7 @@ for (const workspace of signedInWorkspaces) {
     const links = menu(page, workspace).getByRole("link");
     await expect(links).toHaveText(
       workspace === "student"
-        ? [en.nav.home, en.nav.myCourses, en.nav.exploreCourses, en.nav.practice, en.nav.mockTests, en.nav.assignments, en.nav.writingStudio, en.nav.digitalNotes, en.nav.notebook, en.nav.flashcards, en.nav.mistakeBook, en.nav.savedResources, en.nav.purchases, en.nav.notifications, en.nav.helpCentre]
+        ? [en.nav.home, en.nav.myCourses, en.nav.exploreCourses, en.nav.studyPlanner, en.nav.practice, en.nav.dailyGame, en.nav.mockTests, en.nav.assignments, en.nav.writingStudio, en.nav.digitalNotes, en.nav.notebook, en.nav.flashcards, en.nav.mistakeBook, en.nav.performance, en.nav.examCalendar, en.nav.jupasPlanner, en.nav.savedResources, en.nav.community, en.nav.purchases, en.nav.notifications, en.nav.helpCentre, en.nav.settings, en.nav.certificates]
         : [en.nav.overview, ...(staffPages[workspace] ?? []).map((page) => en.nav[page])],
     );
     await expect(button(page, en.workspacePage.switch)).toHaveCount(0);

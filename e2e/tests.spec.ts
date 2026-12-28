@@ -258,6 +258,31 @@ test("typed answers stay when the language changes and when the session ends", a
   await expect(page.getByText("A square with four equal sides")).toBeAttached();
 });
 
+test("extra time is said to the second, and too many topics are not cut in silence", async ({ page, site, signedInAs }) => {
+  signedInAs("student");
+  const mock = site.studentTests.findIndex(({ title }) => title === "Example mock test");
+  site.studentTests[mock] = { ...site.studentTests[mock]!, minutes: 45 };
+  await page.goto("/en/student/mock-tests");
+  await page.getByRole("button", { name: `${s.start}: Example mock test` }).click();
+  await choose(page, s.extra, "25% more time");
+  await expect(page.getByText("You have 56 minutes and 15 seconds.")).toBeVisible();
+  await page.getByRole("link", { name: "繁體中文" }).click();
+  await page.getByRole("button", { name: `${zh.startTest.start}: Example mock test` }).click();
+  await choose(page, zh.startTest.extra, "增加 25% 時間");
+  await expect(page.getByText("你有 56 分鐘 15 秒。")).toBeVisible();
+
+  site.practiceTopics = Array.from({ length: 21 }, (_, index) => ({ subject: "mathematics", subjectName: "Mathematics", topic: `Topic ${index + 1}`, questions: 1 }));
+  await page.goto("/en/student/practice");
+  for (const { topic } of site.practiceTopics) await page.getByText(`${topic} (1)`, { exact: true }).click();
+  await expect(page.getByText("You chose 21 topics, and 20 is the most at once.")).toBeVisible();
+  await button(page, en.myTests.startPractice).click();
+  expect(site.requestsTo("POST /attempts")).toHaveLength(0);
+  await page.getByText("Topic 21 (1)").click();
+  await expect(page.getByText("You chose 21 topics")).toHaveCount(0);
+  await button(page, en.myTests.startPractice).click();
+  await expect.poll(() => (site.requestsTo("POST /attempts")[0]?.body as { topics: string[] } | undefined)?.topics).toHaveLength(20);
+});
+
 test("practice by topic, with a wrong number of questions first", async ({ page, site, signedInAs }) => {
   signedInAs("student");
   await page.goto("/en/student/practice");

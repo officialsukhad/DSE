@@ -167,3 +167,122 @@ for (const lang of ["en", "zh-HK"]) {
     await scan();
   });
 }
+
+test.describe("parts of S08 to S13", () => {
+  const confirmed = (page: Page) => page.getByTestId("confirmed");
+  const hold = (page: Page) => page.getByRole("button", { name: "Hold to delete" });
+
+  test("holding confirms once, and letting go early or leaving drains it", async ({ page }) => {
+    await open(page);
+    await hold(page).hover();
+    await page.mouse.down();
+    await expect(confirmed(page)).toHaveText("1");
+    await page.waitForTimeout(1500);
+    await page.mouse.up();
+    await expect(confirmed(page)).toHaveText("1");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+    await page.mouse.down();
+    await page.waitForTimeout(300);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1500);
+    await page.mouse.up();
+    await expect(confirmed(page)).toHaveText("1");
+  });
+
+  test("a short press, the keyboard and reduced motion ask in a dialog", async ({ page }) => {
+    await open(page);
+    await hold(page).click();
+    await expect(page.getByRole("alertdialog", { name: "Delete this for good?" })).toBeVisible();
+    await expect(page.getByRole("alertdialog").getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(confirmed(page)).toHaveText("0");
+    await expect(hold(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(confirmed(page)).toHaveText("1");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await hold(page).hover();
+    await page.mouse.down();
+    await page.waitForTimeout(1500);
+    await expect(confirmed(page)).toHaveText("1");
+    await page.mouse.up();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+  });
+
+  test("the magnetic link leans, keeps its area, and is still with reduced motion", async ({ page }) => {
+    await open(page);
+    const link = page.getByTestId("magnetic");
+    const surface = link.locator("span").first();
+    await link.scrollIntoViewIfNeeded();
+    const area = (await link.boundingBox())!;
+    const lean = async () => {
+      await page.mouse.move(area.x + area.width - 3, area.y + area.height / 2);
+      return surface.evaluate((element) => {
+        for (const animation of element.getAnimations()) animation.finish();
+        return new DOMMatrix(getComputedStyle(element).transform).m41;
+      });
+    };
+    expect(await lean()).toBeGreaterThan(4);
+    expect(await link.boundingBox()).toEqual(area);
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await lean()).toBe(0);
+  });
+
+  test("an entry is dragged to another day, leans no more than a little, and Escape puts it back", async ({ page }) => {
+    await open(page);
+    const day = (date: string) => page.locator(`[data-drop="${date}"]`);
+    const entry = page.getByTestId("entry");
+    const drag = async (to: string) => {
+      const handle = (await page.getByTestId("handle").boundingBox())!;
+      const target = (await day(to).boundingBox())!;
+      await page.mouse.move(handle.x + 3, handle.y + 3);
+      await page.mouse.down();
+      await page.mouse.move(target.x + target.width - 30, target.y + target.height / 2, { steps: 4 });
+    };
+    await entry.scrollIntoViewIfNeeded();
+    await drag("2027-01-06");
+    const degrees = await entry.evaluate((element) => Math.abs(Number(/rotate\((-?[\d.]+)deg\)/.exec(element.style.transform)![1])));
+    expect(degrees).toBeLessThanOrEqual(6);
+    await expect(day("2027-01-06")).toHaveAttribute("data-over", "");
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(day("2027-01-05").getByTestId("entry")).toBeVisible();
+    expect(await entry.evaluate((element) => element.style.transform)).toBe("");
+    await drag("2027-01-06");
+    await page.mouse.up();
+    await expect(day("2027-01-06").getByTestId("entry")).toBeVisible();
+  });
+
+  test("the timer counts down, says when to rest, and saves study time only", async ({ page }) => {
+    await page.clock.install({ time: new Date("2027-01-05T02:00:00Z") });
+    await open(page);
+    const timer = page.getByRole("region", { name: "Study timer" });
+    await timer.getByRole("button", { name: "Start" }).click();
+    await page.clock.runFor("10:00");
+    await expect(timer.getByRole("timer")).toHaveText("20:00");
+    await page.clock.runFor("21:00");
+    await expect(timer.getByRole("status")).toHaveText("This study session is over.");
+    await expect(timer.getByRole("timer")).toHaveText(/^4:0\d$|^3:59$/);
+    await timer.getByRole("button", { name: "Finish and save" }).click();
+    await expect(page.getByTestId("session")).toContainText('"seconds":1800');
+  });
+
+  for (const lang of ["en", "zh-HK"]) {
+    test(`a figure and a chart say when there is not enough, in ${lang}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 740 });
+      await open(page, lang);
+      const words = lang === "en" ? "Not enough yet" : "資料未足夠";
+      await expect(page.locator("dd").filter({ hasText: words })).toHaveCount(1);
+      const table = page.getByRole("table").filter({ hasText: words }).first();
+      await expect(table.getByRole("row")).toHaveCount(5);
+      for (const view of lang === "en" ? ["Day", "Month"] : ["日", "月"]) {
+        await page.getByRole("button", { name: view, exact: true }).click();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      }
+    });
+  }
+});

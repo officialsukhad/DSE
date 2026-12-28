@@ -86,6 +86,8 @@ type ListProps<Item> = {
   /** Names the list for a screen reader. */
   label: string;
   empty: ReactNode;
+  /** Stands over the items, such as an action on all of them. */
+  above?: (items: Item[]) => ReactNode;
   children: (item: Item) => ReactNode;
 };
 
@@ -101,7 +103,7 @@ export function OwnList<Item>({ path, reply, ...props }: OwnListProps<Item>) {
 
 type ListOfPagesProps<Item> = ListProps<Item> & { pages: ReturnType<typeof useOwnPages<Item>> };
 
-export function ListOfPages<Item>({ pages, label, empty, children }: ListOfPagesProps<Item>) {
+export function ListOfPages<Item>({ pages, label, empty, above, children }: ListOfPagesProps<Item>) {
   const t = useTranslations();
   const { items, isLoaded, failure, reload, hasMore, showMore, moreFailure } = pages;
   const [isAdding, setIsAdding] = useState(false);
@@ -128,6 +130,7 @@ export function ListOfPages<Item>({ pages, label, empty, children }: ListOfPages
   if (items.length === 0) return typeof empty === "string" ? <StateMessage kind="empty" title={empty} /> : empty;
   return (
     <>
+      {above?.(items)}
       <ul aria-label={label} className={styles.list}>
         {items.map(children)}
       </ul>

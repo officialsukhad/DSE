@@ -3,14 +3,14 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   createCourseRequestSchema,
   managedCourseSchema,
   managedCoursesResponseSchema,
   type ManagedCourseSummary,
 } from "../../contracts/publishing";
-import { linkedPagePath } from "../../contracts/routes";
+import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwnPages } from "../account/use-own-pages";
 import { withQuery } from "../catalogue/public-read";
 import { Button } from "../controls/button";
@@ -20,6 +20,7 @@ import { newCourseDraft, openEditor } from "../identity/drafts";
 import { FormProblem } from "../identity/form-problem";
 import { useStore } from "../identity/store";
 import { useRequest } from "../identity/use-request";
+import { chooseCourse } from "../learning/chosen-course";
 import { StateMessage } from "../states/state-message";
 import { SubjectField, TypeField } from "./course-fields";
 import { refusedCourse } from "./course-draft";
@@ -46,6 +47,46 @@ export function CourseBuilderPage() {
         />
       </StaffFrame>
     </NeedsPermission>
+  );
+}
+
+/** The same courses in the tutor's own menu, each with the pages that belong to it. */
+export function TutorCoursesPage() {
+  const t = useTranslations("teaching");
+  const locale = useLocale();
+  return (
+    <NeedsPermission anyOf={["course.edit"]}>
+      <StaffFrame title={t("coursesTitle")} intro={t("coursesIntro")}>
+        <CourseList
+          view="own"
+          filters={["all", "published", "draft", "archived"]}
+          empty={t("noCourses")}
+          emptyAction={<Link href={destinationPath(locale, "tutor", "courseBuilder")}>{t("startCourse")}</Link>}
+          hrefOf={(courseId) => linkedPagePath(locale, "courseEditor", { courseId })}
+          hasPages
+        />
+      </StaffFrame>
+    </NeedsPermission>
+  );
+}
+
+const coursePages = ["videoLibrary", "digitalNotes", "mockTests", "assignments"] as const;
+
+/** Opens the page with this course chosen. */
+function PagesOf({ courseId, title }: { courseId: string; title: string }) {
+  const t = useTranslations();
+  const names = useTranslations("teaching.pages");
+  const locale = useLocale();
+  return (
+    <ul aria-label={t("teaching.materialsOf", { course: title })} className={styles.links}>
+      {coursePages.map((page) => (
+        <li key={page}>
+          <Link href={destinationPath(locale, "tutor", page)} onClick={() => chooseCourse(courseId)}>
+            {names(page)}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -104,6 +145,9 @@ type CourseListProps = {
   filters: readonly CourseFilter[];
   empty: string;
   hrefOf: (id: string) => string;
+  emptyAction?: ReactNode;
+  /** Links to the videos, notes, questions, tests and tasks of each course. */
+  hasPages?: boolean;
 };
 
 function CourseList({ view, filters, ...rest }: CourseListProps) {
@@ -123,7 +167,7 @@ function CourseList({ view, filters, ...rest }: CourseListProps) {
   );
 }
 
-function CourseRows({ path, empty, hrefOf }: { path: `/${string}` } & Pick<CourseListProps, "empty" | "hrefOf">) {
+function CourseRows({ path, empty, emptyAction, hrefOf, hasPages = false }: { path: `/${string}` } & Omit<CourseListProps, "view" | "filters">) {
   const { items, isLoaded, failure, reload, hasMore, showMore, moreFailure } = useOwnPages(path, managedCoursesResponseSchema);
   const t = useTranslations();
   if (!isLoaded) {
@@ -132,12 +176,12 @@ function CourseRows({ path, empty, hrefOf }: { path: `/${string}` } & Pick<Cours
       <FormProblem failure={failure} waitSeconds={0} action={<Button onPress={() => void reload()}>{t("action.tryAgain")}</Button>} />
     );
   }
-  if (items.length === 0) return <StateMessage kind="empty" title={empty} />;
+  if (items.length === 0) return <StateMessage kind="empty" title={empty} actions={emptyAction} />;
   return (
     <>
       <ul className={styles.list}>
         {items.map((course) => (
-          <CourseRow key={course.id} course={course} href={hrefOf(course.id)} />
+          <CourseRow key={course.id} course={course} href={hrefOf(course.id)} hasPages={hasPages} />
         ))}
       </ul>
       <FormProblem failure={moreFailure} waitSeconds={0} />
@@ -152,18 +196,20 @@ function CourseRows({ path, empty, hrefOf }: { path: `/${string}` } & Pick<Cours
   );
 }
 
-function CourseRow({ course, href }: { course: ManagedCourseSummary; href: string }) {
+function CourseRow({ course, href, hasPages }: { course: ManagedCourseSummary; href: string; hasPages: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
+  const title = shownIn(locale, course.title) || t("publishing.untitled");
   return (
     <li className={styles.item}>
       <div className={styles.itemText}>
-        <Link href={href}>{shownIn(locale, course.title) || t("publishing.untitled")}</Link>
+        <Link href={href}>{title}</Link>
         <span className={styles.note}>
           {t(`course.type.${course.type}`)}
           {course.ownerName && ` · ${t("courseEditor.owner", { name: course.ownerName })}`}
         </span>
         <StatusLine item={course} />
+        {hasPages && <PagesOf courseId={course.id} title={title} />}
       </div>
     </li>
   );

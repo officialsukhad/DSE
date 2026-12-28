@@ -6,6 +6,7 @@ import { destinationPath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { shownPrice } from "../catalogue/format";
 import { CourseMaterials } from "../learning/material-review";
+import { MoveCourse } from "../library/course-moves";
 import { ActionPanel, type Action } from "./action-panel";
 import { CourseChanges } from "./course-changes";
 import { missingFromCourse, refusedCourse } from "./course-draft";
@@ -101,6 +102,7 @@ function CourseReview({ course, onChanged, onOutdated }: CourseReviewProps) {
           )}
         </section>
       )}
+      <MoveCourse course={course} onMoved={onOutdated} />
       <section className={styles.section}>
         <h2>{t("publishing.history")}</h2>
         <CourseHistory history={course.history} />

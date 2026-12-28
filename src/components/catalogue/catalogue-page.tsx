@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { coursesResponseSchema, maximumCompared, type CourseSummary, type CourseType } from "../../contracts/catalogue";
 import { linkedPagePath } from "../../contracts/routes";
+import { BannerPlace } from "../campaigns/banner-place";
 import { Button } from "../controls/button";
 import { Checkbox } from "../controls/checkbox";
 import { failureWording } from "../identity/failure-wording";
@@ -77,6 +78,7 @@ export function CataloguePage({ title, intro, onlyType }: CataloguePageProps) {
         <h1>{title}</h1>
         <p>{intro}</p>
       </div>
+      <BannerPlace place={onlyType === "digitalNotes" ? "notes" : onlyType === "mockExamSeries" ? "mockTests" : "catalogue"} />
       <CatalogueFilters key={clearings} filters={chosen} hasType={!onlyType} onChange={change} />
       <div className={styles.summary}>
         <p role="status">{list.items && t("catalogue.resultsShown", { count: list.items.length })}</p>

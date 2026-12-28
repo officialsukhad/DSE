@@ -1,3 +1,4 @@
+import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -6,6 +7,8 @@ import { legalPageKeys } from "../../contracts/publishing";
 import { destinationPath, linkedPagePath, signedInWorkspaces, type SignedInWorkspace } from "../../contracts/routes";
 import { locales, type Locale } from "../../i18n/locales";
 import { HeaderSearch } from "../catalogue/header-search";
+import { HelpChat } from "../help/help-chat";
+import { MaintenanceNotice } from "../system/maintenance-notice";
 import { AccountMenu } from "./account-menu";
 import { builtDestinations } from "./built-destinations";
 import { FocusOnNavigation } from "./focus-on-navigation";
@@ -21,7 +24,7 @@ const languageNames = { en: "en", "zh-HK": "zhHK" } as const;
 /** The header, menu and footer around every public page. */
 export async function SiteShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   const messages = await getMessages({ locale });
-  const { a11y, account, action, brand, buying, identity, nav, navGroup, site, wishlist } = messages;
+  const { a11y, account, action, brand, buying, error, form, helpChat, identity, maintenance, nav, navGroup, site, state, wishlist } = messages;
   const t = await getTranslations({ locale });
   const home = destinationPath(locale, "public", "home");
   const groups = menuEntries(locale, messages, "public", builtDestinations.public ?? []);
@@ -41,13 +44,22 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
     href: destinationPath(locale, "public", key),
   });
 
+  const { courses, digitalNotes, mockTests, ourTutors, insights, about, contact } = nav;
+  const links = { courses, digitalNotes, mockTests, ourTutors, insights, about, contact, help: site.helpTitle };
+
   return (
     <>
       <a href={`#${mainId}`} className={styles.skip}>
         {a11y.skipToContent}
       </a>
+      <NextIntlClientProvider locale={locale} messages={{ maintenance }}>
+        <MaintenanceNotice />
+      </NextIntlClientProvider>
       <header>
         <div className={styles.strip}>
+          <NextIntlClientProvider locale={locale} messages={{ a11y, action, error, form, helpChat, state }}>
+            <HelpChat />
+          </NextIntlClientProvider>
           <LanguageSwitch
             to={other}
             name={messages.locale[languageNames[other]]}
@@ -58,6 +70,7 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
           <div className={styles.drawerButton}>
             <PublicMenuDrawer
               groups={groups}
+              links={links}
               labels={{ title: a11y.mainNavigation, open: a11y.openMenu, close: a11y.closeMenu }}
             />
           </div>
@@ -65,7 +78,7 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
             <Image src="/logo.png" alt={brand.name} width={132} height={77} loading="eager" />
           </Link>
           <nav aria-label={a11y.mainNavigation} className={styles.navigation}>
-            <PublicMenuList groups={groups} />
+            <PublicMenuList groups={groups} links={links} />
           </nav>
           <HeaderSearch />
           <AccountMenu
@@ -95,10 +108,12 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
         name={brand.name}
         tagline={brand.tagline}
         seller={buying.seller}
+        links={links}
         columns={[
-          { title: site.footerCourses, links: [entry("courses"), entry("digitalNotes"), entry("mockTests")] },
+          { title: site.footerCourses, holds: "courses", links: [entry("courses"), entry("digitalNotes"), entry("mockTests")] },
           {
             title: site.footerAbout,
+            holds: "others",
             links: [entry("ourTutors"), entry("insights"), { ...entry("about"), needs: ["about"] }, { ...entry("contact"), needs: ["contact"] }],
           },
           {
@@ -106,6 +121,7 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
             links: [
               { label: site.helpTitle, href: linkedPagePath(locale, "help") },
               { label: site.policiesTitle, href: linkedPagePath(locale, "policies"), needs: legalPageKeys },
+              { label: messages.systemStatus.title, href: linkedPagePath(locale, "systemStatus") },
             ],
           },
         ]}

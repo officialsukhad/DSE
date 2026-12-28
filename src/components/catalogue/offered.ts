@@ -11,6 +11,5 @@ const withoutClasses = <Id extends string>(ids: readonly Id[], hidden: Id, chose
 export const offeredTypes = (chosen?: (typeof courseTypes)[number] | null) =>
   withoutClasses(courseTypes, "liveWorkshop", chosen ? [chosen] : []);
 export const offeredIncludes = (chosen: readonly (typeof courseIncludes)[number][]) =>
-  // The daily game is offered once S10 has built it.
-  withoutClasses(courseIncludes, "liveClasses", chosen).filter((id) => id !== "dailyGame" || chosen.includes(id));
+  withoutClasses(courseIncludes, "liveClasses", chosen);
 export const offeredRefundReasons = withoutClasses(refundReasons, "timetable");

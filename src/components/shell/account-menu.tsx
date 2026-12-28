@@ -9,6 +9,7 @@ import { Menu } from "../controls/menu";
 import { callApi } from "../identity/api-client";
 import { clearDrafts } from "../identity/drafts";
 import { useResource, viewerResource } from "../identity/resource";
+import { OwnLook } from "../preferences/own-look";
 import styles from "./site-shell.module.css";
 
 type AccountMenuProps = {
@@ -61,6 +62,7 @@ export function AccountMenu({ home, signIn, account, security, wishlist, workspa
         <Menu
           trigger={
             <Button variant="outline">
+              {!viewer.nextStep && <OwnLook />}
               <span className={styles.person}>{viewer.displayName ?? labels.account}</span>
             </Button>
           }

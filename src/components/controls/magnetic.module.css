@@ -1,0 +1,25 @@
+.surface {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-strong);
+  transform: translate(var(--pull-x, 0), var(--pull-y, 0));
+  transition: transform var(--duration-normal) ease-out;
+}
+
+.words {
+  transform: translate(calc(var(--pull-x, 0px) * 0.4), calc(var(--pull-y, 0px) * 0.4));
+  transition: transform var(--duration-normal) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface,
+  .words {
+    transform: none;
+  }
+}

@@ -1,0 +1,12 @@
+.notice {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem var(--page-gutter, 1rem);
+  border-bottom: 1px solid var(--color-border-control);
+  background: var(--color-peach);
+  color: var(--color-heading);
+}
+
+.notice p {
+  margin: 0;
+}

@@ -84,6 +84,48 @@ test("a tutor writes a question with a formula and a picture, and finishes it", 
   await expectAccessible(page);
 });
 
+test("a picture stays with its text while the question is saved for the first time, and with its option while options move", async ({ page, site, signedInAs }) => {
+  signedInAs("tutor");
+  site.fileCheck = "checking";
+  await page.goto("/en/tutor/question-bank/new");
+  await choose(page, en.courseEditor.field.subject, "Mathematics");
+  await field(page, b.field.topic).fill("Shapes");
+  await page.getByRole("button", { name: `${w.choose} ${b.field.rights}` }).click();
+  await page.getByRole("option", { name: b.rightsKinds.ownWork }).click();
+  await named(page, "stem.en").fill("Which is a square?");
+  for (const [index, text] of ["A", "B", "C", "D"].entries()) await named(page, `parts.0.options.${index}.content.en`).fill(text);
+  await page.getByText(b.isRight.replace("{letter}", "B")).click();
+  await button(page, `Add a picture: ${b.field.stem}`).click();
+  await pick(page, b.choosePicture, { name: "stem.png", mimeType: "image/png", buffer: dot });
+  await expect(page.getByText(en.files.checking).first()).toBeVisible();
+  await button(page, w.save).click();
+  await expect(page).toHaveURL(/question-bank\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("stem.png").first()).toBeVisible();
+  site.fileCheck = "ready";
+  await expect(field(page, b.pictureWords)).toBeVisible();
+  await field(page, b.pictureWords).fill("Four shapes");
+
+  site.fileCheck = "checking";
+  await button(page, "Add a picture: Option 2 (B)").click();
+  await pick(page, b.choosePicture, { name: "option.png", mimeType: "image/png", buffer: dot });
+  await expect(page.getByText("option.png").first()).toBeVisible();
+  await button(page, w.moveUpNamed.replace("{name}", "Option 2")).click();
+  site.fileCheck = "ready";
+  await expect(field(page, b.pictureWords)).toHaveCount(2);
+  await field(page, b.pictureWords).nth(1).fill("A square");
+  await leave(page);
+  await button(page, w.save).click();
+  await expect(said(page, w.saved)).toBeVisible();
+  const [part] = site.questions[0]!.item.content.parts;
+  expect(part!.prompt.en).toMatchObject([{ kind: "text" }, { kind: "picture", alt: "Four shapes" }]);
+  expect(part!.kind === "choice" && part!.options.map(({ content }) => content.en)).toMatchObject([
+    [{ kind: "text", text: "B" }, { kind: "picture", alt: "A square" }],
+    [{ kind: "text", text: "A" }],
+    [{ kind: "text", text: "C" }],
+    [{ kind: "text", text: "D" }],
+  ]);
+});
+
 test("a question with parts is changed, put in order, and says what is still missing", async ({ page, site, signedInAs }) => {
   signedInAs("tutor");
   const question = site.addQuestion(exampleQuestion.content, { latest: null });
@@ -228,6 +270,8 @@ test("a test is put together with buttons, and the approver sees every answer", 
   await page.goto(`/en/admin/course-approvals/${waiting.id}`);
   await page.getByRole("button", { name: /^Open: Test/ }).click();
   await expect(page.getByText(p.guide).first()).toBeVisible();
+  await expect(page.getByText(en.tests.markedBy.self)).toBeVisible();
+  await expect(page.getByRole("heading", { name: en.tests.field.instructions })).toBeVisible();
   await expect(page.getByText(p.rightAnswer).first()).toBeVisible();
 });
 

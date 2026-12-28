@@ -234,7 +234,7 @@ function useTimeOn(keeper: AnswerKeeper, { parts }: PaperQuestion, isAway: boole
   }, [keeper, partId, isAway]);
 }
 
-function SaveState({ kept, isUploading }: { kept: KeptAnswers; isUploading: boolean }) {
+export function SaveState({ kept, isUploading }: { kept: KeptAnswers; isUploading: boolean }) {
   const t = useTranslations("exam");
   const waiting = waitsFor(kept.parts, "waiting").length;
   const stuck = waitsFor(kept.parts, "conflict").length + waitsFor(kept.parts, "unreadable").length;
@@ -362,7 +362,7 @@ function OneQuestion({ heading, attemptId, index, total, current: { stem, parts,
 type BothProps = { part: PaperPart; lang: string; mine: Answer | null; other: Answer | null; onChoose: (which: "mine" | "other") => void };
 
 /** Two tabs or devices answered differently. The student chooses. */
-function Both({ part, lang, mine, other, onChoose }: BothProps) {
+export function Both({ part, lang, mine, other, onChoose }: BothProps) {
   const t = useTranslations("exam");
   return (
     <div role="alert" className={`${commerce.box} ${commerce.warning}`}>

@@ -77,6 +77,23 @@
   --duration-slow: 220ms;
 }
 
+/* What a person chose in their account. The settings of the device always count too. */
+:root[data-text="large"] {
+  font-size: 112.5%;
+}
+
+:root[data-motion="reduced"] {
+  --duration-fast: 0ms;
+  --duration-normal: 0ms;
+  --duration-slow: 0ms;
+}
+
+:root[data-contrast="more"] {
+  --color-text-muted: #4a3e3a;
+  --color-border: #8c7b74;
+  --color-border-control: #56342d;
+}
+
 /* Chinese characters need more line height and no negative tracking. */
 :root:lang(zh-HK) {
   --leading-body: 1.75;

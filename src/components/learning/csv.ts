@@ -1,4 +1,5 @@
 import { importColumns } from "../../contracts/assessment";
+import { saveFile } from "./save-file";
 
 /** A cell that no spreadsheet runs as a formula, and that keeps its commas, quotes and line breaks. */
 const cell = (text: string) => {
@@ -18,12 +19,5 @@ export const exampleCsv = rows([
   ["q3", "Lines", "mathematics", "en", "", "written", "Explain what a slope is.", "", '{"guide":"How much y changes when x goes up by 1.","marks":2}', "", "medium", "ownWork:", "draft"],
 ]);
 
-/** Gives a text to the browser as a file. The mark at the start tells a spreadsheet that it is UTF-8. */
-export function saveText(name: string, text: string) {
-  const address = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = address;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(address), 10_000);
-}
+/** The mark at the start tells a spreadsheet that it is UTF-8. */
+export const saveText = (name: string, text: string) => saveFile(name, `\uFEFF${text}`, "text/csv;charset=utf-8");

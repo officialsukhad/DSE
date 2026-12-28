@@ -11,6 +11,7 @@ import { Button } from "../controls/button";
 import { Select } from "../controls/select";
 import { FormProblem } from "../identity/form-problem";
 import { useRequest } from "../identity/use-request";
+import { MenusPage } from "../media/menus-page";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import { StateMessage } from "../states/state-message";
 import { canOrder, editPermission } from "./content-draft";
@@ -23,21 +24,29 @@ import { StatusLine } from "./status";
 import { useAll } from "./use-all";
 
 const newItem = "new";
+const menusKind = "menus";
+
+type ContentPageProps = {
+  kinds: readonly ContentKind[];
+  /** What stays in the address beside the kind and the item. */
+  keeps?: Readonly<Record<string, string>>;
+};
 
 /**
  * P20a. Writes and publishes one or more kinds of site content.
  * The kind and the open item stand in the address, so that a link, Back and a reload keep the place.
  */
-export function ContentPage({ kinds }: { kinds: readonly ContentKind[] }) {
+export function ContentPage({ kinds, keeps = {} }: ContentPageProps) {
   return (
     <NeedsPermission anyOf={kinds.map((kind) => editPermission[kind])}>
-      <ContentPlace kinds={kinds} />
+      <ContentPlace kinds={kinds} keeps={keeps} />
     </NeedsPermission>
   );
 }
 
-function ContentPlace({ kinds }: { kinds: readonly ContentKind[] }) {
+function ContentPlace({ kinds, keeps }: Required<ContentPageProps>) {
   const permissions = useWorkspaceViewer()?.permissions ?? [];
+  const t = useTranslations("menusEditor");
   const query = useSearchParams();
   const router = useRouter();
   const pathname = usePathname() as `/${string}`;
@@ -46,7 +55,7 @@ function ContentPlace({ kinds }: { kinds: readonly ContentKind[] }) {
   const item = query.get("item");
 
   const addressOf = (kind: ContentKind, item?: string) =>
-    withQuery(pathname, { ...(kinds.length > 1 && { kind }), item });
+    withQuery(pathname, { ...keeps, ...(kinds.length > 1 && { kind }), item });
   const place = `${kind} ${item}`;
   const lastPlace = useRef(place);
   const page = useRef<HTMLDivElement>(null);
@@ -59,8 +68,15 @@ function ContentPlace({ kinds }: { kinds: readonly ContentKind[] }) {
   }, [place]);
 
   const back = addressOf(kind);
+  const hasMenus = kinds.includes("pages") && permissions.includes("page.publish");
+  if (hasMenus && query.get("kind") === menusKind) return <MenusPage backHref={addressOf("pages")} />;
   return (
     <div ref={page}>
+      {hasMenus && !item && (
+        <p>
+          <Link href={withQuery(pathname, { kind: menusKind })}>{t("open")}</Link>
+        </p>
+      )}
       {item === newItem && kind !== "pages" ? (
         <NewContent key={kind} kind={kind} backHref={back} onCreated={(id) => router.replace(addressOf(kind, id))} />
       ) : item && item !== newItem ? (

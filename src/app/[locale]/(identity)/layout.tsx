@@ -10,9 +10,9 @@ type LayoutProps = { params: Promise<{ locale: string }>; children: ReactNode };
 export default async function IdentityLayout({ params, children }: LayoutProps) {
   const { locale } = await params;
   if (!isLocale(locale)) return null;
-  const { a11y, account, action, error, form, identity, state } = await getMessages({ locale });
+  const { a11y, account, action, announcement, buying, dataRequests, error, feedback, form, identity, noticePreferences, preferences, shared, state } = await getMessages({ locale });
   return (
-    <NextIntlClientProvider locale={locale} messages={{ a11y, account, action, error, form, identity, state }}>
+    <NextIntlClientProvider locale={locale} messages={{ a11y, account, action, announcement, buying, dataRequests, error, feedback, form, identity, noticePreferences, preferences, shared, state }}>
       {/* The query, which holds the page to return to, is known only in the browser. */}
       <Suspense>{children}</Suspense>
       <SessionDialog />

@@ -5,16 +5,18 @@ import Link from "next/link";
 import { createContext, useContext, type ReactNode } from "react";
 import { destinationPath, linkedPagePath, type SignedInWorkspace } from "../../contracts/routes";
 import type { Viewer } from "../../contracts/viewer";
+import { useAssistant } from "../assistant/assistant";
 import { Button } from "../controls/button";
 import { Menu } from "../controls/menu";
 import { failureWording } from "../identity/failure-wording";
 import { firstPage } from "../identity/place";
 import { viewerResource } from "../identity/resource";
 import { useSignedIn } from "../identity/use-place";
+import { useOffers } from "../offers/offers";
 import { Loading, Skeleton } from "../states/loading";
 import { StateMessage } from "../states/state-message";
 import { MenuDrawer } from "./menu-drawer";
-import type { MenuGroup } from "./menu-entries";
+import { withoutEntries, type MenuGroup } from "./menu-entries";
 import { MenuList } from "./menu-list";
 import styles from "./workspace-frame.module.css";
 
@@ -28,10 +30,15 @@ export const useWorkspaceViewer = () => useContext(WorkspaceViewer);
  * A workspace's menu beside its page, for people who have that workspace.
  * It decides what to show, never what is allowed: the server checks every request again.
  */
-export function WorkspaceFrame({ workspace, groups, children }: WorkspaceFrameProps) {
+export function WorkspaceFrame({ workspace, groups: allGroups, children }: WorkspaceFrameProps) {
   const t = useTranslations();
   const locale = useLocale();
   const { viewer, failure, isLoading } = useSignedIn();
+  const hasAi = workspace === "student" || workspace === "tutor";
+  const { data: ai } = useAssistant(hasAi && viewer !== null);
+  const { subscriptions } = useOffers(workspace === "admin" && viewer !== null);
+  // A page that can be switched off is in the menu only while it is on.
+  const groups = withoutEntries(allGroups, [...(ai && ai.tutor.state !== "off" ? [] : ["aiTutor" as const]), ...(ai && ai.drafts.state !== "off" ? [] : ["aiTeachingAssistant" as const]), ...(subscriptions ? [] : ["subscriptions" as const])]);
   const name = t(`workspace.${workspace}`);
   const menuTitle = t("workspacePage.menu", { workspace: name });
 

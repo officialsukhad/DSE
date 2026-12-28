@@ -141,6 +141,13 @@ export async function newStaff(page: Page, workspace: StaffWorkspace, address: s
   await expect(heading(page)).toHaveText(title);
   return { ...person, key };
 }
+/** The same, on the first page of the workspace, whatever that is called. */
+export async function newStaffAnywhere(page: Page, path: "tutor" | "admin" | "finance" | "marketing" | "support-desk" | "content") {
+  const person = await newStudent(page);
+  await giveOnly(person, [path === "support-desk" ? "support" : path]);
+  await signInAsNewStaff(page, `/en/${path}`, person);
+  await expect(page).toHaveURL(new RegExp(`/en/${path}$`));
+}
 export const newSuperAdmin = (page: Page) => newStaff(page, "admin", "/en/admin/staff", en.staff.title);
 
 /** The new key for the app, from the link that opens it. */

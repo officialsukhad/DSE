@@ -7,6 +7,7 @@ import { managedCourseSchema, type ManagedCourse } from "../../contracts/publish
 import { destinationPath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { Tabs } from "../controls/tabs";
+import { CopyCourse } from "../library/course-moves";
 import { ActionPanel } from "./action-panel";
 import { checkCourse, courseTabs, missingFromCourse, refusedCourse, tabOfField, type CourseTab } from "./course-draft";
 import { BasicsPart, OutlinePart, QuestionsPart, TextPart } from "./course-fields";
@@ -129,6 +130,7 @@ function CourseEditor({ course, onChanged, onOutdated }: CourseEditorProps) {
         onOutdated={onOutdated}
       />
       <CoursePreview id={id} version={version} />
+      <CopyCourse course={course} />
       <section className={styles.section}>
         <h2>{t("publishing.history")}</h2>
         <CourseHistory history={course.history} />

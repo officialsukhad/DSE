@@ -72,6 +72,11 @@ export class SiteServer {
   private readonly held = new Map<string, Promise<void>>();
   private readonly repeated = new Map<string, Reply>();
 
+  /** What a Super admin put on the home page. */
+  protected featuredIds(): string[] {
+    return [];
+  }
+
   constructor(readonly identity: IdentityServer) {
     this.addPublic();
     this.addStudent();
@@ -127,7 +132,8 @@ export class SiteServer {
     // The page may have moved on while the reply was held back.
     await this.held.get(path + decodeURIComponent(search));
     if (special === "lost") return route.abort("connectionreset").catch(() => {});
-    const { status, json } = reply;
+    const { status, json, csv } = reply;
+    if (csv !== undefined) return route.fulfill({ status, body: csv, contentType: "text/csv; charset=utf-8" }).catch(() => {});
     return route.fulfill(json === undefined ? { status } : { status, json }).catch(() => {});
   }
 
@@ -167,7 +173,11 @@ export class SiteServer {
           course.price.amountCents >= (asked.minCents ?? 0) &&
           course.price.amountCents <= (asked.maxCents ?? Infinity),
       );
-      const direction = { newest: 0, featured: 0, priceLowest: 1, priceHighest: -1 }[sort];
+      if (sort === "featured") {
+        const chosen = this.featuredIds().flatMap((id) => found.filter((course) => course.id === id));
+        return ok(coursesResponseSchema, list(chosen, asked));
+      }
+      const direction = { newest: 0, priceLowest: 1, priceHighest: -1 }[sort];
       if (direction) found.sort((a, b) => direction * (a.price.amountCents - b.price.amountCents));
       return ok(coursesResponseSchema, list(found, asked));
     });

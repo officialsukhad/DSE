@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { importColumns, maximumImportRows, questionImportSchema, questionImportsResponseSchema, type QuestionImport } from "../../contracts/assessment";
+import { importColumns, maximumImportRows, optionalImportColumns, questionImportSchema, questionImportsResponseSchema, type QuestionImport } from "../../contracts/assessment";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { shownMoment } from "../catalogue/format";
@@ -12,6 +12,7 @@ import { Confirm, OwnList, Said, StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
 import { FormProblem } from "../identity/form-problem";
 import { useRequest } from "../identity/use-request";
+import { Action } from "../operations/action";
 import styles from "../publishing/publishing.module.css";
 import { NeedsPermission, StaffFrame } from "../publishing/staff-frame";
 import { useLearningOptions } from "./course-items";
@@ -103,7 +104,7 @@ function Format() {
               </tr>
             </thead>
             <tbody>
-              {importColumns.map((column) => (
+              {[...importColumns, ...optionalImportColumns].map((column) => (
                 <tr key={column}>
                   <th scope="row">
                     <code>{column}</code>
@@ -255,6 +256,20 @@ function ImportReport({ found, onChanged, reload }: ReportProps) {
               {t("imports.report")}
             </Button>
           </div>
+        </section>
+      )}
+      {state === "committed" && (
+        <section className={styles.section}>
+          <h2>{t("staffGame.title")}</h2>
+          <Action
+            id={`offer import ${id}`}
+            label={t("staffGame.offerImport")}
+            intro={t("staffGame.offerImportHelp")}
+            call={() => ({ path: "/game-questions", body: { from: "import", importId: id } })}
+            onDone={() => setSaid(t("staffGame.importOffered"))}
+            explain={({ code }) => (code === "ACTION_FORBIDDEN" || code === "VALIDATION_FAILED" ? t("staffGame.notOffered") : undefined)}
+          />
+          <Link href={`${destinationPath(locale, "tutor", "dailyGame")}?import=${id}`}>{t("staffGame.seeOffered")}</Link>
         </section>
       )}
       {canReverse && (

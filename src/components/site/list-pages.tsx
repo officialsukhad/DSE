@@ -9,6 +9,7 @@ import { usePublicList, usePublicRead, withQuery } from "../catalogue/public-rea
 import { ArticleCard } from "./article-card";
 import { FaqItem } from "./faq-item";
 import { PublicListPage } from "./public-list";
+import { PolicyChanges } from "./policy-changes";
 import styles from "./site.module.css";
 import { TutorCard } from "./tutor-card";
 
@@ -90,13 +91,16 @@ export function PoliciesPage() {
   return (
     <PublicListPage title={t("policiesTitle")} intro={t("policiesIntro")} emptyTitle={t("noPolicies")} list={list}>
       {(pages) => (
-        <ul className={styles.links}>
-          {pages.map(({ key, title }) => (
-            <li key={key}>
-              <Link href={linkedPagePath(locale, "policy", { policy: key })}>{title}</Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <PolicyChanges />
+          <ul className={styles.links}>
+            {pages.map(({ key, title }) => (
+              <li key={key}>
+                <Link href={linkedPagePath(locale, "policy", { policy: key })}>{title}</Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </PublicListPage>
   );

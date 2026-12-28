@@ -9,9 +9,11 @@ import { linkedPagePath } from "../../contracts/routes";
 import { useOwn } from "../account/use-own";
 import { shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
+import { AskAi } from "../assistant/ask-ai";
 import commerce from "../commerce/commerce.module.css";
 import { Said, Section, StateBadge } from "../commerce/parts";
 import { Button } from "../controls/button";
+import { SendFeedback } from "../feedback/send-feedback";
 import { FormProblem } from "../identity/form-problem";
 import { useRequest } from "../identity/use-request";
 import { Bookmark } from "./bookmark";
@@ -74,10 +76,12 @@ function Lesson({ path, lesson, onChanged }: LessonProps) {
           next={next && { href: lessonPath(next.id), title: next.title }}
           startAt={Number.isInteger(at) && at > 0 && at < video.durationSeconds ? at : null}
           notes={{ list, place }}
+          ask={(atSeconds) => <AskAi place={{ kind: "lesson", courseId, lessonId: lesson.id, atSeconds }} />}
           onProgress={({ watchedPercent, state }) => onChanged({ ...lesson, state, video: { ...video, watchedPercent } })}
         />
       )}
       {isEmpty && <p>{t("emptyLesson")}</p>}
+      {!video && !isEmpty && <AskAi place={{ kind: "lesson", courseId, lessonId: lesson.id, atSeconds: null }} />}
       <div className={styles.halves}>
         {documents.length > 0 && (
           <Section title={t("documents")}>
@@ -140,6 +144,7 @@ function Lesson({ path, lesson, onChanged }: LessonProps) {
           onRemoved={list.remove}
         />
       </Done>
+      <SendFeedback kind="contentMistake" about={{ kind: "lesson", courseId, lessonId: lesson.id }} />
       <nav aria-label={t("otherLessons")} className={styles.between}>
         {previous && (
           <Link href={lessonPath(previous.id)}>

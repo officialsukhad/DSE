@@ -1,0 +1,100 @@
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.figure {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.figure dt {
+  color: var(--color-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.figure dd {
+  margin: 0;
+}
+
+.value {
+  color: var(--color-heading);
+  font: var(--weight-normal) var(--text-2xl) / var(--leading-heading) var(--font-display);
+}
+
+.notEnough {
+  color: var(--color-text);
+}
+
+.source {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.chart {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.chart figcaption {
+  color: var(--color-heading);
+  font-weight: var(--weight-strong);
+}
+
+.both {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.drawing {
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+}
+
+.axis {
+  stroke: var(--color-border);
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--color-primary);
+  stroke: var(--color-page);
+  stroke-width: 2;
+}
+
+.bar {
+  fill: var(--color-primary);
+}
+
+.before {
+  display: block;
+}
+
+@media print {
+  .noPrint {
+    display: none;
+  }
+}
+
+/* A year has many days. The table scrolls by itself. */
+.both > div {
+  max-height: 24rem;
+  overflow: auto;
+}

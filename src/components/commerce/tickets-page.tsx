@@ -28,6 +28,7 @@ import { mayHaveWorked, useRequest } from "../identity/use-request";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import styles from "./commerce.module.css";
 import { OwnList, PageFrame, Said, Section, StateBadge } from "./parts";
+import { TicketStars } from "../support/ticket-stars";
 import { useFormDraft } from "./use-form-draft";
 
 export const ticketLook = (state: TicketState, forStaff = false) =>
@@ -192,6 +193,7 @@ function OneTicket({ ticketId }: { ticketId: string }) {
               setSaid(message);
             }}
           />
+          <TicketStars key={ticket.id} ticket={ticket} />
         </>
       )}
     </PageFrame>

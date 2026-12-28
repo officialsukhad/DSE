@@ -1,0 +1,19 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.picture {
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+@media (width >= 40rem) {
+  .row {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}

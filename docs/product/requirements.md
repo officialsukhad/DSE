@@ -13,14 +13,14 @@ Source: DSC-02 section C. The stage is when the screens finish; access rules sta
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R01 | Public website | Working | S03 | Partner rules, Eshan screens | S02 | No learning file, answer or private post is reachable | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
-| R02 | Student | Working | S12 | Partner rules, Eshan screens | S05, S09 | Cannot read another learner's records | None | Unstarted |
-| R03 | Tutor | Partial | S12 | Partner rules, Eshan screens | S05, S09 | Sees assigned courses only; cannot approve own course | None | Unstarted |
-| R04 | Super admin | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Sensitive actions ask for login again, a reason and an audit entry | None | Unstarted |
-| R05 | Finance | Partial | S13 | Partner rules, Eshan screens | S04, S09 | No access to academic drafts | None | Unstarted |
-| R06 | Marketing | Working | S13 | Partner rules, Eshan screens | S04, S09 | No access to learner answers | None | Unstarted |
-| R07 | Customer support | Partial | S09 | Partner rules, Eshan screens | S04, S05 | Cannot change grades or grant refunds | None | Unstarted |
+| R02 | Student | Working | S12 | Partner rules, Eshan screens | S05, S09 | Cannot read another learner's records | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| R03 | Tutor | Partial | S12 | Partner rules, Eshan screens | S05, S09 | Sees assigned courses only; cannot approve own course | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| R04 | Super admin | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Sensitive actions ask for login again, a reason and an audit entry | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| R05 | Finance | Partial | S13 | Partner rules, Eshan screens | S04, S09 | No access to academic drafts | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| R06 | Marketing | Working | S13 | Partner rules, Eshan screens | S04, S09 | No access to learner answers | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| R07 | Customer support | Partial | S09 | Partner rules, Eshan screens | S04, S05 | Cannot change grades or grant refunds | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | R08 | Parent or guardian | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
-| R09 | Content manager | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Cannot grant staff roles | None | Unstarted |
+| R09 | Content manager | Partial | S13 | Partner rules, Eshan screens | S04, S09 | Cannot grant staff roles | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | R10 | Teaching assistant | Partial | S07 | Partner rules, Eshan screens | S05 | Can draft marks but not release them | None | Unstarted |
 
 ## Product requirements
@@ -43,23 +43,23 @@ Source: DSC-02 sections D to H.
 | P07a | Cart, coupons, save for later, repricing | Simulated | S04 | Partner | S03 | Stale cart asks for confirmation | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
 | P07b | Gifts, group seats, school licences | Simulated | S04 | Partner | S03 | Payer and learner stay separate | None | Unstarted |
 | P07c | Seat reservation and expiry | Missing | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S04, now unused | Superseded |
-| P07d | Referrals and subscriptions | Simulated | S13 | Partner | S04, S09; client policy | Client-approved policy recorded | None | Unstarted |
+| P07d | Referrals and subscriptions | Simulated | S13 | Partner | S04, S09; client policy | Client-approved policy recorded | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer; switched off, made-up amounts | In progress |
 | P08a | Nine payment methods, each enabled only when verified | Simulated | S04 | Partner | S03; merchant account | Capability table with sandbox evidence | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md`; the list of methods only, no payment company yet | In progress |
 | P08b | Signed events, order and payment states, status polling | Missing | S04 | Partner | S03; merchant sandbox | Duplicate, late and out-of-order events | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
 | P09a | Receipts, invoices, credit notes | Simulated | S04 | Partner | S03; P08b | Totals match the immutable order | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
 | P09b | Refund request, review, second approval | Simulated | S04 | Partner | S03; P08b | Never exceeds the captured amount | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
-| P09c | Settlement, disputes, compensation, reports, CSV export | Simulated | S13 | Partner | S04, S09 | Defined metrics reconcile to the ledger | None | Unstarted |
+| P09c | Settlement, disputes, compensation, reports, CSV export | Simulated | S13 | Partner | S04, S09 | Defined metrics reconcile to the ledger | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P10 | Shopify: dry run, mapping, exceptions, resume, reversal, late changes | Simulated | S14 | Partner | S04, S05; Shopify export or read access | Rerun adds nothing; totals balance | None | Unstarted |
 | P11a | Student dashboard: countdown, continue, assignments | Working | S05 | Eshan | S04 | Clear action in every course state | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
-| P11b | Certificates and achievements | Simulated | S08 | Partner | S05, S06 | A certificate can be verified and revoked | None | Unstarted |
+| P11b | Certificates and achievements | Simulated | S08 | Partner | S05, S06 | A certificate can be verified and revoked | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P12a | Drafts, revisions, review, approval, scheduled publishing | Partial | S03 | Partner | S02 | Approved version stays live during review | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P12b | Modules, reordering, pricing proposals, bundles | Partial | S03 | Eshan | S02 | Reorder without dragging | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
 | P12c | Tutor and assistant workspaces | Partial | S07 | Eshan | S05 | Assigned learners only | None | Unstarted |
-| P12d | Tutor earnings and analytical reports | Simulated | S13 | Partner | S04, S09 | Matches approved compensation rules | None | Unstarted |
+| P12d | Tutor earnings and analytical reports | Simulated | S13 | Partner | S04, S09 | Matches approved compensation rules | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P13a | Video upload, processing states, captions, replacement | Simulated | S05 | Partner | S04; Bunny test library | Failed and withdrawn media stay hidden | None | Unstarted |
 | P13b | Signed playback, origins, device policy | Missing | S05 | Partner | S04; Bunny test library | Expired and revoked links fail | None | Unstarted |
 | P13c | Full player controls, transcript, chapters, resume, tabs | Partial | S05 | Eshan | S04 | Older device cannot overwrite newer progress | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
-| P13d | Video administration, bandwidth and cost figures | Simulated | S13 | Partner | S04, S09 | Missing figures say so | None | Unstarted |
+| P13d | Video administration, bandwidth and cost figures | Simulated | S13 | Partner | S04, S09 | Missing figures say so | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P14 | PDF reader: search, highlights, notes, folders, versions, updates | Partial | S05 | Eshan | S04 | Notes stay with their file version | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P15a | Question bank, versions, formats, tagging, import | Partial | S06 | Partner | S05 | Used questions cannot change | None | Unstarted |
 | P15b | Exams: frozen paper, server deadline, autosave, accommodations | Simulated | S06 | Partner | S05 | Reconnect and two tabs give one score | None | Unstarted |
@@ -67,28 +67,28 @@ Source: DSC-02 sections D to H.
 | P16 | Mistake Book, flashcards, review schedule | Partial | S06 | Eshan | S05 | One mistake per attempt and item | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P17 | Assignments: due dates, files, revisions, disputes | Partial | S07 | Partner | S05 | Earlier version stays intact | None | Unstarted |
 | P18 | Writing Studio: prompts, timer, scans, comments, comparison | Partial | S07 | Eshan | S05; P17 | Paragraph comments stay on their revision | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
-| P19 | Study Planner: capacity, views, catch-up, reminders, timer | Partial | S08 | Eshan | S05, S06 | Manual edits survive recalculation | None | Unstarted |
-| P20a | Performance metrics, weekly and monthly reports | Partial | S08 | Partner | S05, S06 | Small samples say insufficient data | None | Unstarted |
-| P20b | JUPAS search, scenarios, comparison, checklist | Simulated | S08 | Partner | S05, S06; reviewed official sources | Dated sources and stated year | None | Unstarted |
+| P19 | Study Planner: capacity, views, catch-up, reminders, timer | Partial | S08 | Eshan | S05, S06 | Manual edits survive recalculation | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| P20a | Performance metrics, weekly and monthly reports | Partial | S08 | Partner | S05, S06 | Small samples say insufficient data | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| P20b | JUPAS search, scenarios, comparison, checklist | Simulated | S08 | Partner | S05, S06; reviewed official sources | Dated sources and stated year | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P21a | Zoom scheduling, joining, hosting, office hours | Missing | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
 | P21b | Hand raise, chat, polls, materials, feedback | Simulated | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
 | P21c | Attendance, recording consent, replay | Simulated | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
-| P22 | Daily game (see D03) | Missing | S10 | Both | S04, S06 | See D03 | None | Unstarted |
-| P23 | Global blog and threads (see D04) | Partial | S09 | Both | S04, S05 | See D04 | None | Unstarted |
+| P22 | Daily game (see D03) | Missing | S10 | Both | S04, S06 | See D03 | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| P23 | Global blog and threads (see D04) | Partial | S09 | Both | S04, S05 | See D04 | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P24 | Questions at a timestamp or page, tutor queue, escalation | Partial | S05 | Eshan | S04 | Reply opens the exact lesson version | None | Unstarted |
-| P25a | AI tutor: hints, sources, languages, practice creation | Simulated | S12 | Partner | S05, S09; AI provider approval | Locked content never appears in an answer | None | Unstarted |
-| P25b | Teaching assistant drafts | Simulated | S12 | Partner | S05, S09; AI provider approval | AI cannot release a grade | None | Unstarted |
-| P25c | Chat launcher and six quick topics | Working | S12 | Eshan | S05, S09 | Hidden in exams; human route always works | None | Unstarted |
+| P25a | AI tutor: hints, sources, languages, practice creation | Simulated | S12 | Partner | S05, S09; AI provider approval | Locked content never appears in an answer | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer; made-up AI, switched off | In progress |
+| P25b | Teaching assistant drafts | Simulated | S12 | Partner | S05, S09; AI provider approval | AI cannot release a grade | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer; made-up AI, switched off | In progress |
+| P25c | Chat launcher and six quick topics | Working | S12 | Eshan | S05, S09 | Hidden in exams; human route always works | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P26a | Access and payment tickets | Partial | S04 | Eshan | S03 | Learner can track and reopen; staff see the parent contact only within an assigned case | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
-| P26b | Queues, notes, templates, escalation, satisfaction | Partial | S09 | Partner | S04, S05 | Internal notes never reach the customer | None | Unstarted |
+| P26b | Queues, notes, templates, escalation, satisfaction | Partial | S09 | Partner | S04, S05 | Internal notes never reach the customer | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P27 | Guardian invitation, scopes, purchases, revocation | Simulated | None | None | None | None | `docs/operations/decisions.md`, decision 18 | Superseded |
 | P28a | Staff access: invitation, grant and removal by a Super admin | Partial | S02 | Partner rules, Eshan screens | S01 | Nobody becomes staff by registering; removal applies on the next request | `docs/handoffs/S02.5.md`, server, and `docs/handoffs/S02.6.md`, page | In progress |
-| P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | None | Unstarted |
+| P28b | Administration: people, courses, access, bulk actions, analytics | Partial | S13 | Both | S04, S09 | Bulk preview and full audit | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P29a | Editorial CMS, menus, media, rollback | Partial | S03, finished in S13 | Eshan | S02 | Withdrawn content leaves the cache | `docs/handoffs/S03-server.md`, server; pages in pull request 39; media comes later | In progress |
-| P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | None | Unstarted |
+| P29b | Campaigns, audiences, limits, attribution | Working | S13 | Eshan | S04, S09 | Duplicate impressions do not count | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P30a | Profile, parent contact, devices, sessions, consent | Partial | S02 | Eshan | S01 | Signing out a device ends its session; only the student can change the parent contact | `docs/handoffs/S02.3.md` and `docs/handoffs/S02.4.md` | In progress |
 | P30b | Notifications: basic in S04, preferences and quiet hours later | Partial | S04, finished in S13 | Partner | S03 | One message per event and channel | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
-| P30c | Data requests, deletion, health, maintenance, policies, feedback | Simulated | S13 | Both | S04, S09; client-approved policies | Client-approved policy text | None | Unstarted |
+| P30c | Data requests, deletion, health, maintenance, policies, feedback | Simulated | S13 | Both | S04, S09; client-approved policies | Client-approved policy text | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 
 ## Additions
 
@@ -98,9 +98,9 @@ Source: DSC-02 sections B2, F and G, from `req.txt` in Appendix O.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | D01 | First name, last name, phone and verified email required, including imported users. Asked once, not at each sign-in, by decision 6. No SMS, by decision 7. | Missing | S02 | Partner rules, Eshan screens | S01; Brevo for staging | Direct API calls fail until complete; shared phones and single names work | `docs/handoffs/S02.2.md`, `S02.3.md`, `S02.8.md`, `S02.8b.md`, `S02.8c.md`, `S02.10-server.md` and `S02.10-pages.md`. Imported users missing. | In progress |
 | D02 | Send report from essay review: fixed snapshot, both languages, secure link | Missing | S07 | Partner delivery, Eshan action | S05; P17, P18, mail provider | Wrong recipient, expired link, bounce and double press | None | Unstarted |
-| D03a | Daily game: 5 or 6 questions, at least two subjects, one attempt, Hong Kong midnight | Missing | S10 | Eshan game, Partner engine | S04, S06; D03b, game entitlement | 23:59 to 00:00, two devices, content shortage | None | Unstarted |
-| D03b | Batch question upload with review, error report and reversal | Missing | S06 importer, S10 review | Partner | S05 | Same file twice changes nothing | None | Unstarted |
-| D04 | Global feed: links, replies, tags, follow, mute, block, moderation | Partial | S09 | Eshan feed, Partner audience rules | S04, S05 | Hidden posts vanish from search and cache | None | Unstarted |
+| D03a | Daily game: 5 or 6 questions, at least two subjects, one attempt, Hong Kong midnight | Missing | S10 | Eshan game, Partner engine | S04, S06; D03b, game entitlement | 23:59 to 00:00, two devices, content shortage | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| D03b | Batch question upload with review, error report and reversal | Missing | S06 importer, S10 review | Partner | S05 | Same file twice changes nothing | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
+| D04 | Global feed: links, replies, tags, follow, mute, block, moderation | Partial | S09 | Eshan feed, Partner audience rules | S04, S05 | Hidden posts vanish from search and cache | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 
 ## Engineering obligations
 
@@ -148,14 +148,14 @@ Source: DSC-02 section J, from "For Better UI" in Appendix O.
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | U01 | Toggle squash: preferences | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
-| U02 | Hold to confirm: deleting drafts and content | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | None | Unstarted |
-| U03 | Magnetic button: one discovery action | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U02 | Hold to confirm: deleting drafts and content | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | `docs/handoffs/S08-S13-web.md`, `e2e/controls.spec.ts` | In progress |
+| U03 | Magnetic button: one discovery action | Not assessed | S13 | Eshan | S04, S09 | Keyboard, reduced motion, visual test | `docs/handoffs/S08-S13-web.md`, `e2e/controls.spec.ts` | In progress |
 | U04 | Tab pill glide: course and dashboard tabs | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
 | U05 | Skeleton handoff: course and dashboard loading | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
 | U06 | Button to progress: uploads | Not assessed | S05 | Eshan | S04 | Keyboard, reduced motion, visual test | None | Unstarted |
 | U07 | Origin-aware menu: header and row menus | Not assessed | S01 | Eshan | S00 | Keyboard, reduced motion, visual test | `docs/handoffs/S01.3b.md` | In progress |
 | U08 | Search expand: header search | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | Pull request 39 | In progress |
-| U09 | Velocity tilt: planner tasks | Not assessed | S08 | Eshan | S05, S06 | Keyboard, reduced motion, visual test | None | Unstarted |
+| U09 | Velocity tilt: planner tasks | Not assessed | S08 | Eshan | S05, S06 | Keyboard, reduced motion, visual test | `docs/handoffs/S08-S13-web.md`, `e2e/controls.spec.ts` | In progress |
 | U10 | Liquid heart: wishlist | Not assessed | S03 | Eshan | S02 | Keyboard, reduced motion, visual test | Pull request 39 | In progress |
 
 ## Acceptance journeys
@@ -166,13 +166,13 @@ Source: DSC-02 section K. Use separate logged-in browsers.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | W01 | Purchase to My Courses, with coupon and receipt | Discount, failed and paid steps tried | S04 | Eshan browser test, Partner data evidence | Payment sandbox | Success and failure proof in section K | `e2e/buying-real.spec.ts`, Linux, 26 December 2026, `staging` at `ec4af64`, made-up payment company; the sandbox run is missing | In progress |
 | W02 | Tutor draft to approved course with video and notes | Not run | S05 | Eshan browser test, Partner data evidence | S03 approval, Bunny | Success and failure proof in section K | None | Unstarted |
-| W03 | Targeted banner to destination | Not run | S13 | Eshan browser test, Partner data evidence | S03 CMS | Success and failure proof in section K | None | Unstarted |
+| W03 | Targeted banner to destination | Not run | S13 | Eshan browser test, Partner data evidence | S03 CMS | Success and failure proof in section K | `e2e/operations-real.spec.ts`, Windows, 27 December 2026, joined copy, not pushed | In progress |
 | W04 | Assignment, assistant draft, tutor release | Not run | S07 | Eshan browser test, Partner data evidence | File intake, notifications | Success and failure proof in section K | None | Unstarted |
 | W05 | Timestamped question and reply | Not run | S05 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | None | Unstarted |
 | W06 | Mock, mistakes, revision task | Not run | S06 | Eshan browser test, Partner data evidence | Basic task record; full planner in S08 | Success and failure proof in section K | None | Unstarted |
-| W07 | Chat to ticket, reply, reopen | Not run | S12 | Eshan browser test, Partner data evidence | S09 tickets | Success and failure proof in section K | None | Unstarted |
+| W07 | Chat to ticket, reply, reopen | Not run | S12 | Eshan browser test, Partner data evidence | S09 tickets | Success and failure proof in section K | `e2e/operations-real.spec.ts`, Windows, 27 December 2026, joined copy, not pushed | In progress |
 | W08 | Shopify dry run, fix, import | Not run | S14 | Eshan browser test, Partner data evidence | S04 grants | Success and failure proof in section K | None | Unstarted |
 | W09 | Refund and remaining access | Not run | S04 | Eshan browser test, Partner data evidence | Payment sandbox | Success and failure proof in section K | `e2e/buying-real.spec.ts`, Linux, 26 December 2026, `staging` at `ec4af64`, made-up payment company; the sandbox run is missing | In progress |
 | W10 | Zoom class, poll, attendance, replay | Not run | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
-| W11 | Plan, miss, reschedule | Not run | S08 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | None | Unstarted |
+| W11 | Plan, miss, reschedule | Not run | S08 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | `e2e/operations-real.spec.ts`, Windows, 27 December 2026, joined copy, not pushed | In progress |
 | W12 | Essay, report, revision | Not run | S07 | Eshan browser test, Partner data evidence | D02 | Success and failure proof in section K | None | Unstarted |

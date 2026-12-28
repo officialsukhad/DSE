@@ -114,6 +114,7 @@ function TaskFields({ id, form, change }: FieldsProps) {
   const canAddPictures = options?.canUploadFiles ?? false;
   const { languages } = form;
   const shared = { languages, canAddPictures, uploadId: `task ${id}` };
+  const upload = (field: string) => ({ ...shared, uploadId: `task ${id} ${field}` });
   const number = (name: "from" | "to" | "minutes" | "dueAfterDays", field: string, help?: string) => (
     <TextField
       name={field}
@@ -148,7 +149,7 @@ function TaskFields({ id, form, change }: FieldsProps) {
           onChange={(keys) => change({ languages: (["en", "zh-HK"] as Locale[]).filter((key) => keys.includes(key)) })}
         />
       </div>
-      <BothBlocksField {...shared} name="prompt" label={t("tasks.field.prompt")} help={t("tasks.promptHelp")} rows={5} value={form.prompt} onChange={(prompt) => change({ prompt })} />
+      <BothBlocksField {...upload("prompt")} name="prompt" label={t("tasks.field.prompt")} help={t("tasks.promptHelp")} rows={5} value={form.prompt} onChange={(prompt) => change({ prompt })} />
       <section aria-label={t("tasks.field.fileIds")} className={styles.section}>
         <h2>{t("tasks.field.fileIds")}</h2>
         <AddFiles uploadId={`task files ${id}`} purpose="taskFile" label={t("tasks.field.fileIds")} ids={form.fileIds} onChange={(fileIds) => change({ fileIds })} />
@@ -183,9 +184,9 @@ function TaskFields({ id, form, change }: FieldsProps) {
       </div>
       <Checkbox name="canAttach" label={t("bank.canAttach")} isSelected={form.canAttach} onChange={(canAttach) => change({ canAttach })} />
       <Criteria {...shared} criteria={form.criteria} onChange={(criteria) => change({ criteria })} />
-      <BothBlocksField {...shared} name="guide" label={t("tasks.field.guide")} help={t("tasks.guideHelp")} rows={5} value={form.guide} onChange={(guide) => change({ guide })} />
+      <BothBlocksField {...upload("guide")} name="guide" label={t("tasks.field.guide")} help={t("tasks.guideHelp")} rows={5} value={form.guide} onChange={(guide) => change({ guide })} />
       <BothBlocksField
-        {...shared}
+        {...upload("exampleAnswer")}
         name="exampleAnswer"
         label={t("tasks.field.exampleAnswer")}
         help={t("tasks.exampleHelp")}

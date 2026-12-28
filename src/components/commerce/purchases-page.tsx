@@ -8,6 +8,7 @@ import { shownDay, shownList } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import { StateMessage } from "../states/state-message";
+import { OwnOffers } from "../offers/own-offers";
 import styles from "./commerce.module.css";
 import { shownCents } from "./money";
 import { OwnList, PageFrame, StateBadge } from "./parts";
@@ -55,6 +56,7 @@ export function PurchasesPage() {
           </li>
         )}
       </OwnList>
+      <OwnOffers />
     </PageFrame>
   );
 }
