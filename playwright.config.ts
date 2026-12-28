@@ -17,7 +17,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: origin },
   projects: [
-    { name: "real", testMatch: "*-real.spec.ts", use: { ...chrome } },
+    // Whole journeys, with several people in each. One needed 28 of the usual 30 seconds on the check server.
+    { name: "real", testMatch: "*-real.spec.ts", timeout: 90_000, use: { ...chrome } },
     // These answer the browser's requests themselves. A server with a database would look for the same course and find none.
     { name: "pages", testIgnore: "*-real.spec.ts", use: { ...chrome, baseURL: pagesOrigin } },
   ],
