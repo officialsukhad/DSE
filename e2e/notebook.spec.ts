@@ -139,9 +139,9 @@ test("Finance sees how much was used before deciding", async ({ page, site, sign
 
 test("Finance sees the places of a group as figures of everybody together", async ({ page, site, signedInAs }) => {
   signedInAs("finance");
-  site.usage = { placesTaken: 4, courses: [{ ...site.usage.courses[0]!, lessonsOpened: 12, lessons: 10 }] };
+  site.usage = { placesTaken: 4, deletedAccounts: 1, courses: [{ ...site.usage.courses[0]!, lessonsOpened: 12, lessons: 10 }] };
   await page.setViewportSize({ width: 320, height: 800 });
-  for (const [locale, words] of [["en", ["Places taken: 4. The figures below are for all these people together.", "12 lessons opened in total. The course has 10."]], ["zh-HK", ["已使用 4 個名額。以下數字為所有成員的總和。", "合共開啟 12 個課堂，課程共有 10 個。"]]] as const) {
+  for (const [locale, words] of [["en", ["Places taken: 4. The figures below are for all these people together.", "12 lessons opened in total. The course has 10.", "1 of these people has deleted their account. Their place still counts, but what they used is no longer known, so the real figures can be higher."]], ["zh-HK", ["已使用 4 個名額。以下數字為所有成員的總和。", "合共開啟 12 個課堂，課程共有 10 個。", "其中 1 人已刪除帳戶。他們的名額仍然計算在內，但使用記錄已不存在，因此實際數字可能更高。"]]] as const) {
     await page.goto(`/${locale}/finance/refunds/${commerceIds.refund}`);
     for (const text of words) await expect(page.getByText(text, { exact: true })).toBeVisible();
     await expectFits(page);

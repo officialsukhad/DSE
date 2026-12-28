@@ -74,7 +74,7 @@ export async function readStudentHome(session: Session, locale: Locale): Promise
 /** What was used since the purchase, for whoever decides about the refund. */
 export async function readRefundUsage(session: Session, refundId: string): Promise<RefundUsage> {
   const { rows } = await asSignedIn(session, (transaction) =>
-    sql<RefundUsage>`select app.refund_usage(${refundId}) as courses, app.refund_places(${refundId}) as "placesTaken"`.execute(transaction),
+    sql<RefundUsage>`select app.refund_usage(${refundId}) as courses, app.refund_places(${refundId}) as "placesTaken", app.refund_deleted_accounts(${refundId}) as "deletedAccounts"`.execute(transaction),
   );
   return rows[0]!;
 }

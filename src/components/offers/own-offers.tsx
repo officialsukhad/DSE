@@ -93,7 +93,16 @@ type OneSubscriptionProps = { subscription: Subscription; onCancelled: (words: s
 function OneSubscription({ subscription: { id, version, plan, priceCents, every, state, paidUntil, renewsAt, canCancel }, onCancelled, onOutdated }: OneSubscriptionProps) {
   const t = useTranslations("subscriptions");
   const locale = useLocale();
+  const [openedAt] = useState(() => Date.now());
   const name = shownIn(locale, plan.title);
+  const isOver = !!paidUntil && Date.parse(paidUntil) <= openedAt;
+  // Only a pause of sales takes the day of renewal away before the paid time is over.
+  const isPaused = (state === "active" || state === "paymentFailed") && !renewsAt && !isOver;
+  const cancelIntro = () => {
+    if (state === "held") return t("cancelHeld");
+    if (!paidUntil) return t("cancelUnpaid");
+    return isOver ? t("cancelOver") : t("cancelHelp", { day: shownDay(locale, paidUntil) });
+  };
   return (
     <li className={commerce.item}>
       <div className={commerce.itemHead}>
@@ -105,12 +114,13 @@ function OneSubscription({ subscription: { id, version, plan, priceCents, every,
         <span className={commerce.note}>{[paidUntil && t("paidUntil", { day: shownDay(locale, paidUntil) }), renewsAt && t("renewsAt", { day: shownDay(locale, renewsAt) })].filter(Boolean).join(" · ")}</span>
       </p>
       {state === "held" && <p>{t("heldHelp")}</p>}
+      {isPaused && paidUntil && <p>{t("pausedHelp", { day: shownDay(locale, paidUntil) })}</p>}
       {canCancel && (
         <Action
           id={`cancel subscription ${id}`}
           label={t("cancel")}
           named={name}
-          intro={state === "held" ? t("cancelHeld") : paidUntil ? t("cancelHelp", { day: shownDay(locale, paidUntil) }) : t("cancelUnpaid")}
+          intro={cancelIntro()}
           schema={cancelSubscriptionRequestSchema}
           reply={subscriptionSchema}
           call={() => ({ path: `/subscriptions/${encodeURIComponent(id)}/cancel`, body: { version } })}

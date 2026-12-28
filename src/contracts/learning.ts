@@ -234,6 +234,8 @@ export type StudentHome = z.infer<typeof studentHomeSchema>;
 export const refundUsageSchema = z.strictObject({
   /** For places of a group, how many people took one, and the figures are for all of them together. Null for every other order. */
   placesTaken: z.int().nonnegative().nullable(),
+  /** How many of those people have deleted their account. Their places still count, but what they used is gone. Null for every other order. */
+  deletedAccounts: z.int().nonnegative().nullable(),
   courses: z.array(
     z.strictObject({
       courseId: id,

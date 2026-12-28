@@ -48,9 +48,9 @@ test("a student agrees to the renewal before paying, and cancels in one step", a
   site.subscriptions = [structuredClone(exampleSubscription)];
   await page.goto("/en/student/purchases");
   await button(page, `${s.cancel}: ${name}`).click();
-  await expect(page.getByText(s.cancelHelp.replace("{day}", "5 February 2027"))).toBeVisible();
+  await expect(page.getByText(s.cancelHelp.replace("{day}", "5 February 2099"))).toBeVisible();
   await button(page, s.cancel).click();
-  await expect(page.getByRole("status").filter({ hasText: "You keep your access until 5 February 2027." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "You keep your access until 5 February 2099." })).toBeVisible();
   await expect(page.getByText(s.states.ending, { exact: true })).toBeVisible();
   await expect(button(page, `${s.start}: ${name}`)).toHaveCount(0);
 });
@@ -77,6 +77,32 @@ for (const [locale, words, now, afterwards] of [
     await expect(page.getByRole("status").filter({ hasText: afterwards })).toHaveText(w.cancelledNow.replace("{name}", title));
     await expect(page.getByText(w.states.ended, { exact: true })).toBeVisible();
     await expect(page.getByText(w.heldHelp)).toHaveCount(0);
+  });
+
+for (const [locale, words, day, over] of [
+  ["en", en, "5 February 2099", "It will not renew. The paid time is over."],
+  ["zh-HK", zh, "2099年2月5日", "訂閱不會再續期。已付款的時間已經結束。"],
+] as const)
+  test(`a subscription says why it has no day of renewal, and never names a day that is over, in ${locale}`, async ({ page, site, signedInAs }) => {
+    const w = words.subscriptions;
+    const title = exampleSubscription.plan.title[locale];
+    site.offerOptions.subscriptions = true;
+    site.subscriptions = [{ ...structuredClone(exampleSubscription), renewsAt: null }];
+    await page.setViewportSize({ width: 320, height: 800 });
+    signedInAs("student");
+    await page.goto(`/${locale}/student/purchases`);
+    const paused = page.getByText(w.pausedHelp.replace("{day}", day));
+    await expect(paused).toBeVisible();
+    await expectFits(page);
+    await expectAccessible(page);
+    // The money for the next period was asked for, and has not arrived yet.
+    site.subscriptions = [{ ...structuredClone(exampleSubscription), paidUntil: "2026-02-05T02:00:00.000Z", renewsAt: null }];
+    await page.reload();
+    await button(page, `${w.cancel}: ${title}`).click();
+    await expect(page.getByText(over)).toBeVisible();
+    await expect(paused).toHaveCount(0);
+    await button(page, w.cancel).click();
+    await expect(page.getByRole("status").filter({ hasText: w.cancelledNow.replace("{name}", title) })).toBeVisible();
   });
 
 test("a student sees their own code, and that it has no value in money", async ({ page, site, signedInAs }) => {

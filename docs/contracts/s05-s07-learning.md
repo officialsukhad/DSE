@@ -106,7 +106,7 @@ Each is one setting on the server, so that a change is one line.
 - **Watched parts are joined together**, so watching the same minute twice counts once.
 - **The place to resume** belongs to the playback that started last, or to the one that replaced it. An older tab or device adds what it watched, but never moves the place.
 - **More watched time than time that has passed, at double speed,** is cut down.
-- **For refunds:** "no more than half of the course watched" uses `watchedPercent` in `GET /managed-refunds/{id}/usage`. The browser reports watching, so someone could hide it. That is why staff also see lessons opened, documents opened and tests started, which the server knows by itself. For places of a group, `placesTaken` says how many people the figures are for, all together. Nothing is refused or paid back by itself.
+- **For refunds:** "no more than half of the course watched" uses `watchedPercent` in `GET /managed-refunds/{id}/usage`. The browser reports watching, so someone could hide it. That is why staff also see lessons opened, documents opened and tests started, which the server knows by itself. For places of a group, `placesTaken` says how many people the figures are for, all together. `deletedAccounts` says how many of them have deleted their account, so that what they used is missing. Nothing is refused or paid back by itself.
 
 ## Reading and notes
 

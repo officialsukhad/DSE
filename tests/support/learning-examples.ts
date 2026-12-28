@@ -182,6 +182,7 @@ export const exampleHome: StudentHome = {
 };
 export const exampleUsage: RefundUsage = {
   placesTaken: null,
+  deletedAccounts: null,
   courses: [
     {
       courseId,
