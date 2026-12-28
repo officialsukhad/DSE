@@ -32,7 +32,7 @@ import { useAll } from "../publishing/use-all";
 import { StillArriving } from "../states/in-order";
 import { useOffers } from "./offers";
 
-export const subscriptionLooks = { awaitingPayment: "wait", active: "good", paymentFailed: "wait", ending: undefined, ended: undefined } as const;
+export const subscriptionLooks = { awaitingPayment: "wait", active: "good", paymentFailed: "wait", held: "wait", ending: undefined, ended: undefined } as const;
 
 /** What a student has besides orders. It is nothing at all while both are off. */
 export function OwnOffers() {
@@ -104,17 +104,18 @@ function OneSubscription({ subscription: { id, version, plan, priceCents, every,
         <StateBadge look={subscriptionLooks[state]}>{t(`states.${state}`)}</StateBadge>
         <span className={commerce.note}>{[paidUntil && t("paidUntil", { day: shownDay(locale, paidUntil) }), renewsAt && t("renewsAt", { day: shownDay(locale, renewsAt) })].filter(Boolean).join(" · ")}</span>
       </p>
+      {state === "held" && <p>{t("heldHelp")}</p>}
       {canCancel && (
         <Action
           id={`cancel subscription ${id}`}
           label={t("cancel")}
           named={name}
-          intro={paidUntil ? t("cancelHelp", { day: shownDay(locale, paidUntil) }) : t("cancelUnpaid")}
+          intro={state === "held" ? t("cancelHeld") : paidUntil ? t("cancelHelp", { day: shownDay(locale, paidUntil) }) : t("cancelUnpaid")}
           schema={cancelSubscriptionRequestSchema}
           reply={subscriptionSchema}
           call={() => ({ path: `/subscriptions/${encodeURIComponent(id)}/cancel`, body: { version } })}
           onOutdated={onOutdated}
-          onDone={(next) => onCancelled(next.paidUntil ? t("cancelled", { name, day: shownDay(locale, next.paidUntil) }) : t("cancelledNow", { name }))}
+          onDone={(next) => onCancelled(next.paidUntil && next.state !== "ended" ? t("cancelled", { name, day: shownDay(locale, next.paidUntil) }) : t("cancelledNow", { name }))}
         />
       )}
     </li>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { readSimulatedMessages } from "../tests/support/simulated-messages";
 import { alert, button, choose, field, giveDetails, heading, m, register } from "./support/identity-pages";
@@ -20,6 +20,7 @@ import {
   shownName,
   signInAsNewStaff,
 } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // The whole of staff access, in the browsers of a Super admin and of the person it is about.
 test.skip(!hasRealServer || !process.env.ADMIN_DATABASE_URL, "needs the local database and its administrator");

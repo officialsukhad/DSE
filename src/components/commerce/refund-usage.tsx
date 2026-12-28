@@ -28,12 +28,13 @@ export function RefundUsage({ refundId }: { refundId: string }) {
       )}
       {data && (
         <>
+          {data.placesTaken !== null && <p>{t("places", { places: data.placesTaken })}</p>}
           <ul className={styles.list}>
             {data.courses.map((course) => (
               <li key={course.courseId} className={styles.item}>
                 <span className={styles.name}>{shownIn(locale, course.title)}</span>
                 <span>{course.watchedPercent === null ? t("noVideo") : t("watched", { percent: course.watchedPercent })}</span>
-                <span>{t("lessons", { opened: course.lessonsOpened, count: course.lessons })}</span>
+                <span>{t(data.placesTaken === null ? "lessons" : "lessonsOfAll", { opened: course.lessonsOpened, count: course.lessons })}</span>
                 <span>{t("other", { documents: course.documentsOpened, tests: course.testsStarted, works: course.worksSubmitted })}</span>
                 <span className={styles.note}>{course.lastUsedAt ? t("last", { time: shownMoment(locale, course.lastUsedAt) }) : t("never")}</span>
               </li>

@@ -305,9 +305,9 @@ describe("a subscription", () => {
     const pause = (isPaused: boolean) => server.sql("update app.launch set is_paused = $1", [isPaused]);
     await server.sql("update app.launch set stage = 'open', course_id = $1, most_learners = 1, starts_on = '2026-01-01', ends_on = '2026-01-02', purpose = 'Made up'", [courses[0]]);
     try {
-      const [waits, started, late, failed] = [await person(), await person(), await person(), await person()];
+      const [waits, started, late, failed, drop] = [await person(), await person(), await person(), await person(), await person()];
       const plan = await openPlan();
-      const [first, second, third] = [await subscribed(waits, plan), await subscribed(started, plan), await subscribed(late, plan)];
+      const [first, second, third, dropped] = [await subscribed(waits, plan), await subscribed(started, plan), await subscribed(late, plan), await subscribed(drop, plan)];
       company.isDown = true;
       await due(second.id);
       await run();
@@ -321,7 +321,15 @@ describe("a subscription", () => {
       expect(company.charged.map((charge) => charge.paymentId)).toEqual([paymentId]);
       await say(about(company.charged.splice(0)[0]!, "paid"));
       expect([await ordersOf(first.id), await ordersOf(second.id)]).toMatchObject([[{ state: "paid" }], [{ state: "paid" }, { state: "paid" }]]);
-      expect((await mine(waits))[0]).toMatchObject({ state: "active" });
+      expect((await mine(waits))[0]).toMatchObject({ state: "active", renewsAt: null });
+      // Its paid time ends, and it says so. Cancelling ends it at once.
+      await pass(dropped.id, Math.ceil((Date.parse(dropped.paidUntil!) - Date.now()) / day));
+      await run();
+      expect((await mine(drop))[0]).toMatchObject({ state: "held", renewsAt: null, canCancel: true });
+      expect((await read(managedSubscriptionsResponseSchema, finance.browser, "GET /managed-subscriptions", undefined, { query: "?limit=100" })).items.find(({ id }) => id === dropped.id)).toMatchObject({ state: "held", renewsAt: null, canCancel: false });
+      // The access of a period ends with it.
+      expect(await server.sql("select from app.course_access where person_id = $1 and ends_at > $2::timestamptz", [drop.id, dropped.paidUntil])).toEqual([]);
+      expect(subscriptionSchema.parse(await (await cancel(drop, dropped.id)).json())).toMatchObject({ state: "ended", canCancel: false });
 
       // One that waits for too long ends, and only its student is told, once and in their language.
       await pass(third.id, 60);
@@ -356,12 +364,42 @@ describe("a subscription", () => {
       await say(about(company.charged[0]!, "paid"));
       expect((await mine(failed))[0]).toMatchObject({ state: "active" });
 
+      // A pause that is over is not the reason for an end later on, and neither is one before a payment on a page.
+      const [slow, onPage] = [await person(), await person()];
+      const [fourth, fifth] = [await subscribed(slow, plan), await subscribed(onPage, plan)];
+      const heldAt = async (subscription: string) => (await server.sql<{ held_at: Date | null }>("select held_at from app.subscriptions where id = $1", [subscription]))[0]!.held_at;
+      company.charged.splice(0);
+      await due(fifth.id);
+      await run();
+      await say(about(company.charged.splice(0)[0]!, "failed"));
+      await pause(true);
+      for (const subscription of [fourth.id, fifth.id]) await due(subscription);
+      await run();
+      expect([await heldAt(fourth.id), await heldAt(fifth.id)]).toEqual([expect.any(Date), expect.any(Date)]);
+      await pause(false);
+      const [order] = await server.sql<{ id: string }>("select id from app.orders where subscription_id = $1 and state = 'awaitingPayment'", [fifth.id]);
+      const { url } = paymentPageSchema.parse(await (await onPage.browser.send("POST /orders/[id]/pay", undefined, { id: order!.id })).json());
+      await say(messageAbout(url, "paid"));
+      expect((await mine(onPage))[0]).toMatchObject({ state: "active" });
+      expect(await heldAt(fifth.id)).toBeNull();
+      // Subscriptions are switched off for a while, so nothing is charged although sales are open.
+      vi.stubEnv("SUBSCRIPTIONS", "");
+      await due(fourth.id);
+      await run();
+      expect(await heldAt(fourth.id)).toBeNull();
+      vi.stubEnv("SUBSCRIPTIONS", "true");
+      await pass(fourth.id, 60);
+      await run();
+      expect((await mine(slow))[0]).toMatchObject({ state: "ended" });
+      expect(await ends(slow, "en")).toEqual([]);
+      company.charged.splice(0);
+
       // Where the stage closes nothing, a pause does not either.
       await pause(true);
       vi.stubEnv("LAUNCH_GATE", "");
       await due(id);
       await run();
-      expect(company.charged).toHaveLength(2);
+      expect(company.charged).toHaveLength(1);
     } finally {
       vi.stubEnv("LAUNCH_GATE", "");
       await server.sql("update app.launch set stage = 'building', is_paused = false, course_id = null, most_learners = null, starts_on = null, ends_on = null, purpose = null");

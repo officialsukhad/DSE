@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
 import { messageAboutRefund, sendPaymentMessage } from "../tests/support/simulated-payments";
 import { button, choose, field, heading } from "./support/identity-pages";
 import { playPaymentCompany, publishCourse } from "./support/real-course";
 import { asAdministrator, forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStudent } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // Buying a course against the real server. The payment company is made up, and no money moves.
 const { ADMIN_DATABASE_URL, AUTH_SECRET, PAYMENTS_DATABASE_URL } = process.env;

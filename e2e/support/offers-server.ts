@@ -51,7 +51,7 @@ export class OffersServer extends MoneyServer {
       const found = this.subscriptions.find((one) => one.id === id);
       if (!found) throw new Refusal("NOT_FOUND");
       if (found.version !== version) throw new Refusal("CONFLICT");
-      return ok(subscriptionSchema, Object.assign(found, { state: "ending", renewsAt: null, canCancel: false, version: version + 1 }));
+      return ok(subscriptionSchema, Object.assign(found, { state: found.state === "held" ? "ended" : "ending", renewsAt: null, canCancel: false, version: version + 1 }));
     });
     this.on("GET /managed-plans", ({ context }) => {
       this.staff(context, "subscription.manage");
@@ -77,7 +77,7 @@ export class OffersServer extends MoneyServer {
       this.staff(context, "subscription.manage");
       this.needs("subscriptions");
       const learner = { id: this.newId(), name: "Test Student", email: "student@example.test" };
-      return ok(managedSubscriptionsResponseSchema, { items: [{ ...exampleSubscription, learner }], nextCursor: null });
+      return ok(managedSubscriptionsResponseSchema, { items: [{ ...(this.subscriptions[0] ?? exampleSubscription), learner }], nextCursor: null });
     });
     this.on("GET /referral", ({ context }) => {
       this.needs("referrals");

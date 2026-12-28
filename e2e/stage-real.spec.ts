@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK } from "../src/i18n/messages/zh-HK";
 import { waitForCode } from "../tests/support/simulated-messages";
@@ -15,6 +15,7 @@ import {
   newPhone,
   newSuperAdmin,
 } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // The whole of S02 in one story, against the real server. The other files test each part in English.
 test.skip(!hasRealServer || !process.env.ADMIN_DATABASE_URL, "needs the local database and its administrator");

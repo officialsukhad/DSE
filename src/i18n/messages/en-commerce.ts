@@ -405,6 +405,8 @@ export const commerce = {
       watched: "{percent}% of the videos watched",
       noVideo: "This course has no videos.",
       lessons: "{opened} of {count, plural, one {# lesson} other {# lessons}} opened",
+      places: "Places taken: {places}. The figures below are for all these people together.",
+      lessonsOfAll: "{opened} lessons opened in total. The course has {count}.",
       other: "Notes opened: {documents}. Tests started: {tests}. Written tasks submitted: {works}.",
       last: "Last used {time}",
       never: "Not used yet",

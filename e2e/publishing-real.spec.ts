@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { button, choose, field, heading } from "./support/identity-pages";
 import { forgetAttempts, hasRealServer, inNewBrowser, newStaff, newStudent } from "./support/real-server";
+import { test } from "./support/real-test";
 
 // The whole of S03 against the real server: who writes, who decides, and what a visitor sees at each moment.
 test.skip(!hasRealServer || !process.env.ADMIN_DATABASE_URL, "needs the local database and its administrator");
