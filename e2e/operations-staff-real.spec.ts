@@ -35,7 +35,8 @@ test("a question in the help becomes a ticket, which support answers and the stu
   await button(support, en.staffTickets.take).click();
   await field(support, en.staffTickets.replyTo).fill("It is on its way.");
   // The answer changes the ticket, and the page then reads it again. Sorting it before that is refused, as it should be.
-  const readAgain = support.waitForResponse((response) => response.request().method() === "GET" && response.url().endsWith("/case"));
+  // Taking it did the same, and that reading can come late. So wait for the third version: written, taken and answered.
+  const readAgain = support.waitForResponse(async (response) => response.request().method() === "GET" && response.url().endsWith("/case") && (await response.json()).version === 3);
   await button(support, en.staffTickets.sendReply).click();
   await expect(field(support, en.staffTickets.replyTo)).toHaveValue("");
   await readAgain;
