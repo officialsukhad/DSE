@@ -24,6 +24,11 @@
   gap: 1.25rem;
 }
 
+/* See `showInOrder`. What is hidden like this keeps its place and does not count as movement when it moves. */
+.stack[data-arriving] > :is([data-loading], :has([data-loading])) ~ * {
+  visibility: hidden;
+}
+
 .section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

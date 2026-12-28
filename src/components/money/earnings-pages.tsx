@@ -92,7 +92,7 @@ function Months() {
             </div>
           </>
         ) : (
-          <p role="status">{all("a11y.loadingContent")}</p>
+          <p role="status" data-loading="">{all("a11y.loadingContent")}</p>
         )
       ) : !first.hasRules ? (
         <p>{t("nothingAgreed")}</p>

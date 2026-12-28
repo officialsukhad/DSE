@@ -10,6 +10,7 @@ import { Button } from "../controls/button";
 import type { Failure } from "../identity/api-client";
 import { failureWording } from "../identity/failure-wording";
 import { FormProblem } from "../identity/form-problem";
+import { showInOrder } from "../states/in-order";
 import { Loading, Skeleton } from "../states/loading";
 import { StateMessage } from "../states/state-message";
 import styles from "./commerce.module.css";
@@ -64,7 +65,9 @@ export function PageFrame({ title, intro, back, isWide = false, isLoading = fals
               {...(failure.code !== "NOT_FOUND" && { actions: retry })}
             />
           ) : (
-            <div className={styles.stack}>{children}</div>
+            <div ref={showInOrder} className={styles.stack}>
+              {children}
+            </div>
           )}
         </Loading>
       </div>
@@ -114,7 +117,7 @@ export function ListOfPages<Item>({ pages, label, empty, above, children }: List
     setIsAdding(false);
   };
   if (!isLoaded) {
-    if (!failure) return <p role="status">{t("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"
@@ -185,6 +188,8 @@ export function StateBadge({ look, children }: { look?: "good" | "wait" | undefi
 type ConfirmProps = {
   /** The button that asks. */
   label: string;
+  /** What it is about, for a screen reader, when a page has several of these. */
+  named?: string;
   question: string;
   yes: string;
   no: string;
@@ -193,7 +198,7 @@ type ConfirmProps = {
 };
 
 /** Asks once more before something that cannot be undone. The question takes the place of the button. */
-export function Confirm({ label, question, yes, no, isBusy, onYes }: ConfirmProps) {
+export function Confirm({ label, named, question, yes, no, isBusy, onYes }: ConfirmProps) {
   const [isAsking, setIsAsking] = useState(false);
   const [wasAsked, setWasAsked] = useState(false);
   if (!isAsking) {
@@ -201,6 +206,7 @@ export function Confirm({ label, question, yes, no, isBusy, onYes }: ConfirmProp
       <Button
         variant="outline"
         autoFocus={wasAsked}
+        {...(named && { "aria-label": `${label}: ${named}` })}
         onPress={() => {
           setIsAsking(true);
           setWasAsked(true);

@@ -49,6 +49,8 @@ export class PreferencesServer extends SystemServer {
     quiet: null,
   };
   ownDataRequests: DataRequest[] = [];
+  /** What each new request said about paid access. */
+  givenUp: (boolean | undefined)[] = [];
   dataDesk: ManagedDataRequest[] = [{ ...structuredClone(exampleManagedDataRequest), actions: ["delete", "refuse"] }];
   retention: RetentionItem[] = [{ id: "00000000-0000-4000-8000-000000009401", kind: "closedTicket", label: "TEST-0007", lastUsedOn: "2025-10-01", records: 4 }];
   ownFeedback: Feedback[] = [];
@@ -149,11 +151,12 @@ export class PreferencesServer extends SystemServer {
     });
     this.on("POST /data-requests", ({ context, request }) => {
       this.person(context);
-      const { kind, message } = read(openDataRequestSchema, this.body(request));
+      const { kind, message, givesUpAccess } = read(openDataRequestSchema, this.body(request));
       this.proven(context);
       if (this.ownDataRequests.some((one) => one.kind === kind && one.state === "open")) throw new Refusal("CONFLICT");
       const opened: DataRequest = { id: this.newId(), number: `DATA-010${this.ownDataRequests.length}`, kind, state: "open", message, createdAt: at, answerBy: "2027-02-14", answer: null, copy: null, canWithdraw: true };
       this.ownDataRequests.unshift(opened);
+      this.givenUp.push(givesUpAccess);
       return ok(dataRequestSchema, opened, 201);
     });
     const own = (id: string | undefined) => {

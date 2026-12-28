@@ -2,10 +2,13 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
+import { useState } from "react";
 import { ownedCoursesResponseSchema, type OwnedCourse } from "../../contracts/commerce";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { shownDay, shownLastDay } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
+import { CourseInvitations } from "../giving/course-invitations";
+import { FormerPurchases } from "../migration/former-purchases";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import { StateMessage } from "../states/state-message";
 import styles from "./commerce.module.css";
@@ -16,10 +19,16 @@ const looks = { active: "good", upcoming: "wait", ended: undefined } as const;
 export function MyCoursesPage() {
   const t = useTranslations();
   const locale = useLocale();
+  /** Reads the list again, once a course came from the former shop or from someone else. */
+  const [round, setRound] = useState(0);
+  const again = () => setRound((count) => count + 1);
   if (!useWorkspaceViewer()) return null;
   return (
     <PageFrame title={t("myCourses.title")} intro={t("myCourses.intro")}>
+      <CourseInvitations onAccepted={again} />
+      <FormerPurchases onAccepted={again} />
       <OwnList
+        key={round}
         path={withQuery("/my-courses", { locale })}
         reply={ownedCoursesResponseSchema}
         label={t("myCourses.title")}

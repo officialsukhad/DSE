@@ -197,7 +197,7 @@ function OpenConversation({ id, options }: { id: string; options: AssistantOptio
       </>
     );
   }
-  if (!data) return <p role="status">{t("loading")}</p>;
+  if (!data) return <p role="status" data-loading="">{t("loading")}</p>;
   const change = (messages: Conversation["messages"]) => set({ ...data, messages: messages.slice(-100) });
   return (
     <>
@@ -243,7 +243,7 @@ function AskForm({ item, options, open, onAnswered }: AskFormProps) {
   const { send, failure, waitSeconds } = useRequest();
   const work = useDraft(item, 0, { text: "", style: "explain" as Asked["style"], language: locale as Asked["language"], asked: null as Asked | null });
   const { form, change } = work;
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [isAsking, setIsAsking] = useState(false);
   const line = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -251,7 +251,7 @@ function AskForm({ item, options, open, onAnswered }: AskFormProps) {
   }, [isAsking]);
   const ask = async () => {
     const text = cleanWords(form.text);
-    setError(text ? null : all("form.required"));
+    setErrors(text ? {} : { text: all("form.required") });
     if (!text) return;
     const { style, language } = form;
     const isSame = form.asked?.text === text && form.asked.style === style && form.asked.language === language;
@@ -283,7 +283,7 @@ function AskForm({ item, options, open, onAnswered }: AskFormProps) {
       <FormProblem failure={failure} waitSeconds={waitSeconds} />
       {failure && <p className={commerce.note}>{t("notCounted")}</p>}
       <Form
-        errors={error ? { text: error } : {}}
+        errors={errors}
         onSubmit={(event) => {
           event.preventDefault();
           void ask();

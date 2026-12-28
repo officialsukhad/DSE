@@ -41,7 +41,7 @@ Source: DSC-02 sections D to H.
 | P06b | Course page, wishlist, compare, recommendations, waitlist | Partial | S03 | Eshan | S02 | Right action for each ownership state | `docs/handoffs/S03-server.md`, server; pages in pull request 39; buying is S04 | In progress |
 | P06c | No free learning content by any route | Partial | S03 to S05 | Partner | S02 | Search, direct link and zero-price attempts fail | `docs/handoffs/S03-server.md`, public replies hold titles only; orders and files come in S04 and S05 | In progress |
 | P07a | Cart, coupons, save for later, repricing | Simulated | S04 | Partner | S03 | Stale cart asks for confirmation | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
-| P07b | Gifts, group seats, school licences | Simulated | S04 | Partner | S03 | Payer and learner stay separate | None | Unstarted |
+| P07b | Gifts, group seats, school licences | Simulated | S04 | Partner | S03 | Payer and learner stay separate | `docs/handoffs/S14-S17-server.md` and `docs/handoffs/S14-S17-web.md`, both sides joined and tested on one computer; switched off until the client decides | In progress |
 | P07c | Seat reservation and expiry | Missing | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md). Built in S04, now unused | Superseded |
 | P07d | Referrals and subscriptions | Simulated | S13 | Partner | S04, S09; client policy | Client-approved policy recorded | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer; switched off, made-up amounts | In progress |
 | P08a | Nine payment methods, each enabled only when verified | Simulated | S04 | Partner | S03; merchant account | Capability table with sandbox evidence | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md`; the list of methods only, no payment company yet | In progress |
@@ -49,7 +49,7 @@ Source: DSC-02 sections D to H.
 | P09a | Receipts, invoices, credit notes | Simulated | S04 | Partner | S03; P08b | Totals match the immutable order | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
 | P09b | Refund request, review, second approval | Simulated | S04 | Partner | S03; P08b | Never exceeds the captured amount | `docs/handoffs/S04-server.md` and `docs/handoffs/S04-web.md` | In progress |
 | P09c | Settlement, disputes, compensation, reports, CSV export | Simulated | S13 | Partner | S04, S09 | Defined metrics reconcile to the ledger | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
-| P10 | Shopify: dry run, mapping, exceptions, resume, reversal, late changes | Simulated | S14 | Partner | S04, S05; Shopify export or read access | Rerun adds nothing; totals balance | None | Unstarted |
+| P10 | Shopify: dry run, mapping, exceptions, resume, reversal, late changes | Simulated | S14 | Partner | S04, S05; Shopify export or read access | Rerun adds nothing; totals balance | `docs/handoffs/S14-S17-server.md` and `docs/handoffs/S14-S17-web.md`, both sides joined and tested on one computer; no real order file yet | In progress |
 | P11a | Student dashboard: countdown, continue, assignments | Working | S05 | Eshan | S04 | Clear action in every course state | `docs/handoffs/S05-S07-web.md`, pages tested with the real server on one computer | In progress |
 | P11b | Certificates and achievements | Simulated | S08 | Partner | S05, S06 | A certificate can be verified and revoked | `docs/handoffs/S08-S13-server.md` and `docs/handoffs/S08-S13-web.md`, both sides joined and tested on one computer | In progress |
 | P12a | Drafts, revisions, review, approval, scheduled publishing | Partial | S03 | Partner | S02 | Approved version stays live during review | `docs/handoffs/S03-server.md`, server; pages in pull request 39 | In progress |
@@ -108,35 +108,35 @@ Source: DSC-02 section I, from "Prompts for bettering" in Appendix O. S15 re-ver
 
 | ID | Requirement | Demo today | Stage | Lead | Depends on | Test | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| E01 | Redis cache for public data | No server | S03 | Partner | S02; Upstash | Edit, expiry, revocation and outage | `docs/handoffs/S03-server.md`, tested with a stand-in, never with Upstash | In progress |
+| E01 | Redis cache for public data | No server | S03 | Partner | S02; Upstash | Edit, expiry, revocation and outage | `docs/handoffs/S14-S17-server.md`, change, end and outage with a stand-in; waits for Upstash | In progress |
 | E02 | Debounced search | No server | S03 | Eshan | S02 | Old results never replace new ones | Pull request 39 | In progress |
-| E03 | Lazy-loaded images | No server | S01 | Eshan | S00 | Network trace; hero not delayed | None | Unstarted |
-| E04 | WebP photos | No server | S03 | Eshan | S02 | Size and quality comparison | None | Unstarted |
+| E03 | Lazy-loaded images | No server | S01 | Eshan | S00 | Network trace; hero not delayed | `docs/handoffs/S14-S17-web.md`; banners and the media library load late, pictures in questions do not on purpose | In progress |
+| E04 | WebP photos | No server | S03 | Eshan | S02 | Size and quality comparison | `docs/handoffs/S14-S17-web.md`, made in the browser before sending; quality still to be looked at with real photos | In progress |
 | E05 | Cursor paging | No server | S03 | Partner | S02 | Insert between pages | `docs/handoffs/S03-server.md`, new courses added between pages | Implemented |
 | E06 | No N+1 queries | No server | S03 | Partner | S02 | Query count at 1, 20 and 50 items | `docs/handoffs/S03-server.md`, the course list at 1, 20 and 50 | Implemented |
-| E07 | Brotli | No server | S01 | Partner | S00; hosted preview | Response with and without the header | `docs/handoffs/S01.5.md` | Blocked |
+| E07 | Brotli | No server | S01 | Partner | S00; hosted preview | Response with and without the header | `docs/handoffs/S14-S17-server.md`, waits for the hosting | Blocked |
 | E08 | Skeleton loaders | No server | S01 | Eshan | S00 | Ends on empty and failed loads | `docs/handoffs/S01.3b.md` | In progress |
 | E09 | Optimistic UI for reversible actions | No server | S03 | Eshan | S02 | Failed save restores state | Pull request 39, wishlist | In progress |
 | E10 | No layout shift | No server | S01 | Eshan | S00 | CLS at or below 0.1 | `docs/handoffs/S01.3c.md` | In progress |
 | E11 | Responsive layouts | No server | S01 | Eshan | S00 | Nine widths, touch and zoom | `docs/handoffs/S01.3c.md` | In progress |
 | E12 | Distinct empty and error states | No server | S01 | Eshan | S00 | Each has a next action | `docs/handoffs/S01.3b.md` | In progress |
 | E13 | Page transitions | No server | S01 | Eshan | S00 | Back, forward and refresh | `docs/handoffs/S01.3c.md` | In progress |
-| E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | `docs/handoffs/S02.1.md`, hosted timing missing | In progress |
+| E14 | Argon2id | No server | S02 | Partner | S01 | Hash marker and staged timing | `docs/handoffs/S14-S17-server.md`, the time on the hosting is missing | In progress |
 | E15 | Keys on the server | No server | S01 | Partner | S00 | Scan of bundles, maps and logs | `docs/handoffs/S01.1.md` | Implemented |
 | E16 | Role-based access | No server | S02 | Partner | S01 | Nine-role allow and deny matrix | `docs/handoffs/S02.5.md`, server, and `docs/handoffs/S02.6.md`, menus and refusals | In progress |
 | E17 | SQL injection prevention | No server | S02, with the first query that takes input | Partner | S01 | Bound queries; hostile input tests | `docs/handoffs/S02.1.md` | In progress |
-| E18 | Rate limits | No server | S02 | Partner | S01 | Shared counters across instances | `docs/handoffs/S02.3.md`, not on hosting yet | In progress |
+| E18 | Rate limits | No server | S02 | Partner | S01 | Shared counters across instances | `docs/handoffs/S14-S17-server.md`, two servers count together on one computer; waits for the hosting | In progress |
 | E19 | Secure cookies | No server | S02 | Partner | S01 | Rotation, logout and cross-origin denial | `docs/handoffs/S02.1.md`, `docs/handoffs/S02.3.md` | In progress |
 | E20 | Horizontal scaling | No server | S04 | Partner | S03 | Multi-instance load in S15 | None | Unstarted |
-| E21 | Job queue | No server | S04 | Partner | S03; Upstash | Interrupt and replay | None | Unstarted |
+| E21 | Job queue | No server | S04 | Partner | S03; Upstash | Interrupt and replay | `docs/handoffs/S14-S17-server.md`, stopped in the middle and done again, once, with a stand-in for the queue | In progress |
 | E22 | Stateless servers | No server | S01, sessions in S02 | Partner | S00 | Restart between requests | `docs/handoffs/S01.5.md` | In progress |
-| E23 | Load balancing | No server | S01, managed by the hosting | Partner | S00; hosted preview | Parallel load without sticky sessions | `docs/handoffs/S01.5.md` | Blocked |
-| E24 | Circuit breakers | No server | S04 | Partner | S03 | Controlled provider outage | None | Unstarted |
-| E25 | Idempotency keys | No server | S04 | Partner | S03 | Concurrent retries count once | None | Unstarted |
+| E23 | Load balancing | No server | S01, managed by the hosting | Partner | S00; hosted preview | Parallel load without sticky sessions | `docs/handoffs/S14-S17-server.md`, two servers on one computer without a fixed one; waits for the hosting | In progress |
+| E24 | Circuit breakers | No server | S04 | Partner | S03 | Controlled provider outage | `docs/handoffs/S14-S17-server.md`, made-up outages of payments and emails | In progress |
+| E25 | Idempotency keys | No server | S04 | Partner | S03 | Concurrent retries count once | `docs/handoffs/S14-S17-server.md`, two at once for every request that adds something | In progress |
 | E26 | Backups of database and files | No server | S05 | Partner | S04 | Restore drill in S15 | None | Unstarted |
 | E27 | Structured logs | No server | S01 | Partner | S00 | Trace a failure with no personal data | `docs/handoffs/S01.4.md`, `docs/handoffs/S01.5.md` | Implemented |
-| E28 | OpenTelemetry | No server | S01, full journey in S04 | Partner | S00 | One trace from checkout to receipt | `docs/handoffs/S01.5.md` | In progress |
-| E29 | Timeouts | No server | S01 | Partner | S00 | Slow calls end predictably | `docs/handoffs/S01.4.md` | In progress |
+| E28 | OpenTelemetry | No server | S01, full journey in S04 | Partner | S00 | One trace from checkout to receipt | `docs/handoffs/S14-S17-server.md`, one trace from checkout to receipt on one computer; waits for the hosting | In progress |
+| E29 | Timeouts | No server | S01 | Partner | S00 | Slow calls end predictably | `docs/handoffs/S14-S17-server.md`, companies and the database | In progress |
 | E30 | Integration tests | No server | S01 | Partner | S00 | Real disposable Postgres in CI | `docs/handoffs/S01.4.md` | Implemented |
 | E31 | Automated rollback | No server | S15 | Partner | S01 to S14 | One rollback, no loop | None | Unstarted |
 | E32 | p95 latency monitoring | No server | S01 basic, S15 alerts | Partner | S00 | Alert drill | `docs/handoffs/S01.5.md` | In progress |
@@ -171,7 +171,7 @@ Source: DSC-02 section K. Use separate logged-in browsers.
 | W05 | Timestamped question and reply | Not run | S05 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | None | Unstarted |
 | W06 | Mock, mistakes, revision task | Not run | S06 | Eshan browser test, Partner data evidence | Basic task record; full planner in S08 | Success and failure proof in section K | None | Unstarted |
 | W07 | Chat to ticket, reply, reopen | Not run | S12 | Eshan browser test, Partner data evidence | S09 tickets | Success and failure proof in section K | `e2e/operations-real.spec.ts`, Windows, 27 December 2026, joined copy, not pushed | In progress |
-| W08 | Shopify dry run, fix, import | Not run | S14 | Eshan browser test, Partner data evidence | S04 grants | Success and failure proof in section K | None | Unstarted |
+| W08 | Shopify dry run, fix, import | Not run | S14 | Eshan browser test, Partner data evidence | S04 grants | Success and failure proof in section K | `docs/handoffs/S14-S17-server.md` and `docs/handoffs/S14-S17-web.md`, both sides joined and tested on one computer: `e2e/launch-real.spec.ts` and `former-shop.test.ts`, with a made-up file | In progress |
 | W09 | Refund and remaining access | Not run | S04 | Eshan browser test, Partner data evidence | Payment sandbox | Success and failure proof in section K | `e2e/buying-real.spec.ts`, Linux, 26 December 2026, `staging` at `ec4af64`, made-up payment company; the sandbox run is missing | In progress |
 | W10 | Zoom class, poll, attendance, replay | Not run | None | None | None | None | [record 0015](../architecture/decisions/0015-no-live-classes.md) | Superseded |
 | W11 | Plan, miss, reschedule | Not run | S08 | Eshan browser test, Partner data evidence | Notifications | Success and failure proof in section K | `e2e/operations-real.spec.ts`, Windows, 27 December 2026, joined copy, not pushed | In progress |

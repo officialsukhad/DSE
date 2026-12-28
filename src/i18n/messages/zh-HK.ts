@@ -1,6 +1,7 @@
 import type { Messages } from "./en";
 import { catalogue } from "./zh-HK-catalogue";
 import { commerce } from "./zh-HK-commerce";
+import { launching } from "./zh-HK-launch";
 import { learning } from "./zh-HK-learning";
 import { operations } from "./zh-HK-operations";
 import { publishing } from "./zh-HK-publishing";
@@ -8,6 +9,7 @@ import { publishing } from "./zh-HK-publishing";
 export const zhHK: Messages = {
   ...catalogue,
   ...commerce,
+  ...launching,
   ...learning,
   ...operations,
   ...publishing,

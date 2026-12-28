@@ -46,7 +46,7 @@ function CourseFigures({ courseId }: { courseId: string }) {
   const shares = useShare();
   const { data, failure, reload } = useOwn(withQuery(`/managed-courses/${encodeURIComponent(courseId)}/performance`, { locale }), coursePerformanceSchema);
   if (!data) {
-    if (!failure) return <p role="status">{all("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"

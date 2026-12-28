@@ -1,6 +1,7 @@
 import type { Destination } from "../../components/icons/destination-paths";
 import { catalogue } from "./en-catalogue";
 import { commerce } from "./en-commerce";
+import { launching } from "./en-launch";
 import { learning } from "./en-learning";
 import { operations } from "./en-operations";
 import { publishing } from "./en-publishing";
@@ -14,6 +15,7 @@ type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<
 export const en = {
   ...catalogue,
   ...commerce,
+  ...launching,
   ...learning,
   ...operations,
   ...publishing,

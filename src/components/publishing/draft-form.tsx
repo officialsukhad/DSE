@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import type { z } from "zod";
 import type { FieldError } from "../../contracts/api";
@@ -45,6 +45,8 @@ export function DraftForm<Form, Item extends { version: number }>({
 }: DraftFormProps<Form, Item>) {
   const t = useTranslations("publishing");
   const [problems, setProblems] = useState<Problem[]>([]);
+  // The same object until the next try. A new one at every letter would move the cursor back to the first error.
+  const errors = useMemo(() => errorsOf(problems), [problems]);
   const [said, setSaid] = useState("");
   const { send, isPending, failure, setFailure, waitSeconds } = useRequest();
   const { form, isChanged, isOutdated } = work;
@@ -102,7 +104,7 @@ export function DraftForm<Form, Item extends { version: number }>({
       <FormProblem failure={isOutdated || problems.length > 0 ? null : failure} waitSeconds={waitSeconds} />
       <ProblemList title={t("checkThese")} problems={problems} onOpen={open} />
       <Form
-        errors={errorsOf(problems)}
+        errors={errors}
         onSubmit={(event) => {
           event.preventDefault();
           if (!isOutdated && size !== "tooLarge") void save();

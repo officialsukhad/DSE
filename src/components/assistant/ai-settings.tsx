@@ -23,7 +23,7 @@ export function AiSettings() {
   const { data, failure, reload, set } = useOwn("/managed-ai", managedAiSchema);
   const [said, setSaid] = useState("");
   if (!data) {
-    if (!failure) return <p role="status">{all("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"

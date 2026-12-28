@@ -7,6 +7,7 @@ import { managedOrdersResponseSchema, managedRefundsResponseSchema } from "../..
 import { campaignsResponseSchema } from "../../contracts/campaigns";
 import { moderationCasesResponseSchema } from "../../contracts/community";
 import { disputesResponseSchema } from "../../contracts/finance";
+import { alertsResponseSchema } from "../../contracts/monitoring";
 import { managedCoursesResponseSchema } from "../../contracts/publishing";
 import { managedDataRequestsResponseSchema, managedFeedbackResponseSchema } from "../../contracts/requests";
 import { destinationPath, linkedPagePath, type SignedInWorkspace } from "../../contracts/routes";
@@ -74,9 +75,19 @@ function TutorHome() {
 function AdminHome() {
   const t = useTranslations("staffHome");
   const requests = useTranslations("dataRequests");
+  const health = useTranslations("siteHealth");
   const locale = useLocale();
   return (
     <>
+      <WaitingList
+        title={health("alerts")}
+        permission="integration.manage"
+        path="/alerts"
+        query={{ state: "open" }}
+        reply={alertsResponseSchema}
+        listHref={destinationPath(locale, "admin", "siteHealth")}
+        item={({ id, measure, isDrill, startedAt }) => ({ id, name: `${isDrill ? `${health("isDrill")}: ` : ""}${health(`measures.${measure}`)}`, note: shownMoment(locale, startedAt) })}
+      />
       <LastDays area="overview" workspace="admin" />
       <WaitingList
         title={t("courses.inReview")}

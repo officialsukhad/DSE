@@ -9,6 +9,7 @@ import { Button } from "../controls/button";
 import type { Failure } from "../identity/api-client";
 import { failureWording } from "../identity/failure-wording";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
+import { showInOrder } from "../states/in-order";
 import { Loading, Skeleton } from "../states/loading";
 import { StateMessage } from "../states/state-message";
 import styles from "./publishing.module.css";
@@ -86,7 +87,9 @@ export function StaffFrame({
               {...(failure.code !== "NOT_FOUND" && { actions: retry })}
             />
           ) : (
-            <div className={styles.stack}>{children}</div>
+            <div ref={showInOrder} className={styles.stack}>
+              {children}
+            </div>
           )}
         </Loading>
       </div>

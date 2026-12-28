@@ -55,7 +55,7 @@ function Dates({ year, plan }: { year: number; plan: StudyPlan }) {
   const mine = plan.settings?.subjects.map(({ subject }) => subject) ?? [];
   const [isMineOnly, setIsMineOnly] = useState(mine.length > 0);
   if (!data) {
-    if (!failure) return <p role="status">{all("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"

@@ -49,7 +49,7 @@ function Shown<Item>({ path, reply, title, item }: { path: `/${string}`; reply: 
   const { data, failure, reload } = useOwn(path, reply);
   const locale = useLocale();
   if (!data) {
-    if (!failure) return <p role="status">{all("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
     return (
       <>
         <FormProblem failure={failure} waitSeconds={0} />

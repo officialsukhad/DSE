@@ -38,6 +38,7 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
   const { failedEmails, helpArticles, helpChat, planner, settings, shared, teaching } = messages;
   const { batch, content, courseEditor, publishing, reviews, site, subjects } = messages;
   const { announcePolicy, audit, dataDesk, dataRequests, emailDeliveries, feedback, integrations, jupas, jupasData, library, announcements, banners, campaigns, disputes, earnings, financeReport, analytics, staffHome, period, settlements, subscriptions, referral, maintenance, menusEditor, moderation, permissionTable, siteMedia, siteSettings, staffFeedback } = messages;
+  const { formerPurchases, migration, siteHealth, launch, giving, managedGroups } = messages;
   // The words of a list that a person puts in order. The rest of `publishing` is for staff.
   const { moved, moveUpNamed, moveDownNamed, removeNamed } = publishing;
   const ordering = { moved, moveUpNamed, moveDownNamed, removeNamed };
@@ -66,6 +67,9 @@ export default async function WorkspaceLayout({ params, children }: LayoutProps)
         ...((workspace === "student" || workspace === "admin") && { subscriptions, referral }),
         ...(workspace !== "student" && { analytics, staffHome }),
         ...(workspace === "tutor" && { earnings }),
+        ...(workspace === "student" && { formerPurchases, giving }),
+        ...(isFinance && { managedGroups }),
+        ...(workspace === "admin" && { migration, siteHealth, launch }),
         ...(workspace === "admin" && { announcePolicy, audit, dataDesk, dataRequests, emailDeliveries, integrations, maintenance, permissionTable, siteSettings }),
         ...((workspace === "admin" || workspace === "content") && { files, jupas, jupasData, menusEditor }),
         ...(isPublishing && { bank, library, paper, staffGame }),

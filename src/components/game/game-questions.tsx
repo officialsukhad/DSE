@@ -161,5 +161,5 @@ function WholeQuestion({ id }: { id: string }) {
   const all = useTranslations();
   const { data, failure } = useOwn(`/game-questions/${encodeURIComponent(id)}`, gameQuestionContentSchema);
   if (failure) return <FormProblem failure={failure} waitSeconds={0} />;
-  return data ? <QuestionWithAnswers content={data.content} /> : <p role="status">{all("a11y.loadingContent")}</p>;
+  return data ? <QuestionWithAnswers content={data.content} /> : <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
 }

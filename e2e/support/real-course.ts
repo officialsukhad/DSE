@@ -30,15 +30,17 @@ export type Versioned = { id: string; version: number };
 /** Nothing can be bought before the refund terms are published. */
 export const publishRefundTerms = (admin: Page) => publishPage(admin, "refunds", { en: "Made-up refund terms", "zh-HK": "虛構退款條款" });
 
-/** Publishes made-up words on this page of the site, unless it has some already. */
+/** Publishes made-up words on this page of the site, unless it has some already. Tests that run side by side share the page, so one may be first. */
 export async function publishPage(admin: Page, key: "refunds" | "community", title: { en: string; "zh-HK": string }) {
   const [page] = await asAdministrator("select id from app.content_items where kind = 'pages' and slug = $1", key);
   const path = `/site-content/pages/${(page as { id: string }).id}`;
-  let item = await call<Versioned & { live: { state: string } | null }>(admin, "GET", path);
-  if (item.live?.state === "published") return;
-  const content = { ...contentDrafts.pages, key, title };
-  item = await call(admin, "PUT", `${path}/draft`, { version: item.version, content });
-  await call(admin, "POST", `${path}/actions`, { action: "publish", version: item.version, publishAt: null });
+  await expect(async () => {
+    let item = await call<Versioned & { live: { state: string } | null }>(admin, "GET", path);
+    if (item.live?.state === "published") return;
+    const content = { ...contentDrafts.pages, key, title };
+    item = await call(admin, "PUT", `${path}/draft`, { version: item.version, content });
+    await call(admin, "POST", `${path}/actions`, { action: "publish", version: item.version, publishAt: null });
+  }).toPass({ timeout: 15_000 });
 }
 
 /** The draft of a course that nobody has seen yet. Its first lesson is the one that a test fills. */

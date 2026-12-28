@@ -82,7 +82,6 @@ Who writes which file is as in [ownership.md](../ownership.md) and in the [plan 
 
 | Waits for | Who | Until then |
 | --- | --- | --- |
-| Pull requests 83 and 84 | Both | This branch stands on their content. It is not pushed. |
 | A real, redacted export of the old shop, and the shop's address | Client | Built and tried with made-up files in the shape that Shopify describes. The names of the columns are one list, to be confirmed. |
 | A key for the shop, with `read_all_orders` and approval for customer data | Client, Shopify | The connection stays off. Files do the same work. |
 | How long access from the old shop lasts, and from when | Client | The page asks for each product and suggests nothing. |

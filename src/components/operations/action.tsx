@@ -58,13 +58,15 @@ type ActionProps<Reply> = {
   onOutdated?: () => void;
   /** Words for a refusal that this action can explain better. */
   explain?: (failure: Failure) => string | undefined;
+  /** Words at a field whose value is well formed, but does not fit the others. */
+  misfit?: string;
 };
 
 /**
  * One action on one record: a button, then its fields, then the request. It asks for the password when the server does,
  * says nothing before the reply, and keeps the typed text whatever goes wrong.
  */
-export function Action<Reply = undefined>({ id, label, named, intro, fields = [], start = {}, call, schema, reply, isText = false, isHeld = false, variant = "outline", isDisabled = false, isOpenAtOnce = false, onClose, onDone, onOutdated, explain }: ActionProps<Reply>) {
+export function Action<Reply = undefined>({ id, label, named, intro, fields = [], start = {}, call, schema, reply, isText = false, isHeld = false, variant = "outline", isDisabled = false, isOpenAtOnce = false, onClose, onDone, onOutdated, explain, misfit }: ActionProps<Reply>) {
   const t = useTranslations();
   const empty = Object.fromEntries(fields.map(({ name, kind, options, isOptional }) => [name, start[name] ?? (kind === "yesNo" ? "no" : kind === "choice" && !isOptional && options?.length === 1 ? options[0]!.id : "")]));
   const { values, change, reset } = useFormDraft<ActionValues>(`action ${id}`, { ...empty, isOpen: "" });
@@ -85,7 +87,7 @@ export function Action<Reply = undefined>({ id, label, named, intro, fields = []
     }
     const { method = "POST", path, body } = call(typed);
     const checked = schema?.safeParse(body);
-    const wrong = checked && !checked.success ? { ...errorsOfInput(t, checked.error, body), ...missing } : missing;
+    const wrong = checked && !checked.success ? { ...errorsOfInput(t, checked.error, body, misfit), ...missing } : missing;
     setErrors(wrong);
     if (Object.keys(wrong).length > 0) return;
     const result = await request.send<Reply>({ method, path, ...(body !== undefined && { body }), ...(reply && { reply }), ...(isText && { isText }), isKeyed: method === "POST" });

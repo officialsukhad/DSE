@@ -17,7 +17,7 @@ export function RefundUsage({ refundId }: { refundId: string }) {
   const { data, failure, reload } = useOwn(`/managed-refunds/${encodeURIComponent(refundId)}/usage`, refundUsageSchema);
   return (
     <Section title={t("title")}>
-      {!data && !failure && <p role="status">{all("a11y.loadingContent")}</p>}
+      {!data && !failure && <p role="status" data-loading="">{all("a11y.loadingContent")}</p>}
       {failure && (
         <div role="alert" className={styles.row}>
           <p>{t("failed")}</p>

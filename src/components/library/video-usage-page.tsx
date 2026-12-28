@@ -65,7 +65,7 @@ const shownDollars = (locale: Locale, cents: number) => new Intl.NumberFormat(lo
 function Usage({ month }: { month: string }) {
   const t = useTranslations("library");
   const { data, failure } = useOwn(withQuery("/video-usage", { month }), videoUsageSchema);
-  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status">{t("loading")}</p>;
+  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status" data-loading="">{t("loading")}</p>;
   return <Figures usage={data} />;
 }
 

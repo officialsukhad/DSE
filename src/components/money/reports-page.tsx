@@ -40,7 +40,7 @@ type Money = FinanceReport["total"];
 function Report({ from, to }: { from: string; to: string }) {
   const all = useTranslations();
   const { data, failure } = useOwn(withQuery("/finance-report", { from, to }), financeReportSchema);
-  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status">{all("a11y.loadingContent")}</p>;
+  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
   return <Shown report={data} />;
 }
 

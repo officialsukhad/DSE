@@ -59,7 +59,7 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60 # Linux took 22 minutes for S08 to S13. S14 to S17 add about 190 browser tests, which open every page in both languages.
+    timeout-minutes: 60 # Windows took 14 minutes for S14 to S17.
     strategy:
       fail-fast: false
       matrix:
@@ -90,9 +90,13 @@ jobs:
       - run: pnpm run test:unit
       - run: pnpm run build
       - run: pnpm run check:bundle
+      # Once is enough for the browser tests that need no database. The others run in the job below.
       - name: Install the test browser
+        if: matrix.system == 'Windows'
         run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm run test:e2e
+      - name: Browser tests without a database
+        if: matrix.system == 'Windows'
+        run: pnpm run test:e2e --project=pages
       - name: Check that no tracked file changed
         run: git diff --exit-code
 
@@ -101,7 +105,7 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: [self-hosted, linux, x64] # Windows runners cannot run the Postgres container.
-    timeout-minutes: 90 # It took 49 minutes for S08 to S13. S14 to S17 add about 150 server tests and 230 browser tests.
+    timeout-minutes: 90 # It took 27 minutes for S14 to S17, while it still ran every browser test.
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
@@ -151,7 +155,7 @@ jobs:
       - name: Install the test browser
         run: pnpm exec playwright install --with-deps chromium
       - name: Browser tests with a database
-        run: pnpm run test:e2e
+        run: pnpm run test:e2e --project=real
 
   security: # Always runs, because new warnings can appear for unchanged files.
     name: Dependencies and secrets

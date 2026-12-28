@@ -109,7 +109,7 @@ function OneMaterial({ courseId, material }: { courseId: string; material: Mater
       </div>
     );
   }
-  if (!failure) return <p role="status">{t("a11y.loadingContent")}</p>;
+  if (!failure) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
   return (
     <>
       <FormProblem failure={failure} waitSeconds={0} />

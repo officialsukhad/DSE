@@ -118,6 +118,8 @@ test("an entry changed on another device shows both, and typed words outlast a c
   await expect(said(page, p.saved)).toBeVisible();
   expect(site.entries[0]).toMatchObject({ title: "Typed here", version: 3 });
 
+  // The page reads the entries again after saving. A change before that would not be one from elsewhere.
+  await expect(page.getByText("Typed here", { exact: true })).toBeVisible();
   // One press on something that was changed elsewhere since shows the newest plan and changes nothing.
   site.entries[0]!.version = 9;
   await page.getByText("Typed here", { exact: true }).click();

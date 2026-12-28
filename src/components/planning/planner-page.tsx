@@ -211,7 +211,7 @@ function Days({ plan, from, to, day, view, changes, onChanged, onCatchUp, onEdit
     if (changes > 0) void reload();
   }, [changes, reload]);
   if (!data) {
-    if (!failure) return <p role="status">{all("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"

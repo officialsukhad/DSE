@@ -25,6 +25,7 @@ import { Tabs } from "../controls/tabs";
 import { TextField } from "../controls/text-field";
 import { FormProblem } from "../identity/form-problem";
 import { mayHaveWorked, useRequest } from "../identity/use-request";
+import { LearnerLink } from "../learners/learner-link";
 import { shownIn } from "../publishing/form-values";
 import { ticketCaseSchema } from "../../contracts/support-desk";
 import { NeedsPermission } from "../publishing/staff-frame";
@@ -195,7 +196,7 @@ function StaffTicket({ ticketId, workspace }: PageProps) {
               }}
               onOutdated={() => void readAgain()}
             />
-            <Context context={ticket.context} />
+            <Context context={ticket.context} workspace={workspace} />
             {isMine && <Parent key={ticket.id} ticket={ticket} path={path} onDone={done} />}
           </div>
         </div>
@@ -300,7 +301,7 @@ function WriteForm({ kind, ticket, path, reload, onDone }: TicketPartProps & { k
   );
 }
 
-function Context({ context }: Pick<ManagedTicket, "context">) {
+function Context({ context, workspace }: Pick<ManagedTicket, "context"> & { workspace: SupportWorkspace }) {
   const t = useTranslations();
   const locale = useLocale();
   if (!context) {
@@ -315,7 +316,7 @@ function Context({ context }: Pick<ManagedTicket, "context">) {
     <>
       <Section title={t("staffTickets.context")}>
         <p>
-          {student.name}
+          <LearnerLink student={student} workspace={workspace} />
           <br />
           {student.email}
         </p>

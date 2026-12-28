@@ -38,7 +38,7 @@ function Requests() {
   const running = (kind: DataRequest["kind"]) => pages.items.some((one) => one.kind === kind && isOpen(one));
   const message = (isOptional: boolean): ActionField => ({ name: "message", label: t("message"), help: t("messageHelp"), kind: "long", isOptional });
   const shared = { schema: openDataRequestSchema, reply: dataRequestSchema, onOutdated: () => void pages.reload() };
-  const body = (kind: DataRequest["kind"], words: string) => ({ path: "/data-requests" as const, body: { kind, message: words } });
+  const body = (kind: DataRequest["kind"], words: string, more = {}) => ({ path: "/data-requests" as const, body: { kind, message: words, ...more } });
   const sent = ({ number, answerBy }: DataRequest) => done(t("sent", { number, day: shownDay(locale, momentOf(answerBy)) }));
   return (
     <PageFrame title={t("title")} intro={t("intro")} back={{ href: linkedPagePath(locale, "account"), label: all("account.title") }}>
@@ -63,8 +63,8 @@ function Requests() {
             isHeld
             intro={<WhatHappens />}
             fields={[{ name: "givesUp", label: t("givesUp"), help: t("givesUpHelp"), kind: "yesNo" }, message(true)]}
-            // The request has no place of its own for the access that is given up, so the words say it.
-            call={({ givesUp, message }) => body("deletion", [message || t("deletionWords"), t(givesUp === "yes" ? "givesUpWords" : "keepsWords")].join("\n\n"))}
+            // The words say it too, because the person sees only the words again.
+            call={({ givesUp, message }) => body("deletion", [message || t("deletionWords"), t(givesUp === "yes" ? "givesUpWords" : "keepsWords")].join("\n\n"), { givesUpAccess: givesUp === "yes" })}
             onDone={sent}
           />
         </Ask>

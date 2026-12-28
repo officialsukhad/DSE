@@ -21,7 +21,7 @@ import { ok, read } from "./site-server";
 
 /** Subscriptions and referrals. Both are off, as on the site, until a test turns them on. */
 export class OffersServer extends MoneyServer {
-  offerOptions = { subscriptions: false, referrals: false };
+  offerOptions: { subscriptions: boolean; referrals: boolean; gifts?: boolean; groups?: boolean; schoolLicences?: boolean } = { subscriptions: false, referrals: false };
   plans: SubscriptionPlan[] = [{ ...structuredClone(exampleSubscriptionPlan), isOpen: true }];
   subscriptions: Subscription[] = [];
 

@@ -218,7 +218,7 @@ function Reader({ document: { id, number, fileId, canDownload, lastPage, pages }
       </div>
     );
   }
-  if (!pdf) return <p role="status">{all("a11y.loadingContent")}</p>;
+  if (!pdf) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
   const mine = selected?.page === page ? selected : null;
   // What a search found can be highlighted too, so that it also works without a mouse.
   const foundAreas = match?.page === page ? found[match.index] : undefined;

@@ -71,6 +71,10 @@ The S03 requests are listed in the [S03 contract](s03-publishing.md), with who m
 
 The S04 requests are listed in the [S04 contract](s04-commerce.md), in the same way. None is built yet.
 
+## Requests for moving, launching and giving
+
+The requests of S14 to S17 are listed in the [S14 to S17 contract](s14-s17-launch.md).
+
 ## Better Auth's own endpoints
 
 Better Auth can serve its own addresses, which would skip our error format, limits and sign-in steps. They stay closed:

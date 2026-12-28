@@ -437,6 +437,13 @@ test("Finance settles a payment, and a Super admin gives its student more time",
     // Other tests pay on the same day, and this statement does not have those payments.
     const explain = finance.getByRole("button", { name: new RegExp(`^${s.explain}: `) });
     const explained = finance.getByRole("button", { name: new RegExp(`^${s.changeExplanation}: `) });
+    // After many tests on one database there is more than one page of them.
+    const more = button(finance, en.buying.more);
+    while ((await more.count()) > 0) {
+      const shown = await explain.count();
+      await more.click();
+      await expect.poll(() => explain.count()).toBeGreaterThan(shown);
+    }
     const total = await explain.count();
     for (let done = 1; done <= total; done += 1) {
       await explain.first().click();

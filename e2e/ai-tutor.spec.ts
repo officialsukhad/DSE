@@ -29,6 +29,10 @@ test("a student asks, opens the source, rates the answer, makes a card and delet
   await expect(menuLink(page)).toBeVisible();
   await expect(page.getByText("3 questions left today.")).toBeVisible();
   await expectAccessible(page);
+  await button(page, t.send).click();
+  await expect(page.getByText(en.form.required)).toBeVisible();
+  await field(page, t.question).pressSequentially("W");
+  await expect(page.getByText(en.form.required)).toHaveCount(0);
   await field(page, t.question).fill("Why are there two answers?");
   await button(page, t.send).click();
   await expect(page.getByText(t.subjectFirst)).toBeVisible();
