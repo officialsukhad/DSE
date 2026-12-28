@@ -51,7 +51,7 @@ export class OffersServer extends MoneyServer {
       const found = this.subscriptions.find((one) => one.id === id);
       if (!found) throw new Refusal("NOT_FOUND");
       if (found.version !== version) throw new Refusal("CONFLICT");
-      return ok(subscriptionSchema, Object.assign(found, { state: found.state === "held" ? "ended" : "ending", renewsAt: null, canCancel: false, version: version + 1 }));
+      return ok(subscriptionSchema, Object.assign(found, { state: found.paidUntil && Date.parse(found.paidUntil) > Date.now() && found.state !== "held" ? "ending" : "ended", renewsAt: null, canCancel: false, version: version + 1 }));
     });
     this.on("GET /managed-plans", ({ context }) => {
       this.staff(context, "subscription.manage");

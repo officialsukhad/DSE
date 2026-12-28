@@ -539,7 +539,7 @@ export const exampleEarning: Earning = {
 const money = { orders: 1, salesCents: 128000, discountCents: 0, refundedCents: 0, disputedCents: 0, otherCents: 0, feesCents: 4480, netCents: 123520 };
 export const exampleFinanceReport: FinanceReport = { from: "2027-01-01", to: day, asOf: at, currency: "HKD", total: money, unsettledCents: 123520, days: [{ day, ...money }], courses: [{ courseId, title, ...money }], methods: [{ method: "visa", ...money }] };
 export const exampleSubscriptionPlan: SubscriptionPlan = { id: ids.plan, version: 1, title, description: title, priceCents: 19900, every: "month", courseIds: [courseId], isOpen: false };
-export const exampleSubscription: Subscription = { id: ids.subscription, version: 1, plan: { id: ids.plan, title }, priceCents: 19900, every: "month", state: "active", startedAt: at, paidUntil: "2027-02-05T02:00:00.000Z", renewsAt: "2027-02-05T02:00:00.000Z", canCancel: true };
+export const exampleSubscription: Subscription = { id: ids.subscription, version: 1, plan: { id: ids.plan, title }, priceCents: 19900, every: "month", state: "active", startedAt: at, paidUntil: "2099-02-05T02:00:00.000Z", renewsAt: "2099-02-04T02:00:00.000Z", canCancel: true };
 export const exampleReferral: Referral = { code: "EXAMPLE1", used: 1, waiting: 0, coupons: [] };
 
 export const examplePreferences: Preferences = { version: 0, avatar: "none", academic: { examYear: 2028, form: "s5", subjects: [subject] }, display: { motion: "system", text: "normal", contrast: "system" } };

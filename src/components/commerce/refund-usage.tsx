@@ -29,6 +29,7 @@ export function RefundUsage({ refundId }: { refundId: string }) {
       {data && (
         <>
           {data.placesTaken !== null && <p>{t("places", { places: data.placesTaken })}</p>}
+          {!!data.deletedAccounts && <p>{t("deletedAccounts", { count: data.deletedAccounts })}</p>}
           <ul className={styles.list}>
             {data.courses.map((course) => (
               <li key={course.courseId} className={styles.item}>

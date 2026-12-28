@@ -291,6 +291,8 @@ describe("a release", () => {
   });
 
   it("is looked at three times, each in its time and once", async () => {
+    // Around midnight in Hong Kong the next working day would begin within the first 20 minutes.
+    await server.sql("update app.site_settings set holidays = array[app.today_in_hong_kong(), app.today_in_hong_kong() + 1]");
     const [release] = await list();
     const id = release!.id;
     expect(release).toMatchObject({ sha, state: "live", approvedBy: "Made Up", reviews: [], dueReview: null });
@@ -301,6 +303,7 @@ describe("a release", () => {
     expect((await list())[0]!.dueReview).toBe("first15Minutes");
     expect(releaseSchema.parse(await (await review("first15Minutes")).json())).toMatchObject({ reviews: [{ point: "first15Minutes", isFine: true }], dueReview: null });
     expect(await refusal(review("first15Minutes"))).toBe("ACTION_FORBIDDEN");
+    await server.sql("update app.site_settings set holidays = '{}'");
     await pass("5 days");
     expect((await list())[0]!.dueReview).toBe("firstHour");
     await review("firstHour");

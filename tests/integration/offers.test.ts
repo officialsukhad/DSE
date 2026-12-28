@@ -277,6 +277,18 @@ describe("a subscription", () => {
     expect(await server.sql("select from app.notifications where person_id = $1 and kind = 'subscriptionEnded'", [who.id])).toEqual([]);
   });
 
+  it("names no day of renewal once the paid time is over, and then ends at once when cancelled", async () => {
+    const who = await person();
+    const { id, paidUntil } = await subscribed(who, await openPlan());
+    await pass(id, Math.ceil((Date.parse(paidUntil!) - Date.now()) / day));
+    await run();
+    // The company was asked, and has not answered.
+    expect(company.charged).toHaveLength(1);
+    expect((await mine(who))[0]).toMatchObject({ state: "active", renewsAt: null, canCancel: true });
+    expect((await read(managedSubscriptionsResponseSchema, finance.browser, "GET /managed-subscriptions", undefined, { query: "?limit=100" })).items.find((one) => one.id === id)).toMatchObject({ state: "active", renewsAt: null });
+    expect(subscriptionSchema.parse(await (await cancel(who, id)).json())).toMatchObject({ state: "ended", canCancel: false });
+  });
+
   it("charges nobody who is blocked, and goes on if they are let in again in time", async () => {
     const [back, gone] = [await person(), await person()];
     const plan = await openPlan();
@@ -357,6 +369,7 @@ describe("a subscription", () => {
       await due(id);
       await run();
       expect(company.charged).toEqual([]);
+      expect((await mine(failed))[0]).toMatchObject({ state: "paymentFailed", renewsAt: null, canCancel: true });
       await pause(false);
       await due(id);
       await run();

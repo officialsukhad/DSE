@@ -486,7 +486,7 @@ describe("a group", () => {
     await invite(owner, group, [one.email, two.email, no.email]);
     // Nobody took a place yet: two wait, and one said no.
     await joins(no, "decline");
-    expect(await see()).toMatchObject({ placesTaken: 0, courses: [{ courseId: shown.id, watchedPercent: 0, lessonsOpened: 0, lastUsedAt: null }] });
+    expect(await see()).toMatchObject({ placesTaken: 0, deletedAccounts: 0, courses: [{ courseId: shown.id, watchedPercent: 0, lessonsOpened: 0, lastUsedAt: null }] });
     await joins(one);
     await watch(one, 60);
     expect(await see()).toMatchObject({ placesTaken: 1, courses: [{ watchedPercent: 10, lessonsOpened: 1 }] });
@@ -497,6 +497,9 @@ describe("a group", () => {
     expect(all).toMatchObject({ placesTaken: 2, courses: [{ watchedPercent: 25, lessonsOpened: 2 }] });
     expect(all.courses[0]!.lastUsedAt).not.toBeNull();
     for (const { browser } of [owner, one]) expect(await refusal(browser.send("GET /managed-refunds/[id]/usage", undefined, { id }))).toBe("FORBIDDEN");
+    // Whoever deletes their account keeps the place taken, but nobody knows any more what they used.
+    await server.sql("select app.erase_later_records($1, $2)", [two.id, two.email]);
+    expect(await see()).toMatchObject({ placesTaken: 2, deletedAccounts: 1, courses: [{ watchedPercent: 5, lessonsOpened: 1 }] });
   });
 });
 

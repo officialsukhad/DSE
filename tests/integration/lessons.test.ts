@@ -306,8 +306,8 @@ describe("usage, for a refund", () => {
     const [{ id }] = await server.sql<{ id: string }>("select id from app.refunds where order_id = $1", [order.id]) as [{ id: string }];
     const usage = (browser: Browser, refund = id) => browser.send("GET /managed-refunds/[id]/usage", undefined, { id: refund });
     const see = async () => {
-      const { placesTaken, courses } = refundUsageSchema.parse(await (await usage(finance.browser)).json());
-      expect(placesTaken).toBeNull();
+      const { placesTaken, deletedAccounts, courses } = refundUsageSchema.parse(await (await usage(finance.browser)).json());
+      expect([placesTaken, deletedAccounts]).toEqual([null, null]);
       return courses;
     };
     expect(await see()).toMatchObject([{ courseId: course.id, watchedPercent: 0, lessonsOpened: 0, lessons: 3, documentsOpened: 0, testsStarted: 0, worksSubmitted: 0, lastUsedAt: null }]);
