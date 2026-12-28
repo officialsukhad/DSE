@@ -134,6 +134,9 @@ for (const { address, workspace } of places) {
     for (const [locale, words] of [["en", en], ["zh-HK", zhHK]] as const) {
       for (const width of [390, 1280]) {
         const where = `${locale} ${width}`;
+        // Leave the page before its size changes. Otherwise it starts loading what the wider menu links to, and the browser
+        // drops those requests when the next page opens, without always saying so. Then the network never seems idle.
+        await page.goto("about:blank");
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`/${locale}${address}`);
         await expect(page.locator("h1").first(), where).toBeVisible();
