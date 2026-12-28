@@ -37,6 +37,28 @@ test("a Super admin reads figures by area, with what they mean and what is missi
   await expectAccessible(page);
 });
 
+for (const [language, words] of [["en", en], ["zh-HK", zh]] as const) {
+  test(`nothing moves on a phone when the figures arrive late, in ${language}`, async ({ page, signedInAs }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.addInitScript(() => {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+          if (!entry.hadRecentInput) document.documentElement.dataset.shift = String(Number(document.documentElement.dataset.shift ?? 0) + entry.value);
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.route("**/api/v1/analytics?*", async (route) => {
+      await new Promise((done) => setTimeout(done, 300));
+      await route.fallback();
+    });
+    signedInAs("admin");
+    await page.goto(`/${language}/admin/analytics`);
+    await expect(page.getByRole("heading", { name: words.analytics.byDay })).toBeVisible();
+    await expect(page.getByRole("heading", { name: words.analytics.files })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => Number(document.documentElement.dataset.shift ?? 0))).toBeLessThanOrEqual(0.02);
+  });
+}
+
 test("Marketing sees only its own area, and Finance has no such page", async ({ page, site, signedInAs }) => {
   site.analytics.area = "marketing";
   signedInAs("marketing");

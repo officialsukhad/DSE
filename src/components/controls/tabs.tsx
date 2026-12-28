@@ -9,8 +9,12 @@ import {
   Tabs as AriaTabs,
   type TabsProps as AriaTabsProps,
 } from "react-aria-components";
+import { StillArriving } from "../states/in-order";
 import focus from "./focus.module.css";
 import styles from "./tabs.module.css";
+
+/** The panels are drawn a moment after the tabs. Until then a page has to know that something will stand here. */
+const PanelsArriving = () => (useContext(TabListStateContext)?.selectedKey == null ? <StillArriving /> : null);
 
 type TabItem = { id: string; label: string; content: ReactNode; isDisabled?: boolean };
 
@@ -73,6 +77,7 @@ export function Tabs({ label, items, ...props }: TabsProps) {
           </TabList>
         </div>
       </div>
+      <PanelsArriving />
       {items.map(({ id, content }) => (
         <TabPanel key={id} id={id} className={`${styles.panel} ${focus.ring}`}>
           {content}
