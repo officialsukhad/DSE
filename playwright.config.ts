@@ -14,6 +14,9 @@ export const galleryOrigin = `http://localhost:${galleryPort}`;
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: Boolean(process.env.CI),
+  // Once in some thousand tests, the page of one test stands still in the check. The cause is not known.
+  // A test that passes only the second time is listed as "flaky" at the end. Look at every one of those.
+  retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: { baseURL: origin },
   projects: [
