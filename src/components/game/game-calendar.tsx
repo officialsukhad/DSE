@@ -62,7 +62,7 @@ function Month({ subject, name, month, onMonth }: MonthProps) {
           {t("later")}
         </Button>
       </div>
-      {!data && !failure && <p role="status">{all("a11y.loadingContent")}</p>}
+      {!data && !failure && <p role="status" data-loading="">{all("a11y.loadingContent")}</p>}
       {failure && !data && (
         <StateMessage
           kind="error"

@@ -3,13 +3,13 @@ import { expect, test as base, type BrowserContext, type Page, type Request } fr
 import type { SignedInWorkspace } from "../../src/contracts/routes";
 import { defaultEmail } from "./identity-pages";
 import { IdentityServer } from "./identity-server";
-import { OperationsServer } from "./operations-server";
+import { LaunchServer } from "./launch-server";
 
-export const test = base.extend<{ site: OperationsServer; waiting: void; signedInAs: (...workspaces: SignedInWorkspace[]) => void }>({
+export const test = base.extend<{ site: LaunchServer; waiting: void; signedInAs: (...workspaces: SignedInWorkspace[]) => void }>({
   /** Also for a test that never asks for it, so that no test reaches the real server by accident. */
   site: [
     async ({ context }, provide) => {
-      const site = new OperationsServer(new IdentityServer());
+      const site = new LaunchServer(new IdentityServer());
       await site.attach(context);
       await provide(site);
     },

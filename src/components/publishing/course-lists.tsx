@@ -171,7 +171,7 @@ function CourseRows({ path, empty, emptyAction, hrefOf, hasPages = false }: { pa
   const { items, isLoaded, failure, reload, hasMore, showMore, moreFailure } = useOwnPages(path, managedCoursesResponseSchema);
   const t = useTranslations();
   if (!isLoaded) {
-    if (!failure) return <p role="status">{t("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
     return (
       <FormProblem failure={failure} waitSeconds={0} action={<Button onPress={() => void reload()}>{t("action.tryAgain")}</Button>} />
     );

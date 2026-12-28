@@ -14,6 +14,7 @@ import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { courseEnrolmentSchema, type CourseEnrolment } from "../../contracts/commerce";
 import { AddToCart } from "../commerce/add-to-cart";
 import { Button } from "../controls/button";
+import { GiveLink } from "../giving/give-link";
 import { failureWording } from "../identity/failure-wording";
 import { usePublishedPages } from "../site/published-pages";
 import { SellerDetails } from "../site/seller";
@@ -107,6 +108,7 @@ function CourseOffer({ course: read, places }: { course: CourseDetail; places: C
       actions={
         <>
           <AddToCart course={course} placesLeft={placesLeft} />
+          <GiveLink course={course} />
           <WaitlistButton course={course} />
         </>
       }

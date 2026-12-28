@@ -73,6 +73,11 @@ test("a tutor writes a course, sees what is missing, and sends it for approval",
   await button(page, w.save).click();
   const wrong = page.getByRole("group", { name: w.checkThese });
   await expect(wrong.getByRole("listitem")).toHaveCount(2);
+  // The cursor goes to the first wrong field once, and then stays where someone types.
+  await expect(field(page, w.address)).toBeFocused();
+  await field(page, c.field.price).pressSequentially("1");
+  await expect(field(page, c.field.price)).toBeFocused();
+  await field(page, c.field.price).fill("480.5");
   await field(page, w.address).fill("made-up");
   await field(page, c.field.accessDays).fill("365");
 

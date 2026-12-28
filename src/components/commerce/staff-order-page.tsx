@@ -18,6 +18,7 @@ import { shownDay, shownLastDay, shownMoment } from "../catalogue/format";
 import { Button } from "../controls/button";
 import { TextField } from "../controls/text-field";
 import { mayHaveWorked, useRequest } from "../identity/use-request";
+import { LearnerLink } from "../learners/learner-link";
 import { shownIn } from "../publishing/form-values";
 import { NeedsPermission } from "../publishing/staff-frame";
 import styles from "./commerce.module.css";
@@ -77,7 +78,7 @@ function StaffOrder({ orderId, workspace }: PageProps) {
           ))}
           <Section title={t("staffOrders.student")}>
             <p>
-              {order.student.name}
+              <LearnerLink student={order.student} workspace={workspace} />
               <br />
               {order.student.email}
             </p>
@@ -195,6 +196,7 @@ function Bought({ order }: { order: ManagedOrder }) {
   const locale = useLocale();
   return (
     <Section title={t("staffOrders.courses")}>
+      {(order.purpose === "gift" || order.purpose === "group") && <p>{t(`orders.staffFor.${order.purpose}`, { count: order.places ?? 0 })}</p>}
       <ul className={styles.list}>
         {order.lines.map((line) => (
           <li key={line.id} className={styles.item}>

@@ -25,6 +25,9 @@ const slowPause = 5_000;
 const quickFor = 20_000;
 const stopAfter = 120_000;
 
+/** A gift and the places of a group never went through the cart, and give the buyer no course. */
+const isForOthers = (order: Order): order is Order & { purpose: "gift" | "group" } => order.purpose === "gift" || order.purpose === "group";
+
 type Phase = "waiting" | "processing" | "failed" | "paid" | "expired" | "cancelled" | "underReview";
 
 export function paymentPhase({ state, payment }: Pick<Order, "state" | "payment">): Phase {
@@ -93,7 +96,7 @@ function Payment({ orderId }: { orderId: string }) {
           <p className={styles.note}>{t("payment.order", { number: order.number })}</p>
           <div role="status" className={`${styles.box} ${phase === "paid" ? styles.good : phase === "failed" ? styles.warning : ""}`}>
             <strong>{t(`payment.${phase}Title`)}</strong>
-            <p>{t(`payment.${phase}`)}</p>
+            <p>{phase === "paid" && isForOthers(order) ? t(`payment.paidFor.${order.purpose}`) : t(`payment.${phase}`)}</p>
             {order.payBefore && phase !== "processing" && (
               <p>{t("payment.payBefore", { time: shownMoment(locale, order.payBefore) })}</p>
             )}
@@ -157,7 +160,7 @@ function PaymentActions({ order, path, set, checkAgain }: PaymentActionsProps) {
           {order.canCancel && (
             <Confirm
               label={t("cancel")}
-              question={t("cancelSure")}
+              question={t(isForOthers(order) ? "cancelSureOther" : "cancelSure")}
               yes={t("cancelYes")}
               no={t("cancelNo")}
               isBusy={isPending || isLeaving}
@@ -177,9 +180,10 @@ function NextLinks({ order }: { order: Order }) {
   const isUnpaid = order.state === "expired" || order.state === "cancelled" || (order.state === "awaitingPayment" && !order.canPay);
   return (
     <p className={styles.row}>
-      {order.state === "paid" && <Link href={destinationPath(locale, "student", "myCourses")}>{t("myCourses")}</Link>}
+      {isForOthers(order) && <Link href={destinationPath(locale, "student", "purchases")}>{t("purchases")}</Link>}
+      {order.state === "paid" && !isForOthers(order) && <Link href={destinationPath(locale, "student", "myCourses")}>{t("myCourses")}</Link>}
       {receipt && <Link href={linkedPagePath(locale, "receipt", { receiptId: receipt.id })}>{t("seeReceipt")}</Link>}
-      {isUnpaid && <Link href={destinationPath(locale, "public", "cart")}>{t("backToCart")}</Link>}
+      {isUnpaid && !isForOthers(order) && <Link href={destinationPath(locale, "public", "cart")}>{t("backToCart")}</Link>}
       <Link href={linkedPagePath(locale, "purchase", { orderId: order.id })}>{t("seeOrder")}</Link>
     </p>
   );

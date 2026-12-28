@@ -296,7 +296,7 @@ function ChosenQuestion({ place, id, number, found, isLoaded, onNumber }: Chosen
 function Look({ id }: { id: string }) {
   const t = useTranslations();
   const { data, failure } = useOwn(`/bank-questions/${encodeURIComponent(id)}`, bankQuestionSchema);
-  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status">{t("a11y.loadingContent")}</p>;
+  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
   return (
     <div className={styles.preview}>
       {data.hasChanges && <p className={styles.note}>{t("tests.lookIsDraft")}</p>}

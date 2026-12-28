@@ -62,6 +62,7 @@ test("a student asks for deletion, learns what stays, and takes it back", async 
   await proveIdentity(page, false);
   await expect(said(page, /DATA-0100/)).toBeVisible();
   expect(site.ownDataRequests[0]!.message).toContain(d.keepsWords);
+  expect(site.givenUp).toEqual([false]);
   const request = page.getByRole("list", { name: d.mine }).getByRole("listitem");
   await expect(request).toContainText(d.states.open);
   await expect(button(page, d.start.deletion)).toHaveCount(0);
@@ -74,6 +75,23 @@ test("a student asks for deletion, learns what stays, and takes it back", async 
   await page.goto("/zh-HK/account/data");
   await expect(page.getByText(zh.dataRequests.accountStays)).toBeVisible();
   await expectAccessible(page);
+  await expectFits(page);
+});
+
+test("a Super admin sees what stands in the way of a deletion, and opens the student", async ({ page, site, signedInAs }) => {
+  signedInAs("admin");
+  const t = en.dataDesk;
+  Object.assign(site.dataDesk[0]!, { actions: ["refuse"], givesUpAccess: true, blockedBy: ["openOrder", "paidAccess"] });
+  await page.goto(`/en/admin/data-requests/${site.dataDesk[0]!.id}`);
+  await expect(page.getByText(t.givesUp)).toBeVisible();
+  await expect(page.getByText(t.blockers.openOrder)).toBeVisible();
+  await expect(page.getByText(t.endAccessFirst)).toBeVisible();
+  await expect(button(page, t.delete)).toHaveCount(0);
+  await expectAccessible(page);
+  await expect(page.getByRole("link", { name: "Test Student" })).toHaveAttribute("href", `/en/admin/students/${site.dataDesk[0]!.person.id}`);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(`/zh-HK/admin/data-requests/${site.dataDesk[0]!.id}`);
+  await expect(page.getByText(zh.dataDesk.endAccessFirst)).toBeVisible();
   await expectFits(page);
 });
 

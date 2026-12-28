@@ -32,7 +32,7 @@ export function Articles({ topic, hasSearch = false }: ArticlesProps) {
       </div>
     );
   }
-  if (!items) return <p role="status">{t("a11y.loadingContent")}</p>;
+  if (!items) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
   if (items.length === 0) return <p>{t("helpChat.noArticles")}</p>;
   const words = plain(search);
   const found = words ? items.filter((faq) => wordsOf(faq).includes(words)) : items;

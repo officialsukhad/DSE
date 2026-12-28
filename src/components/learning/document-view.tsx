@@ -28,7 +28,7 @@ export function DocumentView({ pdf, failure, reload }: DocumentViewProps) {
       </div>
     );
   }
-  if (!pdf) return <p role="status">{t("a11y.loadingContent")}</p>;
+  if (!pdf) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
   const page = Math.min(number, pdf.numPages);
   return (
     <div className={styles.stack}>

@@ -39,7 +39,7 @@ export function PreferencesForm({ isStudent }: { isStudent: boolean }) {
           </div>
         </>
       ) : (
-        <p role="status">{t("loading")}</p>
+        <p role="status" data-loading="">{t("loading")}</p>
       )}
     </Section>
   );

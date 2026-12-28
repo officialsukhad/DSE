@@ -5,6 +5,7 @@ import {
   batchesResponseSchema,
   batchQuerySchema,
   catalogueOptionsSchema,
+  subjectsResponseSchema,
   courseDetailSchema,
   courseQuerySchema,
   coursesResponseSchema,
@@ -154,6 +155,11 @@ export class SiteServer {
       const { locale } = read(localeQuerySchema, query);
       const options = examples.exampleOptions(locale);
       return ok(catalogueOptionsSchema, this.hasContent ? options : { subjects: [], tutors: [], examYears: [] });
+    });
+    this.on("GET /subjects", ({ query }) => {
+      const { locale } = read(localeQuerySchema, query);
+      const items = examples.exampleOptions(locale).subjects.map(({ key, name }) => ({ key, name }));
+      return ok(subjectsResponseSchema, { items: [...items, { key: "physics", name: locale === "en" ? "Physics" : "物理" }] });
     });
     this.on("GET /courses", ({ query }) => {
       const asked = read(courseQuerySchema, query);

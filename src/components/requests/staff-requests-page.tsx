@@ -23,6 +23,7 @@ import commerce from "../commerce/commerce.module.css";
 import { PageFrame, Said, Section, StateBadge } from "../commerce/parts";
 import { StaffList } from "../commerce/staff-list";
 import { Tabs } from "../controls/tabs";
+import { LearnerLink } from "../learners/learner-link";
 import table from "../learning/table.module.css";
 import { hongKongToday, momentOf } from "../learning/time";
 import { Action, type ActionField } from "../operations/action";
@@ -161,7 +162,7 @@ function OneRequest({ requestId }: { requestId: string }) {
   const deadline = useDeadline();
   const back = { href: destinationPath(locale, "admin", "dataRequests"), label: t("title") };
   if (!data) return <PageFrame title={t("title")} back={back} isLoading={!failure} failure={failure} onRetry={() => void reload()} />;
-  const { version, number, kind, state, message, createdAt, answer, person, assignee, groups, actions, copy } = data;
+  const { version, number, kind, state, message, createdAt, answer, person, assignee, groups, actions, copy, givesUpAccess = false, blockedBy = [] } = data;
   const answerField: ActionField = { name: "answer", label: t("answer"), help: t("answerHelp"), kind: "long" };
   const act = (action: ManagedDataRequest["actions"][number]) => (values: Record<string, string>) => ({
     path: `${path}/actions` as const,
@@ -189,12 +190,22 @@ function OneRequest({ requestId }: { requestId: string }) {
       </p>
       <Section title={t("person")}>
         <p>
-          {person.name ?? t("noName")} {person.email && `· ${person.email}`}
+          <LearnerLink student={{ id: person.id, name: person.name ?? t("noName") }} workspace="admin" /> {person.email && `· ${person.email}`}
         </p>
         <p className={commerce.note}>{all("askedAt", { time: shownMoment(locale, createdAt) })}</p>
         <p className={commerce.words}>{message}</p>
+        {givesUpAccess && <p>{t("givesUp")}</p>}
         {assignee && <p className={commerce.note}>{t("takenBy", { name: assignee })}</p>}
       </Section>
+      {blockedBy.length > 0 && (
+        <Section title={t("blocked")}>
+          <ul>
+            {blockedBy.map((reason) => (
+              <li key={reason}>{t(reason === "paidAccess" && givesUpAccess ? "endAccessFirst" : `blockers.${reason}`)}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
       {groups.length > 0 && (
         <Section title={t("effects")}>
           <div className={table.scroll} tabIndex={0} role="group" aria-label={t("effects")}>

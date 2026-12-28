@@ -29,13 +29,15 @@ import { useRequest } from "../identity/use-request";
 import { Action } from "../operations/action";
 import { shownIn } from "../publishing/form-values";
 import { useAll } from "../publishing/use-all";
+import { StillArriving } from "../states/in-order";
 import { useOffers } from "./offers";
 
 export const subscriptionLooks = { awaitingPayment: "wait", active: "good", paymentFailed: "wait", ending: undefined, ended: undefined } as const;
 
 /** What a student has besides orders. It is nothing at all while both are off. */
 export function OwnOffers() {
-  const { subscriptions, referrals } = useOffers();
+  const { subscriptions, referrals, isKnown, failure } = useOffers();
+  if (!isKnown && !failure) return <StillArriving />;
   return (
     <>
       {subscriptions && <OwnSubscriptions />}
@@ -182,7 +184,7 @@ function OwnReferral() {
             </div>
           </>
         ) : (
-          <p role="status">{all("a11y.loadingContent")}</p>
+          <p role="status" data-loading="">{all("a11y.loadingContent")}</p>
         )
       ) : (
         <>

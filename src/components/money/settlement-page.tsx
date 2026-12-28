@@ -81,9 +81,10 @@ function OneSettlement({ settlementId }: { settlementId: string }) {
                   problem={problem}
                   path={path}
                   isFixed={data.state === "accepted"}
-                  onDone={() => {
+                  onDone={(next) => {
                     setSaid(t("explained"));
-                    again();
+                    problems.update((one) => (one.id === next.id ? next : one));
+                    void reload();
                   }}
                   onOutdated={again}
                 />
@@ -127,7 +128,7 @@ function OneSettlement({ settlementId }: { settlementId: string }) {
   );
 }
 
-type ProblemProps = { problem: SettlementProblem; path: `/${string}`; isFixed: boolean; onDone: () => void; onOutdated: () => void };
+type ProblemProps = { problem: SettlementProblem; path: `/${string}`; isFixed: boolean; onDone: (next: SettlementProblem) => void; onOutdated: () => void };
 
 function Problem({ problem: { id, why, payment, order, statementCents, ledgerCents, explanation }, path, isFixed, onDone, onOutdated }: ProblemProps) {
   const t = useTranslations("settlements");

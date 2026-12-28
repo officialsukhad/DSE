@@ -57,7 +57,7 @@ function Shown({ path }: { path: `/${string}` }) {
   const locale = useLocale();
   const { data, failure, reload } = useOwn(path, performanceSchema);
   if (!data) {
-    if (!failure) return <p role="status">{all("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"

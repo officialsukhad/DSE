@@ -96,6 +96,8 @@ function Lines({ order }: { order: Order }) {
   const method = order.payment?.method;
   return (
     <Section title={t("orders.courses")}>
+      {order.purpose === "gift" && <p>{t("orders.forGift")}</p>}
+      {order.purpose === "group" && <p>{t("orders.forGroup", { count: order.places ?? 0 })}</p>}
       <ul className={styles.list}>
         {order.lines.map((line) => (
           <li key={line.id} className={styles.item}>

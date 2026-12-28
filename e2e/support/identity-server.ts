@@ -105,7 +105,7 @@ const money = ["payment.view", "refund.approve"] as const satisfies Permission[]
 const tickets = ["ticket.view", "ticket.reply", "ticket.escalate", "analytics.view"] as const satisfies Permission[];
 const permissionsOf: Partial<Record<SignedInWorkspace, readonly Permission[]>> = {
   tutor: ["course.create", "course.edit", "course.submit", "video.manage", "bankQuestion.edit", "bankQuestion.import", "game.edit", "aiDraft.create", "announcement.send"],
-  admin: ["community.moderate", "community.manage", "learner.view", "game.approve", "access.grant", "access.revoke", "announcement.send", "campaign.manage", "banner.manage", "subscription.manage", "video.manage", "audit.view", "setting.edit", "dataRequest.manage", "feedback.answer", "referenceData.publish", "certificate.revoke", "integration.manage", "role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", "coupon.manage", ...siteContent, ...money, ...tickets],
+  admin: ["migration.run", "community.moderate", "community.manage", "learner.view", "game.approve", "access.grant", "access.revoke", "announcement.send", "campaign.manage", "banner.manage", "subscription.manage", "video.manage", "audit.view", "setting.edit", "dataRequest.manage", "feedback.answer", "referenceData.publish", "certificate.revoke", "integration.manage", "role.grant", "course.approve", "course.publish", "category.manage", "policy.publish", "coupon.manage", ...siteContent, ...money, ...tickets],
   content: [...siteContent, "referenceData.edit", "media.manage", "feedback.answer", "game.edit", "game.approve", "banner.manage", "note.publish"],
   finance: [...money, "order.view", "subscription.manage", "dispute.manage", "settlement.manage", "earning.approve", "financeReport.view"],
   marketing: ["coupon.manage", "campaign.manage", "banner.manage", "announcement.send", "analytics.view"],
@@ -566,7 +566,7 @@ export class IdentityServer {
         }
         if (name === "GET /performance/periods") return { status: 200, json: { items: [], nextCursor: null } };
         // Signing out opens the home page. Here nothing on it is published.
-        if (/^GET \/(pages|courses|catalogue|batches|tutors|articles|reviews|faqs|banners)\b/.test(name) || /^GET \/(analytics|managed-[a-z]+(-requests)?|escalations|disputes|campaigns|moderation-cases)$/.test(name)) throw new Refusal("NOT_FOUND");
+        if (/^GET \/(pages|courses|subjects|catalogue|batches|tutors|articles|reviews|faqs|banners)\b/.test(name) || /^GET \/(analytics|managed-[a-z]+(-requests)?|escalations|disputes|campaigns|moderation-cases|alerts)$/.test(name)) throw new Refusal("NOT_FOUND");
         throw new Error(`${name} is not part of these tests`);
       }
     }

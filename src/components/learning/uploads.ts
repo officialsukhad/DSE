@@ -12,6 +12,7 @@ import { viewerResource } from "../identity/resource";
 import { sessionHasEnded } from "../identity/session-return";
 import { createStore } from "../identity/store";
 import { holdTab } from "./before-closing";
+import { smallerPicture } from "./smaller-picture";
 
 /**
  * Files on their way to the server. They go on while someone looks at another page or changes the language, and stop at
@@ -122,11 +123,13 @@ export function sendFile(key: string, purpose: FilePurpose, file: File, receive?
   const run = begin(key, name, () => sendFile(key, purpose, file, receive), receive);
   void (async () => {
     run.set({ name, step: "starting" });
-    const body = { purpose, name, type: typeOf(file), bytes: file.size };
+    const sent = await smallerPicture(purpose, file, typeOf(file));
+    if (run.signal.aborted) return;
+    const body = { purpose, name: safeName(sent.name), type: typeOf(sent), bytes: sent.size };
     const made = await callApi({ method: "POST", path: "/files", body, idempotencyKey: crypto.randomUUID(), reply: newFileResponseSchema });
     if (run.signal.aborted) return;
     if (!made.ok) return run.fail(made.failure);
-    if (!(await sendBytes(made.data.upload, file, name, run))) return run.fail(null);
+    if (!(await sendBytes(made.data.upload, sent, name, run))) return run.fail(null);
     run.set({ name, step: "checking" });
     const path = `/files/${encodeURIComponent(made.data.file.id)}` as const;
     const complete = { method: "POST", path: `${path}/complete`, idempotencyKey: crypto.randomUUID(), reply: fileSchema } as const;

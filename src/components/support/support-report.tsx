@@ -37,7 +37,7 @@ function OneReport({ from, to }: { from: string; to: string }) {
   const locale = useLocale();
   const { data, failure } = useOwn(withQuery("/support-report", { from, to }), supportReportSchema);
   const words = usePeriodWords(data ?? { from, to, asOf: "" });
-  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status">{all("a11y.loadingContent")}</p>;
+  if (!data) return failure ? <FormProblem failure={failure} waitSeconds={0} /> : <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
   const { range } = words;
   const { answeredInTime: inTime, stars } = data;
   const none = all("shared.notEnough");

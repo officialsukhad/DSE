@@ -8,7 +8,8 @@ type Props = { params: Promise<{ locale: Locale }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale: (await params).locale });
-  return { title: t("search.title") };
+  // What it shows depends on what a visitor chose. Search engines list the courses themselves, which they reach from here.
+  return { title: t("search.title"), robots: { index: false, follow: true } };
 }
 
 export default async function Page({ params }: Props) {

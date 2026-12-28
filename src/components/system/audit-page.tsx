@@ -9,8 +9,9 @@ import { staffResponseSchema } from "../../contracts/staff";
 import { shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
 import commerce from "../commerce/commerce.module.css";
-import { PageFrame } from "../commerce/parts";
+import { PageFrame, Section } from "../commerce/parts";
 import { StaffList } from "../commerce/staff-list";
+import { ExportForm } from "../operations/export-form";
 import { NeedsPermission } from "../publishing/staff-frame";
 import { useAll } from "../publishing/use-all";
 import table from "../learning/table.module.css";
@@ -28,6 +29,7 @@ const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function Audit() {
   const t = useTranslations("audit");
+  const all = useTranslations();
   const locale = useLocale();
   const params = useSearchParams();
   const staff = useAll("/admin/staff", staffResponseSchema);
@@ -54,6 +56,9 @@ function Audit() {
       >
         {(entry) => <Entry key={entry.id} entry={entry} />}
       </StaffList>
+      <Section title={all("exports.title")}>
+        <ExportForm kinds={["auditLog"]} />
+      </Section>
     </PageFrame>
   );
 }

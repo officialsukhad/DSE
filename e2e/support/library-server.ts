@@ -49,8 +49,8 @@ export class LibraryServer extends LearnersServer {
     });
     this.on("GET /content-library", ({ context, query }) => {
       this.staff(context, "course.approve", "note.publish");
-      const { kind, unused, q } = read(libraryQuerySchema, query);
-      return ok(libraryResponseSchema, { items: this.library.filter((one) => (!kind || one.kind === kind) && (!unused || !one.isInPublishedCourse) && (!q || one.title.includes(q))), nextCursor: null });
+      const { kind, unused, q, state } = read(libraryQuerySchema, query);
+      return ok(libraryResponseSchema, { items: this.library.filter((one) => (!kind || one.kind === kind) && (!state || one.state === state) && (!unused || !one.isInPublishedCourse) && (!q || one.title.includes(q))), nextCursor: null });
     });
     this.on("GET /video-usage", ({ context, query }) => {
       this.staff(context, "integration.manage");

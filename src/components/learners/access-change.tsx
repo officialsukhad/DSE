@@ -2,13 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
-import { accessChangeRequestSchema, accessChangeResponseSchema, accessPreviewRequestSchema, accessPreviewSchema, learnersResponseSchema, type AccessPreview, type LearnerAccess, type LearnerSummary } from "../../contracts/operations";
+import { accessChangeRequestSchema, accessChangeResponseSchema, accessPreviewRequestSchema, accessPreviewSchema, type AccessPreview, type LearnerAccess, type LearnerSummary } from "../../contracts/operations";
 import { managedCoursesResponseSchema } from "../../contracts/publishing";
 import { SaveForm } from "../account/save-form";
-import { useOwn } from "../account/use-own";
 import { shownDay, shownMoment } from "../catalogue/format";
 import { withQuery } from "../catalogue/public-read";
-import { useTypedSearch } from "../catalogue/use-typed-search";
 import commerce from "../commerce/commerce.module.css";
 import { Said } from "../commerce/parts";
 import { useFormDraft } from "../commerce/use-form-draft";
@@ -23,6 +21,7 @@ import { shownIn } from "../publishing/form-values";
 import { useAll } from "../publishing/use-all";
 import { useWorkspaceViewer } from "../shell/workspace-frame";
 import type { Person } from "./chosen-learners";
+import { LearnerSearch } from "./learner-search";
 
 const kinds = ["grant", "extend", "end", "transfer"] as const;
 
@@ -99,7 +98,8 @@ export function AccessChange({ id, people, one, onDone }: AccessChangeProps) {
           </>
         )}
         {needsDay && <TextField name="endsOn" type="date" label={t("lastDay")} help={t("lastDayHelp")} value={values.endsOn} onChange={(endsOn) => change({ endsOn })} />}
-        {kind === "transfer" && one && <OtherAccount from={people[0]!.id} likely={one.mayBeSameAs} value={values.toLearnerId} onChange={(toLearnerId) => change({ toLearnerId })} />}
+        {/* The other account of the same person: one that looks the same, or one found by its email. */}
+        {kind === "transfer" && one && <LearnerSearch name="toLearnerId" searchLabel={t("findAccount")} searchHelp={t("findAccountHelp")} label={t("toAccount")} likely={one.mayBeSameAs} without={people[0]!.id} value={values.toLearnerId} onChange={(toLearnerId) => change({ toLearnerId })} />}
       </SaveForm>
       {current && (
         <Preview
@@ -183,39 +183,6 @@ function People({ label, children }: { label: string; children: ReactNode }) {
       </ul>
     </div>
   );
-}
-
-const shortestSearch = 3;
-
-type OtherAccountProps = { from: string; likely: readonly LearnerSummary[]; value: string; onChange: (id: string) => void };
-
-/** The other account of the same person: one that looks the same, or one found by its email. */
-function OtherAccount({ from, likely, value, onChange }: OtherAccountProps) {
-  const t = useTranslations("access");
-  const [search, setSearch] = useState("");
-  const typed = useTypedSearch("", (text) => setSearch(text.length < shortestSearch ? "" : text));
-  return (
-    <div className={commerce.stack}>
-      <TextField type="search" label={t("findAccount")} help={t("findAccountHelp")} autoComplete="off" maxLength={100} {...typed.fieldProps} />
-      {search ? <Found key={search} search={search} from={from} value={value} onChange={onChange} /> : <Accounts accounts={likely} value={value} onChange={onChange} />}
-    </div>
-  );
-}
-
-function Found({ search, from, ...rest }: { search: string; from: string } & Omit<AccountsProps, "accounts">) {
-  const t = useTranslations("access");
-  const { data, failure } = useOwn(withQuery("/learners", { q: search, limit: "10" }), learnersResponseSchema);
-  if (!data) return <p role="status">{t(failure ? "searchFailed" : "searching")}</p>;
-  const accounts = data.items.filter(({ id }) => id !== from);
-  return accounts.length > 0 ? <Accounts accounts={accounts} {...rest} /> : <p role="status">{t("noAccount")}</p>;
-}
-
-type AccountsProps = { accounts: readonly LearnerSummary[]; value: string; onChange: (id: string) => void };
-
-function Accounts({ accounts, value, onChange }: AccountsProps) {
-  const t = useTranslations("access");
-  if (accounts.length === 0) return null;
-  return <Select name="toLearnerId" label={t("toAccount")} placeholder={t("chooseAccount")} options={accounts.map(({ id, name, email }) => ({ id, label: `${name ?? t("noName")}, ${email}` }))} value={value || null} onChange={(id) => onChange(String(id))} />;
 }
 
 export function LeaveOut({ person, onPress }: { person: Person; onPress: () => void }) {

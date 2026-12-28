@@ -28,7 +28,7 @@ export function OwnCourse({ beside, children }: OwnCourseProps) {
   const courses = useAll(withQuery("/managed-courses", { view: "own" }), managedCoursesResponseSchema);
   const chosen = useStore(chosenCourse);
   if (!courses.items) {
-    if (!courses.hasFailed) return <p role="status">{t("a11y.loadingContent")}</p>;
+    if (!courses.hasFailed) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"

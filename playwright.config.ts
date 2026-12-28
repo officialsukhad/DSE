@@ -26,8 +26,8 @@ export default defineConfig({
     {
       command: `pnpm run start --port ${port}`,
       url: origin,
-      // The AI is a stand-in that makes everything up. A Super admin still has to turn it on.
-      env: { APP_ENV: "test", APP_ORIGIN: origin, AI_ALLOWED: "true", AI_PROVIDER: "simulated" },
+      // The AI is a stand-in that makes everything up. A Super admin still has to turn it on. The old shop is made up too.
+      env: { APP_ENV: "test", APP_ORIGIN: origin, AI_ALLOWED: "true", AI_PROVIDER: "simulated", GIFTS: "true", GROUP_PLACES: "true", SCHOOL_LICENCES: "true", SHOPIFY_STORE: "made-up.myshopify.com" },
       reuseExistingServer: false,
     },
     {

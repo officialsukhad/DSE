@@ -154,7 +154,7 @@ function Rows({ path, hrefOf }: { path: `/${string}`; hrefOf: HrefOf }) {
   const nameOf = useNameOf();
   const { items, isLoaded, failure, reload, hasMore, showMore, moreFailure } = useOwnPages(path, contentListSchema);
   if (!isLoaded) {
-    if (!failure) return <p role="status">{t("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
     return (
       <FormProblem failure={failure} waitSeconds={0} action={<Button onPress={() => void reload()}>{t("action.tryAgain")}</Button>} />
     );
@@ -195,7 +195,7 @@ function OrderedRows({ kind, hrefOf }: { kind: ContentKind; hrefOf: HrefOf }) {
   const [said, setSaid] = useState("");
   const { send, isPending, failure, waitSeconds } = useRequest();
   if (!items) {
-    if (!hasFailed) return <p role="status">{t("a11y.loadingContent")}</p>;
+    if (!hasFailed) return <p role="status" data-loading="">{t("a11y.loadingContent")}</p>;
     return (
       <StateMessage
         kind="error"

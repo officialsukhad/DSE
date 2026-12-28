@@ -20,7 +20,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: { default: t("name"), template: `%s · ${t("name")}` },
     description: t("tagline"),
     icons: "data:,", // No icon yet. This stops browsers asking for a missing /favicon.ico.
-    robots: { index: false, follow: false }, // Until launch.
   };
 }
 

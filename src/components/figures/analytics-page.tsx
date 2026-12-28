@@ -95,7 +95,7 @@ export function AreaFigures({ area, from, to, hasDays = false }: AreaFiguresProp
   const words = usePeriodWords(data ?? { from, to, asOf: "" });
   const shown = useFigureWords();
   if (!data) {
-    if (!failure) return <p role="status">{all("a11y.loadingContent")}</p>;
+    if (!failure) return <p role="status" data-loading="">{all("a11y.loadingContent")}</p>;
     return (
       <>
         <FormProblem failure={failure} waitSeconds={0} />

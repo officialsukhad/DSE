@@ -1,7 +1,8 @@
 import { expect } from "@playwright/test";
 import { en } from "../src/i18n/messages/en";
 import { zhHK as zh } from "../src/i18n/messages/zh-HK";
-import { button, choose, confirmHeld, heading, proveIdentity } from "./support/identity-pages";
+import { button, choose, confirmHeld, field, heading, proveIdentity } from "./support/identity-pages";
+import { goodCode } from "./support/identity-server";
 import { expectAccessible, expectFits, test } from "./support/site-test";
 
 const said = (page: import("@playwright/test").Page, words: string | RegExp) => page.getByRole("status").filter({ hasText: words });
@@ -28,6 +29,19 @@ test("a Super admin reads who changed what, and what each kind of staff may do",
   await choose(page, a.action, a.actions.staff.invited);
   await expect(entries).toHaveCount(1);
 
+  const x = en.exports;
+  await button(page, x.make).click();
+  // The filter above is called "What was done".
+  await page.getByRole("button", { name: new RegExp(`${x.kind}$`) }).click();
+  await page.getByRole("option", { name: x.kinds.auditLog }).click();
+  await page.getByLabel(x.from, { exact: true }).fill("2026-12-01");
+  await page.getByLabel(x.reason, { exact: true }).fill("The yearly check");
+  const saving = page.waitForEvent("download");
+  await button(page, x.make).click();
+  await field(page, en.identity.secondStepCode).fill(goodCode);
+  await button(page, en.identity.continue).click();
+  expect((await saving).suggestedFilename()).toMatch(/^auditLog-2026-12-01-/);
+
   const p = en.permissionTable;
   await page.goto("/en/admin/permissions");
   await expect(page.getByRole("row", { name: new RegExp(p.names.refund.approve) })).toContainText(en.workspace.finance);
@@ -35,7 +49,9 @@ test("a Super admin reads who changed what, and what each kind of staff may do",
   await choose(page, p.workspace, en.workspace.tutor);
   await expect(page.getByRole("row", { name: new RegExp(p.names.refund.approve) })).toHaveCount(0);
   await expect(page.getByRole("row", { name: new RegExp(p.names.course.create) })).toBeVisible();
-  expect(site.received.every(({ method }) => method === "GET")).toBe(true);
+  // It was asked for once before the code and once after it. Nothing else on these pages changes anything.
+  const writes = site.received.filter(({ method }) => method !== "GET").map(({ method, path }) => `${method} ${path}`);
+  expect(writes).toEqual(["POST /exports", "POST /exports"]);
 });
 
 test("a Super admin checks a service and sees what became of the emails, without whom they were for", async ({ page, site, signedInAs }) => {
@@ -139,4 +155,34 @@ test("other staff can open none of these pages", async ({ page, site, signedInAs
     await expect(heading(page)).toHaveText(en.error.forbidden.title);
   }
   expect(site.received.filter(({ path }) => /audit|permission-table|integrations|site-settings|data-requests|site-media/.test(path))).toEqual([]);
+});
+
+test("a picture for the site is sent small, as WebP, and one that would not get smaller is sent as it is", async ({ page, site, signedInAs }) => {
+  signedInAs("content");
+  await page.goto("/en/content/media");
+  const png = async (side: number) =>
+    Buffer.from(
+      await page.evaluate((side) => {
+        const canvas = Object.assign(document.createElement("canvas"), { width: side, height: side / 2 });
+        const paint = canvas.getContext("2d")!;
+        for (let x = 0; x < side; x += 5) {
+          paint.fillStyle = `hsl(${x % 360} 60% 50%)`;
+          paint.fillRect(x, (x * 7) % 90, 5, side);
+        }
+        return canvas.toDataURL("image/png").split(",")[1]!;
+      }, side),
+      "base64",
+    );
+  const input = page.locator('input[type="file"]');
+  const large = await png(3000);
+  await input.setInputFiles({ name: "front page.png", mimeType: "image/png", buffer: large });
+  await expect.poll(() => [...site.arrived.values()].at(-1) ?? 0).toBeGreaterThan(0);
+  const body = site.requestsTo("POST /files").at(-1)!.body as { bytes: number };
+  expect(body).toMatchObject({ name: "front page.webp", type: "image/webp", purpose: "sitePicture" });
+  expect(body.bytes).toBeLessThan(large.length);
+  expect([...site.arrived.values()].at(-1)).toBe(body.bytes);
+
+  await page.reload();
+  await input.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("made-up picture") });
+  await expect.poll(() => site.requestsTo("POST /files").at(-1)!.body).toMatchObject({ name: "broken.png", type: "image/png", bytes: 15 });
 });

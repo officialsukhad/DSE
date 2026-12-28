@@ -72,6 +72,10 @@ test("the library and the videos can be looked through, and an unknown figure sa
   await choose(page, l.use, l.unused);
   await expect(list(page)).toHaveCount(1);
   await expect(list(page)).toContainText(l.states.failed);
+  await choose(page, l.state, l.states.ready);
+  await expect(list(page)).toHaveCount(0);
+  await page.goto("/en/admin/content-library?state=ready");
+  await expect(list(page)).toHaveCount(1);
   await expectAccessible(page);
   await page.goto("/en/admin/video-management");
   await expect(page.getByText(l.noFigures)).toBeVisible();

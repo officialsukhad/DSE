@@ -71,7 +71,7 @@ function OneThread({ thread, path, profile, onProfile, reload }: OneThreadProps)
             </Button>
           </div>
         ) : !replies.items ? (
-          <p role="status">{all("a11y.loadingContent")}</p>
+          <p role="status" data-loading="">{all("a11y.loadingContent")}</p>
         ) : replies.items.length === 0 ? (
           <p>{t("noReplies")}</p>
         ) : (

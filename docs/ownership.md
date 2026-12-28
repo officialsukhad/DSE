@@ -44,6 +44,7 @@ Each stage starts with a small contract pull request that both approve. Then the
 | S14 Migration | Mapping, row outcome, reversal | Mapping review, exceptions, progress | Shopify read, dry run, import, reversal | W08 balances, and a rerun adds nothing |
 | S15 Hardening | Thresholds and load model | Devices, accessibility, translation, speed | Security, load, restore, rollback | Every requirement has dated evidence |
 | S16 Launch | Release scope | Client acceptance and training | Approved release, monitoring and recovery | The client signs each expansion |
+| S17 Gifts, groups and licences | Agreement, terms from the client | Buying for others, groups, invitations, the page for Finance | Quotes, places, invitations, licences | Payer and learner stay separate, and it is off until the terms exist |
 
 The partner's load is heaviest in S02, S04 and S06. In those stages Eshan also writes the denial, retry and two-user browser tests, which keeps reviews moving without crossing write paths.
 

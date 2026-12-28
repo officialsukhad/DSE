@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { libraryKinds, libraryResponseSchema, type LibraryItem } from "../../contracts/operations";
+import { libraryKinds, libraryResponseSchema, libraryStates, type LibraryItem } from "../../contracts/operations";
 import { managedFeedbackResponseSchema } from "../../contracts/requests";
 import { destinationPath, linkedPagePath } from "../../contracts/routes";
 import { shownMoment } from "../catalogue/format";
@@ -52,6 +52,7 @@ export function Items({ courses = [], kind, isAdmin = false }: ItemsProps) {
       choices={[
         ...(kind ? [] : [{ key: "kind", label: t("kind"), options: libraryKinds.map((id) => ({ id, label: t(`kinds.${id}`) })) }]),
         ...(courses.length > 0 ? [{ key: "courseId", label: t("course"), options: courses }] : []),
+        { key: "state", label: t("state"), options: libraryStates.map((id) => ({ id, label: t(`states.${id}`) })) },
         { key: "used", label: t("use"), options: [{ id: "no", label: t("unused") }], asks: () => ({ unused: "true" }) },
       ]}
     >
@@ -131,11 +132,9 @@ function Review() {
 function Failed() {
   const t = useTranslations("library");
   const locale = useLocale();
-  const videos = useAll(withQuery("/content-library", { locale, kind: "video" }), libraryResponseSchema);
-  const documents = useAll(withQuery("/content-library", { locale, kind: "document" }), libraryResponseSchema);
-  if (videos.hasFailed || documents.hasFailed) return <p role="status">{t("notLoaded")}</p>;
-  if (!videos.items || !documents.items) return <p role="status">{t("loading")}</p>;
-  const failed = [...videos.items, ...documents.items].filter(({ state }) => state === "failed");
+  const { items: failed, hasFailed } = useAll(withQuery("/content-library", { locale, state: "failed" }), libraryResponseSchema);
+  if (hasFailed) return <p role="status">{t("notLoaded")}</p>;
+  if (!failed) return <p role="status" data-loading="">{t("loading")}</p>;
   if (failed.length === 0) return <p>{t("noFailed")}</p>;
   return (
     <>
