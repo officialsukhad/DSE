@@ -305,9 +305,9 @@ describe("a subscription", () => {
     const pause = (isPaused: boolean) => server.sql("update app.launch set is_paused = $1", [isPaused]);
     await server.sql("update app.launch set stage = 'open', course_id = $1, most_learners = 1, starts_on = '2026-01-01', ends_on = '2026-01-02', purpose = 'Made up'", [courses[0]]);
     try {
-      const [waits, started, late, failed] = [await person(), await person(), await person(), await person()];
+      const [waits, started, late, failed, drop] = [await person(), await person(), await person(), await person(), await person()];
       const plan = await openPlan();
-      const [first, second, third] = [await subscribed(waits, plan), await subscribed(started, plan), await subscribed(late, plan)];
+      const [first, second, third, dropped] = [await subscribed(waits, plan), await subscribed(started, plan), await subscribed(late, plan), await subscribed(drop, plan)];
       company.isDown = true;
       await due(second.id);
       await run();
@@ -321,7 +321,15 @@ describe("a subscription", () => {
       expect(company.charged.map((charge) => charge.paymentId)).toEqual([paymentId]);
       await say(about(company.charged.splice(0)[0]!, "paid"));
       expect([await ordersOf(first.id), await ordersOf(second.id)]).toMatchObject([[{ state: "paid" }], [{ state: "paid" }, { state: "paid" }]]);
-      expect((await mine(waits))[0]).toMatchObject({ state: "active" });
+      expect((await mine(waits))[0]).toMatchObject({ state: "active", renewsAt: null });
+      // Its paid time ends, and it says so. Cancelling ends it at once.
+      await pass(dropped.id, Math.ceil((Date.parse(dropped.paidUntil!) - Date.now()) / day));
+      await run();
+      expect((await mine(drop))[0]).toMatchObject({ state: "held", renewsAt: null, canCancel: true });
+      expect((await read(managedSubscriptionsResponseSchema, finance.browser, "GET /managed-subscriptions", undefined, { query: "?limit=100" })).items.find(({ id }) => id === dropped.id)).toMatchObject({ state: "held", renewsAt: null, canCancel: false });
+      // The access of a period ends with it.
+      expect(await server.sql("select from app.course_access where person_id = $1 and ends_at > $2::timestamptz", [drop.id, dropped.paidUntil])).toEqual([]);
+      expect(subscriptionSchema.parse(await (await cancel(drop, dropped.id)).json())).toMatchObject({ state: "ended", canCancel: false });
 
       // One that waits for too long ends, and only its student is told, once and in their language.
       await pass(third.id, 60);

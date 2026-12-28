@@ -305,7 +305,11 @@ describe("usage, for a refund", () => {
     expect(asked.status).toBeLessThan(300);
     const [{ id }] = await server.sql<{ id: string }>("select id from app.refunds where order_id = $1", [order.id]) as [{ id: string }];
     const usage = (browser: Browser, refund = id) => browser.send("GET /managed-refunds/[id]/usage", undefined, { id: refund });
-    const see = async () => refundUsageSchema.parse(await (await usage(finance.browser)).json()).courses;
+    const see = async () => {
+      const { placesTaken, courses } = refundUsageSchema.parse(await (await usage(finance.browser)).json());
+      expect(placesTaken).toBeNull();
+      return courses;
+    };
     expect(await see()).toMatchObject([{ courseId: course.id, watchedPercent: 0, lessonsOpened: 0, lessons: 3, documentsOpened: 0, testsStarted: 0, worksSubmitted: 0, lastUsedAt: null }]);
     const { playbackId } = await play();
     await server.sql("update app.orders set paid_at = paid_at - interval '1 hour' where id = $1", [order.id]);
@@ -317,6 +321,7 @@ describe("usage, for a refund", () => {
     for (const browser of [student, tutor.browser]) expect(await refusal(usage(browser))).toBe("FORBIDDEN");
     expect(await refusal(usage(finance.browser, randomUUID()))).toBe("NOT_FOUND");
   });
+
 });
 
 describe("the web app's login", () => {

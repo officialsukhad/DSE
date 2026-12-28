@@ -232,11 +232,13 @@ export type StudentHome = z.infer<typeof studentHomeSchema>;
 
 /** `GET /managed-refunds/{id}/usage`. What was used since the purchase. The page must say that a student can leave out watching time. */
 export const refundUsageSchema = z.strictObject({
+  /** For places of a group, how many people took one, and the figures are for all of them together. Null for every other order. */
+  placesTaken: z.int().nonnegative().nullable(),
   courses: z.array(
     z.strictObject({
       courseId: id,
       title: titleSchema,
-      /** Of all video in the course as the student sees it now. Null when it has none. */
+      /** Of all video in the course as the student sees it now, for a group of that for each place taken. Null when it has none. */
       watchedPercent: percent.nullable(),
       lessonsOpened: z.int().nonnegative(),
       lessons: z.int().nonnegative(),

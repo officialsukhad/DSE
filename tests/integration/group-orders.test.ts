@@ -7,10 +7,12 @@ import {
   courseGroupSchema, courseGroupsResponseSchema, courseInvitationSchema, courseInvitationsResponseSchema, giftSchema, giftsResponseSchema, groupMemberSchema, groupMembersResponseSchema, managedGroupSchema,
   managedGroupsResponseSchema, placeQuoteSchema, type CourseGroup, type Gift, type ManagedGroup,
 } from "../../src/contracts/group-orders";
+import { playbackSchema, refundUsageSchema } from "../../src/contracts/learning";
 import { readSimulatedMessages } from "../support/simulated-messages";
 import { messageAbout, messageAboutDispute, messageAboutRefund, signatureOf } from "../support/simulated-payments";
 import { run } from "./background";
 import { Browser, origin, registerFully, startServer, type TestServer } from "./browser";
+import { addVideo, lessonsOf, mp4, publishWith, startCourse } from "./learning-records";
 import { publicBatch, publicCourse, publishRefundTerms, together } from "./order-records";
 import { read, refreshProof, refusal, type Staff } from "./publishing-people";
 import { idOf, staffMember } from "./staff-people";
@@ -93,9 +95,9 @@ const answer = ({ browser }: Person, { id, version }: { id: string; version: num
   browser.send("POST /course-invitations/[id]/answer", { version, answer: given }, { id, key });
 const cancel = ({ browser }: Person, { id, version }: { id: string; version: number }) => browser.send("POST /gifts/[id]/cancel", { version }, { id });
 
-async function paidGroup(owner: Person, places = 5): Promise<CourseGroup & { orderId: string; url: string }> {
-  const { quote: agreed } = placeQuoteSchema.parse(await (await quote(owner, { kind: "group", courseId: course, places })).json());
-  const { url, orderId } = await read(paymentPageSchema, owner.browser, "POST /course-groups", { quote: agreed, courseId: course, places, name: "Study friends", agreesToTerms: true });
+async function paidGroup(owner: Person, places = 5, courseId = course): Promise<CourseGroup & { orderId: string; url: string }> {
+  const { quote: agreed } = placeQuoteSchema.parse(await (await quote(owner, { kind: "group", courseId, places })).json());
+  const { url, orderId } = await read(paymentPageSchema, owner.browser, "POST /course-groups", { quote: agreed, courseId, places, name: "Study friends", agreesToTerms: true });
   await say(messageAbout(url, "paid"));
   const group = (await read(courseGroupsResponseSchema, owner.browser, "GET /course-groups")).items[0]!;
   return { ...group, orderId, url };
@@ -458,6 +460,43 @@ describe("a group", () => {
     expect(await groupNow(owner, group.id)).toMatchObject({ state: "ended", used: 1 });
     expect(await waiting(two)).toMatchObject([{ state: "withdrawn" }]);
     expect(await access(one)).toMatchObject([{ endedBy: null }]);
+  });
+
+  it("tells Finance what everybody with a place used together", async () => {
+    const [owner, one, two, no] = [await person(), await person(), await person(), await person()];
+    const started = await startCourse(tutor, "used-by-a-group", { price: { amountCents: price, currency: "HKD" }, accessDays: 100 });
+    const video = await addVideo(tutor, started.id, "Video", mp4(600));
+    const shown = await publishWith(tutor, admin, started, [{ kind: "video", id: video.id }]);
+    const lesson = lessonsOf(shown)[0]!.id;
+    const group = await paidGroup(owner, 4, shown.id);
+    const lines = await server.sql<{ lineId: string }>('select id as "lineId" from app.order_lines where order_id = $1', [group.orderId]);
+    const { id } = await read(managedRefundSchema, finance.browser, "POST /managed-refunds", { orderId: group.orderId, lines: [{ ...lines[0]!, amountCents: 100 }], note: "Asked", message: null });
+    const see = () => read(refundUsageSchema, finance.browser, "GET /managed-refunds/[id]/usage", undefined, { id });
+    const watch = async ({ browser }: Person, until: number) => {
+      const place = { parts: { courseId: shown.id, lessonId: lesson } };
+      const { playbackId } = await read(playbackSchema, browser, "POST /my-courses/[courseId]/lessons/[lessonId]/playback", { replaces: null }, place);
+      await server.sql("update app.playbacks set started_at = started_at - interval '300 seconds', last_at = last_at - interval '300 seconds' where id = $1", [playbackId]);
+      expect((await browser.send("PUT /playbacks/[id]/progress", { sequence: 1, positionSeconds: until, watched: [[0, until]] }, { id: playbackId })).status).toBe(200);
+    };
+    const joins = async (who: Person, given: "accept" | "decline" = "accept") => {
+      expect((await answer(who, (await waiting(who))[0]!, given)).status).toBe(200);
+      // They were there for a while before they watched.
+      await server.sql("update app.course_invitations set answered_at = answered_at - interval '1 hour' where person_id = $1", [who.id]);
+    };
+    await invite(owner, group, [one.email, two.email, no.email]);
+    // Nobody took a place yet: two wait, and one said no.
+    await joins(no, "decline");
+    expect(await see()).toMatchObject({ placesTaken: 0, courses: [{ courseId: shown.id, watchedPercent: 0, lessonsOpened: 0, lastUsedAt: null }] });
+    await joins(one);
+    await watch(one, 60);
+    expect(await see()).toMatchObject({ placesTaken: 1, courses: [{ watchedPercent: 10, lessonsOpened: 1 }] });
+    // Both saw the first minute, and one saw three more: 300 of twice 600 seconds. The one lesson counts once for each.
+    await joins(two);
+    await watch(two, 240);
+    const all = await see();
+    expect(all).toMatchObject({ placesTaken: 2, courses: [{ watchedPercent: 25, lessonsOpened: 2 }] });
+    expect(all.courses[0]!.lastUsedAt).not.toBeNull();
+    for (const { browser } of [owner, one]) expect(await refusal(browser.send("GET /managed-refunds/[id]/usage", undefined, { id }))).toBe("FORBIDDEN");
   });
 });
 

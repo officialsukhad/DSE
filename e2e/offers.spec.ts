@@ -55,6 +55,30 @@ test("a student agrees to the renewal before paying, and cancels in one step", a
   await expect(button(page, `${s.start}: ${name}`)).toHaveCount(0);
 });
 
+for (const [locale, words, now, afterwards] of [
+  ["en", en, "It ends now, and nothing is charged.", "is cancelled."],
+  ["zh-HK", zh, "訂閱會立即結束，也不會收費。", "已取消"],
+] as const)
+  test(`a subscription that a pause holds back says so, and ends at once when cancelled, in ${locale}`, async ({ page, site, signedInAs }) => {
+    const w = words.subscriptions;
+    site.offerOptions.subscriptions = true;
+    site.subscriptions = [{ ...structuredClone(exampleSubscription), state: "held", renewsAt: null }];
+    const title = exampleSubscription.plan.title[locale];
+    await page.setViewportSize({ width: 320, height: 800 });
+    signedInAs("student");
+    await page.goto(`/${locale}/student/purchases`);
+    await expect(page.getByText(w.states.held, { exact: true })).toBeVisible();
+    await expect(page.getByText(w.heldHelp)).toBeVisible();
+    await expectFits(page);
+    await expectAccessible(page);
+    await button(page, `${w.cancel}: ${title}`).click();
+    await expect(page.getByText(now)).toBeVisible();
+    await button(page, w.cancel).click();
+    await expect(page.getByRole("status").filter({ hasText: afterwards })).toHaveText(w.cancelledNow.replace("{name}", title));
+    await expect(page.getByText(w.states.ended, { exact: true })).toBeVisible();
+    await expect(page.getByText(w.heldHelp)).toHaveCount(0);
+  });
+
 test("a student sees their own code, and that it has no value in money", async ({ page, site, signedInAs }) => {
   site.offerOptions.referrals = true;
   signedInAs("student");

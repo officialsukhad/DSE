@@ -136,3 +136,15 @@ test("Finance sees how much was used before deciding", async ({ page, site, sign
   await expect(usage.getByText(en.staffRefunds.usage.honest)).toBeVisible();
   await expectAccessible(page);
 });
+
+test("Finance sees the places of a group as figures of everybody together", async ({ page, site, signedInAs }) => {
+  signedInAs("finance");
+  site.usage = { placesTaken: 4, courses: [{ ...site.usage.courses[0]!, lessonsOpened: 12, lessons: 10 }] };
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const [locale, words] of [["en", ["Places taken: 4. The figures below are for all these people together.", "12 lessons opened in total. The course has 10."]], ["zh-HK", ["已使用 4 個名額。以下數字為所有成員的總和。", "合共開啟 12 個課堂，課程共有 10 個。"]]] as const) {
+    await page.goto(`/${locale}/finance/refunds/${commerceIds.refund}`);
+    for (const text of words) await expect(page.getByText(text, { exact: true })).toBeVisible();
+    await expectFits(page);
+    await expectAccessible(page);
+  }
+});

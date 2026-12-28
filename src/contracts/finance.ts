@@ -199,7 +199,7 @@ export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>;
 export const subscriptionPlansResponseSchema = pageSchema(subscriptionPlanSchema);
 export const createPlanRequestSchema = z.strictObject(planShape);
 export const savePlanOfferRequestSchema = subscriptionPlanSchema.omit({ id: true });
-export const subscriptionStates = ["awaitingPayment", "active", "paymentFailed", "ending", "ended"] as const;
+export const subscriptionStates = ["awaitingPayment", "active", "paymentFailed", "held", "ending", "ended"] as const;
 /** `GET /subscriptions` for the student, `GET /managed-subscriptions` for staff. The price is the one agreed to, whatever the plan costs now. */
 export const subscriptionSchema = z.strictObject({
   id,
@@ -207,6 +207,7 @@ export const subscriptionSchema = z.strictObject({
   plan: z.strictObject({ id, title: titleSchema }),
   priceCents: paidCentsSchema,
   every: planShape.every,
+  /** `held`: the paid time is over, and sales are paused. It renews within 3 days after that time, or ends. */
   state: z.enum(subscriptionStates),
   startedAt: moment.nullable(),
   /** Access lasts until here, also after it was cancelled. */

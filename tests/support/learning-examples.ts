@@ -181,6 +181,7 @@ export const exampleHome: StudentHome = {
   unread: 0,
 };
 export const exampleUsage: RefundUsage = {
+  placesTaken: null,
   courses: [
     {
       courseId,

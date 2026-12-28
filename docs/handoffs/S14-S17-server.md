@@ -215,9 +215,9 @@ Each was the option I would recommend, and each can still be changed.
   - `e2e/operations-staff-real.spec.ts:19` sorted a ticket before the page had read it again, and the server rightly refused. With slowed answers it failed in the same way every time. The test now waits for the right version.
   - `e2e/every-page.spec.ts`, `/admin/analytics` in Chinese on a phone, is right, and the page has a small fault: "Files" moves down when the figures arrive after the page was drawn. It moves by 0.15, and 0.1 is allowed. It depends on how fast the figures come: 0.3 seconds later gave the same 0.152 as on Windows, and English moved by 0.139. The page is Eshan's. It could hold the place of the figures, or show "Files" once they are there.
 - **From the review of pull request 88, for whoever sets up the emails:** the code holds no words of an email. The template of `subscriptionEnded` at the email company needs the agreed ones, which are `notifications.kind.subscriptionEnded` in both languages.
-- **From the review of pull request 88, to agree together, because both change what a page shows:**
-  - Before `GROUP_PLACES` goes on: `GET /managed-refunds/{id}/usage` says nothing about places of a group that were used. Our proposal is one row for each course, as now, with the figures of all members added up, and a new number of places taken.
-  - Before `SUBSCRIPTIONS` goes on: in a pause, a subscription whose paid time is over still says `active`, with a `renewsAt` in the past, for up to 3 days. Our proposal is a new state `held`, without a `renewsAt`.
+- **From the review of pull request 88, agreed with Eshan on 28 December 2026.** Page and server belong in the same pull request, because a page refuses a state or a field that it does not know. See `20261231190000_held_and_places.sql`.
+  - `GET /managed-refunds/{id}/usage` has `placesTaken`: how many people took a place of a group, and null for every other order. For a group, the figures of all of them are added up, and `watchedPercent` is their share of the video length times the places taken.
+  - A subscription whose paid time ended while a pause held its renewal back is `held`, has no `renewsAt` and can be cancelled, which ends it at once. In the last day before that it still says `active`, also without `renewsAt`, because nobody knows the day.
 - `sources` of access now also has `gift` and `group`. `GET /offer-options` always sends the three switches.
 
 ## Set aside
