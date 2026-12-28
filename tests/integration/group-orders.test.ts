@@ -394,6 +394,22 @@ describe("a group", () => {
     expect(await access(owner)).toEqual([]);
   });
 
+  it("gives none of its places to whoever pays for it, also after changing one's email", async () => {
+    const owner = await person();
+    const group = await paidGroup(owner, 2);
+    const other = newEmail();
+    expect(await refusal(invite(owner, group, [other, owner.email.toUpperCase()]))).toBe("VALIDATION_FAILED, emails INVALID_FORMAT");
+    expect(await members(owner, group.id)).toEqual([]);
+    const later = newEmail();
+    expect((await invite(owner, group, [other, later])).status).toBe(200);
+    await server.sql("update identity.users set email = $2 where id = $1", [owner.id, later]);
+    const [own] = await waiting(owner);
+    expect(await refusal(answer(owner, own!))).toBe("ACTION_FORBIDDEN");
+    expect(await access(owner)).toEqual([]);
+    expect((await answer(owner, own!, "decline")).status).toBe(200);
+    expect(await groupNow(owner, group.id)).toMatchObject({ used: 1 });
+  });
+
   it("invites all or none, leaves who is there, and takes back only what nobody accepted", async () => {
     const [owner, one, two, stranger] = [await person(), await person(), await person(), await person()];
     const group = await paidGroup(owner, 3);

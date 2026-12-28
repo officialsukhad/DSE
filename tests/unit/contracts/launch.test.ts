@@ -195,6 +195,7 @@ describe("the new notifications", () => {
   it.each([
     { kind: "courseWaiting", from: "former" },
     { kind: "giftAnswered", answer: "declined", title: "Example" },
+    { kind: "subscriptionEnded", reason: "paused", title: "Example" },
   ])("has $kind", (notice) => {
     expect(accepts(notificationSchema, { id: ids.gift, at: "2027-02-01T02:00:00.000Z", isRead: false, notice })).toBe(true);
   });

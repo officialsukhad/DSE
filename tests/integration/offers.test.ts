@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cartSchema, paymentPageSchema } from "../../src/contracts/commerce";
+import { cartSchema, notificationsResponseSchema, paymentPageSchema } from "../../src/contracts/commerce";
 import { managedRefundSchema } from "../../src/contracts/commerce-staff";
 import {
   managedSubscriptionsResponseSchema, offerOptionsSchema, referralSchema, subscriptionPlanSchema, subscriptionPlansResponseSchema, subscriptionSchema, subscriptionsResponseSchema, type SubscriptionPlan,
 } from "../../src/contracts/finance";
 import type { ChargeRequest } from "../../src/server/payments/company";
+import { readSimulatedMessages } from "../support/simulated-messages";
 import { messageAbout, messageAboutRefund, signatureOf, type SimulatedMessage, type SimulatedState } from "../support/simulated-payments";
 import { Browser, origin, registerFully, startServer, type TestServer } from "./browser";
 import { coupon, publicCourse, publishRefundTerms } from "./order-records";
@@ -272,6 +273,8 @@ describe("a subscription", () => {
     await run();
     expect(company.charged).toEqual([]);
     expect((await mine(who))[0]!.state).toBe("ended");
+    // That was no pause, so nobody is told that it was.
+    expect(await server.sql("select from app.notifications where person_id = $1 and kind = 'subscriptionEnded'", [who.id])).toEqual([]);
   });
 
   it("charges nobody who is blocked, and goes on if they are let in again in time", async () => {
@@ -295,6 +298,74 @@ describe("a subscription", () => {
     await run();
     expect(company.charged).toHaveLength(1);
     expect(await server.sql("select ended_at is not null as ended, charge_at from app.subscriptions where id = $1", [second.id])).toEqual([{ ended: true, charge_at: null }]);
+  });
+
+  it("is not renewed while sales are paused, finishes what was started, and goes on afterwards", async () => {
+    vi.stubEnv("LAUNCH_GATE", "true");
+    const pause = (isPaused: boolean) => server.sql("update app.launch set is_paused = $1", [isPaused]);
+    await server.sql("update app.launch set stage = 'open', course_id = $1, most_learners = 1, starts_on = '2026-01-01', ends_on = '2026-01-02', purpose = 'Made up'", [courses[0]]);
+    try {
+      const [waits, started, late, failed] = [await person(), await person(), await person(), await person()];
+      const plan = await openPlan();
+      const [first, second, third] = [await subscribed(waits, plan), await subscribed(started, plan), await subscribed(late, plan)];
+      company.isDown = true;
+      await due(second.id);
+      await run();
+      company.isDown = false;
+      const [{ paymentId }] = company.charged.splice(0) as [ChargeRequest];
+
+      await pause(true);
+      for (const { id } of [first, second, third]) await due(id);
+      await run();
+      // Only the one whose payment was started before the pause is asked for again.
+      expect(company.charged.map((charge) => charge.paymentId)).toEqual([paymentId]);
+      await say(about(company.charged.splice(0)[0]!, "paid"));
+      expect([await ordersOf(first.id), await ordersOf(second.id)]).toMatchObject([[{ state: "paid" }], [{ state: "paid" }, { state: "paid" }]]);
+      expect((await mine(waits))[0]).toMatchObject({ state: "active" });
+
+      // One that waits for too long ends, and only its student is told, once and in their language.
+      await pass(third.id, 60);
+      await run();
+      await run();
+      expect((await mine(late))[0]).toMatchObject({ state: "ended" });
+      const ends = async (who: Person, locale: string) =>
+        (await read(notificationsResponseSchema, who.browser, "GET /notifications", undefined, { query: `?locale=${locale}` })).items.map(({ notice }) => notice).filter(({ kind }) => kind === "subscriptionEnded");
+      expect(await ends(late, "en")).toEqual([{ kind: "subscriptionEnded", reason: "paused", title: title.en }]);
+      expect(await ends(late, "zh-HK")).toEqual([{ kind: "subscriptionEnded", reason: "paused", title: title["zh-HK"] }]);
+      expect(await ends(waits, "en")).toEqual([]);
+      const { runJobs } = await import("../../src/server/jobs/run");
+      await runJobs();
+      const [{ email }] = (await server.sql<{ email: string }>("select email from identity.users where id = $1", [late.id])) as [{ email: string }];
+      await vi.waitFor(() => expect(readSimulatedMessages(server.messages, email).filter(({ kind }) => kind === "subscriptionEnded")).toMatchObject([{ reason: "paused", title: title.en, language: "en" }]));
+      expect((await cancel(waits, first.id)).status).toBe(200);
+
+      // A payment that failed is not tried again in a pause either.
+      await pause(false);
+      const { id } = await subscribed(failed, plan);
+      await due(id);
+      await run();
+      await say(about(company.charged.splice(0)[0]!, "failed"));
+      await pause(true);
+      await due(id);
+      await run();
+      expect(company.charged).toEqual([]);
+      await pause(false);
+      await due(id);
+      await run();
+      expect(company.charged).toHaveLength(1);
+      await say(about(company.charged[0]!, "paid"));
+      expect((await mine(failed))[0]).toMatchObject({ state: "active" });
+
+      // Where the stage closes nothing, a pause does not either.
+      await pause(true);
+      vi.stubEnv("LAUNCH_GATE", "");
+      await due(id);
+      await run();
+      expect(company.charged).toHaveLength(2);
+    } finally {
+      vi.stubEnv("LAUNCH_GATE", "");
+      await server.sql("update app.launch set stage = 'building', is_paused = false, course_id = null, most_learners = null, starts_on = null, ends_on = null, purpose = null");
+    }
   });
 
   it("is cancelled in one step, keeps what is paid, and is not charged again", async () => {

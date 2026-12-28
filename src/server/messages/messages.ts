@@ -43,6 +43,8 @@ export type JobContent =
   | { readonly kind: "courseWaiting"; readonly from: "former" | "gift" | "group" | "school"; readonly isReminder: boolean }
   /** For the buyer of a gift. It links to the gift. */
   | { readonly kind: "giftAnswered"; readonly answer: "accepted" | "declined" | "expired" }
+  /** For the student, with the same words as the notice on the site: `notifications.kind.subscriptionEnded`. It links to My Purchases. */
+  | { readonly kind: "subscriptionEnded"; readonly reason: "paused"; readonly title: string }
   /** For staff who look after the site. It names the figure and links to the alert, and has nothing about a person. A rehearsal says in its first words that it is one. */
   | { readonly kind: "siteAlert"; readonly alertId: string; readonly measure: MeasureKey; readonly isRehearsal: boolean; readonly isReminder: boolean };
 

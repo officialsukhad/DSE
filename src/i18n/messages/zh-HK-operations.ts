@@ -2533,6 +2533,7 @@ export const operations: Pick<Messages, keyof typeof english> = {
       planWeek: "一週摘要",
       courseWaiting: "有課程等待接受",
       giftAnswered: "禮物的回覆",
+      subscriptionEnded: "訂閱已結束",
       siteAlert: "網站警示",
     },
     problems: {

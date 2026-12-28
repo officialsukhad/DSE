@@ -34,7 +34,9 @@ describe("the shop's export file", () => {
   });
 
   it("reads it the same with any size of piece, any line ending and the mark of Excel", async () => {
-    const orders = [{ id: "1", note: 'a "b"\r\nc' }, { id: "2" }];
+    // Always the same time: the export is made several times here, and a second may pass in between.
+    const at = "2026-01-05 14:03:22 +0800";
+    const orders = [{ id: "1", at, note: 'a "b"\r\nc' }, { id: "2", at }];
     const wanted = await readAll(shopExport(orders), 1_000_000);
     for (const size of [1, 2, 3, 100]) expect(await readAll(shopExport(orders), size)).toEqual(wanted);
     for (const ending of ["\r\n", "\r"]) expect(await readAll(shopExport(orders, ending))).toEqual(wanted);
@@ -87,5 +89,5 @@ describe("the shop's export file", () => {
     const orders = Array.from({ length: 20_001 }, (_, index) => ({ id: String(index + 1), at: "2026-01-05 14:03:22 +0800" }));
     expect(await readAll(shopExport(orders.slice(1)), 65_536)).toHaveLength(20_000);
     await expect(readAll(shopExport(orders), 65_536)).rejects.toMatchObject({ problem: "tooManyOrders" });
-  });
+  }, 30_000); // Half a second on a quiet computer.
 });
