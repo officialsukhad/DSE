@@ -425,7 +425,7 @@ export const commerce: Pick<
       noVideo: "此課程沒有影片。",
       lessons: "已開啟 {opened} 課，共 {count} 課",
       places: "已使用 {places} 個名額。以下數字為所有成員的總和。",
-      deletedAccounts: "其中 {count} 人已刪除帳戶。他們的名額仍然計算在內，但使用記錄已不存在，因此實際數字可能更高。",
+      deletedAccounts: "其中 {count} 人已刪除帳戶。相關名額仍然計算在內，但使用記錄已不存在，因此實際數字可能更高。",
       lessonsOfAll: "合共開啟 {opened} 個課堂，課程共有 {count} 個。",
       other: "已開啟筆記：{documents}。已開始測驗：{tests}。已提交寫作練習：{works}。",
       last: "最後使用時間：{time}",

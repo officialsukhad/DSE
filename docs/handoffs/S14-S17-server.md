@@ -220,7 +220,7 @@ Each was the option I would recommend, and each can still be changed.
   - A subscription whose paid time ended while a pause held its renewal back is `held`, has no `renewsAt` and can be cancelled, which ends it at once. In the last day before that it still says `active`, also without `renewsAt`, because nobody knows the day.
 - **From the review of pull request 91.** See `20261231200000_after_a_pause.sql`. Page and server belong together here too.
   - A subscription has no `renewsAt` while a pause holds its payment back, or once its paid time is over. Only the next try after a failed payment is still named then. The page explains a pause, and never says that access goes on until a day that is over.
-  - `GET /managed-refunds/{id}/usage` has `deletedAccounts` beside `placesTaken`: how many of these people have deleted their account. Their places still count, but what they used is gone. **The name and the words wait for Eshan's yes.**
+  - `GET /managed-refunds/{id}/usage` has `deletedAccounts` beside `placesTaken`: how many of these people have deleted their account. Their places still count, but what they used is gone. Agreed with Eshan on 28 December 2026, with the words. The page says it only for 1 or more.
   - Going back to a release from before the state `held`, while `SUBSCRIPTIONS` is on: undo `20261231190000_held_and_places.sql` and the later one too, or switch `SUBSCRIPTIONS` off first. The page before refuses a state it does not know.
 - `sources` of access now also has `gift` and `group`. `GET /offer-options` always sends the three switches.
 
