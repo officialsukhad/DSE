@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { notificationsResponseSchema } from "../../src/contracts/commerce";
 import { couponSchema, couponsResponseSchema, type Coupon, type CouponSettings } from "../../src/contracts/commerce-staff";
 import { readSimulatedMessages } from "../support/simulated-messages";
+import { run } from "./background";
 import { Browser, registerFully, startServer, type TestServer } from "./browser";
 import { coupon, inDays, paidOrder, publicBatch, publicCourse, publishRefundTerms, student as person, together } from "./order-records";
 import { read, refusal, type Staff } from "./publishing-people";
@@ -150,7 +151,6 @@ describe("the coupon page", () => {
 });
 
 describe("the waitlist", () => {
-  const run = async () => (await import("../../src/server/jobs/run")).runJobs();
   const wait = (who: string, course: string, at = "now()") =>
     server.sql(`insert into app.saved_courses (person_id, list, course_id, saved_at) values ($1, 'waitlist', $2, ${at})`, [who, course]);
   const emailsAbout = async (course: string) => {

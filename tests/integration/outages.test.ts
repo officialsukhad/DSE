@@ -6,6 +6,7 @@ import { cartSchema, orderSchema, paymentPageSchema } from "../../src/contracts/
 import { recordTraces, SafeSpans, traced } from "../../src/server/tracing";
 import { readSimulatedMessages } from "../support/simulated-messages";
 import { messageAbout, signatureOf } from "../support/simulated-payments";
+import { run } from "./background";
 import { type Browser, logLines, origin, registerFully, startServer, type TestServer } from "./browser";
 import { paidOrder, publicCourse, publishRefundTerms } from "./order-records";
 import { read, refusal } from "./publishing-people";
@@ -44,7 +45,6 @@ beforeAll(async () => {
 afterEach(() => void vi.restoreAllMocks());
 afterAll(() => server?.stop());
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 const paused = (name: string) => logLines.filter((line) => line.includes("company.paused") && line.includes(name)).length;
 /** Only the clock of the web server goes on. */
 const afterSeconds = (seconds: number) => {

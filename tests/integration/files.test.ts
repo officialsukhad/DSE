@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileSchema, learningOptionsSchema, type FilePurpose } from "../../src/contracts/materials";
+import { run } from "./background";
 import { Browser, logLines, registerFully, restartWith, startServer, type TestServer } from "./browser";
 import { pdf, png, sendBytes, sendFile, startFile } from "./file-records";
 import { read, refusal, type Staff } from "./publishing-people";
@@ -38,7 +39,6 @@ const content = (browser: Browser, id: string, options: { query?: string; header
 const ask = (browser: Browser, purpose: FilePurpose, changes: object = {}) =>
   browser.send("POST /files", { purpose, name: "a.pdf", type: "application/pdf", bytes: 100, ...changes });
 const everyPlace = () => readdirSync(server.files, { recursive: true, encoding: "utf8" }).filter((path) => /[0-9a-f]{8}-/.test(path));
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 
 describe("sending a file", () => {
   it("makes it ready, and only its sender reads it", async () => {

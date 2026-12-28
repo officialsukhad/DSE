@@ -4,6 +4,7 @@ import { announcementSchema, managedAnnouncementSchema, managedAnnouncementsResp
 import { notificationsResponseSchema } from "../../src/contracts/commerce";
 import { emailDeliveriesResponseSchema, notificationPreferencesSchema, preferencesSchema, type NotificationPreferences } from "../../src/contracts/requests";
 import { readSimulatedMessages } from "../support/simulated-messages";
+import { repliesDone, run } from "./background";
 import { registerFully, startServer, type Browser, type TestServer } from "./browser";
 import { giveCourse, names, startCourse } from "./learning-records";
 import { publicCourse } from "./order-records";
@@ -51,7 +52,6 @@ async function courseFor(): Promise<string> {
   return id;
 }
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 const emails = (to: string) => readSimulatedMessages(server.messages, to).filter(({ kind }) => ["announcement", "policyChange", "communityReply", "dataRequestAnswered"].includes(kind));
 const words = { en: "Bring a calculator.\nSee you there.", "zh-HK": "請帶計算機。" };
 const body = (changes: object = {}) => ({ title: names("Saturday"), words, audience: { kind: "students" }, target: { kind: "none" }, isMarketing: false, alsoEmail: false, ...changes });
@@ -156,6 +156,7 @@ describe("an announcement", () => {
     await done(send(marketing, draft));
     expect((await notices(students[2]!.browser)).items).toHaveLength(1);
     expect((await notices(students[1]!.browser)).items).toHaveLength(0);
+    await repliesDone(); // Sending it woke the jobs, and that email has to be there before it is counted.
     // Whoever takes the consent back before the email goes out gets none.
     await server.sql("update app.outbox set done_at = null, held = false, due_at = now() + interval '1 hour'");
     const before = emails(students[2]!.email).length;

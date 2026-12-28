@@ -1,4 +1,4 @@
 import { vi } from "vitest";
+import { startAfterReply } from "./background";
 
-/** Next.js runs `after` work once a reply has gone. Outside Next.js, it runs straight away. */
-vi.mock("next/server", () => ({ after: (work: () => Promise<void>) => void work(), connection: () => Promise.resolve() }));
+vi.mock("next/server", () => ({ after: startAfterReply, connection: () => Promise.resolve() }));

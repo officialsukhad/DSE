@@ -7,6 +7,7 @@ import {
   videoUploadResponseSchema, type ManagedVideo, type Material,
 } from "../../src/contracts/materials";
 import type { ManagedCourse } from "../../src/contracts/publishing";
+import { run } from "./background";
 import { Browser, logLines, registerFully, startServer, type TestServer } from "./browser";
 import { pdf, sendFile } from "./file-records";
 import { actOnDocument, addDocument, addVideo, changeDocument, giveCourse, lessonsOf, mp4, names, publishWith, startCourse, takeCourse, vtt, withMaterials } from "./learning-records";
@@ -41,7 +42,6 @@ const setCaptions = (video: ManagedVideo, language: string, words: string, who =
   who.browser.send("PUT /videos/[id]/captions/[language]", { vtt: vtt(words) }, { id: video.id, parts: { language } });
 const asDocument = (id: string, number = 1, canDownload = false): Material => ({ kind: "document", id, number, canDownload });
 const asVideo = ({ id }: { id: string }): Material => ({ kind: "video", id });
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 
 describe("a video", () => {
   const start = (courseId: string, key?: string, browser = tutor.browser) =>

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { bannersResponseSchema, campaignSchema, managedBannerSchema, managedBannersResponseSchema, campaignsResponseSchema, type Campaign, type ManagedBanner } from "../../src/contracts/campaigns";
 import { managedMenusSchema, siteMediaResponseSchema, siteMediaSchema, siteMenusSchema, type SiteMedia } from "../../src/contracts/operations";
+import { run } from "./background";
 import { Browser, registerFully, startServer, type TestServer } from "./browser";
 import { png, sendFile } from "./file-records";
 import { names } from "./learning-records";
@@ -35,7 +36,6 @@ beforeEach(async () => {
   await server.sql("update app.campaigns set state = 'ended'");
 });
 
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const everyone = { who: "everyone", forms: [], subjects: [], hasCourseIds: [], lacksCourseIds: [] };
 const plan = (changes: object = {}) => ({ name: "Mock week", startsAt: inDays(-1), endsAt: inDays(7), audience: everyone, showsPerDay: 3, couponId: null, ...changes });

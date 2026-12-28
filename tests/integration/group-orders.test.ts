@@ -9,6 +9,7 @@ import {
 } from "../../src/contracts/group-orders";
 import { readSimulatedMessages } from "../support/simulated-messages";
 import { messageAbout, messageAboutDispute, messageAboutRefund, signatureOf } from "../support/simulated-payments";
+import { run } from "./background";
 import { Browser, origin, registerFully, startServer, type TestServer } from "./browser";
 import { publicBatch, publicCourse, publishRefundTerms, together } from "./order-records";
 import { read, refreshProof, refusal, type Staff } from "./publishing-people";
@@ -53,7 +54,6 @@ async function person(email = newEmail()): Promise<Person> {
 }
 const hongKongDay = (days = 0) => new Date(Date.now() + 8 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 const quote = ({ browser }: Person, body: object) => browser.send("POST /place-quotes", body);
-const run = async () => (await import("../../src/server/jobs/run")).runJobs();
 const letters = (email: string) => readSimulatedMessages(server.messages, email).filter(({ kind }) => kind === "courseWaiting");
 /** Each request wakes the jobs too, so an email can be on its way already. */
 async function sent(most: number, ...emails: string[]): Promise<void> {
