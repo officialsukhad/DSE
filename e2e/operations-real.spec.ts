@@ -167,7 +167,8 @@ test("questions are offered and approved, a student plays until midnight, and ge
     newStaff(admin, "admin", "/en/admin/staff", en.staff.title),
   ]);
   const course = await openCourse(tutor, admin, ["videoLessons", "dailyGame"]);
-  const mark = newMark();
+  // Without digits, because a hint may not hold the answer, which is a number here.
+  const mark = newMark().replace(/\d/g, "x");
   const kinds = exampleQuestion.content.parts.filter(({ kind }) => kind !== "written").slice(0, 2);
   for (let number = 0; number < 5; number += 1) {
     const content = { ...exampleQuestion.content, topic: number % 2 ? "Geometry" : "Algebra", parts: [{ ...kinds[number % kinds.length]!, id: randomUUID() }] };
