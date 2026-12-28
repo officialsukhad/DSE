@@ -19,12 +19,16 @@ export const test = base.extend<{ site: LaunchServer; waiting: void; signedInAs:
   waiting: [
     async ({ context }, provide, info) => {
       const requests = watchRequests(context);
+      await context.addInitScript(rememberClicks);
       const withoutWords: string[] = [];
       context.on("console", (message) => {
         if (message.text().includes("MISSING_MESSAGE")) withoutWords.push(message.text());
       });
       await provide();
-      if (info.status !== info.expectedStatus) console.log([info.title, ...context.pages().map((page) => page.url()), ...requests()].join("\n  "));
+      if (info.status !== info.expectedStatus) {
+        const pages = await Promise.all(context.pages().map(async (page) => `${page.url()}: ${await stateOf(page)}`));
+        console.log([info.title, ...pages, ...requests()].join("\n  "));
+      }
       // A page would show the name of the text in place of its words.
       expect(withoutWords).toEqual([]);
     },
@@ -39,6 +43,31 @@ export const test = base.extend<{ site: LaunchServer; waiting: void; signedInAs:
     });
   },
 });
+
+type Clicked = { readonly on: string; readonly at: number };
+
+/** Runs in the page before its own code. It only listens, so it changes nothing about the test. */
+function rememberClicks() {
+  const clicks: Clicked[] = [];
+  Object.assign(window, { clicksOfTest: clicks });
+  const remember = ({ target }: Event) => clicks.push({ on: target instanceof Element ? `${target.tagName} "${target.textContent.slice(0, 40)}"` : "page", at: performance.now() });
+  window.addEventListener("click", remember, { capture: true });
+}
+
+/** Whether the page still draws, and which clicks reached it. A page that stands still may not answer at all. */
+async function stateOf(page: Page): Promise<string> {
+  const look = page.evaluate(async () => {
+    const from = performance.now();
+    const drawn = await Promise.race([
+      new Promise<string>((done) => requestAnimationFrame(() => done(`drew after ${Math.round(performance.now() - from)} ms`))),
+      new Promise<string>((done) => setTimeout(() => done("DREW NOTHING for 2000 ms"), 2_000)),
+    ]);
+    const clicks = (window as unknown as { clicksOfTest?: Clicked[] }).clicksOfTest ?? [];
+    return [drawn, document.visibilityState, ...clicks.slice(-5).map(({ on, at }) => `click on ${on} ${Math.round(from - at)} ms ago`)].join(", ");
+  });
+  const silent = new Promise<string>((done) => setTimeout(() => done("NO ANSWER for 4000 ms"), 4_000));
+  return Promise.race([look.catch(() => "closed or changing"), silent]);
+}
 
 /** Remembers the requests of a test. The answer has all that still wait and the last ones, and how long each took. */
 function watchRequests(context: BrowserContext): () => string[] {
