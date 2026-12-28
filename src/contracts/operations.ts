@@ -31,7 +31,8 @@ export const learnerSummarySchema = z.strictObject({ id, name: text.nullable(), 
 export type LearnerSummary = z.infer<typeof learnerSummarySchema>;
 export const learnersResponseSchema = pageSchema(learnerSummarySchema);
 
-export const accessSources = ["order", "staff", "transfer", "subscription"] as const;
+/** `former` came from the old shop with S14. A gift, and a place in a group or school, came with S17. */
+export const accessSources = ["order", "staff", "transfer", "subscription", "former", "gift", "group"] as const;
 export const learnerAccessSchema = z.strictObject({
   id,
   version: versionSchema,
@@ -93,10 +94,11 @@ export const enrolmentsResponseSchema = pageSchema(enrolmentSchema);
 
 // ---- Files that staff take out ----
 
-export const exportKinds = ["learners", "enrolments", "orders", "ledger", "settlements", "earnings", "supportReport", "analytics"] as const;
+export const exportKinds = ["learners", "enrolments", "orders", "ledger", "settlements", "earnings", "supportReport", "analytics", "auditLog"] as const;
 /**
  * `POST /exports`. Needs `requireProof` and the permission of what is in it, and is recorded.
  * The reply is the file itself, `text/csv` in UTF-8, at most 5,000 rows. More is `VALIDATION_FAILED` on `to`.
+ * In `auditLog`, `courseId` keeps the changes of that course itself.
  */
 export const exportRequestSchema = z.strictObject({ kind: z.enum(exportKinds), from: daySchema, to: daySchema, courseId: id.nullable(), reason: reasonSchema });
 
@@ -114,15 +116,16 @@ export const copyCourseRequestSchema = z.strictObject({ title: titleSchema });
 export const featuredCoursesSchema = z.strictObject({ version: count, courseIds: z.array(id).max(12).refine(noRepeats) });
 
 export const libraryKinds = ["video", "document", "question", "test", "task"] as const;
+export const libraryStates = ["draft", "ready", "archived", "failed"] as const;
 /** `GET /content-library?locale=`. Everything tutors made, to look at. The tutor alone changes it. */
-export const libraryQuerySchema = pageQuerySchema.extend({ ...localeQuerySchema.shape, kind: z.enum(libraryKinds).optional(), courseId: id.optional(), q: lineSchema(100).min(2).optional(), unused: z.stringbool().default(false) });
+export const libraryQuerySchema = pageQuerySchema.extend({ ...localeQuerySchema.shape, kind: z.enum(libraryKinds).optional(), courseId: id.optional(), q: lineSchema(100).min(2).optional(), unused: z.stringbool().default(false), state: z.enum(libraryStates).optional() });
 export const libraryItemSchema = z.strictObject({
   id,
   kind: z.enum(libraryKinds),
   title: text,
   course: z.strictObject({ id, title: text }).nullable(),
   ownerName: text,
-  state: z.enum(["draft", "ready", "archived", "failed"]),
+  state: z.enum(libraryStates),
   isInPublishedCourse: z.boolean(),
   updatedAt: moment,
 });

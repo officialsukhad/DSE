@@ -74,8 +74,8 @@ export const saveFeatured = (session: Session, { version, courseIds }: Featured)
     return (await sql<Featured>`select version, course_ids from app.managed_featured`.execute(transaction)).rows[0]!;
   });
 
-export function listLibrary(session: Session, { locale, kind, courseId, q, unused, cursor, limit }: z.infer<typeof libraryQuerySchema>): Promise<z.infer<typeof libraryResponseSchema>> {
-  const cursors = pageCursors("library", locale, kind, courseId, q, unused);
+export function listLibrary(session: Session, { locale, kind, courseId, q, unused, state, cursor, limit }: z.infer<typeof libraryQuerySchema>): Promise<z.infer<typeof libraryResponseSchema>> {
+  const cursors = pageCursors("library", locale, kind, courseId, q, unused, state);
   const after = cursors.read(cursor);
   type Item = z.infer<typeof libraryResponseSchema>["items"][number];
   type Row = Pick<Item, "id" | "kind" | "title" | "ownerName" | "state"> & { readonly courseId: string | null; readonly courseTitle: string; readonly isPublic: boolean; readonly updatedAt: Date };
@@ -84,7 +84,7 @@ export function listLibrary(session: Session, { locale, kind, courseId, q, unuse
       select id, kind, coalesce(titles ->> ${locale}::text, titles ->> 'en', titles ->> 'zh-HK', titles ->> 'topic') as title, course_id, course_title ->> ${locale}::text as course_title, owner_name, state, is_public, updated_at
       from app.content_library
       where ${kind ? sql`kind = ${kind}` : sql`true`} and ${courseId ? sql`course_id = ${courseId}` : sql`true`}
-        and ${q ? sql`position(app.folded(${q}) in words) > 0` : sql`true`} and ${unused ? sql`not is_used` : sql`true`}
+        and ${q ? sql`position(app.folded(${q}) in words) > 0` : sql`true`} and ${unused ? sql`not is_used` : sql`true`} and ${state ? sql`state = ${state}` : sql`true`}
         and ${after ? sql`(updated_at, id) < (${new Date(after.value)}, ${after.id})` : sql`true`}
       order by updated_at desc, id desc limit ${limit + 1}
     `.execute(transaction);

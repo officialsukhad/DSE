@@ -16,7 +16,7 @@
 | Brevo starts blocking new network addresses by itself | Codes stop arriving weeks after launch, because the hosting may have no fixed address | Turn the blocking off for API keys, and check again after launch. See record 0013. | Eshan |
 | Brevo keeps copies of our emails | Someone signed in to Brevo could read a code that still works | Few people with access, a second step on each login, and copies kept for 1 month | Eshan |
 | Neon's free plan stops after 100 compute hours in a month, and can go back only 6 hours | The site stops until the next month, or data is lost | Made-up data only. Nothing may call the database constantly. Move to the paid plan, with 7 days of history, before real people register. | Eshan |
-| A member of staff loses both the app and the backup codes | They cannot get back in | `staff:reset-second-step` clears it and records why. It needs a way to run on hosting before launch. | Partner |
+| A member of staff loses both the app and the backup codes | They cannot get back in | `staff:reset-second-step` clears it and records why, also online with `--hosted`. Whoever runs it has to be sure who asked. | Partner |
 | Someone with the database owner's login changes audit records | A staff change can be hidden | The web app never has that login. The client decides who holds it before launch. | Client and partner |
 | A caller pretends to be a parent | A student's orders or access are told to a stranger | The safeguards under "Parent contact" in the S02 web contract. They lower this risk but cannot remove it, so staff also need training before launch. | Client and support lead |
 | Scope is very large for two people | The pilot slips | Private sandbox slice after S05; re-estimate after S02 and the first sandbox checkout | Both |

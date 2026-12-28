@@ -20,6 +20,7 @@ const endings = {
   doubtPicture: ".jpg,.jpeg,.png,.webp",
   sitePicture: ".jpg,.jpeg,.png,.webp",
   settlementStatement: ".csv",
+  shopifyOrders: ".csv",
 } as const satisfies Record<FilePurpose, string>;
 
 type FileUploadProps = {

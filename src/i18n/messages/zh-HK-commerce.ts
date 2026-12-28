@@ -293,6 +293,17 @@ export const commerce: Pick<
         extended: "你使用「{title}」的期限已延長。",
         ended: "職員已終止你使用「{title}」的權限。",
       },
+      courseWaiting: {
+        former: "你在舊網店購買的課程正等待你接受。",
+        gift: "有人送了一個課程給你。",
+        group: "有一個團體名額正等待你接受。",
+        school: "有一個學校名額正等待你接受。",
+      },
+      giftAnswered: {
+        accepted: "你送出的「{title}」已獲接受。",
+        declined: "對方沒有接受你送出的「{title}」，你可以要求退款。",
+        expired: "你送出的「{title}」在限期前未有回覆，你可以要求退款。",
+      },
     },
   },
   tickets: {

@@ -28,7 +28,7 @@ type Database = Parameters<Parameters<typeof asSignedIn>[1]>[0];
 type Dates = "createdAt" | "copy";
 type RowDates = { readonly createdAt: Date; readonly copyReadyAt: Date | null; readonly copyEndsAt: Date | null };
 type Row = Omit<DataRequest, Dates> & RowDates;
-type ManagedRow = Omit<ManagedDataRequest, Dates | "person"> & RowDates & { readonly personId: string; readonly personName: string | null; readonly personEmail: string | null };
+type ManagedRow = Omit<ManagedDataRequest, Dates | "person" | "blockedBy"> & { readonly blockedBy: ManagedDataRequest["blockedBy"] | null } & RowDates & { readonly personId: string; readonly personName: string | null; readonly personEmail: string | null };
 interface Told {
   readonly to: string;
   readonly language: Locale;
@@ -63,6 +63,8 @@ const toManaged = (row: ManagedRow): ManagedDataRequest => ({
   assignee: row.assignee,
   groups: row.groups,
   actions: row.actions,
+  givesUpAccess: row.givesUpAccess,
+  ...(row.blockedBy && { blockedBy: row.blockedBy }),
 });
 
 // ---- One's own ----
@@ -87,7 +89,7 @@ export function listDataRequests(session: Session, { cursor, limit }: z.infer<ty
 export const openDataRequest = (session: Session, body: z.infer<typeof openDataRequestSchema>, key: string): Promise<DataRequest> =>
   asSignedIn(session, async (transaction) => {
     const id = await once(transaction, { personId: session.personId, kind: "dataRequests.open", key, body }, async () => {
-      const { rows } = await sql<{ id: string }>`select app.open_data_request(${body.kind}, ${body.message}, ${hasProof(session)}) as id`.execute(transaction);
+      const { rows } = await sql<{ id: string }>`select app.open_data_request(${body.kind}, ${body.message}, ${hasProof(session)}, ${body.givesUpAccess ?? false}) as id`.execute(transaction);
       return rows[0]!.id;
     });
     return findOwn(transaction, id);

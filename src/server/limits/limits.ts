@@ -47,6 +47,8 @@ const limits = {
   // Each reads up to 5,000 rows of other people.
   filesTaken: { most: 60, seconds: hour },
   staffInvitations: { most: 30, seconds: hour },
+  // Each can send 100 emails to people who may not know us.
+  placesOffered: { most: 30, seconds: day },
   // High, because a school can check a whole class. A code cannot be guessed.
   certificateChecks: { most: 300, seconds: hour },
   // High, because a whole school can share one connection, and each page can show three.
@@ -105,6 +107,9 @@ export const paymentPages = (personId: string): AttemptCount[] => [count("paymen
 
 /** Searches for a student by one member of staff. */
 export const staffSearches = (personId: string): AttemptCount[] => [count("staffSearches", personId)];
+
+/** Invitations to places, and new licences, by one person. */
+export const placesOffered = (personId: string): AttemptCount[] => [count("placesOffered", personId)];
 
 /** Requests for a refund, by one student. */
 export const refundsAsked = (personId: string): AttemptCount[] => [count("refundsAsked", personId)];

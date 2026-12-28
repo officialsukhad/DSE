@@ -102,7 +102,7 @@ export const menus: Readonly<Record<Workspace, readonly MenuSection[]>> = {
         "referenceData",
       ],
     },
-    { group: "commerce", items: ["orders", "payments", "refunds", "subscriptions", "enrolments", "coupons"] },
+    { group: "commerce", items: ["orders", "payments", "refunds", "subscriptions", "groupOrders", "enrolments", "coupons"] },
     {
       group: "communications",
       items: [
@@ -129,6 +129,8 @@ export const menus: Readonly<Record<Workspace, readonly MenuSection[]>> = {
         "auditLogs",
         "dataRequests",
         "integrations",
+        "siteHealth",
+        "launch",
         "systemSettings",
       ],
     },
@@ -145,6 +147,7 @@ export const menus: Readonly<Record<Workspace, readonly MenuSection[]>> = {
         "earnings",
         "reports",
         "disputes",
+        "groupOrders",
         "escalations",
       ],
     },

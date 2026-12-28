@@ -1,5 +1,6 @@
 import "server-only";
 import type { Upload } from "../../contracts/materials";
+import { guardedCompany } from "../companies/guarded";
 import { readEnv } from "../env";
 import { localStorage } from "./local-storage";
 import { s3Storage } from "./s3-storage";
@@ -34,7 +35,8 @@ export const uploadSeconds = 60 * 60;
 export function fileStorage(): FileStorage | null {
   const { APP_ORIGIN, FILES_BUCKET, FILES_ENDPOINT, FILES_KEY_ID, FILES_REGION, FILES_SECRET, LOCAL_FILES_DIR } = readEnv(process.env);
   if (FILES_ENDPOINT && FILES_BUCKET && FILES_REGION && FILES_KEY_ID && FILES_SECRET) {
-    return s3Storage({ endpoint: FILES_ENDPOINT, bucket: FILES_BUCKET, region: FILES_REGION, keyId: FILES_KEY_ID, secret: FILES_SECRET });
+    const storage = s3Storage({ endpoint: FILES_ENDPOINT, bucket: FILES_BUCKET, region: FILES_REGION, keyId: FILES_KEY_ID, secret: FILES_SECRET });
+    return guardedCompany("files", 35_000, storage, ["sizeOf", "copy", "write", "read", "remove"]);
   }
   return LOCAL_FILES_DIR ? localStorage(LOCAL_FILES_DIR, APP_ORIGIN) : null;
 }

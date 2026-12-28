@@ -1,6 +1,6 @@
 # Hong Kong rollout checklist
 
-Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks in the PDF that Eshan sent. This is a developer's reading, not legal advice. The copy we received had every answer box empty. **Updated on 27 December 2026** with the answers that the client sent through Eshan. [decisions.md](decisions.md) holds every decision.
+Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks in the PDF that Eshan sent. This is a developer's reading, not legal advice. The copy we received had every answer box empty. **Updated on 27 December 2026** with the answers that the client sent through Eshan. [decisions.md](decisions.md) holds every decision. **Rows C3, E2, E5, F1, F2, F3, I4, K4, L3 and L4 were read again on 28 December 2026**, after the server of S05 to S17. The table of counts is from before that.
 
 "Met" means that the code or its tests show it, or the handoff says so. It does not mean that a lawyer agrees.
 
@@ -40,7 +40,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | --- | --- | --- | --- |
 | C1 | Supplier terms | Client | Whoever owns the hosting, Neon, Brevo and payment accounts accepts and keeps their data terms. |
 | C2 | Data outside Hong Kong | Partly met | The database is planned in Singapore, and the registration page says that some suppliers are abroad. Backup and support locations are not written down. |
-| C3 | Staff access | Partly met | Tested for S02 and for S04 slices 1 to 5. The server for tickets comes in slice 6, and recordings in S05. |
+| C3 | Staff access | Partly met | Tests ask every request as each of the nine roles, and compare it with a list written by hand. Nobody independent has looked. |
 | C4 | Lost email | Met | Decided on 27 December 2026: nobody gives an account back without proof of who owns it. A phone number that was never checked, or a parent contact, is not proof. |
 | C5 | Made-up data and restore test | Sukhad | Previews use made-up data only. No restore has been tried on hosting. |
 
@@ -59,18 +59,18 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | Check | Subject | State | Now |
 | --- | --- | --- | --- |
 | E1 | Clock and record | Partly met | Steps written, and requests can come to the client's email. The person is not named. |
-| E2 | A copy within 40 days | Sukhad | Steps written. No command collects one person's data. |
+| E2 | A copy within 40 days | Met | The page for these requests makes the copy, and shows the last day for an answer. Files are in it by name only. |
 | E3 | Corrections | Partly met | People correct their own details. Steps written for the rest. |
 | E4 | Delays and refusals | Partly met | Steps written. Letter templates are not. |
-| E5 | Record of refusals for 4 years | Partly met | Steps written. The restricted list is not set up. |
+| E5 | Record of refusals for 4 years | Met | Requests of accounts stay, also after the account is deleted. The yearly list offers them after 4 years. One by email or letter needs the list of [privacy-and-incidents.md](privacy-and-incidents.md). |
 
 ## F Deletion and incidents
 
 | Check | Subject | State | Now |
 | --- | --- | --- | --- |
-| F1 | How long each kind is kept | Partly met | The client decided on 27 December 2026 that personal data is deleted when its purpose ends. That replaces "nothing is deleted automatically". Payment records stay at least 7 years, and records of refused privacy requests at least 4. Still to write: when the purpose of each other kind ends, and who deletes it. S05 builds it. |
-| F2 | Closing an account | Sukhad | **Needed before registration opens**, because the account page says that people can ask for this. No page or command closes any account yet. One with an order or course access cannot be deleted at all, by design, so it needs a way to remove the rest and keep the payment records. |
-| F3 | Deletion in backups and suppliers | Sukhad | Not designed yet. |
+| F1 | How long each kind is kept | Partly met | The client decided on 27 December 2026 that personal data is deleted when its purpose ends. That replaces "nothing is deleted automatically". Payment records stay at least 7 years, and records of refused privacy requests at least 4. A yearly list for a Super admin shows accounts, tickets, invitations, written work, chats and old privacy requests that were not used for a year (4 years for the last), and a person decides about each. The client has not confirmed these times. |
+| F2 | Closing an account | Met | A person asks on the site, and a Super admin deletes after a second look. Payment records stay for 7 years without the person's details. Not tried on hosting. |
+| F3 | Deletion in backups and suppliers | Partly met | Whoever brings a copy back deletes the same people again (`getting-data-back.md`). How long Neon keeps its copies, and deletion at Brevo, Bunny and the payment company, wait for those accounts. |
 | F4 | Plan for a leak | Done here | Steps written. Name the lead, and practise once. |
 | F5 | New law on reporting leaks | Outside advice | The checklist is out of date here. A 48-hour duty has since been proposed, and is not law yet. |
 
@@ -101,7 +101,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | I1 | The 7-day rule is an extra | Partly met | The draft terms say that legal rights stay. The refund text should say it too, for a course that was not delivered or not as described. |
 | I2 | Exact 7 days and half | Client | 7 days and at most half are confirmed. The start of the 7 days is still open. "Half" can be measured only after S05. |
 | I3 | No unfair terms | Outside advice | Have the final texts read by a Hong Kong lawyer. |
-| I4 | Notice of changes | Partly met | Decided on 27 December 2026: everyone accepts every new version at the next sign-in, important changes get 14 days' notice, and English counts if the languages differ, after a legal check. The notice is not built. A new use of personal data still needs consent first. |
+| I4 | Notice of changes | Partly met | Decided on 27 December 2026: everyone accepts every new version at the next sign-in, important changes get 14 days' notice, and English counts if the languages differ, after a legal check. The notice is built: a version is announced on the site and by email, 14 days or more before it starts. A new use of personal data still needs consent first. |
 | I5 | Keep the terms of each order | Met | The order page links to the exact text that the order was made under. |
 
 ## J Payments and records
@@ -121,7 +121,7 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | K1 | Who owns the code and courses | Client | Needs written agreements with the developers and tutors. Decision 3. |
 | K2 | Exam papers and student work | Later stage | S05 to S07. Record the rights to each paper and video before upload. |
 | K3 | Recordings | Later stage | The client removed live classes on 27 December 2026. If a video ever shows or names a student, ask first. |
-| K4 | Essays and marks | Later stage | S07. The student only (decision 13). |
+| K4 | Essays and marks | Met | Only the student sees them, and the staff who may mark. Marking waits for the client's yes to staff help. |
 | K5 | Reporting route | Partly met | A route for every tutor is written. Name a contact and train tutors before teaching. |
 
 ## L Marketing messages
@@ -130,8 +130,8 @@ Checked on 26 December 2026 against `staging` at `3676ec1`, from the 65 checks i
 | --- | --- | --- | --- |
 | L1 | Permission | Done here | The choice is separate and off. It now says what we use and what for. |
 | L2 | Proof of the choice | Met | We keep the answer, the time, which text was shown and in which language. The rows from before this change have no text. |
-| L3 | Sender details | Later stage | Before the first campaign, in S13. |
-| L4 | Unsubscribe link | Later stage | Before the first campaign, in S13. It must work signed out. |
+| L3 | Sender details | Later stage | The site sends no marketing email. A campaign is a banner and a coupon. Needed before the first email of that kind. |
+| L4 | Unsubscribe link | Later stage | As L3. People change their choice on their account page. The link must work signed out. |
 | L5 | Young recipients | Met | Nothing is sent now, and the parent contact is never used for news. |
 
 ## M Later features

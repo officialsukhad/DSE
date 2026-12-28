@@ -64,7 +64,7 @@ The S03 requests are listed in the [S03 contract](s03-publishing.md), with who m
 | --- | --- |
 | `/managed-courses` and `/admin/subjects` | `tests/integration/courses.test.ts` |
 | `/site-content`, `/pages`, `/articles`, `/faqs`, `/tutors` and `/reviews` | `tests/integration/site-content.test.ts` |
-| `/courses`, `/catalogue/options`, `/batches`, `/search`, `/saved-courses`, `/wishlist` and `/waitlist` | `tests/integration/catalogue.test.ts` |
+| `/courses`, `/subjects`, `/catalogue/options`, `/batches`, `/search`, `/saved-courses`, `/wishlist` and `/waitlist` | `tests/integration/catalogue.test.ts` |
 | The cache, the limit on searches, and what pages read on the server | `tests/integration/cache.test.ts` |
 
 ## Requests for buying a course

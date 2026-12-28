@@ -90,7 +90,7 @@ export const managedTicketSchema = managedTicketSummarySchema.extend({
   /** Null unless this person has taken the ticket and it is not closed. */
   context: z
     .strictObject({
-      student: z.strictObject({ name: text, email: z.email() }),
+      student: z.strictObject({ id: z.uuid().optional(), name: text, email: z.email() }),
       /** The order the ticket is about. No payment details. */
       order: z
         .strictObject({

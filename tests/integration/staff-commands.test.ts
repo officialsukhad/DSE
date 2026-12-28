@@ -1,4 +1,7 @@
 import { execFile } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Browser, errorOf, password, registerFully, startServer, type TestServer } from "./browser";
@@ -132,5 +135,53 @@ describe("staff:first-admin --hosted", () => {
 
   it("refuses an option it does not know", async () => {
     expect((await run(["first-admin", email, "--online"])).output).toContain("--hosted");
+  });
+});
+
+describe("--hosted for the other commands", () => {
+  const made = "postgres://neondb_owner:made-up-password@database.invalid/dse?sslmode=require";
+  const ours = made.replace("neondb_owner", "dse_migrator");
+  async function runIn(folder: string, script: string, args: string[], ...lines: string[]) {
+    try {
+      const command = promisify(execFile)(process.execPath, [join(process.cwd(), "scripts", script), ...args], { cwd: folder });
+      command.child.stdin?.end(lines.map((line) => `${line}\n`).join(""));
+      const { stdout, stderr } = await command;
+      return { worked: true, output: stdout + stderr };
+    } catch (error) {
+      const { stdout, stderr } = error as { stdout: string; stderr: string };
+      return { worked: false, output: stdout + stderr };
+    }
+  }
+  let folder: string;
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), "dse-hosted-"));
+  });
+  afterAll(() => rmSync(folder, { recursive: true }));
+
+  it.each([
+    ["db.ts", ["bootstrap", "--hosted"], made, ours],
+    ["db.ts", ["migrate", "--hosted"], ours, made],
+    ["db.ts", ["rehearse", "--hosted"], ours, made],
+    ["staff.ts", ["reset-second-step", "a@example.invalid", "Lost", "phone", "--hosted"], ours, made],
+  ])("%s %s names the target, needs a yes and the right login, and never prints the password", async (script, args, right, wrong) => {
+    const refused = await runIn(folder, script, args, right, "no");
+    expect(refused).toMatchObject({ worked: false, output: expect.stringContaining("Nothing was changed") });
+    expect(refused.output).toContain("database.invalid/dse as");
+    expect((await runIn(folder, script, args, wrong, "yes")).output).toContain("The address must use the");
+    const unreachable = await runIn(folder, script, args, right, "yes");
+    expect(unreachable.worked).toBe(false);
+    expect(unreachable.output).not.toContain("Nothing was changed");
+    for (const { output } of [refused, unreachable]) expect(output).not.toContain("made-up-password");
+    // The file for the new passwords goes again when nothing was made.
+    expect(readdirSync(folder)).toEqual([]);
+  });
+
+  it("keeps a file with passwords that nobody has used yet, and refuses a mistyped option", async () => {
+    writeFileSync(join(folder, ".env.hosted"), "kept");
+    expect((await runIn(folder, "db.ts", ["bootstrap", "--hosted"], made, "yes")).output).toContain("still here from the last time");
+    expect(readFileSync(join(folder, ".env.hosted"), "utf8")).toBe("kept");
+    rmSync(join(folder, ".env.hosted"));
+    expect((await runIn(folder, "db.ts", ["migrate", "--hostd"])).output).toContain("The only option is --hosted");
+    expect((await runIn(folder, "staff.ts", ["reset-second-step", "a@example.invalid", "Lost", "--hostd"])).output).toContain("The only option is --hosted");
   });
 });

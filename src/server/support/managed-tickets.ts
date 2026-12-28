@@ -71,7 +71,7 @@ export function listManagedTickets(
 }
 
 type Message = Omit<ManagedTicket["messages"][number], "byName"> & { readonly by: StudentRow | null };
-type ContextRow = StudentRow & Pick<NonNullable<ManagedTicket["context"]>, "order" | "access"> & { readonly email: string };
+type ContextRow = StudentRow & Pick<NonNullable<ManagedTicket["context"]>, "order" | "access"> & { readonly personId: string; readonly email: string };
 
 export const readManagedTicket = (session: Session, id: string): Promise<ManagedTicket> =>
   asSignedIn(session, (transaction) => findTicket(transaction, id));
@@ -97,7 +97,7 @@ async function findTicket(transaction: Transaction<PersonTables>, id: string): P
     messages: row.messages.map(({ id, at, from, by, text }) => ({ id, at: toIso(at), from, byName: by && studentName(by), text })),
     context: context
       ? {
-          student: { name: studentName(context), email: context.email },
+          student: { id: context.personId, name: studentName(context), email: context.email },
           order: context.order && { ...context.order, createdAt: toIso(context.order.createdAt) },
           access: context.access.map((access) => ({ ...access, startsAt: toIso(access.startsAt), endsAt: toIso(access.endsAt) })),
         }

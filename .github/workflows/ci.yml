@@ -59,7 +59,7 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 60 # Linux took 22 minutes for S08 to S13. S14 to S17 add about 190 browser tests, which open every page in both languages.
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +101,7 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: [self-hosted, linux, x64] # Windows runners cannot run the Postgres container.
-    timeout-minutes: 60 # The server tests take 16 minutes there, and the browser tests with the pages of S08 to S13 about 25.
+    timeout-minutes: 90 # It took 49 minutes for S08 to S13. S14 to S17 add about 150 server tests and 230 browser tests.
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
@@ -136,6 +136,15 @@ jobs:
       - run: pnpm run db:bootstrap
       - run: pnpm run db:rehearse
       - run: pnpm run db:migrate
+      - name: Take the tools for backups from the same Postgres
+        run: |
+          mkdir -p "$RUNNER_TEMP/postgres-tools"
+          for tool in pg_dump pg_restore; do
+            printf '#!/bin/sh\nexec docker run --rm --interactive --network host --env PGHOST --env PGPORT --env PGUSER --env PGPASSWORD --env PGDATABASE --env PGSSLMODE %s %s "$@"\n' \
+              "postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325" "$tool" > "$RUNNER_TEMP/postgres-tools/$tool"
+            chmod +x "$RUNNER_TEMP/postgres-tools/$tool"
+          done
+          echo "$RUNNER_TEMP/postgres-tools" >> "$GITHUB_PATH"
       - run: pnpm run test:integration
       - run: pnpm run build
       - run: pnpm run test:built

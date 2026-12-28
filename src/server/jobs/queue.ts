@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { guarded } from "../companies/guarded";
 import { readEnv } from "../env";
 import { ApiError } from "../http/api-error";
 import { traced } from "../tracing";
@@ -40,7 +41,7 @@ export function queue(): Queue | null {
   const entrance = `${APP_ORIGIN}/api/v1/jobs`;
   return {
     wake: (seconds) =>
-      traced("jobs.wake", async () => {
+      guarded("queue", 4000, () => traced("jobs.wake", async () => {
         const response = await fetch(`${QSTASH_URL}/v2/publish/${entrance}`, {
           method: "POST",
           headers: {
@@ -54,7 +55,7 @@ export function queue(): Queue | null {
           signal: AbortSignal.timeout(3000),
         });
         if (!response.ok) throw new Error("The queue refused a message");
-      }),
+      })),
     check(headers, body) {
       const signature = headers.get("Upstash-Signature") ?? "";
       // They change the keys one after the other, so either may have signed it.

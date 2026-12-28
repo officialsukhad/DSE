@@ -1,6 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import type { ManagedVideo, Player, transcriptSchema, Upload } from "../../contracts/materials";
+import { guardedCompany } from "../companies/guarded";
 import { isLocalEnvironment, readEnv } from "../env";
 import { bunnyStream } from "./bunny";
 import { simulatedVideos } from "./simulated";
@@ -43,7 +44,8 @@ export interface VideoCompany {
 export function videoCompany(): VideoCompany | null {
   const { APP_ENV, BUNNY_API_KEY, BUNNY_LIBRARY_ID, BUNNY_READ_KEY, BUNNY_TOKEN_KEY, LOCAL_FILES_DIR } = readEnv(process.env);
   if (BUNNY_API_KEY && BUNNY_LIBRARY_ID && BUNNY_READ_KEY && BUNNY_TOKEN_KEY) {
-    return bunnyStream({ libraryId: BUNNY_LIBRARY_ID, apiKey: BUNNY_API_KEY, readKey: BUNNY_READ_KEY, tokenKey: BUNNY_TOKEN_KEY });
+    const company = bunnyStream({ libraryId: BUNNY_LIBRARY_ID, apiKey: BUNNY_API_KEY, readKey: BUNNY_READ_KEY, tokenKey: BUNNY_TOKEN_KEY });
+    return guardedCompany("videos", 25_000, company, ["create", "find", "remove", "setCaptions"]);
   }
   return LOCAL_FILES_DIR && isLocalEnvironment(APP_ENV) ? simulatedVideos() : null;
 }

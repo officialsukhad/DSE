@@ -154,6 +154,20 @@ export async function readWhole(session: Session, id: string): Promise<Uint8Arra
   return new Uint8Array(await new Response(await storage.read(kept(place))).arrayBuffer());
 }
 
+/** The bytes of a checked file, for a job that got its place from the database. */
+export function openKept(place: string): Promise<ReadableStream<Uint8Array>> {
+  const storage = fileStorage();
+  if (!storage) throw new ApiError("FEATURE_UNAVAILABLE");
+  return storage.read(kept(place));
+}
+
+/** The same of a person's own file, for the server's own work. */
+export async function openFile(session: Session, id: string): Promise<ReadableStream<Uint8Array>> {
+  const { place } = await findFile(session, id);
+  if (!place) throw new ApiError("NOT_FOUND");
+  return openKept(place);
+}
+
 /** The bytes of a ready file, whole or one part of them. */
 export async function readContent(session: Session, id: string, request: Request): Promise<Response> {
   const { file, place, canDownload } = await findFile(session, id);

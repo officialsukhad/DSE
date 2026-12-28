@@ -11,6 +11,8 @@ import {
   type CourseQuery,
   coursesResponseSchema,
   relatedCoursesResponseSchema,
+  type SubjectsResponse,
+  subjectsResponseSchema,
 } from "../../contracts/catalogue";
 import type { CourseDraft } from "../../contracts/publishing";
 import type { Locale } from "../../i18n/locales";
@@ -131,6 +133,16 @@ export const relatedCourses = cached("related", relatedCoursesResponseSchema, (s
       limit 4
     `.execute(database);
     return { items: rows.map((row) => toSummary(row, locale)) };
+  }),
+);
+
+/** Every subject, for forms that ask which one. */
+export const listSubjects = cached("subjects", subjectsResponseSchema, (locale: Locale): Promise<SubjectsResponse> =>
+  asVisitor(async (database) => {
+    const { rows } = await sql<SubjectsResponse["items"][number]>`
+      select key, ${subjectName(locale)} as name from app.public_subjects subjects where not hidden order by sort_order, key
+    `.execute(database);
+    return { items: rows };
   }),
 );
 

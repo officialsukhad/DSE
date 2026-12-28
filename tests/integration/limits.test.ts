@@ -118,6 +118,8 @@ describe("guessing a password", () => {
     expect((await signIn("other@example.invalid", "wrong", "203.0.113.9")).status).toBe(401);
     await pretend("passwordAttempts", 2, 300, "", "203.0.113.9");
     expect((await signIn("other@example.invalid", "wrong", "203.0.113.9")).status).toBe(429);
+    // A hosting may add the port, which is new for every connection.
+    for (const port of [4653, 46532]) expect((await signIn("other@example.invalid", "wrong", `203.0.113.9:${port}`)).status).toBe(429);
     expect((await signIn("other@example.invalid", "wrong", "203.0.113.10")).status).toBe(401);
   });
 

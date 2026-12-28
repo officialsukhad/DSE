@@ -20,6 +20,12 @@ const stillAllowed: readonly RegExp[] = [
   // A picture for work that was begun. A file that nothing uses goes away by itself.
   /^\/files(\/|$)/,
   /^\/site-settings$/,
+  // What is needed just when something goes wrong.
+  /^\/launch\/pause$/,
+  /^\/alerts\/\[id\]\/actions$/,
+  /^\/alert-recipients$/,
+  /^\/releases\/\[id\]\/reviews$/,
+  /^\/migration-batches\/\[id\]\/pause$/,
 ];
 
 /** `route` is the method and the pattern that the handler gives, such as `POST /api/v1/orders`. */

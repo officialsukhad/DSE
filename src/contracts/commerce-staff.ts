@@ -8,6 +8,7 @@ import {
   messageSchema,
   movedCentsSchema,
   orderNumberSchema,
+  orderPurposes,
   orderStates,
   paidCentsSchema,
   paymentMethods,
@@ -51,7 +52,8 @@ export const managedOrderSummarySchema = z.strictObject({
   id,
   number: orderNumberSchema,
   state: z.enum(orderStates),
-  student: z.strictObject({ name: text, email: z.email() }),
+  /** `id` leads to the page of the learner. */
+  student: z.strictObject({ id: id.optional(), name: text, email: z.email() }),
   createdAt: moment,
   paidAt: moment.nullable(),
   currency: currencySchema,
@@ -149,6 +151,9 @@ export const managedOrderSchema = managedOrderSummarySchema.extend({
   refunds: z.array(z.strictObject({ id, state: z.enum(refundStepStates), amountCents: movedCentsSchema.nullable(), requestedAt: moment })),
   /** The payments that wait for a decision. */
   reviews: z.array(reviewSchema),
+  /** As in the order of the student, from S17. */
+  purpose: z.enum(orderPurposes).optional(),
+  places: z.int().min(2).optional(),
   /** For this person, now. */
   actions: z.array(z.enum(["startRefund"])),
 });
@@ -328,7 +333,7 @@ export const failedEmailProblems = ["sendFailed", "cutShort"] as const;
  */
 export const failedEmailSchema = z.strictObject({
   id,
-  kind: z.enum(["orderPaid", "orderUnderReview", "refundPaid", "refundRefused", "ticketReply", "parentCall", "enrolmentOpen", "announcement", "policyChange", "dataRequestAnswered", "communityReply", "planToday", "planWeek"]),
+  kind: z.enum(["orderPaid", "orderUnderReview", "refundPaid", "refundRefused", "ticketReply", "parentCall", "enrolmentOpen", "announcement", "policyChange", "dataRequestAnswered", "communityReply", "planToday", "planWeek", "courseWaiting", "giftAnswered", "siteAlert"]),
   createdAt: moment,
   /** When the server stopped trying. */
   failedAt: moment,

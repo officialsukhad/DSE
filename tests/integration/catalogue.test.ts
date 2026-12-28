@@ -3,6 +3,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   catalogueOptionsSchema,
+  subjectsResponseSchema,
   courseDetailSchema,
   coursesResponseSchema,
   maximumSaved,
@@ -239,6 +240,17 @@ describe("one course", () => {
   it("suggests the same subject first, then the same form, and never itself", async () => {
     const related = await read(relatedCoursesResponseSchema, visitor, "GET /courses/[slug]/related", undefined, { parts: { slug: "example-geometry" }, query: "?locale=en" });
     expect(slugs(related.items)).toEqual(["algebra", "essay"]);
+  });
+});
+
+describe("the subjects of the site", () => {
+  it("are all there, in their order, also without a course", async () => {
+    const list = async (locale: string) => (await read(subjectsResponseSchema, visitor, "GET /subjects", undefined, { query: `?locale=${locale}` })).items;
+    const known = await server.sql<{ key: string; name_en: string; name_zh: string }>("select key, name_en, name_zh from app.subjects where not hidden order by sort_order, key");
+    expect(known.length).toBeGreaterThan(3);
+    expect(await list("en")).toEqual(known.map(({ key, name_en: name }) => ({ key, name })));
+    expect(await list("zh-HK")).toEqual(known.map(({ key, name_zh: name }) => ({ key, name })));
+    expect(await refusal(visitor.send("GET /subjects"))).toMatch(/^VALIDATION_FAILED/u);
   });
 });
 

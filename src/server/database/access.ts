@@ -1,6 +1,7 @@
 import "server-only";
 import { CamelCasePlugin, Kysely, PostgresDialect, sql, type Transaction } from "kysely";
 import type { Pool } from "pg";
+import { isLaunchEnforced } from "../launch/gate";
 import { madeOnce } from "../made-once";
 import { traced } from "../tracing";
 import { database, jobsPool, paymentsPool, signInPool } from "./pool";
@@ -10,7 +11,14 @@ function connect<Tables>(pool: Pool): Kysely<Tables> {
   return new Kysely<Tables>({ dialect: new PostgresDialect({ pool }), plugins: [new CamelCasePlugin()] });
 }
 
-const forPeople = madeOnce(() => connect<PersonTables>(database()));
+const people = madeOnce(() => connect<PersonTables>(database()));
+let usedAt = 0;
+function forPeople(): Kysely<PersonTables> {
+  usedAt = Date.now();
+  return people();
+}
+/** When this server last asked the database for something, in milliseconds. */
+export const databaseUsedAt = (): number => usedAt;
 
 /**
  * Runs queries as one signed-in person, in one transaction. The database shows and changes only that person's rows.
@@ -20,11 +28,11 @@ export function asPerson<Result>(
   personId: string,
   work: (transaction: Transaction<PersonTables>) => Promise<Result>,
 ): Promise<Result> {
-  const people = forPeople();
   return traced("database.asPerson", () =>
-    people.transaction().execute(async (transaction) => {
+    forPeople().transaction().execute(async (transaction) => {
       // `true` ends the setting with the transaction, so the next person on this connection never inherits it.
-      await sql`select set_config('app.person_id', ${personId}, true)`.execute(transaction);
+      // Without the second one, the database keeps to the stage of the launch.
+      await sql`select set_config('app.person_id', ${personId}, true), set_config('app.launch_gate', ${isLaunchEnforced() ? "on" : "off"}, true)`.execute(transaction);
       return work(transaction);
     }),
   );

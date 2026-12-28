@@ -99,6 +99,14 @@ const exports: Record<Kind, Export> = {
         union all select one ->> 'day', one ->> 'value', null, null from jsonb_array_elements(figure -> 'days') one
       ) days order by told.place, listed.position, days.day nulls first limit ${most}`,
   },
+  auditLog: {
+    permission: "audit.view",
+    columns: ["id", "at", "actorId", "actorName", "action", "aboutKind", "aboutId", "aboutLabel", "reason", "changes", "requestId"],
+    query: (request, most) => sql`
+      select id, recorded_at as at, actor_id, actor_name, action, about ->> 'kind' as about_kind, about ->> 'id' as about_id, about ->> 'label' as about_label, reason,
+        case when changes <> '[]' then changes::text end as changes, request_id
+      from app.audit_log where ${days("recorded_at", request)} and ${request.courseId ? sql`action like 'course.%' and record_id = ${request.courseId}` : sql`true`} order by audit_log.id limit ${most}`,
+  },
 };
 
 /** RFC 4180. A cell that a spreadsheet could run as a formula gets a quote in front. Numbers of ours stay numbers. */

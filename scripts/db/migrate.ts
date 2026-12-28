@@ -13,6 +13,8 @@ interface Options {
   readonly directory?: string;
   /** Runs everything, then undoes it. */
   readonly rehearse?: boolean;
+  /** How to reach a database that is not on this computer. */
+  readonly connect?: typeof withClient;
 }
 
 /** Any fixed number works, as long as every run uses the same one. */
@@ -24,7 +26,7 @@ const lockKey = 7_301_224;
  */
 export async function migrate(url: URL, options: Options = {}): Promise<string[]> {
   const files = readMigrations(options.directory ?? "database/migrations");
-  return withClient(url, async (client) => {
+  return (options.connect ?? withClient)(url, async (client) => {
     await client.query("begin");
     try {
       await client.query("set local lock_timeout = '10s'");

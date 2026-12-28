@@ -1,14 +1,13 @@
-import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as wait } from "node:timers/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "../../scripts/db/migrate";
 import { createTestDatabase, type TestDatabase } from "../integration/test-database";
 import { waitForCode } from "../support/simulated-messages";
 import { messageAbout, sendPaymentMessage } from "../support/simulated-payments";
+import { loginsOf, startSite, type Site } from "./site";
 
 const port = 3110;
 const origin = `http://localhost:${port}`;
@@ -18,11 +17,11 @@ const phone = "+85200000000";
 
 let database: TestDatabase;
 let messages: string;
-let server: ChildProcess | undefined;
+let site: Site | undefined;
+/** Of the servers that were stopped. */
 let output = "";
 
 beforeAll(async () => {
-  if (!existsSync(".next/BUILD_ID")) throw new Error("No build found. Run `pnpm run build` first.");
   database = await createTestDatabase();
   await migrate(database.migration);
   messages = mkdtempSync(join(tmpdir(), "dse-messages-"));
@@ -34,39 +33,15 @@ afterAll(async () => {
   await database?.remove();
 });
 
-async function start() {
-  // Without a shell in between, so that stopping it works on Windows too.
-  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", String(port)], {
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      APP_ENV: "test",
-      APP_ORIGIN: origin,
-      DATABASE_URL: database.runtime.href,
-      AUTH_DATABASE_URL: database.signIn.href,
-      PAYMENTS_DATABASE_URL: database.payments.href,
-      JOBS_DATABASE_URL: database.jobs.href,
-      AUTH_SECRET: "made-up-secret-for-tests-made-up-secret",
-      SECOND_STEP_SECRET: "made-up-second-step-secret-for-tests",
-      SIMULATED_MESSAGES_DIR: messages,
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  for (const stream of [server.stdout, server.stderr]) stream?.on("data", (chunk) => (output += String(chunk)));
-  for (let tries = 0; tries < 300; tries++) {
-    const isUp = await fetch(`${origin}/api/v1/health`).then(({ ok }) => ok, () => false);
-    if (isUp) return;
-    await wait(100);
-  }
-  throw new Error(`The server did not start:\n${output}`);
-}
-
-async function stop() {
-  if (!server || server.exitCode !== null) return;
-  const ended = new Promise((resolve) => server!.once("exit", resolve));
-  server.kill();
-  await ended;
-}
+const start = async () => {
+  site = await startSite(port, { ...loginsOf(database), SIMULATED_MESSAGES_DIR: messages });
+};
+const stop = async () => {
+  await site?.stop();
+  output += site?.output() ?? "";
+  site = undefined;
+};
+const logged = () => output + (site?.output() ?? "");
 
 async function send(method: string, path: string, body?: object, cookie = "") {
   return fetch(`${origin}${path}`, {
@@ -142,13 +117,13 @@ describe("the built site", () => {
     expect((await sendPaymentMessage(origin, "made-up-secret-for-tests-made-up-secret", message)).status).toBe(200);
     expect((await sendPaymentMessage(origin, "another-made-up-secret-another-made-up", message)).status).toBe(403);
     expect((await send("POST", "/api/v1/payment-messages", message)).status).toBe(403);
-    expect(output).toContain("payment.unknown");
+    expect(logged()).toContain("payment.unknown");
   });
 
   it("wrote no personal detail, password or code to its log", () => {
-    expect(output).toContain("POST /api/v1/auth/register/confirm");
+    expect(logged()).toContain("POST /api/v1/auth/register/confirm");
     for (const secret of ["Unmistakable", "example.invalid", "85200000000", password, "dse_session"]) {
-      expect(output).not.toContain(secret);
+      expect(logged()).not.toContain(secret);
     }
   });
 });

@@ -1,6 +1,7 @@
 import "server-only";
 import type { PaymentMethod, PaymentState } from "../../contracts/commerce";
 import type { Locale } from "../../i18n/locales";
+import { guardedCompany } from "../companies/guarded";
 import { readEnv } from "../env";
 import { simulatedCompany } from "./simulated";
 
@@ -117,7 +118,10 @@ export interface PaymentCompany {
   createRefund(request: RefundRequest): Promise<RefundReport>;
   /** Asks what became of a try. Null if the company does not know it, so it can be asked for again. */
   findRefund(refund: RefundTry & { readonly reference: string | null }): Promise<RefundReport | null>;
-  /** Gives the company our side of a dispute. Sending the same one again must change nothing. */
+  /**
+   * Gives the company our side of a dispute. Sending the same one again must change nothing, so "you already sent this" is a success.
+   * Throws `CompanyRefused` only when the company is sure that it took nothing for this dispute, now or before. Then other words are sent.
+   */
   sendEvidence(evidence: DisputeEvidence): Promise<void>;
   /**
    * Every payment and refund that the company has from this time, to compare with ours. One that did not come from us
@@ -131,10 +135,14 @@ export interface PaymentCompany {
   readMessage(headers: Headers, body: Buffer): PaymentMessage | null;
 }
 
+/** Someone may be waiting for the page. */
+const patienceMs = 15_000;
+
 /**
  * The company this server uses, or null. No real one is connected yet, so production has none and sells nothing.
  * Everywhere else the made-up one answers.
  */
 export function paymentCompany(): PaymentCompany | null {
-  return readEnv(process.env).APP_ENV === "production" ? null : simulatedCompany();
+  if (readEnv(process.env).APP_ENV === "production") return null;
+  return guardedCompany("payments", patienceMs, simulatedCompany(), ["createPage", "chargeAgain", "findPayment", "closePage", "createRefund", "findRefund", "sendEvidence", "listRecords"]);
 }

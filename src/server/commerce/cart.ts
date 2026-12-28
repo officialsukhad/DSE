@@ -52,10 +52,18 @@ async function savedCart(transaction: Transaction<PersonTables>): Promise<SavedC
   return rows[0]!.cart;
 }
 
+/** Whether this student can buy what is in the cart now. The stage of the launch can close it, for everybody or for all but a few. */
+async function isOpenFor(transaction: Transaction<PersonTables>, personId: string, { items, refundTerms }: SavedCart): Promise<boolean> {
+  if (!isSelling() || refundTerms === null) return false;
+  const { rows } = await sql<{ mayBuy: boolean }>`select app.may_buy(${personId}, ${items.map(({ courseId }) => courseId)}::uuid[], 'course') as may_buy`.execute(transaction);
+  return rows[0]!.mayBuy;
+}
+
 /** What a checkout compares with what the student saw. */
 export async function quotedCart(transaction: Transaction<PersonTables>, personId: string) {
-  const { basis, refundTerms } = await savedCart(transaction);
-  return { basis, isOpen: isSelling() && refundTerms !== null, quote: basis === null ? null : quoteOf(personId, basis) };
+  const cart = await savedCart(transaction);
+  const { basis } = cart;
+  return { basis, isOpen: await isOpenFor(transaction, personId, cart), quote: basis === null ? null : quoteOf(personId, basis) };
 }
 
 const toItem =
@@ -93,7 +101,7 @@ async function cartFor(transaction: Transaction<PersonTables>, personId: string,
   const sum = (field: "priceCents" | "discountCents") => items.reduce((total, item) => total + item[field], 0);
   const subtotalCents = sum("priceCents");
   const discountCents = sum("discountCents");
-  const isOpen = isSelling() && saved.refundTerms !== null;
+  const isOpen = await isOpenFor(transaction, personId, saved);
   return {
     items,
     later: saved.later.map(toItem(locale)),

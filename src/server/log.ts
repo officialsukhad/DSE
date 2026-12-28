@@ -13,9 +13,11 @@ export interface LogFields {
   readonly status?: number;
   readonly durationMs?: number;
   readonly errorCode?: ErrorCode;
+  /** One of our own fixed words, such as `missingColumn`. */
+  readonly reason?: string;
 }
 
-const fieldNames = ["requestId", "route", "status", "durationMs", "errorCode"] as const satisfies (keyof LogFields)[];
+const fieldNames = ["requestId", "route", "status", "durationMs", "errorCode", "reason"] as const satisfies (keyof LogFields)[];
 
 /** Writes one line of JSON. Fields that `LogFields` does not list are dropped, whatever the caller passed. */
 export function log(

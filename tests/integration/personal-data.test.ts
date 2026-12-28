@@ -103,9 +103,9 @@ const browserProfile = ({ browser, word }: Person) => read(communityProfileSchem
 /** The tables that hold this text anywhere. */
 async function tablesWith(text: string): Promise<string[]> {
   const tables = await server.sql<{ name: string }>("select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname in ('app', 'identity') order by 1");
-  const found: string[] = [];
-  for (const { name } of tables) if ((await server.sql(`select from ${name} known where known::text ilike $1 limit 1`, [`%${text}%`])).length > 0) found.push(name);
-  return found;
+  // One query for all of them, because each one opens a connection of its own.
+  const looks = tables.map(({ name }) => `select '${name}' as name where exists (select from ${name} known where known::text ilike $1)`);
+  return (await server.sql<{ name: string }>(looks.join(" union all "), [`%${text}%`])).map(({ name }) => name);
 }
 
 describe("a request about one's own data", () => {
@@ -132,6 +132,7 @@ describe("a request about one's own data", () => {
     }
     await server.sql("update identity.sessions set password_confirmed_at = now() - interval '1 day' where user_id = $1", [who.id]);
     expect(await refusal(who.browser.send("POST /data-requests", { kind: "deletion", message: "x" }))).toBe("PASSWORD_REQUIRED");
+    expect(await refusal(who.browser.send("POST /data-requests", { kind: "copy", message: "x", givesUpAccess: true }))).toMatch(/^VALIDATION_FAILED, givesUpAccess/u);
   });
 
   it("is refused only with an answer, and the person is told once", async () => {
@@ -170,7 +171,7 @@ describe("a copy", () => {
     // Neither the words nor the names of others, nor anything that opens an account.
     for (const never of [other.word, other.id, "walrus", support.id, admin.id, tutor.id, "password", "token", password]) expect(text.toLowerCase()).not.toContain(never.toLowerCase());
     const copy = JSON.parse(text) as Record<string, unknown>;
-    expect(Object.keys(copy).sort()).toEqual(["account", "aiChats", "community", "dataRequests", "feedback", "learning", "madeAt", "notes", "orders", "parentContact", "records", "referralCodes", "subscriptions", "tickets", "writtenWork"]);
+    expect(Object.keys(copy).sort()).toEqual(["account", "aiChats", "community", "dataRequests", "feedback", "formerShop", "giftsGiven", "groups", "invitations", "learning", "madeAt", "notes", "orders", "parentContact", "pilot", "records", "referralCodes", "subscriptions", "tickets", "writtenWork"]);
     expect(copy).toMatchObject({ orders: [{ totalCents: 63_000, courses: [{ priceCents: 63_000 }], receipts: [{}] }], learning: { tests: [{}], lessons: [{}], courses: [{}] } });
 
     await server.sql("update identity.sessions set password_confirmed_at = now() - interval '1 day' where user_id = $1", [who.id]);
@@ -191,6 +192,24 @@ describe("a copy", () => {
     await server.sql("update app.data_requests set copy_asked_at = now(), copy_tried_at = now() where id = $1", [id]);
     await ok(who.browser.send("POST /data-requests/[id]/withdraw", undefined, { id }));
     expect((await server.sql<{ ready: boolean }>("select app.copy_is_ready($1) as ready", [id]))[0]!.ready).toBe(false);
+    const path = join(server.files, "copies", id);
+    const save = () => {
+      mkdirSync(join(server.files, "copies"), { recursive: true });
+      writeFileSync(path, who.word);
+    };
+    save();
+    await run();
+    await expect.poll(() => existsSync(path)).toBe(false);
+    // The server that was making it saves it only now, and stops before it can take it away.
+    save();
+    await run();
+    expect(existsSync(path)).toBe(true);
+    const due = () => server.sql<{ minutes: number }>("select round(extract(epoch from at - now()) / 60)::integer as minutes from app.later_moments() where at > now() + interval '1 minute' and at <= now() + interval '10 minutes'");
+    expect(await due()).toContainEqual({ minutes: 10 });
+    await server.sql("update app.data_requests set copy_tried_at = copy_tried_at - interval '10 minutes', copy_removed_at = copy_removed_at - interval '10 minutes' where id = $1", [id]);
+    await run();
+    await expect.poll(() => existsSync(path)).toBe(false);
+    expect((await server.sql("select app.copy_removal_at(requests) as at from app.data_requests requests where id = $1", [id]))).toEqual([{ at: null }]);
   });
 });
 
@@ -198,14 +217,14 @@ describe("deleting an account", () => {
   it("waits for what is open, and then leaves only what the law and others need", async () => {
     const [who, other] = [await person(), await person()];
     const { line, fileId, postId, threadId, begunId } = await live(who, other);
-    const { id, number } = await say(who, "deletion");
+    const { id, number } = await read(dataRequestSchema, who.browser, "POST /data-requests", { kind: "deletion", message: `Please, ${who.word}`, givesUpAccess: true });
     await ok(act(id, "take"));
-    // The course was paid for and still runs.
-    expect((await look(id)).actions).toEqual(["refuse"]);
+    // The course was paid for and still runs. Staff end the access that the person gives up.
+    expect(await look(id)).toMatchObject({ actions: ["refuse"], givesUpAccess: true, blockedBy: ["paidAccess"] });
     expect(await refusal(act(id, "delete", { confirm: number }))).toBe("ACTION_FORBIDDEN");
     await takeCourse(server, line);
     const seen = await look(id);
-    expect(seen).toMatchObject({ actions: ["delete", "refuse"], person: { id: who.id, name: who.word, email: who.email } });
+    expect(seen).toMatchObject({ actions: ["delete", "refuse"], blockedBy: [], person: { id: who.id, name: who.word, email: who.email } });
     const groups = Object.fromEntries(seen.groups.map(({ group, records, outcome }) => [group, [records > 0, outcome]]));
     expect(groups).toEqual({
       account: [true, "delete"], parentContact: [true, "delete"], learning: [true, "delete"], writtenWork: [true, "delete"], notes: [true, "delete"], community: [true, "anonymise"], tickets: [true, "delete"], aiChats: [true, "delete"],
@@ -283,10 +302,12 @@ describe("deleting an account", () => {
     const canDelete = async () => (await look(id)).actions.includes("delete");
     expect(await canDelete()).toBe(true);
     await server.sql("insert into app.disputes (provider, reference, payment_id) values ('simulated', $2, $1)", [payment, `d-${payment}`]);
+    expect(await look(id)).toMatchObject({ blockedBy: ["openDispute"], givesUpAccess: false });
     expect(await canDelete()).toBe(false);
     await server.sql("update app.disputes set outcome = 'won', ended_at = now() where payment_id = $1", [payment]);
     expect(await canDelete()).toBe(true);
     await server.sql("insert into app.workspace_access (person_id, workspace) values ($1, 'support')", [who.id]);
+    expect((await look(id)).blockedBy).toEqual(["staffAccess"]);
     expect(await canDelete()).toBe(false);
     await server.sql("delete from app.workspace_access where person_id = $1 and workspace = 'support'", [who.id]);
     await server.sql("update identity.sessions set second_step_confirmed_at = now() - interval '1 day', password_confirmed_at = now() - interval '1 day' where user_id = $1", [admin.id]);
@@ -298,8 +319,8 @@ describe("deleting an account", () => {
   it("knows every table that names a person", async () => {
     const tables = await server.sql<{ name: string }>(`select distinct conrelid::regclass::text as name from pg_constraint join pg_attribute on attrelid = conrelid and attnum = conkey[1]
       where confrelid = 'identity.users'::regclass and contype = 'f' and attname in ('person_id', 'user_id', 'sender_id', 'blocked_id', 'author_id') order by 1`);
-    const [{ source }] = (await server.sql<{ source: string }>("select prosrc as source from pg_proc where oid = 'app.erase_person'::regproc")) as [{ source: string }];
-    const staffOnly = ["app.staff_members", "app.staff_requests", "app.announcements", "app.dispute_notes", "app.question_corrections"];
+    const [{ source }] = (await server.sql<{ source: string }>("select string_agg(prosrc, ' ') as source from pg_proc where oid in ('app.erase_person'::regproc, 'app.erase_learner'::regproc, 'app.erase_from_former_shop'::regproc, 'app.erase_later_records'::regproc)")) as [{ source: string }];
+    const staffOnly = ["app.staff_members", "app.alert_recipients", "app.staff_requests", "app.announcements", "app.dispute_notes", "app.question_corrections"];
     const kept = ["app.orders", "app.data_requests", "app.decisions", "app.ai_uses", "app.ticket_messages"];
     const missing = tables.map(({ name }) => name).filter((name) => !new RegExp(`${name}\\b`).test(source) && !staffOnly.includes(name) && !kept.includes(name));
     expect(missing).toEqual([]);
@@ -336,5 +357,19 @@ describe("the yearly list", () => {
     expect((await Promise.all([decide(idle.id, "delete", key), decide(idle.id, "delete", key)])).map(({ status }) => status)).toEqual([204, 204]);
     expect(await tablesWith(idle.word)).toEqual([]);
     expect(await list()).toEqual([]);
+  });
+
+  it("offers requests about personal data that ended four years ago", async () => {
+    const who = await person();
+    const list = async () => (await read(retentionResponseSchema, admin.browser, "GET /retention", undefined, { query: "?limit=100&kind=oldDataRequest" })).items;
+    const { id, number } = await say(who, "correction");
+    await ok(act(id, "take"));
+    await ok(act(id, "refuse", { answer: "It is right as it is" }));
+    await server.sql("update app.data_requests set created_at = created_at - interval '4 years', ended_at = ended_at - interval '4 years' + interval '1 day' where id = $1", [id]);
+    expect(await list()).toEqual([]);
+    await server.sql("update app.data_requests set ended_at = ended_at - interval '2 days' where id = $1", [id]);
+    expect(await list()).toMatchObject([{ id, label: number, records: 1 }]);
+    expect((await admin.browser.send("POST /retention/[id]", { decision: "delete", reason: "Nobody needs it" }, { id })).status).toBe(204);
+    expect((await mine(who)).map((one) => one.id)).not.toContain(id);
   });
 });

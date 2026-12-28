@@ -162,6 +162,7 @@ These need no session, and the reply never depends on who asks. `RATE_LIMITED` a
 
 | Request | Sends | Success | Notes |
 | --- | --- | --- | --- |
+| `GET /subjects` | `localeQuerySchema` | `subjectsResponseSchema` | Every subject that is not hidden, also one without a course. For forms that ask which subject |
 | `GET /catalogue/options` | `localeQuerySchema` | `catalogueOptionsSchema` | Only values that a published course has |
 | `GET /courses` | `courseQuerySchema` | `coursesResponseSchema` | A cursor belongs to its own filters and sort. Used with others, it is `VALIDATION_FAILED`. |
 | `GET /courses/{slug}` | `localeQuerySchema` | `courseDetailSchema` | `NOT_FOUND` |

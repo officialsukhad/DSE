@@ -15,6 +15,10 @@ import { NeedsPermission } from "../publishing/staff-frame";
 import { useCoursesOnSale } from "./access-change";
 import { AccessFacts } from "./learner-page";
 
+/** A source that is switched off is not offered as a choice. */
+const isOffered = (source: (typeof accessSources)[number], { subscriptions, gifts, groups, schoolLicences }: ReturnType<typeof useOffers>) =>
+  source === "subscription" ? subscriptions : source === "gift" ? gifts : source === "group" ? groups || schoolLicences : true;
+
 /** Days from today, for access that ends soon. */
 const soon = ["7", "30"] as const;
 const dayAfter = (days: number) => hongKongToday(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -44,7 +48,7 @@ function Enrolments() {
         choices={[
           { key: "courseId", label: t("course"), options: courses },
           { key: "state", label: t("accessState"), options: learnerAccessSchema.shape.state.options.map((id) => ({ id, label: t(`accessStates.${id}`) })) },
-          { key: "source", label: t("source"), options: accessSources.filter((id) => id !== "subscription" || offers.subscriptions).map((id) => ({ id, label: t(`sources.${id}`) })) },
+          { key: "source", label: t("source"), options: accessSources.filter((id) => isOffered(id, offers)).map((id) => ({ id, label: t(`sources.${id}`) })) },
           { key: "ends", label: t("ends"), options: soon.map((id) => ({ id, label: t("endsWithin", { count: Number(id) }) })), asks: (id) => ({ endsBefore: dayAfter(Number(id)), state: "active" }) },
         ]}
       >

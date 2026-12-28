@@ -13,14 +13,16 @@ import { paidOrder, publicCourse, together } from "./order-records";
 import { read, refreshProof, refusal, type Staff } from "./publishing-people";
 import { idOf, staffMember } from "./staff-people";
 
-const company = vi.hoisted(() => ({ sent: [] as unknown[], fails: false }));
+const company = vi.hoisted(() => ({ sent: [] as unknown[], fails: false, refuses: false }));
 vi.mock("../../src/server/payments/simulated", async (original) => {
+  const { CompanyRefused } = await import("../../src/server/companies/guarded");
   const { simulatedCompany } = await original<typeof import("../../src/server/payments/simulated")>();
   return {
     simulatedCompany: () => ({
       ...simulatedCompany(),
       sendEvidence: (evidence: unknown) => {
         company.sent.push(evidence);
+        if (company.refuses) return Promise.reject(new CompanyRefused("Too many words"));
         return company.fails ? Promise.reject(new Error("The reply was lost")) : Promise.resolve();
       },
     }),
@@ -146,6 +148,26 @@ describe("a dispute", () => {
     expect(company.sent[1]).toEqual(company.sent[0]);
     expect(await disputeOf(order)).toMatchObject({ state: "evidenceSent", canSendEvidence: false });
     expect(await disputeOf(order)).not.toHaveProperty("triedWords");
+  });
+
+  it("lets other words be sent once the company refused the first ones", async () => {
+    const { id: order, payment } = await paidOrder(server, person, [{ course: await publicCourse(server) }]);
+    await say(payment, "open");
+    const { id } = await disputeOf(order);
+    company.refuses = true;
+    expect(await refusal(evidence(finance, id, 1))).toBe("VALIDATION_FAILED, words INVALID_FORMAT");
+    company.refuses = false;
+    const free = await disputeOf(order);
+    expect(free).toMatchObject({ state: "open", version: 2, canSendEvidence: true });
+    expect(free).not.toHaveProperty("triedWords");
+    // Whoever still looks at the dispute as it was has to look again.
+    expect(await refusal(evidence(second, id, 1, "Shorter"))).toBe("CONFLICT");
+    expect((await evidence(second, id, 2, "Shorter")).status).toBe(200);
+    expect(company.sent.at(-1)).toMatchObject({ words: "Shorter" });
+    expect(await disputeOf(order)).toMatchObject({ state: "evidenceSent" });
+    // A refusal that arrives late takes back nothing that was sent.
+    await server.sql("select set_config('app.person_id', $1, true), app.evidence_refused($2, 'Shorter', null)", [finance.id, id]);
+    expect(await disputeOf(order)).toMatchObject({ state: "evidenceSent" });
   });
 
   it("takes an answer only from Finance, and in time", async () => {

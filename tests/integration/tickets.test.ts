@@ -217,7 +217,7 @@ describe("staff", () => {
       canReply: true,
       actions: ["release", "close"],
       context: {
-        student: { name: "Tai Man Chan", email: buyer },
+        student: { id: expect.any(String) as string, name: "Tai Man Chan", email: buyer },
         order: { state: "paid", totalCents: 56_700, refundedCents: 0, currency: "HKD", titles: [{ en: "Made up", "zh-HK": "虛構" }] },
         access: [{ title: { en: "Made up", "zh-HK": "虛構" }, state: "active" }],
       },

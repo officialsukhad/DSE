@@ -8,7 +8,7 @@ import type {
   subscriptionPlansResponseSchema, subscriptionsResponseSchema,
 } from "../../contracts/finance";
 import { closeEndedPages, openPage } from "../commerce/checkout";
-import { friendCents, holdMinutes, isSelling, offersReferrals, offersSubscriptions, rewardCents } from "../commerce/rules";
+import { friendCents, holdMinutes, isSelling, offersGifts, offersGroups, offersLicences, offersReferrals, offersSubscriptions, rewardCents } from "../commerce/rules";
 import { asVisitor, jobsDatabase } from "../database/access";
 import { asSignedIn } from "../database/signed-in";
 import { ApiError } from "../http/api-error";
@@ -17,6 +17,7 @@ import { requestId } from "../http/request-id";
 import { fingerprint } from "../identity/codes";
 import { hasProof, type Session } from "../identity/session";
 import { keyed } from "../keyed";
+import { requireMayBuy } from "../launch/gate";
 import { log } from "../log";
 import { paymentCompany, type ChargeRequest } from "../payments/company";
 import { applyPayment } from "../payments/records";
@@ -32,7 +33,9 @@ type PageQuery = z.infer<typeof pageQuerySchema>;
 function needSubscriptions(): void {
   if (!offersSubscriptions()) throw new ApiError("FEATURE_UNAVAILABLE");
 }
-export const offerOptions = (): z.infer<typeof offerOptionsSchema> => ({ subscriptions: offersSubscriptions(), referrals: offersReferrals() });
+export const offerOptions = (): z.infer<typeof offerOptionsSchema> => ({
+  subscriptions: offersSubscriptions(), referrals: offersReferrals(), gifts: offersGifts(), groups: offersGroups(), schoolLicences: offersLicences(),
+});
 
 // ---- Plans ----
 
@@ -128,6 +131,7 @@ export function listManagedSubscriptions(session: Session, { cursor, limit }: Pa
 export async function startSubscription(session: Session, body: z.infer<typeof startSubscriptionRequestSchema>, typedKey: string): Promise<z.infer<typeof paymentPageSchema>> {
   needSubscriptions();
   const orderId = await asSignedIn(session, async (transaction) => {
+    await requireMayBuy(transaction, session.personId, "subscription");
     const { rows } = await sql<{ id: string }>`
       select app.start_subscription(${body.planId}, ${body.version}, ${keyed("subscription", session.personId, typedKey)}, ${fingerprint(body.planId, String(body.version))},
         ${`${holdMinutes} minutes`}::interval) as id

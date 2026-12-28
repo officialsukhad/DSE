@@ -1,5 +1,5 @@
 import { Client, escapeIdentifier, escapeLiteral } from "pg";
-import { jobsRole, migratorRole, paymentsRole, requestRole, signInRole, type LocalDatabase } from "./settings.ts";
+import { migratorRole, serverRoles, type LocalDatabase } from "./settings.ts";
 
 /** Creates the local database and its roles, or resets their settings. Running it again is safe. */
 export async function bootstrap({ admin, migration, runtime, signIn, payments, jobs }: LocalDatabase): Promise<void> {
@@ -11,28 +11,33 @@ export async function bootstrap({ admin, migration, runtime, signIn, payments, j
     await saveRole(client, signIn);
     await saveRole(client, payments);
     await saveRole(client, jobs);
-    // The database ends slow work even if the web app stops waiting or crashes.
-    for (const role of [requestRole, signInRole, paymentsRole, jobsRole]) {
-      await client.query(`
-        alter role ${role} set statement_timeout = '5s';
-        alter role ${role} set lock_timeout = '3s';
-        alter role ${role} set idle_in_transaction_session_timeout = '10s';
-      `);
-    }
+    for (const role of serverRoles) await limitSlowWork(client, role);
     const { rowCount } = await client.query("select from pg_database where datname = $1", [database]);
     if (rowCount === 0) await client.query(`create database ${escapeIdentifier(database)}`);
   });
 
   const inside = new URL(admin);
   inside.pathname = migration.pathname;
-  await withClient(inside, (client) =>
-    client.query(`
-      revoke all on database ${escapeIdentifier(database)} from public;
-      grant connect, create on database ${escapeIdentifier(database)} to ${migratorRole};
-      grant connect on database ${escapeIdentifier(database)} to ${requestRole}, ${signInRole}, ${paymentsRole}, ${jobsRole};
-      revoke all on schema public from public;
-    `),
-  );
+  await withClient(inside, (client) => openDatabase(client, database));
+}
+
+/** The database ends slow work even if the web app stops waiting or crashes. */
+export async function limitSlowWork(client: Client, role: string): Promise<void> {
+  await client.query(`
+    alter role ${role} set statement_timeout = '5s';
+    alter role ${role} set lock_timeout = '3s';
+    alter role ${role} set idle_in_transaction_session_timeout = '10s';
+  `);
+}
+
+/** Lets our roles in, and nobody else. */
+export async function openDatabase(client: Client, database: string): Promise<void> {
+  await client.query(`
+    revoke all on database ${escapeIdentifier(database)} from public;
+    grant connect, create on database ${escapeIdentifier(database)} to ${migratorRole};
+    grant connect on database ${escapeIdentifier(database)} to ${serverRoles.join(", ")};
+    revoke all on schema public from public;
+  `);
 }
 
 async function saveRole(client: Client, url: URL): Promise<void> {
