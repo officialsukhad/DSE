@@ -103,6 +103,6 @@ The browser install is needed once, and again when Playwright is updated.
 
 The site is not hosted anywhere yet. [Record 0012](docs/architecture/decisions/0012-hosting.md) says what is planned.
 
-CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`. After a merge it skips them if exactly the same files already passed in the pull request. The dependency and secret checks always run. They run on [our own computers](docs/operations/check-server.md).
+CI runs these checks on Linux and Windows, and the database tests on Linux, for every pull request into `staging`. After a merge it skips them if exactly the same files already passed in the pull request. The dependency and secret checks always run. They run on [GitHub's own computers](docs/operations/check-server.md).
 
 `CLAUDE.md` has the project rules. `docs/` has the brief, decisions and handoffs.

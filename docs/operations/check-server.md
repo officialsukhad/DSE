@@ -1,38 +1,17 @@
 # The computers that run our checks
 
-The Linux jobs in `.github/workflows/ci.yml` run on Sukhad's own Ubuntu server, through a GitHub runner that works as root. These minutes do not count against the GitHub allowance.
+Every job in `.github/workflows/ci.yml` runs on GitHub's own computers: `ubuntu-latest` for Linux and `windows-latest` for Windows. Each job gets a new computer, which GitHub deletes afterwards. There is nothing for us to set up or keep on.
 
-The runner is `cicd-vm`, an Azure machine with Ubuntu 26.04, 2 CPUs and 8 GB of memory. It replaced the first, smaller one, `ubuntu-vm`, on 27 December 2026.
-
-The Windows check runs on Eshan's PC, through its own runner. The PC must be on and online, or that check waits.
-
-## Set up once
-
-As root, with Docker and the GitHub runner already installed:
-
-```sh
-apt-get update && apt-get install -y git gh curl
-```
-
-`gh` lets the first job see that the same files already passed. Without it, every check runs again after a merge.
-
-Use a server with at least 2 CPUs and 4 GB of memory. On 1 GB the type check and the build ran out of memory.
-
-The runner must have the labels `self-hosted`, `linux` and `x64`, which GitHub's setup gives it. Each run installs Node, pnpm, the test browser and its system packages.
-
-On the Windows PC, create a separate standard account for the runner, and install Git for Windows for all users. Then install the runner as a service that signs in with that account. Its labels are `self-hosted`, `Windows` and `X64`. Turn off sleep while the PC is plugged in.
+From 27 to 31 December 2026 the checks ran on our own computers, because the private repository had used up its free minutes. Sukhad made the repository public on 31 December 2026. GitHub's standard computers cost nothing for a public repository.
 
 ## Rules
 
-- **Keep the repository private** while this runner is connected. In a public one, a stranger's pull request could run commands on the server.
-- Anyone who can push a branch can run any command on the server as root. Keep nothing else on it: no live site, customer data, passwords or keys.
-- They can also run commands on the Windows PC, as the runner's account. Use a separate standard account only for the runner (`gh-runner` on Eshan's PC), and never an administrator.
-- Connect one runner per computer. The browser tests use fixed ports, so two jobs at once would break each other.
-- The database listens on the server itself only, at port 55432. It is deleted after each job.
+- **Connect no computer of our own while the repository is public.** A stranger's pull request can change `ci.yml` and so run commands on any connected computer. Remove old ones under Settings, Actions, Runners, and stop the runner service on the computer itself.
+- Everyone can read the code, its history, the pull requests and the logs of the checks. Keep passwords, keys and personal data out of all of them.
+- Keep to the standard computers. GitHub charges for its larger ones, also in a public repository.
 
 ## If something goes wrong
 
-- **Checks stay "Queued":** the runner is busy or offline. Start the computer, or restart its runner service.
-- **"JavaScript heap out of memory", or a step is "Killed":** the server has too little memory. Use a bigger one.
-- **The disk is full:** `docker system prune -f` removes old containers and images. The runner's `_work` folder can be emptied while no check runs.
-- **The server is gone:** put `ubuntu-latest` back in `ci.yml`, in place of `[self-hosted, linux, x64]`. That uses GitHub's minutes again.
+- **Checks stay "Queued":** a job may ask for a computer that no longer exists. Every `runs-on` in `ci.yml` must name `ubuntu-latest` or `windows-latest`. If they do, look at [GitHub's status page](https://www.githubstatus.com).
+- **An open pull request still waits for our old computers:** bring `staging` into its branch.
+- **The repository becomes private again:** the checks then use the account's free minutes, and they stop when those run out. The setup of our own computers is in this file's history, before 31 December 2026.
