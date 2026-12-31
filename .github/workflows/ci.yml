@@ -13,12 +13,12 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# These jobs run on our own computers. docs/operations/check-server.md has its setup and rules.
+# These jobs run on GitHub's own computers, which cost nothing while the repository is public. See docs/operations/check-server.md.
 jobs:
   already-passed:
     name: Look for the same files in a passed pull request
     if: github.event_name == 'push'
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
@@ -59,17 +59,13 @@ jobs:
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60 # Windows took 14 minutes for S14 to S17.
+    timeout-minutes: 60 # Windows took 14 minutes on our own PC.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { system: Linux, shell: bash, runner: [self-hosted, linux, x64] }
-          # Windows refuses GitHub's usual PowerShell scripts by default. `cmd` needs no change to the PC's settings.
-          - { system: Windows, shell: cmd, runner: [self-hosted, windows, x64] }
-    defaults:
-      run:
-        shell: ${{ matrix.shell }}
+          - { system: Linux, runner: ubuntu-latest }
+          - { system: Windows, runner: windows-latest }
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       # Made-up settings. The browser file check searches the build for this address.
@@ -104,15 +100,14 @@ jobs:
     name: Database tests
     needs: already-passed
     if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
-    runs-on: [self-hosted, linux, x64] # Windows runners cannot run the Postgres container.
-    timeout-minutes: 90 # It took 27 minutes for S14 to S17, while it still ran every browser test.
+    runs-on: ubuntu-latest # Windows runners cannot run the Postgres container.
+    timeout-minutes: 90 # It took 44 minutes on our own server, which had 2 CPUs.
     services:
       postgres:
         image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # Same as compose.yaml
         env:
           POSTGRES_PASSWORD: made-up-admin
-          PGDATA: /var/lib/dse-postgres # Outside the image's volume, so that no data stays on the server after the job.
-        ports: ["127.0.0.1:55432:5432"] # Not 5432, which a Postgres on the server would use.
+        ports: ["127.0.0.1:55432:5432"] # Not 5432, which another Postgres on the computer would use.
         options: --health-cmd "pg_isready --username postgres" --health-interval 2s --health-retries 15
     env:
       # Made-up logins for a database that disappears with this job.
@@ -159,7 +154,7 @@ jobs:
 
   security: # Always runs, because new warnings can appear for unchanged files.
     name: Dependencies and secrets
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1

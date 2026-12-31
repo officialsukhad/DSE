@@ -16,7 +16,7 @@ Only a person starts it, from `staging` for staging and from `main` for producti
 
 **If the hosting starts a release at every merge, turn that off.** Otherwise the new version is live before the database has changed, and nobody watches it.
 
-Keys belong in GitHub's secrets, once for staging and once for production, each typed by its owner and never in chat. The job must run on GitHub's own computers and not on ours, because it holds the keys. GitHub's free minutes were used up in December 2026, and the free plan gives fewer, so check that some are left.
+Keys belong in GitHub's secrets, once for staging and once for production, each typed by its owner and never in chat. The job must run on GitHub's own computers and not on ours, because it holds the keys. They cost nothing while the repository is public. If it becomes private again, check that some free minutes are left.
 
 ## What GitHub's free plan cannot do
 
